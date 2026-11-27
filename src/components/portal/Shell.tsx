@@ -1,0 +1,116 @@
+import { motion } from "framer-motion";
+import { useState } from "react";
+import { BarChart3, Bell, Briefcase, FileText, Megaphone, Plus, Search, Settings, Wallet } from "lucide-react";
+import homeIcon from "@/assets/icon-home.png.asset.json";
+import sidebarIcon from "@/assets/icon-sidebar.png.asset.json";
+import userIcon from "@/assets/icon-user.png.asset.json";
+import mascot from "@/assets/mascot.png.asset.json";
+
+const nav = [
+  { id: "home", label: "Home", img: homeIcon.url },
+  { id: "sales", label: "Sales", Icon: BarChart3 },
+  { id: "marketing", label: "Marketing", Icon: Megaphone },
+  { id: "clients", label: "Clients", Icon: Briefcase },
+  { id: "documents", label: "Documents", Icon: FileText },
+  { id: "money", label: "Money", Icon: Wallet },
+];
+
+function NavButton({ item, active, expanded }: { item: (typeof nav)[number]; active: boolean; expanded: boolean }) {
+  return (
+    <button
+      title={active ? item.label : `${item.label} · coming soon`}
+      className="group relative flex h-11 items-center gap-3 rounded-full pr-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground"
+    >
+      {active && (
+        <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-glass-strong shadow-soft" transition={{ type: "spring", stiffness: 400, damping: 32 }} />
+      )}
+      <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-muted shadow-soft transition-transform duration-300 group-hover:scale-105">
+        {"img" in item && item.img ? (
+          <img src={item.img} alt="" className="h-6 w-6" />
+        ) : (
+          "Icon" in item && <item.Icon className="h-[18px] w-[18px] text-ink" strokeWidth={2.2} />
+        )}
+      </span>
+      {expanded && <span className="relative whitespace-nowrap">{item.label}</span>}
+    </button>
+  );
+}
+
+export function Sidebar() {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <motion.aside
+      initial={{ opacity: 0, x: -16 }}
+      animate={{ opacity: 1, x: 0, width: expanded ? 196 : 76 }}
+      transition={{ type: "spring", stiffness: 260, damping: 30 }}
+      className="glass fixed bottom-6 left-6 top-[300px] z-30 hidden flex-col items-start rounded-[40px] px-4 py-5 md:flex"
+    >
+      <button onClick={() => setExpanded((v) => !v)} aria-label="Toggle sidebar" className="mb-4 grid h-11 w-11 place-items-center rounded-full transition-transform hover:scale-105">
+        <img src={sidebarIcon.url} alt="" className={`h-6 w-6 transition-transform duration-300 ${expanded ? "" : "rotate-180"}`} />
+      </button>
+      <nav className="flex flex-col gap-2.5">
+        {nav.map((n) => <NavButton key={n.id} item={n} active={n.id === "home"} expanded={expanded} />)}
+      </nav>
+      <div className="mt-auto flex flex-col gap-2.5">
+        <button title="Settings" className="grid h-11 w-11 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"><Settings className="h-5 w-5" /></button>
+        <button aria-label="Profile" className="grid h-11 w-11 place-items-center rounded-full bg-glass-strong shadow-soft transition-transform hover:scale-105">
+          <img src={userIcon.url} alt="" className="h-6 w-6" />
+        </button>
+      </div>
+    </motion.aside>
+  );
+}
+
+export function MobileBar() {
+  return (
+    <nav className="glass glass-thin fixed bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full p-2 md:hidden">
+      <span className="flex h-11 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground">
+        <img src={homeIcon.url} alt="" className="h-5 w-5 invert" /> Home
+      </span>
+      {nav.slice(1, 5).map((n) => "Icon" in n && (
+        <span key={n.id} className="grid h-11 w-11 place-items-center rounded-full bg-glass-strong shadow-soft"><n.Icon className="h-[18px] w-[18px]" /></span>
+      ))}
+    </nav>
+  );
+}
+
+export function TopPill({ unread }: { unread: number }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      className="glass glass-thin flex items-center gap-1.5 rounded-full p-1.5"
+    >
+      <label className="flex h-10 min-w-0 items-center gap-2 rounded-full px-3 text-muted-foreground">
+        <Search className="h-4 w-4 shrink-0" />
+        <input placeholder="Search" className="w-24 min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground lg:w-40" />
+        <kbd className="hidden rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium lg:block">⌘K</kbd>
+      </label>
+      <button className="flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95">
+        <Plus className="h-4 w-4" /> New
+      </button>
+      <button aria-label="Notifications" className="relative grid h-10 w-10 place-items-center rounded-full bg-glass-strong shadow-soft transition-transform hover:scale-105">
+        <Bell className="h-[18px] w-[18px]" />
+        {unread > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-background" />}
+      </button>
+      <button aria-label="Profile" className="grid h-10 w-10 place-items-center rounded-full bg-glass-strong shadow-soft">
+        <img src={userIcon.url} alt="" className="h-5 w-5" />
+      </button>
+    </motion.div>
+  );
+}
+
+export function Mascot() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="fixed bottom-24 right-6 z-30 flex items-end gap-3 md:bottom-8">
+      {open && (
+        <motion.div initial={{ opacity: 0, y: 8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="glass glass-thin max-w-56 rounded-3xl px-4 py-3 text-sm leading-snug">
+          Hi! You have <b>3 things</b> waiting. Start with Invoice 014 — it's 5 days late.
+        </motion.div>
+      )}
+      <button onClick={() => setOpen((v) => !v)} aria-label="Assistant" className="glass grid h-32 w-20 place-items-center rounded-full transition-transform hover:scale-105">
+        <motion.img src={mascot.url} alt="" className="h-12 w-12 mix-blend-multiply" animate={{ y: [0, -5, 0] }} transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }} />
+      </button>
+    </div>
+  );
+}

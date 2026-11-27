@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- This project is the Freelancer Portal only; the client portal is a separate project, so keep shared data shapes in `src/data/` typed and portable for later merging.
+- Portal shell (sidebar, top pill, mascot) lives in `src/components/portal/Shell.tsx` so every section reuses it.
