@@ -22,9 +22,9 @@ function NavButton({ item, active, expanded }: { item: (typeof nav)[number]; act
       className="group relative flex h-11 items-center gap-3 rounded-full pr-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground"
     >
       {active && (
-        <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-glass-strong shadow-soft" transition={{ type: "spring", stiffness: 400, damping: 32 }} />
+        <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full gloss-btn" transition={{ type: "spring", stiffness: 400, damping: 32 }} />
       )}
-      <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-muted shadow-soft transition-transform duration-300 group-hover:scale-105">
+      <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full gloss-btn transition-transform duration-300 group-hover:scale-105">
         {"img" in item && item.img ? (
           <img src={item.img} alt="" className="h-6 w-6" />
         ) : (
@@ -53,7 +53,7 @@ export function Sidebar() {
       </nav>
       <div className="mt-auto flex flex-col gap-2.5">
         <button title="Settings" className="grid h-11 w-11 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"><Settings className="h-5 w-5" /></button>
-        <button aria-label="Profile" className="grid h-11 w-11 place-items-center rounded-full bg-glass-strong shadow-soft transition-transform hover:scale-105">
+        <button aria-label="Profile" className="grid h-11 w-11 place-items-center rounded-full gloss-btn transition-transform hover:scale-105">
           <img src={userIcon.url} alt="" className="h-6 w-6" />
         </button>
       </div>
@@ -68,7 +68,7 @@ export function MobileBar() {
         <img src={homeIcon.url} alt="" className="h-5 w-5 invert" /> Home
       </span>
       {nav.slice(1, 5).map((n) => "Icon" in n && (
-        <span key={n.id} className="grid h-11 w-11 place-items-center rounded-full bg-glass-strong shadow-soft"><n.Icon className="h-[18px] w-[18px]" /></span>
+        <span key={n.id} className="grid h-11 w-11 place-items-center rounded-full gloss-btn"><n.Icon className="h-[18px] w-[18px]" /></span>
       ))}
     </nav>
   );
@@ -88,11 +88,11 @@ export function TopPill({ unread }: { unread: number }) {
       <button className="flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95">
         <Plus className="h-4 w-4" /> New
       </button>
-      <button aria-label="Notifications" className="relative grid h-10 w-10 place-items-center rounded-full bg-glass-strong shadow-soft transition-transform hover:scale-105">
+      <button aria-label="Notifications" className="relative grid h-10 w-10 place-items-center rounded-full gloss-btn transition-transform hover:scale-105">
         <Bell className="h-[18px] w-[18px]" />
         {unread > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-background" />}
       </button>
-      <button aria-label="Profile" className="grid h-10 w-10 place-items-center rounded-full bg-glass-strong shadow-soft">
+      <button aria-label="Profile" className="grid h-10 w-10 place-items-center rounded-full gloss-btn">
         <img src={userIcon.url} alt="" className="h-5 w-5" />
       </button>
     </motion.div>
