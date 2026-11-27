@@ -33,7 +33,7 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
           <h2 className="mt-1 truncate text-[20px] font-semibold tracking-[-0.02em] sm:text-[22px]">{p.name}</h2>
           <p className="text-[13px] text-muted-foreground">Started {p.start} · Due {p.due}</p>
         </div>
-        <div className="text-right"><span className="display-num text-[32px] leading-none sm:text-[38px]">{v}<span className="text-lg text-muted-foreground">%</span></span><p className="text-[13px] text-muted-foreground">In progress</p></div>
+        <Donut value={p.progress} label={v} />
       </div>
 
       <div className="relative mt-7">
@@ -141,5 +141,28 @@ export function AIInsight() {
         <p className="mt-0.5 text-[13px] leading-snug">Your store is on track for <b className="font-semibold text-primary">20 Dec</b>. Paying the advance and approving the homepage today keeps the backend work moving without delay.</p>
       </div>
     </motion.section>
+  );
+}
+
+function Donut({ value, label }: { value: number; label: number }) {
+  const r = 44, c = 2 * Math.PI * r;
+  return (
+    <div className="relative h-[124px] w-[124px] shrink-0 sm:h-[140px] sm:w-[140px]">
+      <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90 drop-shadow-[0_8px_14px_oklch(0.4_0.01_260/0.12)]">
+        <defs>
+          <linearGradient id="dn-track" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="oklch(0.99 0 0)" /><stop offset="1" stopColor="oklch(0.9 0.003 260)" /></linearGradient>
+          <linearGradient id="dn-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="oklch(0.86 0.2 145)" /><stop offset="1" stopColor="oklch(0.72 0.2 145)" /></linearGradient>
+          <filter id="dn-glow"><feGaussianBlur stdDeviation="1.6" /></filter>
+        </defs>
+        <circle cx="60" cy="60" r={r} fill="none" stroke="url(#dn-track)" strokeWidth="22" />
+        {Array.from({ length: 10 }).map((_, i) => { const a = (i / 10) * Math.PI * 2; return <circle key={i} cx={60 + Math.cos(a) * r} cy={60 + Math.sin(a) * r} r="0.9" fill="oklch(0.7 0.005 260)" />; })}
+        <motion.circle cx="60" cy="60" r={r} fill="none" stroke="url(#dn-fill)" strokeWidth="22" strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - value / 100) }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.2 }} filter="url(#dn-glow)" opacity="0.55" />
+        <motion.circle cx="60" cy="60" r={r} fill="none" stroke="url(#dn-fill)" strokeWidth="20" strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - value / 100) }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.2 }} />
+        <circle cx="60" cy="60" r="33" fill="oklch(1 0 0)" />
+      </svg>
+      <div className="absolute inset-0 grid place-items-center text-center">
+        <div><span className="display-num text-[28px] font-bold leading-none sm:text-[32px]">{label}<span className="text-[13px] font-semibold">%</span></span><p className="text-[10px] text-muted-foreground">In progress</p></div>
+      </div>
+    </div>
   );
 }

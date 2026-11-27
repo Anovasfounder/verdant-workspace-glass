@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useRef, useState } from "react";
 import { Bell, FolderKanban, FileText, LayoutGrid, MessageCircle, Send, Sparkles, Wallet, X } from "lucide-react";
 import sidebarIcon from "@/assets/icon-sidebar.png.asset.json";
+import homeIcon from "@/assets/icon-home.png.asset.json";
 import userIcon from "@/assets/icon-user.png.asset.json";
 import mascot from "@/assets/mascot.png.asset.json";
 import { aiAnswers, aiSuggestions } from "@/data/client";
@@ -26,8 +27,8 @@ export function ClientSidebar() {
         {nav.map((n, i) => (
           <button key={n.id} title={i === 0 ? n.label : `${n.label} · coming soon`} className="group relative flex h-11 items-center gap-3 rounded-full pr-2 text-sm font-medium text-foreground/80 hover:text-foreground">
             {i === 0 && <motion.span layoutId="client-pill" className="absolute inset-0 rounded-full gloss-btn" />}
-            <span className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform group-hover:scale-105 ${i === 0 ? "bg-success text-primary-foreground" : "gloss-btn"}`}>
-              <n.Icon className="h-[18px] w-[18px]" strokeWidth={2.2} />
+            <span className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform group-hover:scale-105 gloss-btn`}>
+              {i === 0 ? <img src={homeIcon.url} alt="" className="h-6 w-6" /> : <n.Icon className="h-[18px] w-[18px] text-ink" strokeWidth={2.2} />}
             </span>
             {expanded && <span className="relative whitespace-nowrap">{n.label}</span>}
           </button>
@@ -41,8 +42,8 @@ export function ClientSidebar() {
 export function ClientMobileBar() {
   return (
     <nav className="glass glass-thin fixed bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 rounded-full p-1.5 md:hidden">
-      <span className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-success px-4 text-sm font-semibold text-primary-foreground"><LayoutGrid className="h-4 w-4" /> Overview</span>
-      {nav.slice(1).map((n) => <span key={n.id} className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full"><n.Icon className="h-[18px] w-[18px]" /></span>)}
+      <span className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-success px-4 text-sm font-semibold text-primary-foreground"><img src={homeIcon.url} alt="" className="h-5 w-5 invert" /> Overview</span>
+      {nav.slice(1).map((n) => <span key={n.id} className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full"><n.Icon className="h-[18px] w-[18px] text-ink" strokeWidth={2.2} /></span>)}
     </nav>
   );
 }
