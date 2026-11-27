@@ -14,7 +14,7 @@ export function Hello({ name, company }: { name: string; company: string }) {
     <motion.section {...rise(0)} className="glass w-full rounded-[32px] p-5 sm:rounded-[44px] sm:p-7 lg:w-[440px]">
       <span className="gloss-btn inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium"><span className="h-1.5 w-1.5 rounded-full bg-primary" /> {company} · Client portal</span>
       <h1 className="mt-4 text-[20px] font-semibold leading-[1.1] tracking-[-0.02em] sm:text-[26px]">{greet}, {name}.</h1>
-      <p className="mt-2 text-[13px] text-muted-foreground">Everything about your project, in one place. You have <span className="font-medium text-foreground">3 things</span> to look at.</p>
+      <p className="mt-2 text-[13px] text-muted-foreground">Everything about your project, in one place. You have <span className="font-semibold text-primary">3 things</span> to look at.</p>
     </motion.section>
   );
 }
@@ -138,7 +138,7 @@ export function AIInsight() {
       <span className="gloss-btn grid h-11 w-11 shrink-0 place-items-center rounded-2xl"><Sparkles className="h-5 w-5 text-primary" /></span>
       <div className="min-w-0">
         <p className="text-[13px] font-medium text-muted-foreground">AI summary</p>
-        <p className="mt-0.5 text-[13px] leading-snug">Your store is on track for <b>20 Dec</b>. Paying the advance and approving the homepage today keeps the backend work moving without delay.</p>
+        <p className="mt-0.5 text-[13px] leading-snug">Your store is on track for <b className="font-semibold text-primary">20 Dec</b>. Paying the advance and approving the homepage today keeps the backend work moving without delay.</p>
       </div>
     </motion.section>
   );
