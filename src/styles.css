@@ -81,24 +81,24 @@
 
 :root {
   --radius: 1.25rem;
-  --background: oklch(0.985 0.006 130);
-  --foreground: oklch(0.2 0.012 150);
+  --background: oklch(0.972 0.002 260);
+  --foreground: oklch(0.2 0.004 260);
   --card: oklch(1 0 0 / 0.62);
-  --card-foreground: oklch(0.2 0.012 150);
+  --card-foreground: oklch(0.2 0.004 260);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0.012 150);
-  --primary: oklch(0.68 0.17 145);
+  --primary: oklch(0.62 0.13 150);
   --primary-foreground: oklch(0.99 0.01 140);
   --secondary: oklch(0.96 0.02 130);
   --secondary-foreground: oklch(0.3 0.03 145);
-  --muted: oklch(0.955 0.008 130);
-  --muted-foreground: oklch(0.55 0.012 150);
-  --accent: oklch(0.93 0.09 125);
-  --accent-foreground: oklch(0.3 0.06 140);
+  --muted: oklch(0.95 0.002 260);
+  --muted-foreground: oklch(0.54 0.005 260);
+  --accent: oklch(0.94 0.03 150);
+  --accent-foreground: oklch(0.38 0.07 150);
   --destructive: oklch(0.63 0.2 25);
   --destructive-foreground: oklch(0.99 0 0);
   --danger-gradient: linear-gradient(180deg, oklch(1 0 0 / 0.35), oklch(1 0 0 / 0) 50%), linear-gradient(180deg, oklch(0.7 0.19 25), oklch(0.58 0.2 25));
-  --border: oklch(0.92 0.012 130);
+  --border: oklch(0.91 0.003 260);
   --input: oklch(0.92 0.012 130);
   --ring: oklch(0.78 0.14 135);
   --chart-1: oklch(0.68 0.17 145);
@@ -115,27 +115,27 @@
   --sidebar-border: oklch(0.92 0.012 130);
   --sidebar-ring: oklch(0.78 0.14 135);
 
-  --ink: oklch(0.21 0.01 150);
+  --ink: oklch(0.2 0.004 260);
   --ink-foreground: oklch(0.99 0 0);
-  --glass: oklch(1 0 0 / 0.58);
-  --glass-strong: oklch(1 0 0 / 0.82);
-  --glass-edge: linear-gradient(160deg, oklch(0.93 0.005 130), oklch(0.9 0.12 125 / 0.7) 45%, oklch(0.97 0.02 125 / 0.6) 80%, oklch(0.93 0.005 130));
-  --tint-mint: linear-gradient(170deg, oklch(1 0 0) 10%, oklch(0.9 0.08 150) 100%);
-  --tint-lime: linear-gradient(170deg, oklch(1 0 0) 10%, oklch(0.93 0.11 125) 100%);
-  --tint-peach: linear-gradient(170deg, oklch(1 0 0) 10%, oklch(0.93 0.06 70) 100%);
-  --tint-rose: linear-gradient(170deg, oklch(1 0 0) 10%, oklch(0.92 0.06 20) 100%);
-  --success-gradient: linear-gradient(180deg, oklch(1 0 0 / 0.4), oklch(1 0 0 / 0) 50%), linear-gradient(180deg, oklch(0.78 0.18 145), oklch(0.62 0.17 147));
-  --progress-gradient: linear-gradient(90deg, oklch(0.88 0.15 125), oklch(0.68 0.17 145));
-  --page-gradient: radial-gradient(60rem 40rem at 10% -10%, oklch(0.95 0.07 125 / 0.7), transparent 60%), radial-gradient(50rem 40rem at 110% 110%, oklch(0.94 0.06 150 / 0.6), transparent 60%), oklch(0.985 0.006 130);
-  --sheen: linear-gradient(180deg, oklch(1 0 0 / 0.75) 0%, oklch(1 0 0 / 0.15) 38%, oklch(1 0 0 / 0) 55%, oklch(0.9 0.04 135 / 0.12) 100%);
-  --wall: radial-gradient(80% 70% at 50% 40%, oklch(0.94 0.08 130 / 0.8), transparent 70%), linear-gradient(170deg, oklch(0.99 0.01 130 / 0.7), oklch(0.95 0.03 140 / 0.55));
-  --pill-glass: radial-gradient(70% 100% at 50% 110%, oklch(0.92 0.1 130 / 0.45), transparent 70%), linear-gradient(180deg, oklch(1 0 0 / 0.95), oklch(1 0 0 / 0.6) 50%, oklch(0.97 0.02 130 / 0.75));
-  --pill-glass-hover: radial-gradient(70% 100% at 50% 110%, oklch(0.9 0.13 130 / 0.6), transparent 75%), linear-gradient(180deg, oklch(1 0 0), oklch(1 0 0 / 0.7) 50%, oklch(0.96 0.03 130 / 0.85));
-  --wall-foreground: oklch(0.2 0.012 150);
-  --wall-muted: oklch(0.55 0.012 150);
-  --shadow-glass: 0 1.5px 0 oklch(1 0 0 / 1) inset, 0 -10px 24px -14px oklch(0.75 0.08 135 / 0.25) inset, 0 24px 48px -24px oklch(0.4 0.05 140 / 0.18), 0 4px 12px -6px oklch(0.4 0.03 140 / 0.08);
-  --shadow-soft: 0 10px 30px -12px oklch(0.35 0.04 140 / 0.16);
-  --shadow-success: 0 10px 24px -8px oklch(0.68 0.17 145 / 0.55), 0 1px 0 oklch(1 0 0 / 0.4) inset;
+  --glass: oklch(1 0 0 / 0.66);
+  --glass-strong: oklch(1 0 0 / 0.86);
+  --glass-edge: transparent;
+  --tint-mint: linear-gradient(180deg, oklch(1 0 0 / 0.9), oklch(0.965 0.002 260 / 0.75));
+  --tint-lime: linear-gradient(180deg, oklch(1 0 0 / 0.9), oklch(0.965 0.002 260 / 0.75));
+  --tint-peach: linear-gradient(180deg, oklch(1 0 0 / 0.9), oklch(0.965 0.002 260 / 0.75));
+  --tint-rose: linear-gradient(180deg, oklch(1 0 0 / 0.9), oklch(0.965 0.002 260 / 0.75));
+  --success-gradient: linear-gradient(180deg, oklch(0.7 0.13 150), oklch(0.6 0.13 152));
+  --progress-gradient: linear-gradient(90deg, oklch(0.75 0.11 150), oklch(0.62 0.13 150));
+  --page-gradient: radial-gradient(120% 90% at 50% 30%, oklch(0.985 0.001 260) 40%, oklch(0.94 0.003 260) 100%);
+  --sheen: linear-gradient(180deg, oklch(1 0 0 / 0.6), oklch(1 0 0 / 0) 40%);
+  --wall: oklch(0.955 0.002 260 / 0.6);
+  --pill-glass: linear-gradient(180deg, oklch(1 0 0 / 0.95), oklch(0.975 0.002 260 / 0.85));
+  --pill-glass-hover: linear-gradient(180deg, oklch(1 0 0), oklch(0.985 0.001 260));
+  --wall-foreground: oklch(0.2 0.004 260);
+  --wall-muted: oklch(0.54 0.005 260);
+  --shadow-glass: inset 0 1px 0 oklch(1 0 0), inset 0 0 0 0.5px oklch(0.2 0 0 / 0.05), 0 1px 2px oklch(0.2 0 0 / 0.04), 0 12px 32px -16px oklch(0.2 0 0 / 0.12);
+  --shadow-soft: 0 1px 2px oklch(0.2 0 0 / 0.06), 0 6px 16px -10px oklch(0.2 0 0 / 0.18);
+  --shadow-success: inset 0 1px 0 oklch(1 0 0 / 0.35), inset 0 -2px 4px oklch(0.3 0.08 150 / 0.35), 0 1px 2px oklch(0.3 0.08 150 / 0.3), 0 6px 14px -8px oklch(0.5 0.13 150 / 0.5);
 }
 
 @layer base {
@@ -149,22 +149,16 @@
   }
 }
 
-body { background: var(--page-gradient); background-attachment: fixed; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; letter-spacing: -0.011em; }
+body { background: var(--page-gradient); background-attachment: fixed; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; letter-spacing: -0.006em; font-size: 14px; }
 
 @utility glass {
   position: relative;
   background-color: var(--glass);
   background-image: var(--sheen);
-  backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(120%);
   box-shadow: var(--shadow-glass);
-  &::before {
-    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 3px;
-    background: var(--glass-edge);
-    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    mask-composite: exclude; pointer-events: none;
-  }
 }
-@utility glass-thin { &::before { padding: 1.5px; } }
+@utility glass-thin { box-shadow: var(--shadow-glass); }
 @utility tint-mint { background-image: var(--sheen), var(--tint-mint); }
 @utility tint-lime { background-image: var(--sheen), var(--tint-lime); }
 @utility tint-peach { background-image: var(--sheen), var(--tint-peach); }
@@ -172,19 +166,16 @@ body { background: var(--page-gradient); background-attachment: fixed; font-fami
 @utility bg-success { background: var(--success-gradient); box-shadow: var(--shadow-success); }
 @utility bg-progress { background: var(--progress-gradient); }
 @utility shadow-soft { box-shadow: var(--shadow-soft); }
-@utility display-num { font-weight: 600; letter-spacing: -0.045em; font-feature-settings: "tnum"; }
+@utility display-num { font-weight: 500; letter-spacing: -0.035em; font-feature-settings: "tnum"; }
 
-@utility bg-wall { background: var(--wall); backdrop-filter: blur(28px) saturate(180%); box-shadow: var(--shadow-glass); border: 1.5px solid oklch(0.92 0.06 130 / 0.8); }
+@utility bg-wall { background: var(--wall); box-shadow: inset 0 1px 3px oklch(0.2 0 0 / 0.06), inset 0 0 0 0.5px oklch(0.2 0 0 / 0.04); }
 @utility pill-glass {
   background: var(--pill-glass);
-  backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid oklch(0.92 0.03 130 / 0.9);
-  border-top-color: oklch(1 0 0);
-  box-shadow: 0 1.5px 0 oklch(1 0 0) inset, 0 -10px 18px -12px oklch(0.75 0.1 135 / 0.35) inset, 0 14px 28px -16px oklch(0.35 0.05 140 / 0.3);
-  transition: background 0.4s;
+  box-shadow: inset 0 1px 0 oklch(1 0 0), inset 0 0 0 0.5px oklch(0.2 0 0 / 0.06), 0 1px 2px oklch(0.2 0 0 / 0.05), 0 8px 20px -14px oklch(0.2 0 0 / 0.25);
+  transition: background 0.3s;
   &:hover { background: var(--pill-glass-hover); }
 }
-@utility gloss-btn { background-image: linear-gradient(180deg, oklch(1 0 0 / 0.9), oklch(1 0 0 / 0.35) 50%, oklch(0.94 0.02 130 / 0.6)); box-shadow: 0 1px 0 oklch(1 0 0) inset, 0 6px 14px -8px oklch(0.3 0.04 140 / 0.35); }
+@utility gloss-btn { background-image: linear-gradient(180deg, oklch(1 0 0), oklch(0.94 0.002 260)); box-shadow: inset 0 1px 0 oklch(1 0 0), inset 0 -1px 2px oklch(0.2 0 0 / 0.06), 0 0 0 0.5px oklch(0.2 0 0 / 0.08), 0 1px 2px oklch(0.2 0 0 / 0.08), 0 4px 10px -6px oklch(0.2 0 0 / 0.2); }
 @utility bg-danger { background: var(--danger-gradient); box-shadow: 0 8px 20px -8px oklch(0.6 0.2 25 / 0.5); }
 
 .boot-loader { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--background); pointer-events: none; animation: boot-out 0.3s 0.25s ease forwards; }
@@ -193,28 +184,7 @@ body { background: var(--page-gradient); background-attachment: fixed; font-fami
 @keyframes boot-pulse { from { transform: scale(0.85); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .boot-loader { display: none; } }
 
-/* Client portal: neutral silver glass, bolder type */
-.client-theme {
-  --glass-edge: linear-gradient(160deg, oklch(1 0 0), oklch(0.88 0.004 260 / 0.9) 45%, oklch(0.97 0.002 260 / 0.7) 80%, oklch(0.9 0.004 260));
-  --sheen: linear-gradient(180deg, oklch(1 0 0 / 0.85) 0%, oklch(1 0 0 / 0.2) 38%, oklch(1 0 0 / 0) 55%, oklch(0.92 0.004 260 / 0.15) 100%);
-  --wall: linear-gradient(180deg, oklch(0.985 0.002 260 / 0.8), oklch(0.955 0.003 260 / 0.6));
-  --pill-glass: radial-gradient(70% 100% at 50% 110%, oklch(0.93 0.004 260 / 0.6), transparent 70%), linear-gradient(180deg, oklch(1 0 0), oklch(1 0 0 / 0.7) 50%, oklch(0.97 0.003 260 / 0.8));
-  --pill-glass-hover: radial-gradient(70% 100% at 50% 110%, oklch(0.9 0.006 260 / 0.7), transparent 75%), linear-gradient(180deg, oklch(1 0 0), oklch(1 0 0 / 0.8) 50%, oklch(0.96 0.004 260 / 0.9));
-  --shadow-glass: 0 1.5px 0 oklch(1 0 0) inset, 0 -10px 24px -14px oklch(0.6 0.005 260 / 0.18) inset, 0 24px 48px -24px oklch(0.25 0.01 260 / 0.16), 0 4px 12px -6px oklch(0.25 0.01 260 / 0.08);
-  --foreground: oklch(0.17 0.005 260);
-  --muted-foreground: oklch(0.5 0.008 260);
-  position: relative;
-  background: radial-gradient(70rem 40rem at 15% -10%, oklch(1 0 0), transparent 60%), linear-gradient(180deg, oklch(0.975 0.002 260), oklch(0.955 0.003 260));
-  color: var(--foreground);
-  font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter Tight", sans-serif;
-  font-weight: 500;
-  letter-spacing: -0.014em;
-}
-.client-theme h1 { font-weight: 800; letter-spacing: -0.045em; }
-.client-theme h2, .client-theme h3 { font-weight: 700; letter-spacing: -0.03em; }
-.client-theme .font-semibold { font-weight: 700; }
-.client-theme .font-medium { font-weight: 600; }
-.client-theme .display-num { font-weight: 700; letter-spacing: -0.05em; }
-.client-theme .tint-lime, .client-theme .tint-mint { background-image: var(--sheen), linear-gradient(170deg, oklch(1 0 0), oklch(0.965 0.003 260)); }
-.client-theme .bg-wall { border-color: oklch(0.92 0.003 260 / 0.9); }
-.client-theme .pill-glass { border-color: oklch(0.92 0.003 260); }
+
+@utility metal { background-image: linear-gradient(180deg, oklch(0.99 0 0), oklch(0.9 0.002 260) 48%, oklch(0.95 0.002 260) 52%, oklch(0.88 0.003 260)); box-shadow: inset 0 1px 0 oklch(1 0 0), inset 0 -1px 0 oklch(0.2 0 0 / 0.08), 0 0 0 0.5px oklch(0.2 0 0 / 0.12), 0 2px 6px -2px oklch(0.2 0 0 / 0.2); }
+body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(130% 100% at 50% 40%, transparent 60%, oklch(0.2 0 0 / 0.05) 100%); }
+.client-theme { position: relative; }

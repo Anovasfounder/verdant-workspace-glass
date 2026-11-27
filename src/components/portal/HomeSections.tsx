@@ -16,13 +16,13 @@ function StatTile({ s, i }: { s: Stat; i: number }) {
   return (
     <motion.div {...rise(i)} whileHover={{ y: -4 }} className={`glass glass-thin ${tintClass[s.tint]} flex min-h-36 flex-col justify-between gap-4 overflow-hidden rounded-[24px] p-4 sm:min-h-44 sm:rounded-[28px] sm:p-5`}>
       <div className="flex items-start justify-between">
-        <span className="display-num min-w-0 truncate text-[30px] text-foreground/90 sm:text-5xl lg:text-4xl xl:text-5xl 2xl:text-[56px]">
-          {s.prefix && <span className="mr-0.5 align-top text-base text-foreground/50 sm:text-2xl">{s.prefix}</span>}{inr(v)}
+        <span className="display-num min-w-0 truncate text-[24px] text-foreground/90 sm:text-[32px] xl:text-[36px]">
+          {s.prefix && <span className="mr-0.5 align-top text-base text-foreground/50 sm:text-lg">{s.prefix}</span>}{inr(v)}
         </span>
         <span className="hidden h-9 w-9 shrink-0 place-items-center sm:grid gloss-btn rounded-xl"><Icon className="h-4 w-4" /></span>
       </div>
       <div>
-        <p className="text-[15px] font-medium tracking-tight text-foreground/80 sm:text-lg">{s.label}</p>
+        <p className="text-[13px] font-medium tracking-tight text-foreground/80 sm:text-[14px]">{s.label}</p>
         <p className="text-[13px] text-muted-foreground">{s.note}</p>
       </div>
     </motion.div>
@@ -43,9 +43,9 @@ export function GoalCard({ name, collected, target, unpaid }: { name: string; co
   return (
     <motion.section {...rise(0)} className="glass flex w-full flex-col justify-between gap-5 rounded-[32px] p-5 sm:gap-6 sm:rounded-[44px] sm:p-7 lg:w-[400px]">
       <div>
-        <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-muted-foreground">{date}</p>
-        <h1 className="mt-1.5 text-[28px] font-semibold sm:text-[34px] leading-[1.05] tracking-[-0.03em]">{greet}, {name}.</h1>
-        <p className="mt-2 text-[15px] text-muted-foreground">Here's where your business stands today.</p>
+        <p className="text-[13px] font-medium uppercase tracking-[0.06em] text-muted-foreground">{date}</p>
+        <h1 className="mt-1.5 text-[20px] font-semibold sm:text-[24px] leading-[1.05] tracking-[-0.02em]">{greet}, {name}.</h1>
+        <p className="mt-2 text-[13px] text-muted-foreground">Here's where your business stands today.</p>
       </div>
       <div className="flex items-center gap-5">
         <svg viewBox="0 0 96 96" className="h-20 w-20 shrink-0 -rotate-90 sm:h-24 sm:w-24">
@@ -56,7 +56,7 @@ export function GoalCard({ name, collected, target, unpaid }: { name: string; co
         </svg>
         <div className="min-w-0">
           <p className="text-[13px] text-muted-foreground">Monthly goal · {pct}%</p>
-          <p className="display-num text-[28px] leading-tight">₹{inr(v)}</p>
+          <p className="display-num text-[20px] leading-tight">₹{inr(v)}</p>
           <p className="text-[13px] text-muted-foreground">of ₹{inr(target)} collected</p>
           <p className="mt-1 text-[12px] text-muted-foreground/80">₹{inr(unpaid)} invoiced, not yet paid</p>
         </div>
@@ -74,7 +74,7 @@ export function ActionStack({ items }: { items: ActionItem[] }) {
   return (
     <motion.section {...rise(4)} className="flex flex-col gap-4">
       <Heading title="Needs your action" count={list.length} />
-      <div className="relative [--ac-h:184px] sm:[--ac-h:196px]" style={{ height: 'calc(var(--ac-h) + ' + Math.min(Math.max(list.length - 1, 0), 2) * 14 + 'px)' }}>
+      <div className="relative [--ac-h:156px] sm:[--ac-h:164px]" style={{ height: 'calc(var(--ac-h) + ' + Math.min(Math.max(list.length - 1, 0), 2) * 14 + 'px)' }}>
         <AnimatePresence initial={false}>
           {list.length === 0 && (
             <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass glass-thin absolute inset-x-0 top-0 grid h-[var(--ac-h)] place-items-center rounded-[32px] p-4 text-center">
@@ -98,17 +98,17 @@ export function ActionStack({ items }: { items: ActionItem[] }) {
                   </div>
                 )}
                 <div className="flex items-start gap-4">
-                  <span className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-2xl sm:h-12 sm:w-12"><Icon className="h-5 w-5 text-muted-foreground" /></span>
+                  <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-[11px] sm:h-10 sm:w-10"><Icon className="h-5 w-5 text-muted-foreground" /></span>
                   <div className="min-w-0">
-                    <p className="truncate text-[13px] text-muted-foreground sm:text-[14px]">{a.meta}</p>
-                    <h3 className="truncate text-[19px] font-semibold sm:text-[24px] tracking-[-0.025em]">{a.title}</h3>
+                    <p className="truncate text-[13px] text-muted-foreground sm:text-[13px]">{a.meta}</p>
+                    <h3 className="truncate text-[15px] font-semibold sm:text-[17px] tracking-[-0.015em]">{a.title}</h3>
                   </div>
                 </div>
                 <div className="mt-5 flex items-center justify-between gap-2 sm:mt-6 sm:gap-3">
-                  <button onClick={() => snooze(a.id)} className="gloss-btn flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[14px] font-medium text-muted-foreground sm:h-11 sm:px-5 sm:text-[15px] shadow-soft transition-colors hover:text-foreground">
+                  <button onClick={() => snooze(a.id)} className="gloss-btn flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-medium text-muted-foreground sm:h-11 sm:px-5 sm:text-[13px] shadow-soft transition-colors hover:text-foreground">
                     <Bell className="h-4 w-4" /> <span className="hidden min-[400px]:inline">Remind me later</span><span className="min-[400px]:hidden">Later</span>
                   </button>
-                  <motion.button whileTap={{ scale: 0.95 }} onClick={() => dismiss(a.id)} className="bg-success flex h-10 min-w-0 items-center gap-2 rounded-full px-4 text-[14px] sm:h-11 sm:px-5 sm:text-[15px] font-medium text-primary-foreground">
+                  <motion.button whileTap={{ scale: 0.95 }} onClick={() => dismiss(a.id)} className="bg-success flex h-10 min-w-0 items-center gap-2 rounded-full px-4 text-[13px] sm:h-11 sm:px-5 sm:text-[13px] font-medium text-primary-foreground">
                     <Check className="h-4 w-4 shrink-0" strokeWidth={3} /> <span className="truncate">{a.cta}</span>
                   </motion.button>
                 </div>
@@ -146,9 +146,9 @@ function NoticeCard({ n, i, open, gap, total, onRemove }: { n: Notice; i: number
         className="pill-glass relative flex h-full cursor-grab items-center gap-3.5 rounded-full px-3 active:cursor-grabbing sm:px-4"
       >
         <motion.div animate={{ opacity: open || i === 0 ? 1 : 0 }} className="flex min-w-0 flex-1 items-center gap-3.5">
-          <span className="gloss-btn grid h-11 w-11 shrink-0 place-items-center rounded-[14px]"><Icon className="h-5 w-5 text-primary" /></span>
+          <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-[11px]"><Icon className="h-5 w-5 text-primary" /></span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[14px] font-semibold tracking-[-0.01em] text-wall-foreground sm:text-[15px]">{n.text}</p>
+            <p className="truncate text-[13px] font-semibold tracking-[-0.01em] text-wall-foreground sm:text-[13px]">{n.text}</p>
             <p className="text-[13px] text-wall-muted">{n.tone === "success" ? "Money · Documents" : n.tone === "info" ? "Documents" : "Sales"}</p>
           </div>
           <span className="shrink-0 pr-2 text-[12px] text-wall-muted transition-opacity group-hover:opacity-0">{n.time}</span>
@@ -202,8 +202,8 @@ export function Projects({ items }: { items: Project[] }) {
                   <span className="rounded-full bg-accent px-2.5 py-1 text-[12px] font-medium text-accent-foreground">{p.stage}</span>
                   <span className="text-[13px] text-muted-foreground">Due {p.due}</span>
                 </div>
-                <h3 className="mt-4 truncate text-[20px] font-semibold sm:text-[22px] tracking-[-0.025em]">{p.name}</h3>
-                <p className="text-[14px] text-muted-foreground">{p.client}</p>
+                <h3 className="mt-4 truncate text-[15px] font-semibold sm:text-[16px] tracking-[-0.015em]">{p.name}</h3>
+                <p className="text-[13px] text-muted-foreground">{p.client}</p>
                 <div className="mt-5 h-2 overflow-hidden rounded-full bg-muted">
                   <motion.div className="bg-progress h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${p.progress}%` }} transition={{ duration: 1.2, ease, delay: 0.6 + i * 0.1 }} />
                 </div>
@@ -223,7 +223,7 @@ export function Projects({ items }: { items: Project[] }) {
 function Heading({ title, count, action, onAction }: { title: string; count?: number; action?: string; onAction?: () => void }) {
   return (
     <div className="flex items-center justify-between px-1">
-      <h2 className="text-[18px] font-semibold tracking-[-0.02em] sm:text-[20px]">{title}{count !== undefined && <span className="ml-2 text-muted-foreground">{count}</span>}</h2>
+      <h2 className="text-[14px] font-semibold tracking-[-0.02em] sm:text-[15px]">{title}{count !== undefined && <span className="ml-2 text-muted-foreground">{count}</span>}</h2>
       {action && <button onClick={onAction} className="gloss-btn rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-background">{action}</button>}
     </div>
   );

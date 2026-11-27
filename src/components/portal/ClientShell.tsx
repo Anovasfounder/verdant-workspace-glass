@@ -53,7 +53,7 @@ export function ClientTopPill({ freelancer }: { freelancer: string }) {
       className="glass glass-thin flex w-full min-w-0 items-center gap-1.5 rounded-full p-1.5 sm:w-auto">
       <span className="flex min-w-0 flex-1 items-center gap-2.5 px-2">
         <span className="bg-success grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-semibold text-primary-foreground">{freelancer[0]}</span>
-        <span className="min-w-0"><span className="block text-[11px] leading-none text-muted-foreground">Your studio</span><span className="block truncate text-[14px] font-semibold">{freelancer}</span></span>
+        <span className="min-w-0"><span className="block text-[11px] leading-none text-muted-foreground">Your studio</span><span className="block truncate text-[13px] font-semibold">{freelancer}</span></span>
       </span>
       <button aria-label="Updates" className="gloss-btn relative grid h-10 w-10 shrink-0 place-items-center rounded-full"><Bell className="h-[18px] w-[18px]" /><span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-background" /></button>
       <button aria-label="My details" className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full"><img src={userIcon.url} alt="" className="h-5 w-5" /></button>
@@ -92,7 +92,7 @@ export function AIAssistant() {
             <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
               {msgs.map((m, i) => (
                 <motion.div key={i} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={`flex ${m.from === "me" ? "justify-end" : ""}`}>
-                  <p className={`max-w-[85%] rounded-[20px] px-4 py-2.5 text-[14px] leading-snug ${m.from === "me" ? "bg-success text-primary-foreground" : "gloss-btn"}`}>{m.text}</p>
+                  <p className={`max-w-[85%] rounded-[20px] px-4 py-2.5 text-[13px] leading-snug ${m.from === "me" ? "bg-success text-primary-foreground" : "gloss-btn"}`}>{m.text}</p>
                 </motion.div>
               ))}
               {typing && <div className="gloss-btn flex w-16 gap-1 rounded-full px-4 py-3">{[0, 1, 2].map((d) => <motion.span key={d} className="h-1.5 w-1.5 rounded-full bg-muted-foreground" animate={{ y: [0, -3, 0] }} transition={{ duration: 0.6, repeat: Infinity, delay: d * 0.12 }} />)}</div>}
@@ -102,7 +102,7 @@ export function AIAssistant() {
               {aiSuggestions.map((s) => <button key={s} onClick={() => ask(s)} className="gloss-btn shrink-0 rounded-full px-3 py-1.5 text-[12px] font-medium">{s}</button>)}
             </div>
             <form onSubmit={(e) => { e.preventDefault(); ask(input); }} className="flex items-center gap-2 p-3">
-              <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask anything…" className="gloss-btn h-11 min-w-0 flex-1 rounded-full px-4 text-[14px] outline-none" />
+              <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="Ask anything…" className="gloss-btn h-11 min-w-0 flex-1 rounded-full px-4 text-[13px] outline-none" />
               <button aria-label="Send" className="bg-success grid h-11 w-11 shrink-0 place-items-center rounded-full text-primary-foreground"><Send className="h-4 w-4" /></button>
             </form>
           </motion.div>
