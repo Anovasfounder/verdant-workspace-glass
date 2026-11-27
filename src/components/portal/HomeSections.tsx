@@ -146,16 +146,19 @@ function NoticeCard({ n, i, open, gap, total, onRemove }: { n: Notice; i: number
   const trashScale = useTransform(x, [-140, -40], [1.1, 0.7]);
   return (
     <motion.div
+      layout="position"
       initial={{ opacity: 0, y: -12 }}
-      animate={{ opacity: 1, y: i * gap, scale: open ? 1 : 1 - i * 0.05, zIndex: total - i }}
+      animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.2, ease } }}
       transition={{ type: "spring", stiffness: 380, damping: 34, mass: 0.8 }}
-      className="group absolute will-change-transform inset-x-0 top-0 h-[76px]"
+      style={{ top: Math.min(i, 4) * 10, zIndex: i + 1, marginBottom: gap - 76 }}
+      className="group sticky h-[76px] shrink-0 will-change-transform"
     >
       <motion.button onClick={onRemove} aria-label="Delete notification" style={{ opacity: trashOpacity, scale: trashScale }}
         className="bg-danger absolute right-2 top-1/2 grid h-14 w-14 -translate-y-1/2 place-items-center rounded-full text-destructive-foreground">
         <Trash2 className="h-5 w-5" />
       </motion.button>
+      <motion.div aria-hidden style={{ x }} className="absolute inset-0 rounded-full bg-popover" />
       <motion.div style={{ x }} drag={open || i === 0 ? "x" : false} dragConstraints={{ left: -150, right: 0 }} dragElastic={0.1}
         onDragEnd={(_, info) => { if (info.offset.x < -120) onRemove(); else animate(x, info.offset.x < -50 ? -80 : 0, { type: "spring", stiffness: 400, damping: 35 }); }}
         className="pill-glass relative flex h-full cursor-grab items-center gap-3.5 rounded-full px-3 active:cursor-grabbing sm:px-4"
@@ -180,23 +183,20 @@ function NoticeCard({ n, i, open, gap, total, onRemove }: { n: Notice; i: number
 }
 
 export function Notifications({ items, title = "Recent notifications" }: { items: Notice[]; title?: string }) {
-  const [open, setOpen] = useState(false);
   const [list, setList] = useState(items);
-  const [hover, setHover] = useState(false);
-  const expanded = open || hover;
-  const gap = expanded ? 84 : 14;
   return (
     <motion.section {...rise(5)} className="flex flex-col gap-4">
-      <Heading title={title} action={open ? "Show less" : "Show all"} onAction={() => setOpen((v) => !v)} />
-      <div className="bg-wall relative overflow-hidden rounded-[28px] p-3 sm:rounded-[36px] sm:p-4" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
-        {list.length === 0 ? <div className="py-10 text-center"><CircleCheck className="mx-auto h-7 w-7 text-primary" /><p className="mt-2 text-sm text-wall-muted">No new notifications</p></div> : (
-          <motion.div animate={{ height: 76 + (list.length - 1) * gap }} transition={{ type: "spring", stiffness: 260, damping: 30 }} className="relative">
+      <Heading title={title} count={list.length} />
+      <div className="bg-wall relative rounded-[28px] p-3 sm:rounded-[36px] sm:p-4">
+        {list.length === 0 ? <div className="grid h-[300px] place-items-center text-center"><div><CircleCheck className="mx-auto h-7 w-7 text-primary" /><p className="mt-2 text-sm text-wall-muted">No new notifications</p></div></div> : (
+          <div className="relative flex h-[300px] flex-col overflow-y-auto overscroll-contain rounded-[38px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <AnimatePresence initial={false}>
-              {list.map((n, i) => <NoticeCard key={n.id} n={n} i={i} open={expanded} gap={gap} total={list.length} onRemove={() => setList((l) => l.filter((x) => x.id !== n.id))} />)}
+              {list.map((n, i) => <NoticeCard key={n.id} n={n} i={i} open gap={86} total={list.length} onRemove={() => setList((l) => l.filter((x) => x.id !== n.id))} />)}
             </AnimatePresence>
-          </motion.div>
+            <div className="h-24 shrink-0" />
+          </div>
         )}
-        <p className="mt-3 text-center text-[12px] text-wall-muted"><span className="hidden sm:inline">Hover for actions · </span>Swipe left to delete</p>
+        <p className="mt-3 text-center text-[12px] text-wall-muted">Scroll to see more · <span className="hidden sm:inline">Hover for actions · </span>Swipe left to delete</p>
       </div>
     </motion.section>
   );
