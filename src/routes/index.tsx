@@ -19,18 +19,19 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-hidden">
+      <div aria-hidden className="boot-loader"><span /></div>
       <Sidebar />
       <MobileBar />
       <Mascot />
-      <main className="mx-auto max-w-[1440px] px-5 pb-40 pt-6 md:pl-[128px] md:pr-8 md:pt-8">
-        <div className="flex flex-col-reverse gap-5 md:flex-row md:items-start md:justify-between">
+      <main className="mx-auto max-w-[1440px] px-4 pb-32 pt-4 sm:px-6 sm:pt-6 md:pb-16 md:pl-[124px] md:pr-8 md:pt-8">
+        <div className="flex flex-col-reverse gap-4 lg:flex-row lg:items-start lg:justify-between">
           <GoalCard name={freelancer.name} collected={goal.collected} target={goal.target} unpaid={goal.invoicedUnpaid} />
-          <div className="flex justify-end"><TopPill unread={notices.length} /></div>
+          <div className="flex sm:justify-end"><TopPill unread={notices.length} /></div>
         </div>
-        <div className="mt-8 flex flex-col gap-10">
+        <div className="mt-6 flex flex-col gap-8 sm:mt-8 sm:gap-10">
           <StatGrid stats={stats} />
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <div className="grid gap-8 sm:gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
             <ActionStack items={actions} />
             <Notifications items={notices} />
           </div>
