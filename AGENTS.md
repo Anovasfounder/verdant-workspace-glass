@@ -31,3 +31,4 @@ use the editor.
 
 - This project is the Freelancer Portal only; the client portal is a separate project, so keep shared data shapes in `src/data/` typed and portable for later merging.
 - Portal shell (sidebar, top pill, mascot) lives in `src/components/portal/Shell.tsx` so every section reuses it.
+- Client portal overview lives at `/client` in this project (requested by the client-portal developer); it reuses the freelancer design tokens and shared sections, with its own shell in `src/components/portal/ClientShell.tsx`. Keep `/` (freelancer Home) untouched when working on client screens.

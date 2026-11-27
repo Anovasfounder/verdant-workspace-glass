@@ -164,7 +164,7 @@ function NoticeCard({ n, i, open, gap, total, onRemove }: { n: Notice; i: number
   );
 }
 
-export function Notifications({ items }: { items: Notice[] }) {
+export function Notifications({ items, title = "Recent notifications" }: { items: Notice[]; title?: string }) {
   const [open, setOpen] = useState(false);
   const [list, setList] = useState(items);
   const [hover, setHover] = useState(false);
@@ -172,7 +172,7 @@ export function Notifications({ items }: { items: Notice[] }) {
   const gap = expanded ? 84 : 14;
   return (
     <motion.section {...rise(5)} className="flex flex-col gap-4">
-      <Heading title="Recent notifications" action={open ? "Show less" : "Show all"} onAction={() => setOpen((v) => !v)} />
+      <Heading title={title} action={open ? "Show less" : "Show all"} onAction={() => setOpen((v) => !v)} />
       <div className="bg-wall relative overflow-hidden rounded-[28px] p-3 sm:rounded-[36px] sm:p-4" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
         {list.length === 0 ? <div className="py-10 text-center"><CircleCheck className="mx-auto h-7 w-7 text-primary" /><p className="mt-2 text-sm text-wall-muted">No new notifications</p></div> : (
           <motion.div animate={{ height: 76 + (list.length - 1) * gap }} transition={{ type: "spring", stiffness: 260, damping: 30 }} className="relative">
