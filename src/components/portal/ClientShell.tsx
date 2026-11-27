@@ -4,6 +4,7 @@ import { Bell, FolderKanban, FileText, LayoutGrid, MessageCircle, Send, Sparkles
 import sidebarIcon from "@/assets/icon-sidebar.png.asset.json";
 import homeIcon from "@/assets/icon-home.png.asset.json";
 import userIcon from "@/assets/icon-user.png.asset.json";
+import { NotifBell } from "./Shell";
 import mascot from "@/assets/mascot.png.asset.json";
 import { aiAnswers, aiSuggestions } from "@/data/client";
 
@@ -56,7 +57,7 @@ export function ClientTopPill({ freelancer }: { freelancer: string }) {
         <span className="bg-success grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-semibold text-primary-foreground">{freelancer[0]}</span>
         <span className="min-w-0"><span className="block text-[11px] leading-none text-muted-foreground">Your studio</span><span className="block truncate text-[13px] font-semibold">{freelancer}</span></span>
       </span>
-      <button aria-label="Updates" className="gloss-btn relative grid h-10 w-10 shrink-0 place-items-center rounded-full"><Bell className="h-[18px] w-[18px]" /><span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-background" /></button>
+      <NotifBell count={4} label="Updates" />
       <button aria-label="My details" className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full"><img src={userIcon.url} alt="" className="h-5 w-5" /></button>
     </motion.div>
   );

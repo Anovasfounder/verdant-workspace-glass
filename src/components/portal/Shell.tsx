@@ -88,10 +88,7 @@ export function TopPill({ unread }: { unread: number }) {
       <button className="flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95">
         <Plus className="h-4 w-4" /> <span className="hidden min-[380px]:inline">New</span>
       </button>
-      <button aria-label="Notifications" className="relative grid h-10 w-10 place-items-center rounded-full gloss-btn transition-transform hover:scale-105">
-        <Bell className="h-[18px] w-[18px]" />
-        {unread > 0 && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary ring-2 ring-background" />}
-      </button>
+      <NotifBell count={unread} />
       <button aria-label="Profile" className="grid h-10 w-10 place-items-center rounded-full gloss-btn">
         <img src={userIcon.url} alt="" className="h-5 w-5" />
       </button>
@@ -112,5 +109,21 @@ export function Mascot() {
         <motion.img src={mascot.url} alt="" className="h-9 w-9 mix-blend-multiply sm:h-12 sm:w-12" animate={{ y: [0, -5, 0] }} transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }} />
       </button>
     </div>
+  );
+}
+
+export function NotifBell({ count, label = "Notifications" }: { count: number; label?: string }) {
+  return (
+    <button aria-label={`${label}${count ? ` · ${count} new` : ""}`} className="group relative grid h-10 w-10 shrink-0 place-items-center rounded-full gloss-btn transition-transform hover:scale-105">
+      <motion.span className="grid origin-top" animate={count ? { rotate: [0, 16, -14, 10, -6, 0] } : {}} transition={{ duration: 0.9, repeat: Infinity, repeatDelay: 3.2, ease: "easeInOut" }}>
+        <Bell className="h-[18px] w-[18px]" />
+      </motion.span>
+      {count > 0 && (
+        <motion.span key={count} initial={{ scale: 0 }} animate={{ scale: [0, 1.2, 1] }} transition={{ duration: 0.45 }}
+          className="notif-badge absolute -right-1.5 -top-1.5 grid h-[19px] min-w-[19px] place-items-center rounded-full px-1 text-[10.5px] font-semibold leading-none">
+          {count > 9 ? "9+" : count}
+        </motion.span>
+      )}
+    </button>
   );
 }
