@@ -24,13 +24,13 @@ export function DocumentsPage({ top, freelancer }: { top: React.ReactNode; freel
 
   return (
     <>
-      <div className="flex flex-col-reverse gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease }}>
+      <div className="flex flex-col-reverse gap-4">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3, ease }}>
           <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Shared by {freelancer}</p>
           <h1 className="mt-1 text-[26px] sm:text-[30px]">Documents</h1>
           <p className="mt-1 text-[13px] text-muted-foreground">{count("waiting")} waiting for you · {docs.length} in total</p>
         </motion.div>
-        <div className="flex sm:justify-end">{top}</div>
+        <div className="sticky-top">{top}</div>
       </div>
 
       <div className="mt-7 grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-6 lg:grid-cols-4">
@@ -89,7 +89,7 @@ function Folder({ i, tone, title, meta, active, onClick, badge, left, center, pa
   badge?: React.ReactNode; left?: React.ReactNode; center?: React.ReactNode; papers?: "docs" | "sheet" | "cards";
 }) {
   return (
-    <motion.button onClick={onClick} initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 0.06 + i * 0.06, duration: 0.5, ease }}
+    <motion.button onClick={onClick} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03, duration: 0.3, ease }}
       whileHover="hover" whileTap={{ scale: 0.97 }}
       className={`group flex flex-col items-center rounded-[28px] p-3 pb-4 text-center transition-colors sm:p-4 ${active ? "bg-foreground/[0.045]" : "hover:bg-foreground/[0.03]"}`}>
       <div className="relative aspect-[1.35] w-full max-w-[260px]">

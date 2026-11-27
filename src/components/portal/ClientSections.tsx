@@ -1,22 +1,14 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { Check, Download, Eye, FileText, Paperclip, PenLine, Sparkles, Wallet, X } from "lucide-react";
-import { rise } from "./HomeSections";
+import { GoalCard, rise } from "./HomeSections";
 import { inr, useCountUp } from "./useCountUp";
 import type { files as FilesT, milestones as MilestonesT } from "@/data/client";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
 export function Hello({ name, company }: { name: string; company: string }) {
-  const hour = new Date().getHours();
-  const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  return (
-    <motion.section {...rise(0)} className="glass w-full rounded-[32px] p-5 sm:rounded-[44px] sm:p-7 lg:w-[440px]">
-      <span className="gloss-btn inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-medium"><span className="h-1.5 w-1.5 rounded-full bg-primary" /> {company} · Client portal</span>
-      <h1 className="mt-4 text-[20px] font-semibold leading-[1.1] tracking-[-0.02em] sm:text-[26px]">{greet}, {name}.</h1>
-      <p className="mt-2 text-[13px] text-muted-foreground">Everything about your project, in one place. You have <span className="font-semibold text-primary">3 things</span> to look at.</p>
-    </motion.section>
-  );
+  return <GoalCard name={name} sub={`${company} · Client portal`} tip={<>You have <span className="font-semibold text-primary">3 things</span> to look at. Latest: Contract v2 is ready to sign.</>} />;
 }
 
 export function CurrentProject({ p, steps }: { p: { name: string; progress: number; start: string; due: string; revisionsUsed: number; revisionsIncluded: number }; steps: typeof MilestonesT }) {

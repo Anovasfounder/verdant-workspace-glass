@@ -33,3 +33,4 @@ use the editor.
 - Portal shell (sidebar, top pill, mascot) lives in `src/components/portal/Shell.tsx` so every section reuses it.
 - Client portal overview lives at `/client` in this project (requested by the client-portal developer); it reuses the freelancer design tokens and shared sections, with its own shell in `src/components/portal/ClientShell.tsx`. Keep `/` (freelancer Home) untouched when working on client screens.
 - Client sub-pages use flat routes like `src/routes/client_.documents.tsx` (URL /client/documents) so /client stays a leaf page; sidebar links come from `hrefs` in ClientShell.tsx.
+- Freelancer pages pass `active` to Sidebar/MobileBar; routable nav items come from `hrefs` in Shell.tsx (e.g. /tools). Page wrappers use overflow-x-clip (not hidden) so the sticky top bar works.

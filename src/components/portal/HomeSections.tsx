@@ -1,11 +1,11 @@
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useState } from "react";
-import { AlertTriangle, ArrowUpRight, Bell, Check, CircleCheck, FileText, Inbox, MoreHorizontal, RefreshCw, Trash2, Users, Wallet, X } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Bell, Check, CircleCheck, FileText, Inbox, MoreHorizontal, RefreshCw, Trash2, Users, Wallet, X , Sparkles } from "lucide-react";
 import type { ActionItem, Notice, Project, Stat } from "@/data/home";
 import { inr, useCountUp } from "./useCountUp";
 
 const ease = [0.22, 1, 0.36, 1] as const;
-export const rise = (i = 0) => ({ initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.05 + i * 0.035, duration: 0.45, ease } });
+export const rise = (i = 0) => ({ initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { delay: Math.min(i, 6) * 0.025, duration: 0.3, ease } });
 
 const statIcon = { clients: Users, collected: Wallet, outstanding: AlertTriangle, leads: ArrowUpRight, progress: RefreshCw, paid: CircleCheck, due: Wallet, reviews: Bell } as const;
 const statTone = { mint: "var(--stat-mint)", lime: "var(--stat-lime)", peach: "var(--stat-peach)", rose: "var(--stat-rose)" } as const;
@@ -48,33 +48,17 @@ export function StatGrid({ stats }: { stats: Stat[] }) {
   return <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{stats.map((s, i) => <StatTile key={s.id} s={s} i={i} />)}</div>;
 }
 
-export function GoalCard({ name, collected, target, unpaid }: { name: string; collected: number; target: number; unpaid: number }) {
-  const pct = Math.round((collected / target) * 100);
-  const v = useCountUp(collected);
+export function GoalCard({ name, tip, sub }: { name: string; tip: React.ReactNode; sub?: string }) {
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
-  const date = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
-  const r = 38, c = 2 * Math.PI * r;
+  const date = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
   return (
-    <motion.section {...rise(0)} className="glass flex w-full flex-col justify-between gap-5 rounded-[32px] p-5 sm:gap-6 sm:rounded-[44px] sm:p-7 lg:w-[400px]">
-      <div>
-        <p className="text-[13px] font-medium uppercase tracking-[0.06em] text-muted-foreground">{date}</p>
-        <h1 className="mt-1.5 text-[20px] font-semibold sm:text-[24px] leading-[1.05] tracking-[-0.02em]">{greet}, {name}.</h1>
-        <p className="mt-2 text-[13px] text-muted-foreground">Here's where your business stands today.</p>
-      </div>
-      <div className="flex items-center gap-5">
-        <svg viewBox="0 0 96 96" className="h-20 w-20 shrink-0 -rotate-90 sm:h-24 sm:w-24">
-          <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stopColor="var(--chart-2)" /><stop offset="1" stopColor="var(--primary)" /></linearGradient></defs>
-          <circle cx="48" cy="48" r={r} fill="none" stroke="var(--muted)" strokeWidth="9" />
-          <motion.circle cx="48" cy="48" r={r} fill="none" stroke="url(#g)" strokeWidth="9" strokeLinecap="round" strokeDasharray={c}
-            initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - pct / 100) }} transition={{ duration: 1.4, ease, delay: 0.3 }} />
-        </svg>
-        <div className="min-w-0">
-          <p className="text-[13px] text-muted-foreground">Monthly goal · {pct}%</p>
-          <p className="display-num text-[20px] leading-tight">₹{inr(v)}</p>
-          <p className="text-[13px] text-muted-foreground">of ₹{inr(target)} collected</p>
-          <p className="mt-1 text-[12px] text-muted-foreground/80">₹{inr(unpaid)} invoiced, not yet paid</p>
-        </div>
+    <motion.section {...rise(0)} className="glass flex w-full items-start gap-3.5 rounded-[28px] p-4 sm:max-w-[520px] sm:rounded-[32px] sm:p-5">
+      <span className="tool-shine tool-shine-loop ink-ball relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full"><Sparkles className="relative h-[18px] w-[18px] text-ink-foreground" /></span>
+      <div className="min-w-0">
+        <p className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">{sub ?? date}</p>
+        <h1 className="mt-0.5 text-[18px] font-semibold leading-tight tracking-[-0.02em] sm:text-[20px]">{greet}, {name}.</h1>
+        <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{tip}</p>
       </div>
     </motion.section>
   );
@@ -87,7 +71,7 @@ export function ActionStack({ items }: { items: ActionItem[] }) {
   const dismiss = (id: string) => setList((l) => l.filter((x) => x.id !== id));
   const snooze = (id: string) => setList((l) => { const x = l.find((i) => i.id === id); return x ? [...l.filter((i) => i.id !== id), x] : l; });
   return (
-    <motion.section {...rise(4)} className="flex flex-col gap-4">
+    <motion.section {...rise(4)} className="flex min-w-0 flex-col gap-4">
       <Heading title="Needs your action" count={list.length} />
       <div className="relative [--ac-h:156px] sm:[--ac-h:164px]" style={{ height: 'calc(var(--ac-h) + ' + Math.min(Math.max(list.length - 1, 0), 2) * 14 + 'px)' }}>
         <AnimatePresence initial={false}>
@@ -107,7 +91,7 @@ export function ActionStack({ items }: { items: ActionItem[] }) {
                 className="glass absolute inset-x-0 top-0 h-[var(--ac-h)] rounded-[28px] bg-glass-strong p-5 origin-bottom sm:rounded-[32px] sm:p-6"
               >
                 {i === 0 && (
-                  <div className="absolute -right-2 -top-3 flex gap-1.5">
+                  <div className="absolute right-3 -top-3 flex gap-1.5 sm:-right-2">
                     <button aria-label="More" className="grid h-9 w-9 place-items-center gloss-btn rounded-full text-muted-foreground"><MoreHorizontal className="h-4 w-4" /></button>
                     <button onClick={() => dismiss(a.id)} aria-label="Dismiss" className="grid h-9 w-9 place-items-center gloss-btn rounded-full text-muted-foreground"><X className="h-4 w-4" /></button>
                   </div>
@@ -185,7 +169,7 @@ function NoticeCard({ n, i, open, gap, total, onRemove }: { n: Notice; i: number
 export function Notifications({ items, title = "Recent notifications" }: { items: Notice[]; title?: string }) {
   const [list, setList] = useState(items);
   return (
-    <motion.section {...rise(5)} className="flex flex-col gap-4">
+    <motion.section {...rise(5)} className="flex min-w-0 flex-col gap-4">
       <Heading title={title} count={list.length} />
       <div className="bg-wall relative rounded-[28px] p-3 sm:rounded-[36px] sm:p-4">
         {list.length === 0 ? <div className="grid h-[300px] place-items-center text-center"><div><CircleCheck className="mx-auto h-7 w-7 text-primary" /><p className="mt-2 text-sm text-wall-muted">No new notifications</p></div></div> : (

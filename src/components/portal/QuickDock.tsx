@@ -49,7 +49,7 @@ function Panel({ title, sub, onClose, children }: { title: string; sub: string; 
     <div className="relative w-[min(340px,calc(100vw-24px))]">
       <div aria-hidden className="absolute inset-x-6 -bottom-2 h-10 rounded-[28px] bg-glass shadow-soft" />
       <div aria-hidden className="absolute inset-x-12 -bottom-4 h-10 rounded-[28px] bg-glass/60 shadow-soft" />
-      <div className="glass relative overflow-hidden rounded-[32px] bg-glass-strong">
+      <div className="glass relative max-h-[calc(100dvh-230px)] overflow-y-auto overscroll-contain rounded-[32px] bg-glass-strong [scrollbar-width:none] md:max-h-[calc(100dvh-200px)]">
         <div className="flex items-start justify-between px-5 pt-5">
           <div><p className="text-[12px] text-muted-foreground">{sub}</p><h3 className="text-[17px]">{title}</h3></div>
           <button onClick={onClose} aria-label="Close" className="capsule grid h-8 w-8 place-items-center text-muted-foreground"><X className="h-3.5 w-3.5" /></button>

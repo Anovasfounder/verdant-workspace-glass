@@ -245,3 +245,61 @@ h1, h2, h3, h1.font-semibold, h2.font-semibold, h3.font-semibold { font-weight: 
 .tool-shine-loop { box-shadow: var(--rim), 0 0 0 0.5px oklch(0.2 0 0 / 0.08), 0 6px 16px -6px oklch(0.62 0.13 150 / 0.55); }
 @keyframes tool-sweep { 0% { transform: translateX(-130%); } 40%, 100% { transform: translateX(130%); } }
 .tool-shine-loop:hover::after { animation-duration: 1.2s; }
+
+/* Sticky top bar (search / bell / profile) */
+.sticky-top { position: sticky; top: 12px; z-index: 35; display: flex; justify-content: flex-end; pointer-events: none; }
+.sticky-top > * { pointer-events: auto; }
+@media (min-width: 640px) { .sticky-top { top: 18px; } }
+
+/* No pinch / double-tap zoom, no text copy (inputs stay usable) */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+body { user-select: none; }
+input, textarea, [contenteditable] { user-select: text; }
+img { -webkit-user-drag: none; }
+
+/* Tool cards: soft corner gradient + vignette + inner shadow */
+:root {
+  --tool-green: oklch(0.86 0.12 150);
+  --tool-sky: oklch(0.84 0.1 240);
+  --tool-peach: oklch(0.86 0.11 55);
+  --tool-lilac: oklch(0.82 0.11 295);
+  --tool-rose: oklch(0.85 0.1 10);
+  --tool-lime: oklch(0.9 0.12 120);
+  --tool-ink-green: oklch(0.5 0.13 150);
+  --tool-ink-sky: oklch(0.5 0.14 245);
+  --tool-ink-peach: oklch(0.6 0.15 50);
+  --tool-ink-lilac: oklch(0.5 0.17 290);
+  --tool-ink-rose: oklch(0.55 0.16 15);
+  --tool-ink-lime: oklch(0.52 0.12 125);
+}
+@utility tool-card {
+  position: relative;
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--tc) 0%, color-mix(in oklab, var(--tc) 35%, transparent) 38%, transparent 66%),
+    linear-gradient(180deg, oklch(1 0 0 / 0.92), oklch(0.985 0.002 260 / 0.9));
+  box-shadow: var(--rim), inset 0 -18px 40px -24px oklch(0.2 0 0 / 0.12), inset 0 0 60px -30px oklch(0.2 0 0 / 0.1), 0 1px 2px oklch(0.2 0 0 / 0.05), 0 18px 40px -24px oklch(0.2 0 0 / 0.22);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+@utility tc-green { --tc: var(--tool-green); --ti: var(--tool-ink-green); }
+@utility tc-sky { --tc: var(--tool-sky); --ti: var(--tool-ink-sky); }
+@utility tc-peach { --tc: var(--tool-peach); --ti: var(--tool-ink-peach); }
+@utility tc-lilac { --tc: var(--tool-lilac); --ti: var(--tool-ink-lilac); }
+@utility tc-rose { --tc: var(--tool-rose); --ti: var(--tool-ink-rose); }
+@utility tc-lime { --tc: var(--tool-lime); --ti: var(--tool-ink-lime); }
+@utility text-ti { color: var(--ti); }
+@source inline("tc-green tc-sky tc-peach tc-lilac tc-rose tc-lime");
+
+/* Dotted generation animation */
+.gen-dots { display: grid; grid-template-columns: repeat(12, 1fr); gap: 7px; }
+.gen-dots span { width: 6px; height: 6px; border-radius: 999px; background: var(--primary); opacity: 0.15; animation: gen-wave 1.4s ease-in-out infinite; }
+@keyframes gen-wave { 0%, 100% { opacity: 0.12; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.15); } }
+.dot-typing span { display: inline-block; width: 4px; height: 4px; margin: 0 1.5px; border-radius: 999px; background: currentColor; animation: gen-wave 1s ease-in-out infinite; }
+.dot-typing span:nth-child(2) { animation-delay: 0.15s; } .dot-typing span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes twinkle { 0%, 100% { opacity: 0.35; transform: scale(0.8) rotate(0deg); } 50% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
+.twinkle { animation: twinkle 3s ease-in-out infinite; }
+@utility input-capsule {
+  width: 100%; min-width: 0; border-radius: 999px; padding: 0.65rem 1rem; font-size: 13px; outline: none;
+  background: linear-gradient(180deg, oklch(0.97 0.002 260), oklch(1 0 0));
+  box-shadow: inset 0 1px 3px oklch(0.2 0 0 / 0.1), var(--rim);
+  &:focus { box-shadow: inset 0 1px 3px oklch(0.2 0 0 / 0.1), 0 0 0 3px color-mix(in oklab, var(--primary) 25%, transparent); }
+}

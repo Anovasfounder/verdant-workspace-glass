@@ -20,7 +20,7 @@ export const Route = createFileRoute("/client_/documents")({
 
 function Page() {
   return (
-    <div className="client-theme min-h-screen overflow-x-hidden">
+    <div className="client-theme min-h-screen overflow-x-clip">
       <ClientSidebar active="documents" />
       <ClientMobileBar active="documents" />
       <QuickDock storageKey="client-todo" />

@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { QuickDock } from "@/components/portal/QuickDock";
 import { MobileBar, Sidebar, TopPill } from "@/components/portal/Shell";
 import { ActionStack, GoalCard, Notifications, Projects, StatGrid } from "@/components/portal/HomeSections";
-import { actions, freelancer, goal, notices, projects, stats } from "@/data/home";
+import { actions, freelancer, notices, projects, stats } from "@/data/home";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -20,16 +20,14 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   return (
-    <div className="min-h-screen overflow-x-hidden">
+    <div className="min-h-screen overflow-x-clip">
       <div aria-hidden className="boot-loader"><span /></div>
       <Sidebar />
       <MobileBar />
       <QuickDock storageKey="freelancer-todo" />
       <main className="mx-auto max-w-[1440px] px-4 pb-32 pt-4 sm:px-6 sm:pt-6 md:pb-16 md:pl-[124px] md:pr-8 md:pt-8">
-        <div className="flex flex-col-reverse gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <GoalCard name={freelancer.name} collected={goal.collected} target={goal.target} unpaid={goal.invoicedUnpaid} />
-          <div className="flex sm:justify-end"><TopPill unread={notices.length} /></div>
-        </div>
+        <div className="sticky-top"><TopPill unread={notices.length} /></div>
+        <div className="mt-4"><GoalCard name={freelancer.name} tip={<>Latest: {notices[0]?.text}. <span className="font-semibold text-primary">{actions.length} things</span> need you today.</>} /></div>
         <div className="mt-6 flex flex-col gap-8 sm:mt-8 sm:gap-10">
           <StatGrid stats={stats} />
           <div className="grid gap-8 sm:gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">

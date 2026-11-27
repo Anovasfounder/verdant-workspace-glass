@@ -21,16 +21,14 @@ export const Route = createFileRoute("/client")({
 
 function ClientOverview() {
   return (
-    <div className="client-theme min-h-screen overflow-x-hidden">
+    <div className="client-theme min-h-screen overflow-x-clip">
       <div aria-hidden className="boot-loader"><span /></div>
       <ClientSidebar />
       <ClientMobileBar />
       <QuickDock storageKey="client-todo" />
       <main className="mx-auto max-w-[1440px] px-4 pb-32 pt-4 sm:px-6 sm:pt-6 md:pb-16 md:pl-[124px] md:pr-8 md:pt-8">
-        <div className="flex flex-col-reverse gap-4 lg:flex-row lg:items-start lg:justify-between">
-          <Hello name={clientUser.name} company={clientUser.company} />
-          <div className="flex sm:justify-end"><ClientTopPill freelancer={clientUser.freelancer} /></div>
-        </div>
+        <div className="sticky-top"><ClientTopPill freelancer={clientUser.freelancer} /></div>
+        <div className="mt-4"><Hello name={clientUser.name} company={clientUser.company} /></div>
         <div className="mt-6 flex flex-col gap-8 sm:mt-8 sm:gap-10">
           <StatGrid stats={clientStats} />
           <AIInsight />
