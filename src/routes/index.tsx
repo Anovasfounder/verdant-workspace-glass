@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Mascot, MobileBar, Sidebar, TopPill } from "@/components/portal/Shell";
+import { QuickDock } from "@/components/portal/QuickDock";
+import { MobileBar, Sidebar, TopPill } from "@/components/portal/Shell";
 import { ActionStack, GoalCard, Notifications, Projects, StatGrid } from "@/components/portal/HomeSections";
 import { actions, freelancer, goal, notices, projects, stats } from "@/data/home";
 
@@ -23,7 +24,7 @@ function Home() {
       <div aria-hidden className="boot-loader"><span /></div>
       <Sidebar />
       <MobileBar />
-      <Mascot />
+      <QuickDock storageKey="freelancer-todo" />
       <main className="mx-auto max-w-[1440px] px-4 pb-32 pt-4 sm:px-6 sm:pt-6 md:pb-16 md:pl-[124px] md:pr-8 md:pt-8">
         <div className="flex flex-col-reverse gap-4 lg:flex-row lg:items-start lg:justify-between">
           <GoalCard name={freelancer.name} collected={goal.collected} target={goal.target} unpaid={goal.invoicedUnpaid} />

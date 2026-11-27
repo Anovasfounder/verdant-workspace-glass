@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AIAssistant, ClientMobileBar, ClientSidebar, ClientTopPill } from "@/components/portal/ClientShell";
+import { QuickDock } from "@/components/portal/QuickDock";
+import { ClientMobileBar, ClientSidebar, ClientTopPill } from "@/components/portal/ClientShell";
 import { AIInsight, AmountDue, CurrentProject, Hello, SharedFiles } from "@/components/portal/ClientSections";
 import { ActionStack, Notifications, StatGrid } from "@/components/portal/HomeSections";
 import { amountDue, clientStats, clientActions, clientUpdates, clientUser, currentProject, files, milestones } from "@/data/client";
@@ -24,7 +25,7 @@ function ClientOverview() {
       <div aria-hidden className="boot-loader"><span /></div>
       <ClientSidebar />
       <ClientMobileBar />
-      <AIAssistant />
+      <QuickDock storageKey="client-todo" />
       <main className="mx-auto max-w-[1440px] px-4 pb-32 pt-4 sm:px-6 sm:pt-6 md:pb-16 md:pl-[124px] md:pr-8 md:pt-8">
         <div className="flex flex-col-reverse gap-4 lg:flex-row lg:items-start lg:justify-between">
           <Hello name={clientUser.name} company={clientUser.company} />
