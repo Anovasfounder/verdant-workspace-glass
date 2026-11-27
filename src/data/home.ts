@@ -1,5 +1,5 @@
 export type Tint = "mint" | "lime" | "peach" | "rose";
-export interface Stat { id: string; label: string; value: number; prefix?: string; note: string; tint: Tint }
+export interface Stat { id: string; label: string; value: number; prefix?: string; note: string; tint: Tint; trend?: number[] }
 export interface ActionItem { id: string; kind: string; meta: string; title: string; cta: string }
 export interface Notice { id: string; text: string; time: string; tone: "success" | "info" | "neutral" }
 export interface Project { id: string; name: string; client: string; progress: number; due: string; revisionsUsed: number; revisionsIncluded: number; stage: string }
@@ -7,10 +7,10 @@ export interface Project { id: string; name: string; client: string; progress: n
 export const freelancer = { name: "Arjun", business: "Arjun Studio" };
 
 export const stats: Stat[] = [
-  { id: "clients", label: "Active clients", value: 6, note: "2 new this month", tint: "mint" },
-  { id: "collected", label: "Collected", value: 42000, prefix: "₹", note: "This month", tint: "lime" },
-  { id: "outstanding", label: "Outstanding", value: 85000, prefix: "₹", note: "2 overdue", tint: "peach" },
-  { id: "leads", label: "Open leads", value: 9, note: "3 follow-ups this week", tint: "rose" },
+  { id: "clients", trend: [3,4,4,5,4,5,6], label: "Active clients", value: 6, note: "2 new this month", tint: "mint" },
+  { id: "collected", trend: [12,18,15,24,28,34,42], label: "Collected", value: 42000, prefix: "₹", note: "This month", tint: "lime" },
+  { id: "outstanding", trend: [40,55,48,70,62,78,85], label: "Outstanding", value: 85000, prefix: "₹", note: "2 overdue", tint: "peach" },
+  { id: "leads", trend: [2,5,3,6,8,7,9], label: "Open leads", value: 9, note: "3 follow-ups this week", tint: "rose" },
 ];
 
 export const goal = { collected: 85000, target: 120000, invoicedUnpaid: 85000 };

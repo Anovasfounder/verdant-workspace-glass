@@ -7,21 +7,36 @@ import { inr, useCountUp } from "./useCountUp";
 const ease = [0.22, 1, 0.36, 1] as const;
 export const rise = (i = 0) => ({ initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.05 + i * 0.035, duration: 0.45, ease } });
 
-const statIcon = { clients: Users, collected: Wallet, outstanding: AlertTriangle, leads: ArrowUpRight } as const;
+const statIcon = { clients: Users, collected: Wallet, outstanding: AlertTriangle, leads: ArrowUpRight, progress: RefreshCw, paid: CircleCheck, due: Wallet, reviews: Bell } as const;
+const statTone = { mint: "var(--stat-mint)", lime: "var(--stat-lime)", peach: "var(--stat-peach)", rose: "var(--stat-rose)" } as const;
+
+function Spark({ data, tone, id }: { data: number[]; tone: string; id: string }) {
+  const max = Math.max(...data), min = Math.min(...data), w = 200, h = 56;
+  const pts = data.map((d, i) => [(i / (data.length - 1)) * w, h - 6 - ((d - min) / (max - min || 1)) * (h - 14)] as const);
+  const line = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] w-full">
+      <defs><linearGradient id={`sp-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={tone} stopOpacity="0.45" /><stop offset="1" stopColor={tone} stopOpacity="0" /></linearGradient></defs>
+      <motion.path d={`${line} L${w},${h} L0,${h} Z`} fill={`url(#sp-${id})`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.4 }} />
+      <motion.path d={line} fill="none" stroke={tone} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2, ease, delay: 0.25 }} />
+    </svg>
+  );
+}
 const tintClass = { mint: "tint-mint", lime: "tint-lime", peach: "tint-peach", rose: "tint-rose" } as const;
 
 function StatTile({ s, i }: { s: Stat; i: number }) {
   const v = useCountUp(s.value);
   const Icon = statIcon[s.id as keyof typeof statIcon] ?? Users;
   return (
-    <motion.div {...rise(i)} whileHover={{ y: -4 }} className={`glass glass-thin ${tintClass[s.tint]} flex min-h-36 flex-col justify-between gap-4 overflow-hidden rounded-[24px] p-4 sm:min-h-44 sm:rounded-[28px] sm:p-5`}>
-      <div className="flex items-start justify-between">
+    <motion.div {...rise(i)} whileHover={{ y: -4 }} className={`stat-card stat-${s.tint} relative flex min-h-40 flex-col justify-between gap-4 overflow-hidden rounded-[24px] p-4 sm:min-h-44 sm:rounded-[28px] sm:p-5`}>
+      {s.trend && <Spark data={s.trend} tone={statTone[s.tint]} id={s.id} />}
+      <div className="relative flex items-start justify-between">
         <span className="display-num min-w-0 truncate text-[24px] text-foreground/90 sm:text-[32px] xl:text-[36px]">
           {s.prefix && <span className="mr-0.5 align-top text-base text-foreground/50 sm:text-lg">{s.prefix}</span>}{inr(v)}
         </span>
-        <span className="hidden h-9 w-9 shrink-0 place-items-center sm:grid gloss-btn rounded-xl"><Icon className="h-4 w-4" /></span>
+        <span className="hidden h-9 w-9 shrink-0 place-items-center sm:grid metal rounded-xl"><Icon className="h-4 w-4" /></span>
       </div>
-      <div>
+      <div className="relative mb-[22%]">
         <p className="text-[13px] font-medium tracking-tight text-foreground/80 sm:text-[14px]">{s.label}</p>
         <p className="text-[13px] text-muted-foreground">{s.note}</p>
       </div>

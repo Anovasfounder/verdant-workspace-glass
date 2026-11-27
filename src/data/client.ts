@@ -1,3 +1,4 @@
+import type { Stat } from "./home";
 import type { ActionItem, Notice } from "./home";
 
 export const clientUser = { name: "Asha", company: "Asha Foods", freelancer: "Arjun Studio" };
@@ -40,3 +41,10 @@ export const aiAnswers: Record<string, string> = {
   "How many revisions are left?": "You've used 1 of 2 included revisions, so 1 is left. Extra rounds may be charged as per the contract.",
   "Summarise the contract": "Contract v2 covers design, frontend, backend and launch for ₹60,000, with 2 revisions included and a 40% advance.",
 };
+
+export const clientStats: Stat[] = [
+  { id: "progress", label: "Project progress", value: 60, note: "Backend in progress", tint: "mint", trend: [5,12,20,28,40,52,60] },
+  { id: "paid", label: "Paid so far", value: 36000, prefix: "₹", note: "2 of 3 invoices", tint: "lime", trend: [0,0,12,12,24,24,36] },
+  { id: "due", label: "Amount due", value: 24000, prefix: "₹", note: "Due 29 Nov", tint: "peach", trend: [10,14,12,18,20,22,24] },
+  { id: "reviews", label: "Waiting on you", value: 3, note: "Approvals & reviews", tint: "rose", trend: [1,2,1,3,2,4,3] },
+];

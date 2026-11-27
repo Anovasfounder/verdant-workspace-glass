@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AIAssistant, ClientMobileBar, ClientSidebar, ClientTopPill } from "@/components/portal/ClientShell";
 import { AIInsight, AmountDue, CurrentProject, Hello, SharedFiles } from "@/components/portal/ClientSections";
-import { ActionStack, Notifications } from "@/components/portal/HomeSections";
-import { amountDue, clientActions, clientUpdates, clientUser, currentProject, files, milestones } from "@/data/client";
+import { ActionStack, Notifications, StatGrid } from "@/components/portal/HomeSections";
+import { amountDue, clientStats, clientActions, clientUpdates, clientUser, currentProject, files, milestones } from "@/data/client";
 
 export const Route = createFileRoute("/client")({
   head: () => ({
@@ -31,6 +31,7 @@ function ClientOverview() {
           <div className="flex sm:justify-end"><ClientTopPill freelancer={clientUser.freelancer} /></div>
         </div>
         <div className="mt-6 flex flex-col gap-8 sm:mt-8 sm:gap-10">
+          <StatGrid stats={clientStats} />
           <AIInsight />
           <div className="grid gap-8 sm:gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
             <ActionStack items={clientActions} />
