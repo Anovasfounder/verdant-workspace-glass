@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ClientRouteImport } from './routes/client'
+import { Route as ClientsRouteImport } from './routes/clients'
 import { Route as ToolsRouteImport } from './routes/tools'
 import { Route as ClientDocumentsRouteImport } from './routes/client_.documents'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const ClientRoute = ClientRouteImport.update({
   id: '/client',
   path: '/client',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClientsRoute = ClientsRouteImport.update({
+  id: '/clients',
+  path: '/clients',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToolsRoute = ToolsRouteImport.update({
@@ -38,12 +44,14 @@ const ClientDocumentsRoute = ClientDocumentsRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/client': typeof ClientRoute
+  '/clients': typeof ClientsRoute
   '/tools': typeof ToolsRoute
   '/client/documents': typeof ClientDocumentsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/client': typeof ClientRoute
+  '/clients': typeof ClientsRoute
   '/tools': typeof ToolsRoute
   '/client/documents': typeof ClientDocumentsRoute
 }
@@ -51,20 +59,23 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/client': typeof ClientRoute
+  '/clients': typeof ClientsRoute
   '/tools': typeof ToolsRoute
   '/client_/documents': typeof ClientDocumentsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/client' | '/tools' | '/client/documents'
+  fullPaths: '/' | '/client' | '/clients' | '/tools' | '/client/documents'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/client' | '/tools' | '/client/documents'
-  id: '__root__' | '/' | '/client' | '/tools' | '/client_/documents'
+  to: '/' | '/client' | '/clients' | '/tools' | '/client/documents'
+  id:
+    '__root__' | '/' | '/client' | '/clients' | '/tools' | '/client_/documents'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ClientRoute: typeof ClientRoute
+  ClientsRoute: typeof ClientsRoute
   ToolsRoute: typeof ToolsRoute
   ClientDocumentsRoute: typeof ClientDocumentsRoute
 }
@@ -83,6 +94,13 @@ declare module '@tanstack/react-router' {
       path: '/client'
       fullPath: '/client'
       preLoaderRoute: typeof ClientRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clients': {
+      id: '/clients'
+      path: '/clients'
+      fullPath: '/clients'
+      preLoaderRoute: typeof ClientsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tools': {
@@ -105,6 +123,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ClientRoute: ClientRoute,
+  ClientsRoute: ClientsRoute,
   ToolsRoute: ToolsRoute,
   ClientDocumentsRoute: ClientDocumentsRoute,
 }
