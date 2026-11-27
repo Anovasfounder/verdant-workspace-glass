@@ -20,7 +20,7 @@ export const Route = createFileRoute("/client")({
 
 function ClientOverview() {
   return (
-    <div className="min-h-screen overflow-x-hidden">
+    <div className="client-theme min-h-screen overflow-x-hidden">
       <div aria-hidden className="boot-loader"><span /></div>
       <ClientSidebar />
       <ClientMobileBar />
