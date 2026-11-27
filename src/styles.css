@@ -97,6 +97,7 @@
   --accent-foreground: oklch(0.3 0.06 140);
   --destructive: oklch(0.63 0.2 25);
   --destructive-foreground: oklch(0.99 0 0);
+  --danger-gradient: linear-gradient(180deg, oklch(1 0 0 / 0.35), oklch(1 0 0 / 0) 50%), linear-gradient(180deg, oklch(0.7 0.19 25), oklch(0.58 0.2 25));
   --border: oklch(0.92 0.012 130);
   --input: oklch(0.92 0.012 130);
   --ring: oklch(0.78 0.14 135);
@@ -127,11 +128,11 @@
   --progress-gradient: linear-gradient(90deg, oklch(0.88 0.15 125), oklch(0.68 0.17 145));
   --page-gradient: radial-gradient(60rem 40rem at 10% -10%, oklch(0.95 0.07 125 / 0.7), transparent 60%), radial-gradient(50rem 40rem at 110% 110%, oklch(0.94 0.06 150 / 0.6), transparent 60%), oklch(0.985 0.006 130);
   --sheen: linear-gradient(180deg, oklch(1 0 0 / 0.75) 0%, oklch(1 0 0 / 0.15) 38%, oklch(1 0 0 / 0) 55%, oklch(0.9 0.04 135 / 0.12) 100%);
-  --wall: radial-gradient(80% 60% at 50% 45%, oklch(0.42 0.05 150 / 0.9), transparent 70%), linear-gradient(170deg, oklch(0.26 0.025 155), oklch(0.16 0.015 160));
-  --pill-glass: radial-gradient(70% 90% at 50% 100%, oklch(1 0 0 / 0.28), transparent 70%), linear-gradient(180deg, oklch(1 0 0 / 0.16), oklch(1 0 0 / 0.04) 60%, oklch(0.85 0.1 135 / 0.08));
-  --pill-glass-hover: radial-gradient(70% 100% at 50% 100%, oklch(1 0 0 / 0.42), transparent 75%), linear-gradient(180deg, oklch(1 0 0 / 0.24), oklch(1 0 0 / 0.06) 60%, oklch(0.85 0.1 135 / 0.12));
-  --wall-foreground: oklch(0.98 0.01 130);
-  --wall-muted: oklch(0.85 0.02 140 / 0.7);
+  --wall: radial-gradient(80% 70% at 50% 40%, oklch(0.94 0.08 130 / 0.8), transparent 70%), linear-gradient(170deg, oklch(0.99 0.01 130 / 0.7), oklch(0.95 0.03 140 / 0.55));
+  --pill-glass: radial-gradient(70% 100% at 50% 110%, oklch(0.92 0.1 130 / 0.45), transparent 70%), linear-gradient(180deg, oklch(1 0 0 / 0.95), oklch(1 0 0 / 0.6) 50%, oklch(0.97 0.02 130 / 0.75));
+  --pill-glass-hover: radial-gradient(70% 100% at 50% 110%, oklch(0.9 0.13 130 / 0.6), transparent 75%), linear-gradient(180deg, oklch(1 0 0), oklch(1 0 0 / 0.7) 50%, oklch(0.96 0.03 130 / 0.85));
+  --wall-foreground: oklch(0.2 0.012 150);
+  --wall-muted: oklch(0.55 0.012 150);
   --shadow-glass: 0 1.5px 0 oklch(1 0 0 / 1) inset, 0 -10px 24px -14px oklch(0.75 0.08 135 / 0.25) inset, 0 24px 48px -24px oklch(0.4 0.05 140 / 0.18), 0 4px 12px -6px oklch(0.4 0.03 140 / 0.08);
   --shadow-soft: 0 10px 30px -12px oklch(0.35 0.04 140 / 0.16);
   --shadow-success: 0 10px 24px -8px oklch(0.68 0.17 145 / 0.55), 0 1px 0 oklch(1 0 0 / 0.4) inset;
@@ -173,14 +174,15 @@ body { background: var(--page-gradient); background-attachment: fixed; font-fami
 @utility shadow-soft { box-shadow: var(--shadow-soft); }
 @utility display-num { font-weight: 600; letter-spacing: -0.045em; font-feature-settings: "tnum"; }
 
-@utility bg-wall { background: var(--wall); box-shadow: 0 30px 60px -30px oklch(0.2 0.04 150 / 0.55), 0 1px 0 oklch(1 0 0 / 0.15) inset; }
+@utility bg-wall { background: var(--wall); backdrop-filter: blur(28px) saturate(180%); box-shadow: var(--shadow-glass); border: 1.5px solid oklch(0.92 0.06 130 / 0.8); }
 @utility pill-glass {
   background: var(--pill-glass);
   backdrop-filter: blur(20px) saturate(160%);
-  border: 1px solid oklch(1 0 0 / 0.22);
-  border-top-color: oklch(1 0 0 / 0.5);
-  box-shadow: 0 1px 0 oklch(1 0 0 / 0.35) inset, 0 -12px 20px -12px oklch(0 0 0 / 0.35) inset, 0 14px 28px -14px oklch(0 0 0 / 0.6);
+  border: 1px solid oklch(0.92 0.03 130 / 0.9);
+  border-top-color: oklch(1 0 0);
+  box-shadow: 0 1.5px 0 oklch(1 0 0) inset, 0 -10px 18px -12px oklch(0.75 0.1 135 / 0.35) inset, 0 14px 28px -16px oklch(0.35 0.05 140 / 0.3);
   transition: background 0.4s;
   &:hover { background: var(--pill-glass-hover); }
 }
 @utility gloss-btn { background-image: linear-gradient(180deg, oklch(1 0 0 / 0.9), oklch(1 0 0 / 0.35) 50%, oklch(0.94 0.02 130 / 0.6)); box-shadow: 0 1px 0 oklch(1 0 0) inset, 0 6px 14px -8px oklch(0.3 0.04 140 / 0.35); }
+@utility bg-danger { background: var(--danger-gradient); box-shadow: 0 8px 20px -8px oklch(0.6 0.2 25 / 0.5); }

@@ -1,6 +1,6 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useState } from "react";
-import { AlertTriangle, ArrowUpRight, Bell, Check, CircleCheck, FileText, Inbox, MoreHorizontal, RefreshCw, Users, Wallet, X } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Bell, Check, CircleCheck, FileText, Inbox, MoreHorizontal, RefreshCw, Trash2, Users, Wallet, X } from "lucide-react";
 import type { ActionItem, Notice, Project, Stat } from "@/data/home";
 import { inr, useCountUp } from "./useCountUp";
 
@@ -123,6 +123,46 @@ export function ActionStack({ items }: { items: ActionItem[] }) {
 
 const toneIcon = { success: CircleCheck, info: FileText, neutral: Users } as const;
 
+function NoticeCard({ n, i, open, gap, total, onRemove }: { n: Notice; i: number; open: boolean; gap: number; total: number; onRemove: () => void }) {
+  const Icon = toneIcon[n.tone];
+  const x = useMotionValue(0);
+  const trashOpacity = useTransform(x, [-140, -40, 0], [1, 0.6, 0]);
+  const trashScale = useTransform(x, [-140, -40], [1.1, 0.7]);
+  return (
+    <motion.div layout
+      initial={{ opacity: 0, y: -20 }}
+      animate={{ opacity: 1, y: i * gap, scale: open ? 1 : 1 - i * 0.05, zIndex: total - i }}
+      exit={{ opacity: 0, x: -200, transition: { duration: 0.25 } }}
+      transition={{ type: "spring", stiffness: 300, damping: 30 }}
+      className="group absolute inset-x-0 top-0 h-[76px]"
+    >
+      <motion.button onClick={onRemove} aria-label="Delete notification" style={{ opacity: trashOpacity, scale: trashScale }}
+        className="bg-danger absolute right-2 top-1/2 grid h-14 w-14 -translate-y-1/2 place-items-center rounded-full text-destructive-foreground">
+        <Trash2 className="h-5 w-5" />
+      </motion.button>
+      <motion.div style={{ x }} drag={open || i === 0 ? "x" : false} dragConstraints={{ left: -150, right: 0 }} dragElastic={0.1}
+        onDragEnd={(_, info) => { if (info.offset.x < -120) onRemove(); else animate(x, info.offset.x < -50 ? -80 : 0, { type: "spring", stiffness: 400, damping: 35 }); }}
+        className="pill-glass relative flex h-full cursor-grab items-center gap-3.5 rounded-full px-4 active:cursor-grabbing"
+      >
+        <motion.div animate={{ opacity: open || i === 0 ? 1 : 0 }} className="flex min-w-0 flex-1 items-center gap-3.5">
+          <span className="gloss-btn grid h-11 w-11 shrink-0 place-items-center rounded-[14px]"><Icon className="h-5 w-5 text-primary" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] font-semibold tracking-[-0.01em] text-wall-foreground">{n.text}</p>
+            <p className="text-[13px] text-wall-muted">{n.tone === "success" ? "Money · Documents" : n.tone === "info" ? "Documents" : "Sales"}</p>
+          </div>
+          <span className="shrink-0 pr-2 text-[12px] text-wall-muted transition-opacity group-hover:opacity-0">{n.time}</span>
+        </motion.div>
+        {(open || i === 0) && (
+          <div className="pointer-events-none absolute right-4 flex translate-x-2 gap-2 opacity-0 transition-all duration-300 group-hover:pointer-events-auto group-hover:translate-x-0 group-hover:opacity-100">
+            <button onClick={onRemove} title="Mark as done" aria-label="Mark as done" className="bg-success grid h-10 w-10 place-items-center rounded-full text-primary-foreground transition-transform hover:scale-110"><Check className="h-4 w-4" strokeWidth={3} /></button>
+            <button onClick={onRemove} title="Clear" aria-label="Clear" className="gloss-btn grid h-10 w-10 place-items-center rounded-full text-muted-foreground transition-transform hover:scale-110"><X className="h-4 w-4" /></button>
+          </div>
+        )}
+      </motion.div>
+    </motion.div>
+  );
+}
+
 export function Notifications({ items }: { items: Notice[] }) {
   const [open, setOpen] = useState(false);
   const [list, setList] = useState(items);
@@ -131,36 +171,14 @@ export function Notifications({ items }: { items: Notice[] }) {
     <motion.section {...rise(5)} className="flex flex-col gap-4">
       <Heading title="Recent notifications" action={open ? "Show less" : "Show all"} onAction={() => setOpen((v) => !v)} />
       <div className="bg-wall relative overflow-hidden rounded-[36px] p-4" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-        {list.length === 0 ? <p className="py-12 text-center text-sm text-wall-muted">No notifications yet</p> : (
+        {list.length === 0 ? <div className="py-10 text-center"><CircleCheck className="mx-auto h-7 w-7 text-primary" /><p className="mt-2 text-sm text-wall-muted">No new notifications</p></div> : (
           <motion.div animate={{ height: 76 + (list.length - 1) * gap }} transition={{ type: "spring", stiffness: 260, damping: 30 }} className="relative">
             <AnimatePresence>
-              {list.map((n, i) => {
-                const Icon = toneIcon[n.tone];
-                return (
-                  <motion.div key={n.id} layout
-                    initial={{ opacity: 0, y: -20 }}
-                    animate={{ opacity: 1, y: i * gap, scale: open ? 1 : 1 - i * 0.05, zIndex: list.length - i }}
-                    exit={{ opacity: 0, x: 120, transition: { duration: 0.25 } }}
-                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                    drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.6}
-                    onDragEnd={(_, info) => { if (Math.abs(info.offset.x) > 110) setList((l) => l.filter((x) => x.id !== n.id)); }}
-                    className="pill-glass absolute inset-x-0 top-0 flex h-[76px] cursor-grab items-center gap-3.5 rounded-full px-4 active:cursor-grabbing"
-                  >
-                    <motion.div animate={{ opacity: open || i === 0 ? 1 : 0 }} className="flex min-w-0 flex-1 items-center gap-3.5">
-                    <span className="gloss-btn grid h-11 w-11 shrink-0 place-items-center rounded-[14px]"><Icon className="h-5 w-5 text-ink" /></span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15px] font-semibold tracking-[-0.01em] text-wall-foreground">{n.text}</p>
-                      <p className="text-[13px] text-wall-muted">{n.tone === "success" ? "Money · Documents" : n.tone === "info" ? "Documents" : "Sales"}</p>
-                    </div>
-                    <span className="shrink-0 self-start pt-4 pr-2 text-[12px] text-wall-muted">{n.time}</span>
-                    </motion.div>
-                  </motion.div>
-                );
-              })}
+              {list.map((n, i) => <NoticeCard key={n.id} n={n} i={i} open={open} gap={gap} total={list.length} onRemove={() => setList((l) => l.filter((x) => x.id !== n.id))} />)}
             </AnimatePresence>
           </motion.div>
         )}
-        <p className="mt-3 text-center text-[12px] text-wall-muted">Hover to expand · swipe a card to clear</p>
+        <p className="mt-3 text-center text-[12px] text-wall-muted">Hover for actions · swipe left to delete</p>
       </div>
     </motion.section>
   );
