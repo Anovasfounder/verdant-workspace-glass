@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRef, useState } from "react";
 import { Bell, FolderKanban, FileText, LayoutGrid, MessageCircle, Send, Sparkles, Wallet, X } from "lucide-react";
@@ -16,7 +17,13 @@ const nav = [
   { id: "messages", label: "Messages", Icon: MessageCircle },
 ];
 
-export function ClientSidebar() {
+const hrefs: Record<string, "/client" | "/client/documents" | undefined> = { overview: "/client", documents: "/client/documents" };
+
+function NavIcon({ id, Icon }: { id: string; Icon: (typeof nav)[number]["Icon"] }) {
+  return id === "overview" ? <img src={homeIcon.url} alt="" className="h-6 w-6" /> : <Icon className="h-[18px] w-[18px] text-ink" strokeWidth={2.2} />;
+}
+
+export function ClientSidebar({ active = "overview" }: { active?: string }) {
   const [expanded, setExpanded] = useState(false);
   return (
     <motion.aside initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0, width: expanded ? 196 : 76 }} transition={{ type: "spring", stiffness: 260, damping: 30 }}
@@ -25,26 +32,35 @@ export function ClientSidebar() {
         <img src={sidebarIcon.url} alt="" className={`h-6 w-6 transition-transform duration-300 ${expanded ? "" : "rotate-180"}`} />
       </button>
       <nav className="flex flex-col gap-2">
-        {nav.map((n, i) => (
-          <button key={n.id} title={i === 0 ? n.label : `${n.label} · coming soon`} className="group relative flex h-11 items-center gap-3 rounded-full pr-2 text-sm font-medium text-foreground/80 hover:text-foreground">
-            {i === 0 && <motion.span layoutId="client-pill" className="absolute inset-0 rounded-full gloss-btn" />}
-            <span className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform group-hover:scale-105 gloss-btn`}>
-              {i === 0 ? <img src={homeIcon.url} alt="" className="h-6 w-6" /> : <n.Icon className="h-[18px] w-[18px] text-ink" strokeWidth={2.2} />}
-            </span>
-            {expanded && <span className="relative whitespace-nowrap">{n.label}</span>}
-          </button>
-        ))}
+        {nav.map((n) => {
+          const to = hrefs[n.id];
+          const inner = (
+            <>
+              {active === n.id && <motion.span layoutId="client-pill" className="absolute inset-0 rounded-full gloss-btn" />}
+              <span className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform group-hover:scale-105 ${active === n.id ? "ink-ball [&_img]:invert [&_svg]:text-ink-foreground" : "gloss-btn"}`}><NavIcon id={n.id} Icon={n.Icon} /></span>
+              {expanded && <span className="relative whitespace-nowrap">{n.label}</span>}
+            </>
+          );
+          const cls = "group relative flex h-11 items-center gap-3 rounded-full pr-2 text-sm font-medium text-foreground/80 hover:text-foreground";
+          return to ? <Link key={n.id} to={to} title={n.label} className={cls}>{inner}</Link> : <button key={n.id} title={`${n.label} · coming soon`} className={cls}>{inner}</button>;
+        })}
       </nav>
       <button aria-label="My details" className="gloss-btn grid h-11 w-11 place-items-center rounded-full"><img src={userIcon.url} alt="" className="h-6 w-6" /></button>
     </motion.aside>
   );
 }
 
-export function ClientMobileBar() {
+export function ClientMobileBar({ active = "overview" }: { active?: string }) {
   return (
     <nav className="glass glass-thin fixed bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 rounded-full p-1.5 md:hidden">
-      <span className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground"><img src={homeIcon.url} alt="" className="h-5 w-5 invert" /> Overview</span>
-      {nav.slice(1).map((n) => <span key={n.id} className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full"><n.Icon className="h-[18px] w-[18px] text-ink" strokeWidth={2.2} /></span>)}
+      {nav.map((n) => {
+        const to = hrefs[n.id];
+        const on = active === n.id;
+        const body = on
+          ? <span className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground [&_img]:h-5 [&_img]:w-5 [&_img]:invert [&_svg]:text-ink-foreground"><NavIcon id={n.id} Icon={n.Icon} /> {n.label}</span>
+          : <span className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full [&_img]:h-5 [&_img]:w-5"><NavIcon id={n.id} Icon={n.Icon} /></span>;
+        return to ? <Link key={n.id} to={to} aria-label={n.label}>{body}</Link> : <span key={n.id} aria-label={n.label}>{body}</span>;
+      })}
     </nav>
   );
 }

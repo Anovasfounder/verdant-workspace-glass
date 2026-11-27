@@ -6,7 +6,7 @@
  *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
  */
 @import "tailwindcss" source(none);
-@source inline("stat-mint stat-lime stat-peach stat-rose");
+@source inline("stat-mint stat-lime stat-peach stat-rose folder-back-{green,silver,sky,peach} folder-front-{green,silver,sky,peach}");
 @source "../src";
 @import "tw-animate-css";
 
@@ -225,3 +225,15 @@ h1, h2, h3, h1.font-semibold, h2.font-semibold, h3.font-semibold { font-weight: 
   &::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(110deg, transparent 30%, oklch(1 0 0 / 0.7) 50%, transparent 70%); transform: translateX(-120%); animation: badge-shine 4.1s ease-in-out infinite; }
 }
 @keyframes badge-shine { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+
+/* Documents folders */
+@utility folder-back-green { background-image: linear-gradient(180deg, oklch(0.42 0.03 175), oklch(0.32 0.03 180)); }
+@utility folder-front-green { background-image: linear-gradient(180deg, oklch(0.72 0.04 170 / 0.55), oklch(0.45 0.035 178 / 0.75)); box-shadow: inset 0 1.5px 0 oklch(1 0 0 / 0.5), inset 0 0 0 1px oklch(1 0 0 / 0.18), 0 14px 30px -14px oklch(0.25 0.03 180 / 0.6); }
+@utility folder-back-silver { background-image: linear-gradient(180deg, oklch(0.93 0.003 260), oklch(0.88 0.004 260)); }
+@utility folder-front-silver { background-image: linear-gradient(180deg, oklch(0.99 0 0 / 0.85), oklch(0.94 0.003 260 / 0.9)); box-shadow: var(--rim), 0 0 0 0.5px oklch(0.2 0 0 / 0.08), 0 14px 30px -16px oklch(0.2 0 0 / 0.35); }
+@utility folder-back-sky { background-image: linear-gradient(180deg, oklch(0.88 0.06 235), oklch(0.82 0.07 238)); }
+@utility folder-front-sky { background-image: linear-gradient(180deg, oklch(0.96 0.03 235 / 0.7), oklch(0.88 0.06 238 / 0.85)); box-shadow: var(--rim), 0 14px 30px -16px oklch(0.55 0.1 240 / 0.45); }
+@utility folder-back-peach { background-image: linear-gradient(180deg, oklch(0.78 0.13 45), oklch(0.7 0.15 40)); }
+@utility folder-front-peach { background-image: linear-gradient(180deg, oklch(0.84 0.12 50 / 0.75), oklch(0.72 0.16 42 / 0.9)); box-shadow: inset 0 1.5px 0 oklch(1 0 0 / 0.55), inset 0 0 0 1px oklch(1 0 0 / 0.25), 0 14px 30px -14px oklch(0.6 0.16 40 / 0.55); }
+@utility paper { background-image: linear-gradient(180deg, oklch(1 0 0), oklch(0.96 0.002 260)); box-shadow: inset 0 0 0 0.5px oklch(0.2 0 0 / 0.08), 0 4px 10px -4px oklch(0.2 0 0 / 0.25); }
+@utility chip-glass { background: oklch(1 0 0 / 0.22); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.35), inset 0 1px 0 oklch(1 0 0 / 0.5); }
