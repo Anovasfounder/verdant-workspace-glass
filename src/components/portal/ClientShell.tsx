@@ -42,7 +42,7 @@ export function ClientSidebar() {
 export function ClientMobileBar() {
   return (
     <nav className="glass glass-thin fixed bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 rounded-full p-1.5 md:hidden">
-      <span className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-success px-4 text-sm font-semibold text-primary-foreground"><img src={homeIcon.url} alt="" className="h-5 w-5 invert" /> Overview</span>
+      <span className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground"><img src={homeIcon.url} alt="" className="h-5 w-5 invert" /> Overview</span>
       {nav.slice(1).map((n) => <span key={n.id} className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full"><n.Icon className="h-[18px] w-[18px] text-ink" strokeWidth={2.2} /></span>)}
     </nav>
   );

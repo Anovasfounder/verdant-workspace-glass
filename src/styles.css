@@ -77,7 +77,7 @@
   --color-ink-foreground: var(--ink-foreground);
   --color-glass: var(--glass);
   --color-glass-strong: var(--glass-strong);
-  --font-sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter Tight", "Helvetica Neue", sans-serif;
+  --font-sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Geist", "Helvetica Neue", sans-serif;
 }
 
 :root {
@@ -150,7 +150,7 @@
   }
 }
 
-body { background: var(--page-gradient); background-attachment: fixed; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; letter-spacing: -0.006em; font-size: 14px; }
+body { background: var(--page-gradient); background-attachment: fixed; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; letter-spacing: -0.004em; font-size: 14px; font-feature-settings: "ss01", "cv11"; text-rendering: optimizeLegibility; }
 
 @utility glass {
   position: relative;
@@ -167,7 +167,7 @@ body { background: var(--page-gradient); background-attachment: fixed; font-fami
 @utility bg-success { background: var(--success-gradient); box-shadow: var(--shadow-success); }
 @utility bg-progress { background: var(--progress-gradient); }
 @utility shadow-soft { box-shadow: var(--shadow-soft); }
-@utility display-num { font-weight: 500; letter-spacing: -0.035em; font-feature-settings: "tnum"; }
+@utility display-num { font-weight: 700; letter-spacing: -0.04em; font-feature-settings: "tnum"; }
 
 @utility bg-wall { background: var(--wall); box-shadow: inset 0 1px 3px oklch(0.2 0 0 / 0.06), inset 0 0 0 0.5px oklch(0.2 0 0 / 0.04); }
 @utility pill-glass {
@@ -192,30 +192,8 @@ body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-in
  * Client portal theme: same simple glass system, with a hint of green back in
  * the page wash and heavier type so headings read with weight.
  */
-.client-theme {
-  --foreground: oklch(0.19 0.01 152);
-  --muted-foreground: oklch(0.53 0.015 152);
-  --muted: oklch(0.945 0.012 150);
-  --accent: oklch(0.93 0.045 150);
-  --accent-foreground: oklch(0.35 0.09 150);
-  --glass: oklch(1 0 0 / 0.7);
-  --glass-strong: oklch(1 0 0 / 0.88);
-  --tint-mint: linear-gradient(180deg, oklch(1 0 0 / 0.92), oklch(0.965 0.012 150 / 0.8));
-  --tint-lime: linear-gradient(180deg, oklch(1 0 0 / 0.92), oklch(0.96 0.016 150 / 0.8));
-  position: relative;
-  min-height: 100vh;
-  background:
-    radial-gradient(70rem 34rem at 8% -10%, oklch(0.99 0.02 150 / 0.85), transparent 62%),
-    radial-gradient(52rem 32rem at 105% 108%, oklch(0.94 0.035 150 / 0.6), transparent 66%),
-    linear-gradient(180deg, oklch(0.978 0.007 152), oklch(0.952 0.012 152));
-  color: var(--foreground);
-}
-.client-theme h1, .client-theme h1.font-semibold { font-weight: 800; letter-spacing: -0.042em; }
-.client-theme h2, .client-theme h2.font-semibold, .client-theme h3, .client-theme h3.font-semibold { font-weight: 700; letter-spacing: -0.028em; }
-.client-theme .font-semibold { font-weight: 700; }
-.client-theme .font-medium { font-weight: 600; }
-.client-theme .display-num { font-weight: 700; letter-spacing: -0.05em; }
-.client-theme .gloss-btn { background-image: linear-gradient(180deg, oklch(1 0 0), oklch(0.945 0.006 150)); }
+.client-theme { position: relative; min-height: 100vh; }
+h1, h2, h3, h1.font-semibold, h2.font-semibold, h3.font-semibold { font-weight: 600; letter-spacing: -0.022em; }
 
 :root {
   --stat-mint: oklch(0.68 0.15 155);
