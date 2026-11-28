@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ArrowDownToLine, ArrowUpRight, Bell, Building2, Check, CreditCard, Eye, EyeOff, Plus, QrCode, Smartphone, Sparkles, X, Zap, Hand } from "lucide-react";
 import { useCountUp, inr } from "./useCountUp";
 import { funds, methods as seedMethods, payments, requests as seedRequests, revenue, sent, withdrawals as seedW, type MethodKind, type PayMethod, type Withdrawal } from "@/data/money";
@@ -297,6 +297,42 @@ function SourceStack() {
   );
 }
 
+/* ---------- Top notch ---------- */
+const notchFeed = [
+  { top: "Asha Foods · INV-013", main: "Paid ₹36,000 via UPI" },
+  { top: "Withdrawal · ICICI 3390", main: "₹15,000 processing" },
+  { top: "Kite Labs · INV-014", main: "Overdue by 5 days" },
+  { top: "Nimbus Co. · INV-016", main: "Viewed your invoice" },
+  { top: "This month", main: "₹87,900 earned · +44%" },
+];
+function Notch() {
+  const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => setI((n) => (n + 1) % notchFeed.length), 3200);
+    return () => clearInterval(t);
+  }, [paused]);
+  const item = notchFeed[i] ?? notchFeed[0]!;
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center md:pl-[100px]">
+      <motion.button layout onClick={() => setPaused((p) => !p)} aria-label={paused ? "Resume live updates" : "Pause live updates"} title={paused ? "Paused · click to resume" : "Live · click to pause"}
+        transition={{ type: "spring", stiffness: 380, damping: 32 }} className="notch pointer-events-auto flex min-w-[220px] flex-col items-center px-6 pb-2.5 pt-2 text-center">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.div key={i} initial={{ opacity: 0, y: 6, filter: "blur(4px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: -6, filter: "blur(4px)" }} transition={{ duration: 0.35, ease }} className="whitespace-nowrap">
+            <div className="text-[10.5px] text-ink-foreground/55">{item.top}</div>
+            <div className="flex items-center justify-center gap-2 text-[13px] font-medium">
+              <span className="pix grid grid-cols-3 gap-[1.5px]">{Array.from({ length: 9 }, (_, k) => <span key={k} style={{ animationDelay: `${(k * 137) % 900}ms` }} />)}</span>
+              {item.main}
+              {paused && <span className="rounded-full bg-ink-foreground/15 px-1.5 text-[9.5px]">Paused</span>}
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </motion.button>
+    </div>
+  );
+}
+
 /* ---------- Page ---------- */
 type Mode = "manual" | "auto";
 export function MoneyPage({ top }: { top: ReactNode }) {
@@ -306,24 +342,27 @@ export function MoneyPage({ top }: { top: ReactNode }) {
   const [withdrawing, setWithdrawing] = useState(false);
   return (
     <div>
-      <div className="sticky-top">{top}</div>
-      <motion.header {...rise(0)} className="mt-4 grid grid-cols-1 items-end gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="min-w-0">
+      <Notch />
+      <motion.header {...rise(0)} className="grid grid-cols-1 items-center gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="min-w-0 pt-1">
           <p className="text-[12px] text-muted-foreground">Your earnings, methods and payouts</p>
-          <h1 className="text-[26px] sm:text-[32px]">Money</h1>
+          <h1 className="text-[26px] leading-tight sm:text-[32px]">Money</h1>
         </div>
-        <div role="tablist" aria-label="Payment mode" className="glass glass-thin relative flex w-full rounded-full p-1 sm:w-auto">
+        <div className="min-w-0">{top}</div>
+      </motion.header>
+      <div className="mt-5 grid grid-cols-1 items-center gap-3 md:grid-cols-[auto_minmax(0,1fr)]">
+        <div role="tablist" aria-label="Payment mode" className="glass glass-thin relative flex w-full rounded-full p-1 md:w-auto">
           {([["manual", "Manual", Hand], ["auto", "Automatic", Zap]] as const).map(([id, label, Icon]) => (
-            <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)} className={`relative flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-5 text-[13px] font-medium transition-colors sm:flex-none ${mode === id ? "text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+            <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)} className={`relative flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-5 text-[13px] font-medium transition-colors md:flex-none ${mode === id ? "text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>
               {mode === id && <motion.span layoutId="money-mode" className="ink-ball absolute inset-0 rounded-full" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
               <Icon className="relative h-3.5 w-3.5" /> <span className="relative">{label}</span>
             </button>))}
         </div>
-      </motion.header>
-      <motion.p key={mode} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-3 flex items-center gap-1.5 text-[12px] text-muted-foreground">
-        <Sparkles className="h-3.5 w-3.5 text-primary" />
-        {mode === "manual" ? "Clients pay you directly to your UPI, bank, QR or card shown on invoices." : "Clients pay through our checkout. Money collects here and you withdraw any time."}
-      </motion.p>
+        <motion.p key={mode} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground md:justify-end">
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
+          {mode === "manual" ? "Clients pay you directly to your UPI, bank, QR or card shown on invoices." : "Clients pay through our checkout. Money collects here and you withdraw any time."}
+        </motion.p>
+      </div>
 
       <div className="mt-6 flex flex-col gap-6">
         <Methods />
