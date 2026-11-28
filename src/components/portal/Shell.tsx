@@ -16,7 +16,7 @@ const nav = [
   { id: "money", label: "Money", Icon: Wallet },
   { id: "tools", label: "Tools", Icon: Wand2 },
 ];
-const hrefs: Record<string, "/" | "/tools" | "/clients" | undefined> = { home: "/", tools: "/tools", clients: "/clients" };
+const hrefs: Record<string, "/" | "/tools" | "/clients" | "/money" | undefined> = { home: "/", tools: "/tools", clients: "/clients", money: "/money" };
 
 function NavButton({ item, active, expanded }: { item: (typeof nav)[number]; active: boolean; expanded: boolean }) {
   const to = hrefs[item.id];

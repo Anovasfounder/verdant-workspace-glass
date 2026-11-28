@@ -303,3 +303,38 @@ img { -webkit-user-drag: none; }
   box-shadow: inset 0 1px 3px oklch(0.2 0 0 / 0.1), var(--rim);
   &:focus { box-shadow: inset 0 1px 3px oklch(0.2 0 0 / 0.1), 0 0 0 3px color-mix(in oklab, var(--primary) 25%, transparent); }
 }
+
+/* Money page: leather wallet, stitches, grain, tag capsules */
+:root {
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --leather: oklch(0.2 0.006 260);
+  --money-green: oklch(0.86 0.17 140);
+  --money-ink: oklch(0.36 0.11 145);
+}
+@source inline("tag-sky tag-lime tag-mint tag-peach tag-lilac");
+@utility leather {
+  background-image: var(--grain), radial-gradient(120% 80% at 30% 0%, oklch(0.32 0.008 260), var(--leather) 60%, oklch(0.14 0.005 260));
+  background-size: 160px 160px, cover;
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.14), inset 0 -10px 24px oklch(0 0 0 / 0.45), 0 0 0 1px oklch(0.12 0 0), 0 24px 40px -20px oklch(0.15 0 0 / 0.7);
+}
+@utility stitch { border: 1.5px dashed oklch(1 0 0 / 0.22); }
+@utility grain { background-image: var(--grain); background-size: 160px 160px; opacity: 0.18; mix-blend-mode: overlay; pointer-events: none; }
+@utility money-tile {
+  background-image: var(--sheen), radial-gradient(90% 90% at 50% 20%, oklch(0.92 0.15 140), var(--money-green) 70%);
+  box-shadow: inset 0 1.5px 0 oklch(1 0 0 / 0.7), inset 0 -16px 30px -18px oklch(0.4 0.12 145 / 0.5);
+  color: var(--money-ink);
+}
+@utility card-metal {
+  background-image: linear-gradient(115deg, oklch(1 0 0 / 0) 30%, oklch(1 0 0 / 0.45) 45%, oklch(1 0 0 / 0) 60%), linear-gradient(160deg, oklch(0.8 0.06 150), oklch(0.62 0.1 152));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.6), 0 -4px 14px -6px oklch(0 0 0 / 0.35);
+}
+@utility card-silver {
+  background-image: linear-gradient(115deg, oklch(1 0 0 / 0) 30%, oklch(1 0 0 / 0.7) 45%, oklch(1 0 0 / 0) 60%), linear-gradient(160deg, oklch(0.96 0.002 260), oklch(0.84 0.004 260));
+  box-shadow: inset 0 1px 0 oklch(1 0 0), 0 -4px 14px -6px oklch(0 0 0 / 0.3);
+}
+@utility tag { border-radius: 12px; box-shadow: inset 0 1.5px 0 oklch(1 0 0 / 0.8), inset 0 -2px 4px oklch(0.2 0 0 / 0.06), 0 0 0 0.5px oklch(0.2 0 0 / 0.06), 0 6px 14px -8px oklch(0.2 0 0 / 0.25); }
+@utility tag-sky { background-image: linear-gradient(180deg, oklch(0.95 0.04 240), oklch(0.89 0.07 240)); color: oklch(0.5 0.15 250); }
+@utility tag-lime { background-image: linear-gradient(180deg, oklch(0.96 0.1 120), oklch(0.9 0.15 122)); color: oklch(0.5 0.13 130); }
+@utility tag-mint { background-image: linear-gradient(180deg, oklch(0.95 0.06 160), oklch(0.89 0.09 160)); color: oklch(0.5 0.12 160); }
+@utility tag-peach { background-image: linear-gradient(180deg, oklch(0.96 0.06 75), oklch(0.9 0.11 70)); color: oklch(0.6 0.15 55); }
+@utility tag-lilac { background-image: linear-gradient(180deg, oklch(0.95 0.04 300), oklch(0.89 0.08 300)); color: oklch(0.52 0.17 300); }
