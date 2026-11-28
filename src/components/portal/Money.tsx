@@ -297,42 +297,6 @@ function SourceStack() {
   );
 }
 
-/* ---------- Top notch ---------- */
-const notchFeed = [
-  { top: "Asha Foods · INV-013", main: "Paid ₹36,000 via UPI" },
-  { top: "Withdrawal · ICICI 3390", main: "₹15,000 processing" },
-  { top: "Kite Labs · INV-014", main: "Overdue by 5 days" },
-  { top: "Nimbus Co. · INV-016", main: "Viewed your invoice" },
-  { top: "This month", main: "₹87,900 earned · +44%" },
-];
-function Notch() {
-  const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
-  useEffect(() => {
-    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setI((n) => (n + 1) % notchFeed.length), 3200);
-    return () => clearInterval(t);
-  }, [paused]);
-  const item = notchFeed[i] ?? notchFeed[0]!;
-  return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center md:pl-[100px]">
-      <motion.button layout onClick={() => setPaused((p) => !p)} aria-label={paused ? "Resume live updates" : "Pause live updates"} title={paused ? "Paused · click to resume" : "Live · click to pause"}
-        transition={{ type: "spring", stiffness: 380, damping: 32 }} className="notch pointer-events-auto flex min-w-[220px] flex-col items-center px-6 pb-2.5 pt-2 text-center">
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.div key={i} initial={{ opacity: 0, y: 6, filter: "blur(4px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: -6, filter: "blur(4px)" }} transition={{ duration: 0.35, ease }} className="whitespace-nowrap">
-            <div className="text-[10.5px] text-ink-foreground/55">{item.top}</div>
-            <div className="flex items-center justify-center gap-2 text-[13px] font-medium">
-              <span className="pix grid grid-cols-3 gap-[1.5px]">{Array.from({ length: 9 }, (_, k) => <span key={k} style={{ animationDelay: `${(k * 137) % 900}ms` }} />)}</span>
-              {item.main}
-              {paused && <span className="rounded-full bg-ink-foreground/15 px-1.5 text-[9.5px]">Paused</span>}
-            </div>
-          </motion.div>
-        </AnimatePresence>
-      </motion.button>
-    </div>
-  );
-}
-
 /* ---------- Page ---------- */
 type Mode = "manual" | "auto";
 export function MoneyPage({ top }: { top: ReactNode }) {
@@ -342,7 +306,6 @@ export function MoneyPage({ top }: { top: ReactNode }) {
   const [withdrawing, setWithdrawing] = useState(false);
   return (
     <div>
-      <Notch />
       <motion.header {...rise(0)} className="grid grid-cols-1 items-center gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
         <div className="min-w-0 pt-1">
           <p className="text-[12px] text-muted-foreground">Your earnings, methods and payouts</p>
