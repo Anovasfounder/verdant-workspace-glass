@@ -10,8 +10,10 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ChatsRouteImport } from './routes/chats'
 import { Route as ClientRouteImport } from './routes/client'
 import { Route as ClientsRouteImport } from './routes/clients'
+import { Route as LeadsRouteImport } from './routes/leads'
 import { Route as MoneyRouteImport } from './routes/money'
 import { Route as ToolsRouteImport } from './routes/tools'
 import { Route as ClientDocumentsRouteImport } from './routes/client_.documents'
@@ -19,6 +21,11 @@ import { Route as ClientDocumentsRouteImport } from './routes/client_.documents'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChatsRoute = ChatsRouteImport.update({
+  id: '/chats',
+  path: '/chats',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClientRoute = ClientRouteImport.update({
@@ -29,6 +36,11 @@ const ClientRoute = ClientRouteImport.update({
 const ClientsRoute = ClientsRouteImport.update({
   id: '/clients',
   path: '/clients',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LeadsRoute = LeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MoneyRoute = MoneyRouteImport.update({
@@ -49,16 +61,20 @@ const ClientDocumentsRoute = ClientDocumentsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/chats': typeof ChatsRoute
   '/client': typeof ClientRoute
   '/clients': typeof ClientsRoute
+  '/leads': typeof LeadsRoute
   '/money': typeof MoneyRoute
   '/tools': typeof ToolsRoute
   '/client/documents': typeof ClientDocumentsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/chats': typeof ChatsRoute
   '/client': typeof ClientRoute
   '/clients': typeof ClientsRoute
+  '/leads': typeof LeadsRoute
   '/money': typeof MoneyRoute
   '/tools': typeof ToolsRoute
   '/client/documents': typeof ClientDocumentsRoute
@@ -66,8 +82,10 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/chats': typeof ChatsRoute
   '/client': typeof ClientRoute
   '/clients': typeof ClientsRoute
+  '/leads': typeof LeadsRoute
   '/money': typeof MoneyRoute
   '/tools': typeof ToolsRoute
   '/client_/documents': typeof ClientDocumentsRoute
@@ -75,14 +93,31 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/client' | '/clients' | '/money' | '/tools' | '/client/documents'
+    | '/'
+    | '/chats'
+    | '/client'
+    | '/clients'
+    | '/leads'
+    | '/money'
+    | '/tools'
+    | '/client/documents'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/client' | '/clients' | '/money' | '/tools' | '/client/documents'
+  to:
+    | '/'
+    | '/chats'
+    | '/client'
+    | '/clients'
+    | '/leads'
+    | '/money'
+    | '/tools'
+    | '/client/documents'
   id:
     | '__root__'
     | '/'
+    | '/chats'
     | '/client'
     | '/clients'
+    | '/leads'
     | '/money'
     | '/tools'
     | '/client_/documents'
@@ -90,8 +125,10 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ChatsRoute: typeof ChatsRoute
   ClientRoute: typeof ClientRoute
   ClientsRoute: typeof ClientsRoute
+  LeadsRoute: typeof LeadsRoute
   MoneyRoute: typeof MoneyRoute
   ToolsRoute: typeof ToolsRoute
   ClientDocumentsRoute: typeof ClientDocumentsRoute
@@ -106,6 +143,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/chats': {
+      id: '/chats'
+      path: '/chats'
+      fullPath: '/chats'
+      preLoaderRoute: typeof ChatsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/client': {
       id: '/client'
       path: '/client'
@@ -118,6 +162,13 @@ declare module '@tanstack/react-router' {
       path: '/clients'
       fullPath: '/clients'
       preLoaderRoute: typeof ClientsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/leads': {
+      id: '/leads'
+      path: '/leads'
+      fullPath: '/leads'
+      preLoaderRoute: typeof LeadsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/money': {
@@ -146,8 +197,10 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ChatsRoute: ChatsRoute,
   ClientRoute: ClientRoute,
   ClientsRoute: ClientsRoute,
+  LeadsRoute: LeadsRoute,
   MoneyRoute: MoneyRoute,
   ToolsRoute: ToolsRoute,
   ClientDocumentsRoute: ClientDocumentsRoute,

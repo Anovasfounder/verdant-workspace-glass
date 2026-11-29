@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { BarChart3, Bell, Briefcase, FileText, Megaphone, Plus, Wand2, Search, Settings, Wallet } from "lucide-react";
+import { BarChart3, Bell, MessageCircle, Briefcase, FileText, Megaphone, Plus, Wand2, Search, Settings, Wallet } from "lucide-react";
 import homeIcon from "@/assets/icon-home.png.asset.json";
 import sidebarIcon from "@/assets/icon-sidebar.png.asset.json";
 import userIcon from "@/assets/icon-user.png.asset.json";
@@ -9,14 +9,15 @@ import mascot from "@/assets/mascot.png.asset.json";
 
 const nav = [
   { id: "home", label: "Home", img: homeIcon.url },
-  { id: "sales", label: "Sales", Icon: BarChart3 },
+  { id: "sales", label: "Leads", Icon: BarChart3 },
+  { id: "chats", label: "Chats", Icon: MessageCircle },
   { id: "marketing", label: "Marketing", Icon: Megaphone },
   { id: "clients", label: "Clients", Icon: Briefcase },
   { id: "documents", label: "Documents", Icon: FileText },
   { id: "money", label: "Money", Icon: Wallet },
   { id: "tools", label: "Tools", Icon: Wand2 },
 ];
-const hrefs: Record<string, "/" | "/tools" | "/clients" | "/money" | undefined> = { home: "/", tools: "/tools", clients: "/clients", money: "/money" };
+const hrefs: Record<string, "/" | "/tools" | "/clients" | "/money" | "/leads" | "/chats" | undefined> = { home: "/", sales: "/leads", chats: "/chats", tools: "/tools", clients: "/clients", money: "/money" };
 
 function NavButton({ item, active, expanded }: { item: (typeof nav)[number]; active: boolean; expanded: boolean }) {
   const to = hrefs[item.id];
@@ -65,7 +66,7 @@ export function Sidebar({ active = "home" }: { active?: string }) {
 }
 
 export function MobileBar({ active = "home" }: { active?: string }) {
-  const items = nav.filter((n) => ["home", "tools", "sales", "clients", "money"].includes(n.id));
+  const items = nav.filter((n) => ["home", "sales", "chats", "clients", "money"].includes(n.id));
   return (
     <nav className="glass glass-thin fixed bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 rounded-full p-1.5 md:hidden">
       {items.map((n) => {

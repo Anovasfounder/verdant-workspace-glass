@@ -17,6 +17,16 @@ const feeds: Record<string, Item[]> = {
     { top: "Asha Foods", main: "Sent you 2 new messages" },
     { top: "Outstanding", main: "₹48,500 across 3 clients" },
   ],
+  "/leads": [
+    { top: "Pipeline", main: "₹4.3L open across 8 leads" },
+    { top: "Ravi Menon · Hot", main: "Follow up today" },
+    { top: "Top source", main: "LinkedIn & Referrals" },
+  ],
+  "/chats": [
+    { top: "Chats", main: "3 unread · 2 open revisions" },
+    { top: "Asha Foods", main: "Add to cart button bigger?" },
+    { top: "Meera Interiors", main: "Paid ₹24,000 via UPI" },
+  ],
   "/tools": [
     { top: "Tools", main: "12 generators ready" },
     { top: "Last generated", main: "Proposal · Nimbus Co." },
