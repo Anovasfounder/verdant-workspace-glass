@@ -1,5 +1,6 @@
 import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { SectionBoundary, Skeleton } from "./Skeleton";
 
 /**
  * App Store-style sheets. Each portal has one real page (/ and /client); every other
@@ -8,9 +9,11 @@ import { X } from "lucide-react";
  *
  * Performance: every moving part is a CSS animation of transform/opacity (runs on the
  * compositor, never waits for React), blur is paused on the page behind while a sheet is
- * up, and the sheet's content mounts one frame after the panel starts moving.
+ * up, and the sheet's content mounts once the slide-in has finished (a skeleton of that
+ * section shows meanwhile), so the slide never competes with rendering.
  */
-export type SheetDef = { id: string; title: string; eyebrow?: string; render: () => ReactNode; preload?: () => void };
+/** `skeleton` picks the loading layout in Skeleton.tsx (defaults to `id`). */
+export type SheetDef = { id: string; title: string; eyebrow?: string; skeleton?: string; render: () => ReactNode; preload?: () => unknown };
 type Ctx = { current: string | null; open: (id: string) => void; close: () => void };
 const SheetCtx = createContext<Ctx>({ current: null, open: () => {}, close: () => {} });
 export const useSheet = () => useContext(SheetCtx);
@@ -101,16 +104,21 @@ function SheetHost({ def, onClose }: { def: SheetDef | null; onClose: () => void
     return () => clearTimeout(t);
   }, [def]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Mount the (heavy) content a frame after the panel starts moving.
+  // Mount the (heavy) content once the slide-in is done: on a fresh open that's the end of
+  // the panel animation; when switching sheets the panel is already up, so two frames.
   const id = shown?.id ?? null;
+  const settled = useRef(false);
+  const mount = useCallback((which: string) => startTransition(() => setReady(which)), []);
   useEffect(() => {
     if (!id) return;
     scroller.current?.scrollTo({ top: 0 });
     setScrolled(false);
+    if (!settled.current) { const t = setTimeout(() => mount(id), 520); return () => clearTimeout(t); }
     let r2 = 0;
-    const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => startTransition(() => setReady(id))); });
+    const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => mount(id)); });
     return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
-  }, [id]);
+  }, [id, mount]);
+  useEffect(() => { if (!shown) settled.current = false; }, [shown]);
 
   const content = useMemo(() => (shown && ready === shown.id ? shown.render() : null), [shown, ready]);
 
@@ -142,7 +150,7 @@ function SheetHost({ def, onClose }: { def: SheetDef | null; onClose: () => void
     <>
       <div aria-hidden onClick={onClose} data-closing={closing ? "" : undefined} className="sheet-backdrop fixed inset-0 z-[55] bg-[oklch(0.2_0.004_260/0.28)]" />
       <div ref={panel} role="dialog" aria-modal="true" aria-label={shown.title} data-closing={closing ? "" : undefined}
-        onAnimationEnd={(e) => { if (e.target === e.currentTarget && !closing) e.currentTarget.dataset["open"] = ""; }}
+        onAnimationEnd={(e) => { if (e.target !== e.currentTarget || closing) return; e.currentTarget.dataset["open"] = ""; settled.current = true; if (id) mount(id); }}
         className="sheet-panel fixed inset-x-0 bottom-0 top-[max(14px,env(safe-area-inset-top))] z-[60] mx-auto flex max-w-[1320px] flex-col overflow-hidden rounded-t-[30px] bg-background shadow-[0_-20px_60px_-20px_oklch(0.2_0_0/0.45)] md:left-[124px] md:right-8 md:top-7 md:rounded-t-[40px]">
         <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
           className={`relative z-10 flex shrink-0 cursor-grab touch-none items-center gap-3 px-4 pb-2 pt-2.5 transition-[background-color,box-shadow] duration-200 active:cursor-grabbing sm:px-6 ${scrolled ? "bg-background/90 shadow-[0_1px_0_oklch(0.2_0_0/0.07)]" : ""}`}>
@@ -155,23 +163,9 @@ function SheetHost({ def, onClose }: { def: SheetDef | null; onClose: () => void
         </div>
         <div ref={scroller} onScroll={(e) => { const s = e.currentTarget.scrollTop > 70; if (s !== scrolled) setScrolled(s); }}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-32 pt-1 sm:px-6 md:pb-12">
-          {content ? <div key={shown.id} className="sheet-content">{content}</div> : <SheetSkeleton />}
+          {content ? <SectionBoundary key={shown.id} onRetry={shown.preload}><div className="sheet-content">{content}</div></SectionBoundary> : <Skeleton id={shown.skeleton ?? shown.id} />}
         </div>
       </div>
     </>
-  );
-}
-
-/** Cheap placeholder for the one or two frames before the real content mounts. */
-export function SheetSkeleton() {
-  return (
-    <div aria-hidden className="pt-2">
-      <div className="h-3 w-28 rounded-full bg-muted" />
-      <div className="mt-3 h-7 w-48 rounded-full bg-muted" />
-      <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        <div className="h-64 rounded-[34px] bg-muted/60" />
-        <div className="h-64 rounded-[34px] bg-muted/60" />
-      </div>
-    </div>
   );
 }

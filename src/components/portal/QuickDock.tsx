@@ -20,7 +20,7 @@ export function QuickDock({ storageKey = "todo" }: { storageKey?: string }) {
     { id: "ai" as const, label: "AI", Icon: Sparkles },
   ];
   return (
-    <div className="fixed bottom-20 right-3 z-40 flex flex-col items-end gap-3 sm:right-6 md:bottom-8">
+    <div className="quick-dock fixed bottom-20 right-3 z-40 flex flex-col items-end gap-3 sm:right-6 md:bottom-8">
       <AnimatePresence mode="wait">
         {open && (
           <motion.div key={open} initial={{ opacity: 0, y: 14, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.97, transition: { duration: 0.15 } }} transition={spring} className="origin-bottom-right">

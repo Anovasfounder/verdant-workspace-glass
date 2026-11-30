@@ -58,7 +58,8 @@ Old URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents
 
 ## Components (`src/components/portal/`)
 
-- `Sheet.tsx` — `SheetProvider` (URL-synced), `SheetScene` (page recedes), the sheet panel (drag to dismiss), `useSheet()`, `haptic()`.
+- `Sheet.tsx` — `SheetProvider` (URL-synced), `SheetScene` (page recedes), the sheet panel (CSS slide, drag to dismiss), `useSheet()`, `haptic()`.
+- `Skeleton.tsx` — a loading skeleton per section + `SectionBoundary` (retry card if a section fails).
 - `Shell.tsx` — freelancer Sidebar, phone tab bar (4 favourites + "More" app grid), TopPill, NotifBell, Mascot.
 - `ClientShell.tsx` — client Sidebar / tab bar / TopPill + `AIAssistant`.
 - `TopMenus.tsx` — search (⌘K, results jump to sheets), "+ New" menu, notifications "Latest" panel with paper/photo thumbnails, profile menu with big LOG OUT. `Pop.tsx` = dropdown on desktop, bottom action sheet on phones.

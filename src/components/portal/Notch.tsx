@@ -84,13 +84,13 @@ export function Notch() {
   useEffect(() => { setI(0); }, [path]);
   useEffect(() => {
     if (paused || hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setI((n) => (n + 1) % feed.length), 3200);
+    const t = setInterval(() => { if (!document.documentElement.classList.contains("sheet-open")) setI((n) => (n + 1) % feed.length); }, 3200);
     return () => clearInterval(t);
   }, [paused, hidden, feed.length]);
   const item = feed[i % feed.length]!;
   const spring = { type: "spring", stiffness: 360, damping: 30 } as const;
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center md:pl-[100px]">
+    <div className="notch-bar pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center md:pl-[100px]">
       <motion.div animate={{ y: hidden ? "-100%" : 0 }} transition={spring} className="relative flex flex-col items-center">
         <motion.button layout onClick={() => setPaused((p) => !p)} aria-label={paused ? "Resume overview" : "Pause overview"}
           transition={spring} className="notch pointer-events-auto flex min-w-[220px] flex-col items-center px-6 pb-2.5 pt-2 text-center">
