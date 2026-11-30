@@ -128,6 +128,8 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      {/* One loader for the whole app: shown on first load only, CSS-driven so it appears before JS. */}
+      <div aria-hidden className="boot-loader"><span className="boot-mark"><i /><i /><i /></span><span className="boot-track" /></div>
       <Notch />
       <Outlet />
     </QueryClientProvider>

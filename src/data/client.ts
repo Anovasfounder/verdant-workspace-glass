@@ -18,7 +18,7 @@ export const milestones = [
 
 export const currentProject = { name: "Online store", progress: 60, start: "2 Nov", due: "20 Dec", revisionsUsed: 1, revisionsIncluded: 2 };
 
-export const amountDue = { amount: 24000, invoice: "INV-015", due: "29 Nov", paid: 36000 };
+export const amountDue = { amount: 24000, invoice: "INV-015", due: "2 Dec", paid: 36000 };
 
 export const clientUpdates: Notice[] = [
   { id: "u1", text: "Arjun delivered the new homepage", time: "20m ago", tone: "success" },
@@ -37,7 +37,7 @@ export const aiSuggestions = ["When will my project be done?", "What do I owe ri
 
 export const aiAnswers: Record<string, string> = {
   "When will my project be done?": "Your Online store is 60% done. Backend is in progress now and launch is planned for 20 Dec.",
-  "What do I owe right now?": "You have one open invoice: INV-015 for ₹24,000, due on 29 Nov. You've already paid ₹36,000.",
+  "What do I owe right now?": "You have one open invoice: INV-015 for ₹24,000, due on 2 Dec. You've already paid ₹36,000.",
   "How many revisions are left?": "You've used 1 of 2 included revisions, so 1 is left. Extra rounds may be charged as per the contract.",
   "Summarise the contract": "Contract v2 covers design, frontend, backend and launch for ₹60,000, with 2 revisions included and a 40% advance.",
 };
@@ -45,6 +45,6 @@ export const aiAnswers: Record<string, string> = {
 export const clientStats: Stat[] = [
   { id: "progress", label: "Project progress", value: 60, note: "Backend in progress", tint: "mint", trend: [5,12,20,28,40,52,60] },
   { id: "paid", label: "Paid so far", value: 36000, prefix: "₹", note: "2 of 3 invoices", tint: "lime", trend: [0,0,12,12,24,24,36] },
-  { id: "due", label: "Amount due", value: 24000, prefix: "₹", note: "Due 29 Nov", tint: "peach", trend: [10,14,12,18,20,22,24] },
+  { id: "due", label: "Amount due", value: 24000, prefix: "₹", note: "Due 2 Dec", tint: "peach", trend: [10,14,12,18,20,22,24] },
   { id: "reviews", label: "Waiting on you", value: 3, note: "Approvals & reviews", tint: "rose", trend: [1,2,1,3,2,4,3] },
 ];

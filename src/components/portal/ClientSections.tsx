@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { Check, Download, Eye, FileText, Paperclip, PenLine, Sparkles, Wallet, X } from "lucide-react";
 import { GoalCard, rise } from "./HomeSections";
+import { useSheet } from "./Sheet";
 import { inr, useCountUp } from "./useCountUp";
 import type { files as FilesT, milestones as MilestonesT } from "@/data/client";
 
@@ -107,9 +108,10 @@ export function AmountDue({ amount, invoice, due, paid }: { amount: number; invo
 }
 
 export function SharedFiles({ items }: { items: typeof FilesT }) {
+  const { open } = useSheet();
   return (
     <motion.section {...rise(8)} className="flex flex-col gap-4">
-      <div className="flex items-center justify-between px-1"><h2 className="text-[14px] font-semibold tracking-[-0.02em] sm:text-[15px]">Shared with you</h2><button className="gloss-btn rounded-full px-3.5 py-1.5 text-[13px] font-medium">All documents</button></div>
+      <div className="flex items-center justify-between px-1"><h2 className="text-[14px] font-semibold tracking-[-0.02em] sm:text-[15px]">Shared with you</h2><button onClick={() => open("documents")} className="gloss-btn rounded-full px-3.5 py-1.5 text-[13px] font-medium">All documents</button></div>
       <div className="grid gap-3 sm:grid-cols-3">
         {items.map((f, i) => (
           <motion.div key={f.id} {...rise(9 + i)} whileHover={{ y: -3 }} className="glass glass-thin flex items-center gap-3 rounded-[24px] bg-glass-strong p-3.5">

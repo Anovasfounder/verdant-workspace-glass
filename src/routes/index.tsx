@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useCallback } from "react";
 import { QuickDock } from "@/components/portal/QuickDock";
 import { MobileBar, Sidebar, TopPill } from "@/components/portal/Shell";
 import { ActionStack, GoalCard, Notifications, Projects, StatGrid } from "@/components/portal/HomeSections";
+import { SheetProvider, SheetScene } from "@/components/portal/Sheet";
+import { freelancerSheets, sheetSearch } from "@/components/portal/sheets";
 import { actions, freelancer, notices, projects, stats } from "@/data/home";
 
 export const Route = createFileRoute("/")({
+  validateSearch: sheetSearch,
   head: () => ({
     meta: [
       { title: "Home · Freelancer Portal" },
@@ -19,24 +23,28 @@ export const Route = createFileRoute("/")({
 });
 
 function Home() {
+  const { sheet } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const go = useCallback((id: string | null, { replace }: { replace: boolean }) => navigate({ search: id ? { sheet: id } : {}, replace, resetScroll: false }), [navigate]);
   return (
-    <div className="min-h-screen overflow-x-clip">
-      <div aria-hidden className="boot-loader"><span /></div>
-      <Sidebar />
-      <MobileBar />
-      <QuickDock storageKey="freelancer-todo" />
-      <main className="mx-auto max-w-[1440px] px-4 pb-32 pt-4 sm:px-6 sm:pt-6 md:pb-16 md:pl-[124px] md:pr-8 md:pt-8">
-        <div className="sticky-top"><TopPill unread={notices.length} /></div>
-        <div className="mt-4"><GoalCard name={freelancer.name} tip={<>Latest: {notices[0]?.text}. <span className="font-semibold text-primary">{actions.length} things</span> need you today.</>} /></div>
-        <div className="mt-6 flex flex-col gap-8 sm:mt-8 sm:gap-10">
-          <StatGrid stats={stats} />
-          <div className="grid gap-8 sm:gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-            <ActionStack items={actions} />
-            <Notifications items={notices} />
+    <SheetProvider current={sheet ?? null} onNavigate={go} sheets={freelancerSheets}>
+      <div className="min-h-screen overflow-x-clip">
+        <Sidebar />
+        <MobileBar />
+        <QuickDock storageKey="freelancer-todo" />
+        <SheetScene className="mx-auto max-w-[1440px] px-4 pb-32 pt-[80px] sm:px-6 md:pb-16 md:pl-[124px] md:pr-8">
+          <div className="sticky-top"><TopPill /></div>
+          <div className="mt-4"><GoalCard name={freelancer.name} tip={<>Latest: {notices[0]?.text}. <span className="font-semibold text-primary">{actions.length} things</span> need you today.</>} /></div>
+          <div className="mt-6 flex flex-col gap-8 sm:mt-8 sm:gap-10">
+            <StatGrid stats={stats} />
+            <div className="grid gap-8 sm:gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+              <ActionStack items={actions} />
+              <Notifications items={notices} />
+            </div>
+            <Projects items={projects} />
           </div>
-          <Projects items={projects} />
-        </div>
-      </main>
-    </div>
+        </SheetScene>
+      </div>
+    </SheetProvider>
   );
 }

@@ -15,9 +15,16 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it("matches the client payments page", () => {
+  it("matches the client home page", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 
+    expect(router.matchRoutes("/client").at(-1)?.routeId).toBe("/client");
+  });
+
+  it("keeps old section URLs routable so they can redirect to sheets", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/leads").at(-1)?.routeId).toBe("/leads");
     expect(router.matchRoutes("/client/payments").at(-1)?.routeId).toBe("/client_/payments");
   });
 });

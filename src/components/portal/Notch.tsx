@@ -39,23 +39,44 @@ const feeds: Record<string, Item[]> = {
     { top: "This month", main: "₹87,900 earned · +44%" },
   ],
   "/client": [
-    { top: "Your project", main: "Website redesign · 64% done" },
-    { top: "Next milestone", main: "Design handoff in 3 days" },
+    { top: "Your project", main: "Online store · 60% done" },
+    { top: "Next up", main: "Backend review · Sat 12 Dec" },
     { top: "Amount due", main: "₹24,000 by 2 Dec" },
   ],
   "/client/documents": [
     { top: "Documents", main: "2 waiting for your signature" },
     { top: "Latest", main: "Contract v2 shared today" },
   ],
+  "/marketing": [
+    { top: "Your page", main: "214 views this week" },
+    { top: "Next post", main: "LinkedIn · today 9:00 AM" },
+    { top: "Reviews", main: "2 clients ready to ask" },
+  ],
+  "/documents": [
+    { top: "Waiting on clients", main: "5 documents out" },
+    { top: "Kite Labs · INV-014", main: "Viewed 4× · overdue" },
+  ],
+  "/client/projects": [
+    { top: "Online store", main: "Launch in 20 days" },
+    { top: "To review", main: "Homepage v3 delivered" },
+  ],
+  "/client/messages": [
+    { top: "Arjun Mehta", main: "Online · replies in an hour" },
+  ],
   "/client/payments": [
-    { top: "INV-015 · Backend & launch", main: "₹24,000 due 29 Nov" },
+    { top: "INV-015 · Backend & launch", main: "₹24,000 due 2 Dec" },
     { top: "Payment plan", main: "₹36,000 of ₹60,000 paid" },
     { top: "Last payment", main: "₹18,000 via UPI · 4 Nov" },
   ],
 };
 
 export function Notch() {
-  const path = useLocation({ select: (l) => l.pathname.replace(/\/$/, "") || "/" });
+  // A sheet (?sheet=x) gets its own feed: "/x" on the freelancer side, "/client/x" on the client side.
+  const path = useLocation({ select: (l) => {
+    const base = l.pathname.replace(/\/$/, "") || "/";
+    const sheet = (l.search as { sheet?: unknown }).sheet;
+    return typeof sheet === "string" ? `${base === "/" ? "" : base}/${sheet}` : base;
+  } });
   const feed = feeds[path] ?? feeds["/"]!;
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);

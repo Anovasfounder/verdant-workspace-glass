@@ -1,105 +1,116 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
-import { BarChart3, Bell, MessageCircle, Briefcase, FileText, Megaphone, Plus, Wand2, Search, Settings, Wallet } from "lucide-react";
+import { BarChart3, Bell, MessageCircle, Briefcase, FileText, Megaphone, Wand2, Settings, Wallet, LayoutGrid } from "lucide-react";
 import homeIcon from "@/assets/icon-home.png.asset.json";
 import sidebarIcon from "@/assets/icon-sidebar.png.asset.json";
-import userIcon from "@/assets/icon-user.png.asset.json";
 import mascot from "@/assets/mascot.png.asset.json";
+import { freelancerActivity, freelancerSearch } from "@/data/activity";
+import { haptic, useSheet } from "./Sheet";
+import { Pop } from "./Pop";
+import { BellMenu, NewMenu, ProfileMenu, SearchMenu } from "./TopMenus";
 
-const nav = [
+// Every item except Home opens as a sheet over the Home page (see Sheet.tsx).
+export const nav = [
   { id: "home", label: "Home", img: homeIcon.url },
-  { id: "sales", label: "Leads", Icon: BarChart3 },
-  { id: "chats", label: "Chats", Icon: MessageCircle },
-  { id: "marketing", label: "Marketing", Icon: Megaphone },
-  { id: "clients", label: "Clients", Icon: Briefcase },
-  { id: "documents", label: "Documents", Icon: FileText },
-  { id: "money", label: "Money", Icon: Wallet },
-  { id: "tools", label: "Tools", Icon: Wand2 },
+  { id: "leads", label: "Leads", Icon: BarChart3, tint: "tag-sky" },
+  { id: "chats", label: "Chats", Icon: MessageCircle, tint: "tag-mint" },
+  { id: "marketing", label: "Marketing", Icon: Megaphone, tint: "tag-peach" },
+  { id: "clients", label: "Clients", Icon: Briefcase, tint: "tag-lilac" },
+  { id: "documents", label: "Documents", Icon: FileText, tint: "tag-sky" },
+  { id: "money", label: "Money", Icon: Wallet, tint: "tag-lime" },
+  { id: "tools", label: "Tools", Icon: Wand2, tint: "tag-peach" },
 ];
-const hrefs: Record<string, "/" | "/tools" | "/clients" | "/money" | "/leads" | "/chats" | undefined> = { home: "/", sales: "/leads", chats: "/chats", tools: "/tools", clients: "/clients", money: "/money" };
 
-function NavButton({ item, active, expanded }: { item: (typeof nav)[number]; active: boolean; expanded: boolean }) {
-  const to = hrefs[item.id];
-  const cls = "group relative flex h-11 items-center gap-3 rounded-full pr-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground";
-  const body = (
-    <>
-      {active && (
-        <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full gloss-btn" transition={{ type: "spring", stiffness: 400, damping: 32 }} />
-      )}
-      <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full gloss-btn transition-transform duration-300 group-hover:scale-105">
-        {"img" in item && item.img ? (
-          <img src={item.img} alt="" className="h-6 w-6" />
-        ) : (
-          "Icon" in item && <item.Icon className="h-[18px] w-[18px] text-ink" strokeWidth={2.2} />
-        )}
-      </span>
-      {expanded && <span className="relative whitespace-nowrap">{item.label}</span>}
-    </>
-  );
-  return to ? <Link to={to} title={item.label} className={cls}>{body}</Link> : <button title={`${item.label} · coming soon`} className={cls}>{body}</button>;
+function useNav() {
+  const { current, open, close } = useSheet();
+  const go = (id: string) => (id === "home" ? (haptic(), close()) : open(id));
+  return { active: current ?? "home", go };
 }
 
-export function Sidebar({ active = "home" }: { active?: string }) {
+function NavButton({ item, active, expanded, onClick }: { item: (typeof nav)[number]; active: boolean; expanded: boolean; onClick: () => void }) {
+  return (
+    <motion.button whileTap={{ scale: 0.9 }} onClick={onClick} title={item.label} aria-current={active ? "page" : undefined}
+      className="group relative flex h-11 items-center gap-3 rounded-full pr-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground">
+      {active && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full gloss-btn" transition={{ type: "spring", stiffness: 400, damping: 32 }} />}
+      <span className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform duration-300 group-hover:scale-105 ${active ? "ink-ball [&_img]:invert [&_svg]:text-ink-foreground" : "gloss-btn"}`}>
+        {"img" in item && item.img ? <img src={item.img} alt="" className="h-6 w-6" /> : "Icon" in item && <item.Icon className="h-[18px] w-[18px] text-ink" strokeWidth={2.2} />}
+      </span>
+      {expanded && <span className="relative whitespace-nowrap">{item.label}</span>}
+    </motion.button>
+  );
+}
+
+export function Sidebar() {
   const [expanded, setExpanded] = useState(false);
+  const { active, go } = useNav();
   return (
     <motion.aside
       initial={{ opacity: 0, x: -12 }}
       animate={{ opacity: 1, x: 0, width: expanded ? 196 : 76 }}
       transition={{ type: "spring", stiffness: 260, damping: 30 }}
-      className="glass fixed left-6 top-1/2 z-30 hidden max-h-[calc(100vh-48px)] -translate-y-1/2 flex-col items-start gap-6 overflow-y-auto rounded-[40px] px-4 py-5 [scrollbar-width:none] md:flex"
+      className="glass fixed left-6 top-1/2 z-[65] hidden max-h-[calc(100vh-48px)] -translate-y-1/2 flex-col items-start gap-6 overflow-y-auto rounded-[40px] px-4 py-5 [scrollbar-width:none] md:flex"
     >
       <button onClick={() => setExpanded((v) => !v)} aria-label="Toggle sidebar" className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform hover:scale-105">
         <img src={sidebarIcon.url} alt="" className={`h-6 w-6 transition-transform duration-300 ${expanded ? "" : "rotate-180"}`} />
       </button>
       <nav className="flex flex-col gap-2 [@media(max-height:620px)]:gap-1">
-        {nav.map((n) => <NavButton key={n.id} item={n} active={n.id === active} expanded={expanded} />)}
+        {nav.map((n) => <NavButton key={n.id} item={n} active={n.id === active} expanded={expanded} onClick={() => go(n.id)} />)}
       </nav>
-      <div className="flex flex-col gap-2">
-        <button title="Settings" className="grid h-11 w-11 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"><Settings className="h-5 w-5" /></button>
-        <button aria-label="Profile" className="grid h-11 w-11 place-items-center rounded-full gloss-btn transition-transform hover:scale-105">
-          <img src={userIcon.url} alt="" className="h-6 w-6" />
-        </button>
-      </div>
+      <button title="Settings" className="grid h-11 w-11 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"><Settings className="h-5 w-5" /></button>
     </motion.aside>
   );
 }
 
-export function MobileBar({ active = "home" }: { active?: string }) {
-  const items = nav.filter((n) => ["home", "sales", "chats", "clients", "money"].includes(n.id));
+/** Phone tab bar: four favourites plus a "More" grid of every section, like an app library. */
+export function MobileBar() {
+  const { active, go } = useNav();
+  const [more, setMore] = useState(false);
+  const fav = ["home", "leads", "chats", "money"];
+  const items = nav.filter((n) => fav.includes(n.id));
+  const extra = nav.filter((n) => !fav.includes(n.id));
+  const moreOn = extra.some((n) => n.id === active);
   return (
-    <nav className="glass glass-thin fixed bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 rounded-full p-1.5 md:hidden">
+    <nav className="glass glass-thin fixed bottom-4 left-1/2 z-[65] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 rounded-full p-1.5 md:hidden">
       {items.map((n) => {
         const on = n.id === active;
         const icon = "img" in n && n.img ? <img src={n.img} alt="" className={`h-5 w-5 ${on ? "invert" : ""}`} /> : "Icon" in n ? <n.Icon className="h-[18px] w-[18px]" /> : null;
-        const body = on
-          ? <span className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground">{icon} {n.label}</span>
-          : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full gloss-btn">{icon}</span>;
-        const to = hrefs[n.id];
-        return to ? <Link key={n.id} to={to} aria-label={n.label}>{body}</Link> : <span key={n.id} aria-label={n.label}>{body}</span>;
+        return (
+          <motion.button key={n.id} whileTap={{ scale: 0.86 }} onClick={() => go(n.id)} aria-label={n.label} aria-current={on ? "page" : undefined} layout
+            className={on ? "flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground" : "gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full"}>
+            {icon}{on && <motion.span initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: "auto" }}>{n.label}</motion.span>}
+          </motion.button>
+        );
       })}
+      <div className="relative">
+        <motion.button whileTap={{ scale: 0.86 }} onClick={() => { haptic(); setMore(true); }} aria-label="More sections"
+          className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${moreOn ? "bg-ink text-ink-foreground" : "gloss-btn"}`}><LayoutGrid className="h-[18px] w-[18px]" /></motion.button>
+        <Pop open={more} onClose={() => setMore(false)} label="All sections">
+          <p className="px-2 pb-3 pt-1 text-[13px] font-medium text-muted-foreground">All sections</p>
+          <div className="grid grid-cols-4 gap-y-4 px-1 pb-2">
+            {[...extra, ...items.filter((n) => n.id !== "home")].map((n, i) => (
+              <motion.button key={n.id} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1, transition: { delay: 0.03 * i, type: "spring", stiffness: 420, damping: 22 } }} whileTap={{ scale: 0.85 }}
+                onClick={() => { setMore(false); go(n.id); }} className="flex flex-col items-center gap-1.5">
+                <span className={`tag ${"tint" in n ? n.tint : ""} grid h-14 w-14 place-items-center rounded-[18px]`}>{"Icon" in n && <n.Icon className="h-6 w-6" strokeWidth={2} />}</span>
+                <span className="text-[11.5px] font-medium">{n.label}</span>
+              </motion.button>
+            ))}
+          </div>
+        </Pop>
+      </div>
     </nav>
   );
 }
 
-export function TopPill({ unread }: { unread: number }) {
+export function TopPill() {
   return (
     <motion.div
       initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       className="glass glass-thin flex w-full min-w-0 items-center gap-1.5 rounded-full p-1.5 sm:w-auto"
     >
-      <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full px-3 text-muted-foreground">
-        <Search className="h-4 w-4 shrink-0" />
-        <input placeholder="Search" className="w-full min-w-0 bg-transparent sm:w-28 text-sm text-foreground outline-none placeholder:text-muted-foreground lg:w-40" />
-        <kbd className="hidden rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium lg:block">⌘K</kbd>
-      </label>
-      <button className="flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95">
-        <Plus className="h-4 w-4" /> <span className="hidden min-[380px]:inline">New</span>
-      </button>
-      <NotifBell count={unread} />
-      <button aria-label="Profile" className="grid h-10 w-10 place-items-center rounded-full gloss-btn">
-        <img src={userIcon.url} alt="" className="h-5 w-5" />
-      </button>
+      <SearchMenu items={freelancerSearch} />
+      <NewMenu />
+      <BellMenu items={freelancerActivity} account="arjun@arjunstudio.in" />
+      <ProfileMenu name="Arjun Mehta" org="Arjun Studio · Freelancer" letter="A" extra={{ label: "Preview client portal", to: "/client" }} />
     </motion.div>
   );
 }
@@ -120,9 +131,9 @@ export function Mascot() {
   );
 }
 
-export function NotifBell({ count, label = "Notifications" }: { count: number; label?: string }) {
+export function NotifBell({ count, label = "Notifications", onClick }: { count: number; label?: string; onClick?: () => void }) {
   return (
-    <button aria-label={`${label}${count ? ` · ${count} new` : ""}`} className="group relative grid h-10 w-10 shrink-0 place-items-center rounded-full gloss-btn transition-transform hover:scale-105">
+    <button onClick={onClick} aria-label={`${label}${count ? ` · ${count} new` : ""}`} className="group relative grid h-10 w-10 shrink-0 place-items-center rounded-full gloss-btn transition-transform hover:scale-105">
       <motion.span className="grid origin-top" animate={count ? { rotate: [0, 16, -14, 10, -6, 0] } : {}} transition={{ duration: 0.9, repeat: Infinity, repeatDelay: 3.2, ease: "easeInOut" }}>
         <Bell className="h-[18px] w-[18px]" />
       </motion.span>

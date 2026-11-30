@@ -1,0 +1,227 @@
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { BellRing, Check, MessageCircle, PenLine, Send, X } from "lucide-react";
+import { deliverables as seedDeliverables, phaseProgress, phases, project, type Deliverable, type Phase } from "@/data/clientProjects";
+import { haptic, useSheet } from "./Sheet";
+import { EventRow, HoldButton, SectionHead, Toast, Widget, ease, springy } from "./Widgets";
+
+function Ring({ value, size = 56, stroke = 6, tone = "oklch(0.68 0.15 150)" }: { value: number; size?: number; stroke?: number; tone?: string }) {
+  const r = (size - stroke) / 2, c = 2 * Math.PI * r;
+  return (
+    <svg width={size} height={size} className="-rotate-90">
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="oklch(0.93 0.002 260)" strokeWidth={stroke} />
+      <motion.circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={tone} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c}
+        initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - value / 100) }} transition={{ duration: 1, ease, delay: 0.2 }} />
+    </svg>
+  );
+}
+
+const phaseChip = { done: "capsule-done", current: "tag tag-peach", next: "capsule text-muted-foreground" } as const;
+
+/* ---------- Journey: swipeable phase cards + task detail ---------- */
+function Journey() {
+  const [sel, setSel] = useState(phases.find((p) => p.status === "current")!.id);
+  const phase = phases.find((p) => p.id === sel)!;
+  return (
+    <Widget i={1} innerClassName="p-4 sm:p-5">
+      <div className="flex items-center justify-between px-1"><p className="text-[15px] font-semibold">Project journey</p><p className="text-[12px] text-muted-foreground">Swipe or tap a phase</p></div>
+      <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-5 sm:px-5 lg:grid lg:grid-cols-4 lg:overflow-visible">
+        {phases.map((p, i) => {
+          const on = p.id === sel; const v = phaseProgress(p);
+          return (
+            <motion.button key={p.id} onClick={() => { haptic(); setSel(p.id); }} whileTap={{ scale: 0.95 }}
+              initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: on ? -4 : 0 }} transition={{ ...springy, delay: 0.05 * i }}
+              className={`relative flex w-[42%] shrink-0 snap-start flex-col items-start gap-3 rounded-[24px] p-3.5 text-left transition-shadow min-[480px]:w-[30%] lg:w-auto ${on ? "bg-ink text-ink-foreground shadow-[0_16px_30px_-14px_oklch(0.2_0_0/0.55)]" : "bg-muted/60"}`}>
+              <div className="relative"><Ring value={v} size={48} stroke={5} tone={p.status === "next" ? "oklch(0.75 0.005 260)" : "oklch(0.72 0.17 150)"} />
+                <span className="absolute inset-0 grid place-items-center text-[11px] font-semibold">{p.status === "done" ? <Check className="h-4 w-4" strokeWidth={3} /> : `${v}%`}</span></div>
+              <div className="min-w-0"><p className="text-[14px] font-semibold">{p.name}</p><p className={`text-[11.5px] ${on ? "opacity-70" : "text-muted-foreground"}`}>{p.when}</p></div>
+              {p.status === "current" && <motion.span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-[oklch(0.75_0.18_150)]" animate={{ scale: [1, 1.7, 1], opacity: [1, 0.4, 1] }} transition={{ duration: 1.5, repeat: Infinity }} />}
+            </motion.button>
+          );
+        })}
+      </div>
+      <AnimatePresence mode="wait">
+        <motion.div key={phase.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }} className="mt-3 rounded-[22px] bg-muted/50 p-4">
+          <div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{phase.name}</p><p className="text-[12.5px] text-muted-foreground">{phase.summary}</p></div>
+            <span className={`${phaseChip[phase.status]} shrink-0 px-2.5 py-1 text-[11px] font-semibold capitalize`}>{phase.status === "current" ? "In progress" : phase.status === "next" ? "Up next" : "Done"}</span></div>
+          <TaskList phase={phase} />
+        </motion.div>
+      </AnimatePresence>
+    </Widget>
+  );
+}
+
+function TaskList({ phase }: { phase: Phase }) {
+  return (
+    <ul className="mt-3 flex flex-col gap-2">
+      {phase.tasks.map((t, i) => (
+        <motion.li key={t.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 * i }} className="flex items-center gap-3 rounded-[16px] bg-background px-3 py-2.5 shadow-soft">
+          <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...springy, delay: 0.1 + 0.05 * i }}
+            className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${t.done ? "bg-success text-primary-foreground" : "gloss-btn"}`}>{t.done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}</motion.span>
+          <span className={`min-w-0 flex-1 truncate text-[13px] ${t.done ? "text-muted-foreground" : "font-medium"}`}>{t.name}</span>
+          {!t.done && t.progress !== undefined && (
+            <span className="flex w-24 items-center gap-2"><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><motion.span className="bg-progress block h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${t.progress}%` }} transition={{ duration: 0.8, ease }} /></span><span className="text-[11px] text-muted-foreground">{t.progress}%</span></span>
+          )}
+        </motion.li>
+      ))}
+    </ul>
+  );
+}
+
+/* ---------- Countdown ---------- */
+function Countdown({ onRemind, reminded }: { onRemind: () => void; reminded: boolean }) {
+  const { open } = useSheet();
+  return (
+    <Widget i={2} innerClassName="p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div><p className="text-[13px] text-muted-foreground">Launch in</p>
+          <p className="display-num text-[64px] leading-[0.9]">20<span className="ml-1 text-[18px] font-semibold tracking-normal text-muted-foreground">days</span></p>
+          <p className="mt-1 text-[13px] text-muted-foreground">Sunday, {project.due}</p></div>
+        <div className="relative"><Ring value={project.progress} size={92} stroke={10} /><span className="absolute inset-0 grid place-items-center text-[17px] font-bold">{project.progress}%</span></div>
+      </div>
+      <div className="mt-4 flex flex-col gap-2">
+        <EventRow color="oklch(0.78 0.15 70)" title="Backend review call" sub={project.nextCall}
+          right={<motion.button whileTap={{ scale: 0.85 }} onClick={onRemind} aria-label="Remind me" className={`grid h-9 w-9 place-items-center rounded-full ${reminded ? "bg-success text-primary-foreground" : "gloss-btn"}`}>
+            <motion.span animate={reminded ? { rotate: [0, 18, -14, 8, 0] } : {}} transition={{ duration: 0.6 }}><BellRing className="h-4 w-4" /></motion.span></motion.button>} />
+        <EventRow color="oklch(0.62 0.13 150)" title="Store goes live" sub="Sunday, 20 Dec" />
+      </div>
+      <button onClick={() => open("messages")} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-medium text-ink-foreground"><MessageCircle className="h-4 w-4" />Message {project.lead.split(" ")[0]}</button>
+    </Widget>
+  );
+}
+
+/* ---------- Deliverables gallery + lightbox ---------- */
+function Screen({ d, big }: { d: Deliverable; big?: boolean }) {
+  return (
+    <div className={`relative overflow-hidden ${big ? "rounded-[24px]" : "rounded-[18px]"} bg-white shadow-[0_0_0_1px_oklch(0.2_0_0/0.06)]`}>
+      <div className="flex items-center gap-1 px-3 py-2"><span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.7_0.18_25)]" /><span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.8_0.15_85)]" /><span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.72_0.17_150)]" /></div>
+      <div className={`${big ? "h-56 sm:h-72" : "h-24"} mx-2 rounded-[12px]`} style={{ background: `linear-gradient(150deg, ${d.tone[0]}, ${d.tone[1]})` }}>
+        <div className="flex h-full flex-col justify-end gap-1.5 p-3">
+          <span className="h-2 w-1/2 rounded-full bg-white/80" /><span className="h-1.5 w-1/3 rounded-full bg-white/60" />
+          <span className="mt-1 h-4 w-14 rounded-full bg-white/90" />
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-1.5 p-2">{[0, 1, 2].map((k) => <span key={k} className={`${big ? "h-14" : "h-6"} rounded-[8px] bg-muted`} />)}</div>
+    </div>
+  );
+}
+
+function Lightbox({ d, onClose, onApprove, onChanges }: { d: Deliverable; onClose: () => void; onApprove: () => void; onChanges: () => void }) {
+  return createPortal(
+    <motion.div className="fixed inset-0 z-[85] flex items-end justify-center p-3 sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <div className="absolute inset-0 bg-[oklch(0.2_0.004_260/0.5)] backdrop-blur-sm" onClick={onClose} />
+      <motion.div layoutId={`deliv-${d.id}`} transition={springy} className="relative w-full max-w-[640px] rounded-[34px] bg-background p-3">
+        <Screen d={d} big />
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3">
+          <div><p className="text-[16px] font-semibold">{d.name}</p><p className="text-[12.5px] text-muted-foreground">{d.phase} · delivered {d.date}</p></div>
+          <div className="flex gap-2">
+            {d.status === "review" && <button onClick={onChanges} className="gloss-btn flex h-12 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium"><PenLine className="h-4 w-4" />Changes</button>}
+            <HoldButton label="Hold to approve" doneLabel="Approved" done={d.status === "approved"} onDone={onApprove} />
+          </div>
+        </div>
+        <button onClick={onClose} aria-label="Close" className="gloss-btn absolute right-5 top-5 grid h-9 w-9 place-items-center rounded-full"><X className="h-4 w-4" /></button>
+      </motion.div>
+    </motion.div>,
+    document.body,
+  );
+}
+
+function Deliverables({ items, onOpen }: { items: Deliverable[]; onOpen: (d: Deliverable) => void }) {
+  const waiting = items.filter((d) => d.status === "review").length;
+  return (
+    <Widget i={3} innerClassName="p-4 sm:p-5">
+      <div className="flex items-center justify-between px-1"><p className="text-[15px] font-semibold">Deliveries</p>
+        <span className={`${waiting ? "tag tag-peach" : "capsule-done"} px-2.5 py-1 text-[11px] font-semibold`}>{waiting ? `${waiting} to review` : "All approved"}</span></div>
+      <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-5 sm:px-5">
+        {items.map((d, i) => (
+          <motion.button key={d.id} layoutId={`deliv-${d.id}`} onClick={() => { haptic(); onOpen(d); }} whileHover={{ y: -4 }} whileTap={{ scale: 0.96 }}
+            initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ ...springy, delay: 0.05 * i }}
+            className="w-[200px] shrink-0 snap-start rounded-[24px] bg-muted/60 p-2 text-left">
+            <Screen d={d} />
+            <div className="flex items-center justify-between gap-2 px-1.5 pb-1 pt-2.5">
+              <div className="min-w-0"><p className="truncate text-[13px] font-medium">{d.name}</p><p className="text-[11px] text-muted-foreground">{d.date}</p></div>
+              {d.status === "approved" ? <span className="bg-success grid h-6 w-6 shrink-0 place-items-center rounded-full text-primary-foreground"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
+                : <motion.span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[oklch(0.78_0.15_65)]" animate={{ scale: [1, 1.5, 1] }} transition={{ duration: 1.4, repeat: Infinity }} />}
+            </div>
+          </motion.button>
+        ))}
+      </div>
+    </Widget>
+  );
+}
+
+/* ---------- Revisions: tokens you spend ---------- */
+const steps = ["Requested", "Accepted", "In progress", "Delivered"];
+function Revisions({ asking, setAsking, onSent }: { asking: boolean; setAsking: (v: boolean) => void; onSent: () => void }) {
+  const [used, setUsed] = useState(project.revisionsUsed);
+  const [kind, setKind] = useState("Design");
+  const [text, setText] = useState("");
+  const [stage, setStage] = useState(-1);
+  useEffect(() => { if (stage < 0 || stage >= 1) return; const t = setTimeout(() => setStage(1), 1600); return () => clearTimeout(t); }, [stage]);
+  const left = project.revisionsIncluded - used;
+  const send = () => { if (text.trim().length < 3) return; haptic(16); setUsed((u) => u + 1); setText(""); setAsking(false); setStage(0); onSent(); };
+  return (
+    <Widget i={4} innerClassName="p-5">
+      <div className="flex items-center justify-between"><p className="text-[15px] font-semibold">Revisions</p><p className="text-[12px] text-muted-foreground">{left} of {project.revisionsIncluded} left</p></div>
+      <div className="mt-4 flex items-center gap-3">
+        {Array.from({ length: project.revisionsIncluded }).map((_, i) => {
+          const spent = i < used;
+          return (
+            <motion.span key={i} layout animate={spent ? { scale: 0.86, opacity: 0.45 } : { scale: 1, opacity: 1 }} transition={springy}
+              className={`grid h-14 w-14 place-items-center rounded-[18px] text-[15px] font-bold ${spent ? "bg-muted text-muted-foreground line-through" : "money-tile"}`}>#{i + 1}</motion.span>
+          );
+        })}
+        <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-muted-foreground">Each change round uses one token. Extra rounds are charged as per the contract.</p>
+      </div>
+      {stage >= 0 && (
+        <div className="mt-4 flex items-center gap-1">
+          {steps.map((s, i) => (
+            <div key={s} className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <motion.span className="h-1.5 rounded-full" animate={{ background: i <= stage ? "oklch(0.68 0.15 150)" : "oklch(0.92 0.002 260)" }} transition={{ delay: 0.15 * i }} />
+              <span className={`truncate text-[10.5px] ${i <= stage ? "font-medium" : "text-muted-foreground"}`}>{s}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      <AnimatePresence initial={false} mode="wait">
+        {asking ? (
+          <motion.div key="form" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+            <div className="mt-4 flex flex-wrap gap-1.5">{["Design", "Text", "Feature", "Bug"].map((k) => (
+              <button key={k} onClick={() => setKind(k)} className={`h-8 rounded-full px-3.5 text-[12.5px] font-medium transition-colors ${kind === k ? "bg-ink text-ink-foreground" : "bg-muted/70"}`}>{k}</button>))}</div>
+            <div className="mt-2 flex items-end gap-2">
+              <textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={`What ${kind.toLowerCase()} change do you need?`} className="min-w-0 flex-1 resize-none rounded-[18px] bg-muted/60 p-3 text-[13px] outline-none" />
+              <motion.button whileTap={{ scale: 0.9 }} onClick={send} disabled={text.trim().length < 3} aria-label="Send request" className="bg-success grid h-11 w-11 shrink-0 place-items-center rounded-full text-primary-foreground disabled:opacity-50"><Send className="h-4 w-4" /></motion.button>
+            </div>
+          </motion.div>
+        ) : (
+          <motion.button key="btn" initial={{ opacity: 0 }} animate={{ opacity: 1 }} whileTap={{ scale: 0.97 }} disabled={left <= 0} onClick={() => setAsking(true)}
+            className="gloss-btn mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full text-[13px] font-medium disabled:opacity-50"><PenLine className="h-4 w-4" />{left > 0 ? "Request a change" : "No included rounds left"}</motion.button>
+        )}
+      </AnimatePresence>
+    </Widget>
+  );
+}
+
+export function ProjectsPage() {
+  const [items, setItems] = useState(seedDeliverables);
+  const [open, setOpen] = useState<Deliverable | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [reminded, setReminded] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const approve = (id: string) => { setItems((l) => l.map((d) => (d.id === id ? { ...d, status: "approved" } : d))); setToast("Approved · Arjun has been told"); setTimeout(() => setOpen(null), 700); };
+  return (
+    <>
+      <SectionHead eyebrow={`Built by ${project.freelancer}`} title={project.name} sub={`${project.progress}% done · started ${project.start} · launch ${project.due}`} />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-5"><Journey /><Deliverables items={items} onOpen={setOpen} /></div>
+        <div className="flex min-w-0 flex-col gap-5">
+          <Countdown reminded={reminded} onRemind={() => { haptic(); setReminded((r) => !r); if (!reminded) setToast("We'll remind you an hour before"); }} />
+          <Revisions asking={asking} setAsking={setAsking} onSent={() => setToast("Change request sent to Arjun")} />
+        </div>
+      </div>
+      <AnimatePresence>{open && <Lightbox d={items.find((x) => x.id === open.id) ?? open} onClose={() => setOpen(null)} onApprove={() => approve(open.id)} onChanges={() => { setOpen(null); setAsking(true); }} />}</AnimatePresence>
+      <Toast msg={toast} onDone={() => setToast(null)} />
+    </>
+  );
+}

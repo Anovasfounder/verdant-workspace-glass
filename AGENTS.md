@@ -29,9 +29,12 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-- This project is the Freelancer Portal only; the client portal is a separate project, so keep shared data shapes in `src/data/` typed and portable for later merging.
-- Portal shell (sidebar, top pill, mascot) lives in `src/components/portal/Shell.tsx` so every section reuses it.
-- Client portal overview lives at `/client` in this project (requested by the client-portal developer); it reuses the freelancer design tokens and shared sections, with its own shell in `src/components/portal/ClientShell.tsx`. Keep `/` (freelancer Home) untouched when working on client screens.
-- Client sub-pages use flat routes like `src/routes/client_.documents.tsx` (URL /client/documents) so /client stays a leaf page; sidebar links come from `hrefs` in ClientShell.tsx.
-- Freelancer pages pass `active` to Sidebar/MobileBar; routable nav items come from `hrefs` in Shell.tsx (e.g. /tools). Page wrappers use overflow-x-clip (not hidden) so the sticky top bar works.
-- Freelancer "Sales" nav item routes to `/leads` (label Leads); `/chats` is its own page. Lead stage rules (`nextStage`, `pipelineValue`) live in `src/data/leads.ts` with tests in `src/test/leads.test.ts` so the logic stays portable.
+- This project holds the Freelancer Portal (`/`) and the Client Portal (`/client`). Keep shared data shapes in `src/data/` typed and portable for later merging.
+- **Only two real pages: `/` (freelancer Home) and `/client` (client Overview).** Every other section is a *sheet* that slides up over its home page (App Store style), registered in `src/components/portal/sheets.tsx` and opened with `useSheet().open(id)`. The open sheet is the `?sheet=` search param, so links, refresh and Back work. Don't add new page routes for sections; add a sheet.
+- Old section URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents`, `/client/payments`) are redirect-only routes to `?sheet=`. Keep them so old links work.
+- One app-wide loader lives in `__root.tsx` (`.boot-loader`, CSS-only). Don't add per-page loaders.
+- Freelancer shell (sidebar, phone tab bar with "More" grid, top pill) is `Shell.tsx`; client shell is `ClientShell.tsx`. Nav items open sheets via `useSheet`. Top-pill menus (search, + New, notifications, profile) are in `TopMenus.tsx`; `Pop.tsx` is the popover (dropdown on desktop, bottom action sheet on phones).
+- New screens use the Apple-style widget kit in `Widgets.tsx` (`Widget`, `SlideToAct`, `HoldButton`, `Switch`, `Toast`, `WeekCalendar`, `EventRow`) and `haptic()` from `Sheet.tsx` for interactions.
+- Anything `position: fixed` inside a sheet or the top pill must be portalled to `document.body` (the sheet panel and glass pill create containing blocks).
+- Page wrappers use overflow-x-clip (not hidden) so the sticky top bar works. The sticky top pill sits below the notch (`.sticky-top` top: 80px).
+- Lead stage rules (`nextStage`, `pipelineValue`) live in `src/data/leads.ts` with tests in `src/test/leads.test.ts`; other pure helpers are tested in `src/test/*.test.ts`.
