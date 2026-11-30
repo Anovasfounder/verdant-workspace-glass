@@ -1,0 +1,16 @@
+# Claude Code instructions — Verdant Workspace Glass
+
+Read `AGENTS.md` (Lovable rules + project conventions) and `PROJECT_GUIDE.md` (what every page, component and data file does) before changing code.
+
+## How we work
+- The owner gives instructions in chat; implement them, commit, and push to `main`.
+- Every push to `main` deploys to **Vercel** (https://verdant-workspace-glass.vercel.app, project `verdant-workspace-glass`, team `weanovas-7740s-projects`) and syncs back into the **Lovable** editor.
+- After pushing, check the Vercel deployment reaches READY; if it fails, read the build logs and fix.
+- Never force-push or rewrite pushed history (it breaks Lovable sync). Keep `main` buildable.
+
+## Deployment notes
+- `vite.config.ts` switches nitro to the `vercel` preset only when `VERCEL` is set; Lovable builds keep the Cloudflare target. Don't remove this.
+- Images in `src/assets/*.asset.json` are hosted by Lovable under `/__l5e/...`. On Vercel they are proxied to `https://verdant-workspace-glass.lovable.app`, so the Lovable site must stay published. New images: prefer putting files in `public/` so both hosts serve them.
+
+## Current state
+Frontend only, sample data in `src/data/`. No backend/auth yet. Use `bun` (lockfile is `bun.lock`); `bun run test` runs Vitest.
