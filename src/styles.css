@@ -446,3 +446,13 @@ html.sheet-open :is(.sheet-scene, .quick-dock, .notch-bar) :is(*, *::before, *::
   .anim-pulse, .anim-float, .anim-nudge, .anim-nudge-left, .anim-dot, .anim-bell, .anim-wiggle, .sheet-panel, .sheet-content, .sheet-backdrop, .rise-in, .skeleton-sweep { animation: none !important; }
   .sheet-scene { transition: none; }
 }
+
+/* Coming soon screen (lib/site.ts). Reuses the loader mark; bars keep moving here. */
+.cs-mark { position: relative; display: grid; width: 64px; height: 64px; border-radius: 22px; background: var(--success-gradient); box-shadow: var(--shadow-success), inset 0 1px 0 oklch(1 0 0 / 0.5); }
+.cs-mark i { position: absolute; bottom: 18px; width: 6px; border-radius: 3px; background: oklch(1 0 0 / 0.92); animation: boot-bar 0.7s ease-in-out infinite alternate; }
+.cs-mark i:nth-child(1) { left: 19px; height: 14px; } .cs-mark i:nth-child(2) { left: 29px; height: 22px; animation-delay: 0.12s; } .cs-mark i:nth-child(3) { left: 39px; height: 18px; animation-delay: 0.24s; }
+.cs-pop { animation: cs-pop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.cs-bar { animation: cs-bar 1.6s ease-in-out infinite; }
+@keyframes cs-pop { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes cs-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(200%); } }
+@media (prefers-reduced-motion: reduce) { .cs-pop, .cs-bar, .cs-mark i { animation: none; } }

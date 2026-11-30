@@ -13,6 +13,8 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { siteLocked } from "../lib/site";
+import { ComingSoon } from "../components/ComingSoon";
 
 function NotFoundComponent() {
   return (
@@ -90,6 +92,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
+      ...(siteLocked ? [{ name: "robots", content: "noindex, nofollow" }] : []),
     ],
     links: [
       {
@@ -124,6 +127,9 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  // Site is hidden from the public (lib/site.ts): show only the Coming soon screen.
+  if (siteLocked) return <ComingSoon />;
 
   return (
     <QueryClientProvider client={queryClient}>
