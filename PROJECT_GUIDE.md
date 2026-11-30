@@ -38,6 +38,7 @@ only change local React state.
 | `/tools` | `tools.tsx` | Freelancer | 12 document generators (proposal, contract, invoice, NDA…); 5-step wizard (Design → Overview → Client → Project → Details) → fake generation → preview → download as HTML / "send to client" |
 | `/client` | `client.tsx` | Client | Client overview: stats, AI summary, action stack, updates, current project with milestones + revision request, amount due with pay button, shared files |
 | `/client/documents` | `client_.documents.tsx` | Client | 3D folder tiles, filterable document list, review sheet with agree + name + 6-digit code e-sign flow |
+| `/client/payments` | `client_.payments.tsx` | Client | Open payment request (freelancer note, GST breakdown, pay / invoice / ask), payment plan with instalments, pay sheet (UPI / card / net banking / bank transfer with copyable details), payment history with receipts, trust strip |
 
 `__root.tsx` wraps every page and renders the **Notch** (dynamic-island ticker at the top, per-page lines).
 `routeTree.gen.ts` is auto-generated — never edit by hand.
@@ -45,17 +46,17 @@ only change local React state.
 ## Components (`src/components/portal/`)
 
 - `Shell.tsx` — freelancer Sidebar (expandable), MobileBar (bottom pill on phones), TopPill (search / + New / bell / profile), NotifBell, Mascot. Nav links live in the `hrefs` map — add a route there to make a nav item clickable. "Marketing" and "Documents" are still "coming soon".
-- `ClientShell.tsx` — client-side Sidebar/MobileBar/TopPill + an `AIAssistant` chat (canned answers from `data/client.ts`). Only Overview and Documents are routable.
+- `ClientShell.tsx` — client-side Sidebar/MobileBar/TopPill + an `AIAssistant` chat (canned answers from `data/client.ts`). Overview, Documents and Payments are routable.
 - `QuickDock.tsx` — floating right-side dock: To-do (saved to localStorage), Calculator (with 18% GST button), AI (coming soon).
 - `Notch.tsx` — rotating top ticker; feeds are hardcoded per path.
 - `HomeSections.tsx` — StatGrid, GoalCard, ActionStack, Notifications, Projects (also reused by the client page). Exports `rise()` animation helper.
 - `ClientSections.tsx` — Hello, CurrentProject (milestones + revision sheet), AmountDue, SharedFiles, AIInsight, Donut.
-- `Leads.tsx`, `Chats.tsx`, `Clients.tsx`, `ClientDocuments.tsx`, `Money.tsx`, `Tools.tsx` — one full page each.
+- `Leads.tsx`, `Chats.tsx`, `Clients.tsx`, `ClientDocuments.tsx`, `ClientPayments.tsx`, `Money.tsx`, `Tools.tsx` — one full page each.
 - `useCountUp.ts` — animated number hook + `inr()` Indian number formatter.
 
 ## Data (`src/data/`) — all sample data, typed
 
-`home.ts` (stats, actions, notices, projects), `leads.ts` (+ pure functions `nextStage`, `prevStage`, `pipelineValue`, tested in `src/test/leads.test.ts`), `chats.ts`, `clients.ts`, `client.ts` (client-portal data + AI canned answers), `documents.ts`, `money.ts`, `tools.ts`.
+`home.ts` (stats, actions, notices, projects), `leads.ts` (+ pure functions `nextStage`, `prevStage`, `pipelineValue`, tested in `src/test/leads.test.ts`), `chats.ts`, `clients.ts`, `client.ts` (client-portal data + AI canned answers), `clientPayments.ts` (client's payment request, plan, history + pure `gstSplit`, `planSummary`, `markPaid`, tested in `src/test/clientPayments.test.ts`), `documents.ts`, `money.ts`, `tools.ts`.
 These shapes are meant to become the database schema later.
 
 ## Design system (`src/styles.css`)
@@ -76,7 +77,7 @@ Font: SF Pro Display stack with Geist fallback. Text selection and pinch-zoom ar
 ## Known gaps / next steps
 
 1. No backend: enable Lovable Cloud (Supabase) and turn `src/data/*` shapes into tables + auth (freelancer vs client roles).
-2. Sidebar items "Marketing" and "Documents" (freelancer) and "Projects/Payments/Messages" (client) have no pages.
+2. Sidebar items "Marketing" and "Documents" (freelancer) and "Projects/Messages" (client) have no pages.
 3. Search, "+ New", notifications bell and profile buttons do nothing yet.
 4. Payments, e-sign codes, reminders and "send to client" are simulated.
 5. Notch feeds are hardcoded and some numbers don't match the page data (e.g. Home says ₹87,900 collected, stat tile says ₹42,000).

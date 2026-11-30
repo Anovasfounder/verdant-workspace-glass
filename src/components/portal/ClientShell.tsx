@@ -17,7 +17,7 @@ const nav = [
   { id: "messages", label: "Messages", Icon: MessageCircle },
 ];
 
-const hrefs: Record<string, "/client" | "/client/documents" | undefined> = { overview: "/client", documents: "/client/documents" };
+const hrefs: Record<string, "/client" | "/client/documents" | "/client/payments" | undefined> = { overview: "/client", documents: "/client/documents", payments: "/client/payments" };
 
 function NavIcon({ id, Icon }: { id: string; Icon: (typeof nav)[number]["Icon"] }) {
   return id === "overview" ? <img src={homeIcon.url} alt="" className="h-6 w-6" /> : <Icon className="h-[18px] w-[18px] text-ink" strokeWidth={2.2} />;

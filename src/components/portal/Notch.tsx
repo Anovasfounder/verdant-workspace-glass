@@ -47,6 +47,11 @@ const feeds: Record<string, Item[]> = {
     { top: "Documents", main: "2 waiting for your signature" },
     { top: "Latest", main: "Contract v2 shared today" },
   ],
+  "/client/payments": [
+    { top: "INV-015 · Backend & launch", main: "₹24,000 due 29 Nov" },
+    { top: "Payment plan", main: "₹36,000 of ₹60,000 paid" },
+    { top: "Last payment", main: "₹18,000 via UPI · 4 Nov" },
+  ],
 };
 
 export function Notch() {
