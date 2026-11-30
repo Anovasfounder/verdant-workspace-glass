@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowDownToLine, ArrowUpRight, Bell, Building2, Check, CreditCard, Eye, EyeOff, Plus, QrCode, Smartphone, Sparkles, X, Zap, Hand } from "lucide-react";
-import { useCountUp, inr } from "./useCountUp";
+import { CountUp, inr } from "./useCountUp";
 import { funds, methods as seedMethods, payments, requests as seedRequests, revenue, sent, withdrawals as seedW, type MethodKind, type PayMethod, type Withdrawal } from "@/data/money";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -14,9 +14,7 @@ const kindTag: Record<MethodKind, { tag: string; label: string; Icon: typeof Cre
 };
 
 function Big({ n, className = "" }: { n: number; className?: string }) {
-  const v = useCountUp(n);
-  const [a, b] = inr(v).split(/,(?=[^,]*$)/);
-  return <span className={`display-num ${className}`}>₹{b ? <>{a},<span className="opacity-45">{b}</span></> : a}</span>;
+  return <span className={`display-num ${className}`}>₹<CountUp to={n} dimLast /></span>;
 }
 
 function Tag({ kind }: { kind: MethodKind }) {

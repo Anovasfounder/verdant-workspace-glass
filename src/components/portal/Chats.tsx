@@ -183,7 +183,7 @@ export function ChatsPage({ top }: { top: ReactNode }) {
             <p className="px-2.5 pb-1 pt-2.5 text-[10.5px] uppercase tracking-wider text-muted-foreground">{kindMeta[tab].hint}</p>
             <AnimatePresence>{tip && (
               <motion.div exit={{ opacity: 0, height: 0 }} className="mx-1 mb-2 flex items-center gap-2 rounded-[16px] bg-muted/60 px-3 py-2 text-[11.5px] text-muted-foreground">
-                <motion.span animate={{ x: [0, -6, 0] }} transition={{ duration: 1.4, repeat: Infinity }}>←</motion.span><span className="flex-1">Swipe a chat left to pin it or mark it read.</span>
+                <span className="anim-nudge-left inline-block">←</span><span className="flex-1">Swipe a chat left to pin it or mark it read.</span>
                 <button onClick={() => setTip(false)} aria-label="Dismiss tip"><X className="h-3.5 w-3.5" /></button>
               </motion.div>
             )}</AnimatePresence>

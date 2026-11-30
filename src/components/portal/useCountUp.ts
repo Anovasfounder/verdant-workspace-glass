@@ -1,8 +1,32 @@
 import { animate } from "framer-motion";
-import { useEffect, useState } from "react";
+import { createElement, useEffect, useRef, useState } from "react";
+
+export const inr = (n: number) => n.toLocaleString("en-IN");
+
+/** Animated number as React state (re-renders every frame; prefer <CountUp> for display). */
 export function useCountUp(to: number, duration = 1.2) {
   const [v, setV] = useState(0);
   useEffect(() => { const c = animate(0, to, { duration, ease: [0.22, 1, 0.36, 1], onUpdate: (x) => setV(Math.round(x)) }); return () => c.stop(); }, [to, duration]);
   return v;
 }
-export const inr = (n: number) => n.toLocaleString("en-IN");
+
+/**
+ * Counts up to `to` by writing straight to the DOM: no React re-render per frame, so it
+ * never competes with transitions. `dimLast` renders the last digit group faded (₹4,12,<i>000</i>).
+ */
+export function CountUp({ to, duration = 1.2, format = inr, dimLast = false, className }: { to: number; duration?: number; format?: (n: number) => string; dimLast?: boolean; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const paint = (n: number) => {
+      const s = format(n);
+      if (!dimLast) { el.textContent = s; return; }
+      const [a, b] = s.split(/,(?=[^,]*$)/);
+      el.innerHTML = b ? `${a},<span style="opacity:.45">${b}</span>` : (a ?? "");
+    };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { paint(to); return; }
+    const c = animate(0, to, { duration, ease: [0.22, 1, 0.36, 1], onUpdate: (x) => paint(Math.round(x)) });
+    return () => c.stop();
+  }, [to, duration, format, dimLast]);
+  return createElement("span", { ref, className }, format(0));
+}

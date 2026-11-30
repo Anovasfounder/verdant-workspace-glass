@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Check, Download, Eye, FileText, Paperclip, PenLine, Sparkles, Wallet, X } from "lucide-react";
 import { GoalCard, rise } from "./HomeSections";
 import { useSheet } from "./Sheet";
-import { inr, useCountUp } from "./useCountUp";
+import { CountUp, inr } from "./useCountUp";
 import type { files as FilesT, milestones as MilestonesT } from "@/data/client";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -17,7 +17,6 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
   const [approved, setApproved] = useState(false);
   const [sent, setSent] = useState(false);
   const left = p.revisionsIncluded - p.revisionsUsed - (sent ? 1 : 0);
-  const v = useCountUp(p.progress);
   return (
     <motion.section {...rise(4)} className="glass relative overflow-hidden rounded-[32px] bg-glass-strong p-5 sm:rounded-[40px] sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -26,7 +25,7 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
           <h2 className="mt-1 truncate text-[20px] font-semibold tracking-[-0.02em] sm:text-[22px]">{p.name}</h2>
           <p className="text-[13px] text-muted-foreground">Started {p.start} · Due {p.due}</p>
         </div>
-        <Donut value={p.progress} label={v} />
+        <Donut value={p.progress} label={<CountUp to={p.progress} />} />
       </div>
 
       <div className="relative mt-7">
@@ -36,7 +35,7 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
           {steps.map((s, i) => (
             <motion.li key={s.id} {...rise(5 + i)} className="flex flex-col items-center gap-2 text-center">
               <span className={`grid h-11 w-11 place-items-center rounded-full ${s.done ? "bg-success text-primary-foreground" : s.current ? "gloss-btn ring-4 ring-accent" : "gloss-btn text-muted-foreground"}`}>
-                {s.done ? <Check className="h-4 w-4" strokeWidth={3} /> : s.current ? <motion.span className="h-2.5 w-2.5 rounded-full bg-primary" animate={{ scale: [1, 1.5, 1] }} transition={{ duration: 1.4, repeat: Infinity }} /> : <span className="text-[13px] font-semibold">{i + 1}</span>}
+                {s.done ? <Check className="h-4 w-4" strokeWidth={3} /> : s.current ? <span className="anim-pulse h-2.5 w-2.5 rounded-full bg-primary" /> : <span className="text-[13px] font-semibold">{i + 1}</span>}
               </span>
               <span className={`text-[12px] sm:text-[13px] ${s.current ? "font-semibold" : "text-muted-foreground"}`}>{s.name}</span>
             </motion.li>
@@ -84,7 +83,6 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
 
 export function AmountDue({ amount, invoice, due, paid }: { amount: number; invoice: string; due: string; paid: number }) {
   const [state, setState] = useState<"due" | "paying" | "paid">("due");
-  const v = useCountUp(amount);
   const total = amount + paid;
   return (
     <motion.section {...rise(5)} className="glass glass-thin tint-lime flex flex-col justify-between gap-5 rounded-[32px] p-5 sm:rounded-[40px] sm:p-7">
@@ -92,7 +90,7 @@ export function AmountDue({ amount, invoice, due, paid }: { amount: number; invo
         <div><p className="text-[13px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Amount due</p><p className="text-[13px] text-muted-foreground">{invoice} · Due {due}</p></div>
         <span className="gloss-btn grid h-10 w-10 place-items-center rounded-2xl"><Wallet className="h-5 w-5" /></span>
       </div>
-      <p className="display-num text-[32px] leading-none sm:text-[38px]"><span className="align-top text-lg text-foreground/50">₹</span>{state === "paid" ? "0" : inr(v)}</p>
+      <p className="display-num text-[32px] leading-none sm:text-[38px]"><span className="align-top text-lg text-foreground/50">₹</span>{state === "paid" ? "0" : <CountUp to={amount} />}</p>
       <div>
         <div className="h-2 overflow-hidden rounded-full bg-glass-strong"><motion.div className="bg-progress h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${((state === "paid" ? total : paid) / total) * 100}%` }} transition={{ duration: 1, ease }} /></div>
         <p className="mt-2 text-[13px] text-muted-foreground">₹{inr(state === "paid" ? total : paid)} of ₹{inr(total)} paid</p>
@@ -100,7 +98,7 @@ export function AmountDue({ amount, invoice, due, paid }: { amount: number; invo
       <motion.button whileTap={{ scale: 0.97 }} disabled={state !== "due"} onClick={() => { setState("paying"); setTimeout(() => setState("paid"), 1100); }}
         className="bg-success flex h-12 items-center justify-center gap-2 rounded-full text-[13px] font-semibold text-primary-foreground">
         {state === "due" && <>Pay ₹{inr(amount)}</>}
-        {state === "paying" && <motion.span className="h-4 w-4 rounded-full border-2 border-primary-foreground border-t-transparent" animate={{ rotate: 360 }} transition={{ duration: 0.7, repeat: Infinity, ease: "linear" }} />}
+        {state === "paying" && <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />}
         {state === "paid" && <><Check className="h-4 w-4" strokeWidth={3} /> Paid · Receipt sent</>}
       </motion.button>
     </motion.section>
@@ -138,7 +136,7 @@ export function AIInsight() {
   );
 }
 
-function Donut({ value, label }: { value: number; label: number }) {
+function Donut({ value, label }: { value: number; label: React.ReactNode }) {
   const r = 44, c = 2 * Math.PI * r;
   return (
     <div className="relative h-[124px] w-[124px] shrink-0 sm:h-[140px] sm:w-[140px]">

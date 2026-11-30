@@ -232,7 +232,7 @@ export function LeadsPage({ top }: { top: ReactNode }) {
 
       <AnimatePresence>{tip && (
         <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0, marginTop: 0 }} className="capsule mt-4 flex items-center gap-3 rounded-full py-1.5 pl-1.5 pr-2">
-          <motion.span animate={{ x: [0, 8, 0] }} transition={{ duration: 1.6, repeat: Infinity }} className="gloss-btn grid h-8 w-8 shrink-0 place-items-center rounded-full"><Hand className="h-4 w-4" /></motion.span>
+          <span className="anim-nudge gloss-btn grid h-8 w-8 shrink-0 place-items-center rounded-full"><Hand className="h-4 w-4" /></span>
           <p className="min-w-0 flex-1 text-[12px] text-muted-foreground"><b className="text-foreground">Swipe a card right</b> to move it ahead, left to step back. Tap it for details.</p>
           <button onClick={() => setTip(false)} aria-label="Dismiss tip" className="grid h-7 w-7 shrink-0 place-items-center rounded-full hover:bg-muted"><X className="h-3.5 w-3.5" /></button>
         </motion.div>

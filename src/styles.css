@@ -151,7 +151,7 @@
   }
 }
 
-body { background: var(--page-gradient); background-attachment: fixed; font-family: var(--font-sans); -webkit-font-smoothing: antialiased; letter-spacing: -0.004em; font-size: 14px; font-feature-settings: "ss01", "cv11"; text-rendering: optimizeLegibility; }
+body { background: var(--background); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; letter-spacing: -0.004em; font-size: 14px; font-feature-settings: "ss01", "cv11"; text-rendering: optimizeLegibility; }
 
 @utility glass {
   position: relative;
@@ -183,7 +183,7 @@ body { background: var(--page-gradient); background-attachment: fixed; font-fami
 /* One loader for the whole app (rendered once in __root). CSS-only so it shows before hydration. */
 .boot-loader { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--background); pointer-events: none; animation: boot-out 0.35s 0.85s ease forwards; }
 .boot-loader .boot-mark { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 22px; background: var(--success-gradient); box-shadow: var(--shadow-success), inset 0 1px 0 oklch(1 0 0 / 0.5); animation: boot-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.boot-loader .boot-mark i { position: absolute; bottom: 18px; width: 6px; border-radius: 3px; background: oklch(1 0 0 / 0.92); animation: boot-bar 0.6s ease-in-out infinite alternate; }
+.boot-loader .boot-mark i { position: absolute; bottom: 18px; width: 6px; border-radius: 3px; background: oklch(1 0 0 / 0.92); animation: boot-bar 0.6s ease-in-out 2 alternate; }
 .boot-loader .boot-mark i:nth-child(1) { left: 19px; height: 14px; }
 .boot-loader .boot-mark i:nth-child(2) { left: 29px; height: 22px; animation-delay: 0.12s; }
 .boot-loader .boot-mark i:nth-child(3) { left: 39px; height: 18px; animation-delay: 0.24s; }
@@ -197,6 +197,8 @@ body { background: var(--page-gradient); background-attachment: fixed; font-fami
 
 
 @utility metal { background-image: linear-gradient(180deg, oklch(0.99 0 0), oklch(0.9 0.002 260) 48%, oklch(0.95 0.002 260) 52%, oklch(0.88 0.003 260)); box-shadow: inset 0 1px 0 oklch(1 0 0), inset 0 -1px 0 oklch(0.2 0 0 / 0.08), 0 0 0 0.5px oklch(0.2 0 0 / 0.12), 0 2px 6px -2px oklch(0.2 0 0 / 0.2); }
+/* Page wash on its own fixed layer: background-attachment: fixed repaints the whole page on every scroll frame. */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--page-gradient); }
 body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(130% 100% at 50% 40%, transparent 60%, oklch(0.2 0 0 / 0.05) 100%); }
 /*
  * Client portal theme: same simple glass system, with a hint of green back in
@@ -386,8 +388,54 @@ img { -webkit-user-drag: none; }
   background: linear-gradient(180deg, oklch(0.9 0.003 260), oklch(0.93 0.002 260));
   box-shadow: inset 0 2px 6px oklch(0.2 0 0 / 0.1), inset 0 0 0 1px oklch(0.2 0 0 / 0.04);
 }
-.shimmer-text { background: linear-gradient(90deg, oklch(0.55 0.005 260) 0%, oklch(0.55 0.005 260) 40%, oklch(0.9 0 0) 50%, oklch(0.55 0.005 260) 60%, oklch(0.55 0.005 260) 100%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 2.4s linear infinite; }
-@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-@media (prefers-reduced-motion: reduce) { .shimmer-text { animation: none; } }
-/* Sheets: background page recedes while a sheet is open */
+/* Shine sweeping across text. Transform-only: a window slides right while the bright copy
+   inside it slides left by the same amount, so the highlight moves without any repaint. */
+.shimmer-text { position: relative; display: inline-block; white-space: nowrap; color: oklch(0.55 0.005 260); }
+.shimmer-win { position: absolute; inset: 0 auto 0 0; width: 30%; overflow: hidden; animation: sh-win 2.4s linear infinite; -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%, #000 60%, transparent); mask-image: linear-gradient(90deg, transparent, #000 40%, #000 60%, transparent); }
+.shimmer-win > span { display: block; width: 333.334%; color: oklch(0.97 0 0); animation: sh-txt 2.4s linear infinite; }
+@keyframes sh-win { from { transform: translateX(-100%); } to { transform: translateX(333.334%); } }
+@keyframes sh-txt { from { transform: translateX(30%); } to { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .shimmer-win { display: none; } }
+
+/* ---------- Sheets (all compositor-only: transform + opacity) ---------- */
+:root { --ios-ease: cubic-bezier(0.32, 0.72, 0, 1); }
 html.sheet-open { overflow: hidden; }
+/* The page behind recedes. Blur is switched off while a sheet covers it: re-blurring
+   every glass layer on every frame of the move is what made transitions stutter. */
+.sheet-scene { transition: transform 0.42s var(--ios-ease), opacity 0.42s var(--ios-ease), border-radius 0.42s var(--ios-ease); }
+html.sheet-open .sheet-scene { transform: scale(0.94); opacity: 0.55; border-radius: 36px; pointer-events: none; }
+html.sheet-open .glass, html.sheet-anim .glass { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.sheet-backdrop { animation: fade-in 0.3s ease both; }
+.sheet-backdrop[data-closing] { animation: fade-out 0.26s ease both; }
+.sheet-panel { animation: sheet-up 0.46s var(--ios-ease) both; will-change: transform; contain: layout paint; }
+/* After the slide-in ends, drags move the panel with inline transforms and snap back with a transition. */
+.sheet-panel[data-open] { animation: none; transition: transform 0.3s var(--ios-ease); }
+.sheet-panel[data-dragging] { animation: none; transition: none; }
+.sheet-panel[data-closing] { animation: sheet-down 0.3s cubic-bezier(0.4, 0, 1, 1) both; }
+.sheet-content { animation: content-in 0.32s var(--ios-ease) both; }
+.rise-in { animation: content-in 0.45s var(--ios-ease) both; }
+@keyframes sheet-up { from { transform: translate3d(0, 104%, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes sheet-down { from { transform: translate3d(0, var(--drag, 0px), 0); } to { transform: translate3d(0, 104%, 0); } }
+@keyframes content-in { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* ---------- Looping micro-animations (CSS so they never touch the JS thread) ---------- */
+.anim-pulse { animation: a-pulse 1.4s ease-in-out infinite; }
+.anim-float { animation: a-float 2.6s ease-in-out infinite; }
+.anim-nudge { animation: a-nudge 1.4s ease-in-out infinite; }
+.anim-nudge-left { animation: a-nudge-left 1.4s ease-in-out infinite; }
+.anim-dot { animation: a-dot 0.6s ease-in-out infinite; }
+.anim-bell { animation: a-bell 4.1s ease-in-out infinite; transform-origin: top center; }
+.anim-wiggle { animation: a-wiggle 3.2s ease-in-out infinite; }
+@keyframes a-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.55); opacity: 0.55; } }
+@keyframes a-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes a-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
+@keyframes a-nudge-left { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-6px); } }
+@keyframes a-dot { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes a-bell { 0%, 78%, 100% { transform: rotate(0); } 82% { transform: rotate(16deg); } 86% { transform: rotate(-14deg); } 90% { transform: rotate(10deg); } 94% { transform: rotate(-6deg); } }
+@keyframes a-wiggle { 0%, 75%, 100% { transform: rotate(0) scale(1); } 80% { transform: rotate(-12deg) scale(1.08); } 85% { transform: rotate(10deg) scale(1.12); } 90% { transform: rotate(-6deg) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) {
+  .anim-pulse, .anim-float, .anim-nudge, .anim-nudge-left, .anim-dot, .anim-bell, .anim-wiggle, .sheet-panel, .sheet-content, .sheet-backdrop, .rise-in { animation: none !important; }
+  .sheet-scene { transition: none; }
+}

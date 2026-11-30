@@ -64,7 +64,7 @@ function DocRow({ d, i, onSend, onNudge, nudged, onCopy }: { d: FDoc; i: number;
           <motion.button whileTap={{ scale: 0.88 }} aria-label="Download" className="gloss-btn grid h-9 w-9 place-items-center rounded-full"><Download className="h-4 w-4" /></motion.button>
         ) : (
           <motion.button whileTap={{ scale: 0.92 }} disabled={nudged} onClick={onNudge} className={`flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-medium ${nudged ? "bg-accent text-accent-foreground" : "bg-ink text-ink-foreground"}`}>
-            {nudged ? <><Check className="h-3.5 w-3.5" strokeWidth={3} />Nudged</> : <><motion.span animate={{ rotate: [0, 16, -12, 0] }} transition={{ duration: 0.7, repeat: Infinity, repeatDelay: 2.5 }}><Bell className="h-3.5 w-3.5" /></motion.span>Nudge</>}
+            {nudged ? <><Check className="h-3.5 w-3.5" strokeWidth={3} />Nudged</> : <><span className="anim-bell grid"><Bell className="h-3.5 w-3.5" /></span>Nudge</>}
           </motion.button>
         )}
       </div>

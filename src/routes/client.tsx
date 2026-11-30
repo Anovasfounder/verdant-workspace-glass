@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback } from "react";
+import { memo, useCallback } from "react";
 import { QuickDock } from "@/components/portal/QuickDock";
 import { ClientMobileBar, ClientSidebar, ClientTopPill } from "@/components/portal/ClientShell";
 import { AIInsight, AmountDue, CurrentProject, Hello, SharedFiles } from "@/components/portal/ClientSections";
@@ -34,23 +34,32 @@ function ClientOverview() {
         <ClientMobileBar />
         <QuickDock storageKey="client-todo" />
         <SheetScene className="mx-auto max-w-[1440px] px-4 pb-32 pt-[80px] sm:px-6 md:pb-16 md:pl-[124px] md:pr-8">
-          <div className="sticky-top"><ClientTopPill freelancer={clientUser.freelancer} /></div>
-          <div className="mt-4"><Hello name={clientUser.name} company={clientUser.company} /></div>
-          <div className="mt-6 flex flex-col gap-8 sm:mt-8 sm:gap-10">
-            <StatGrid stats={clientStats} />
-            <AIInsight />
-            <div className="grid gap-8 sm:gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-              <ActionStack items={clientActions} />
-              <Notifications items={clientUpdates} title="Latest updates" />
-            </div>
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-              <CurrentProject p={currentProject} steps={milestones} />
-              <AmountDue {...amountDue} />
-            </div>
-            <SharedFiles items={files} />
-          </div>
+          <OverviewBody />
         </SheetScene>
       </div>
     </SheetProvider>
   );
 }
+
+// Memoized: opening a sheet changes the URL, and the page behind shouldn't re-render for it.
+const OverviewBody = memo(function OverviewBody() {
+  return (
+    <>
+      <div className="sticky-top"><ClientTopPill freelancer={clientUser.freelancer} /></div>
+      <div className="mt-4"><Hello name={clientUser.name} company={clientUser.company} /></div>
+      <div className="mt-6 flex flex-col gap-8 sm:mt-8 sm:gap-10">
+        <StatGrid stats={clientStats} />
+        <AIInsight />
+        <div className="grid gap-8 sm:gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <ActionStack items={clientActions} />
+          <Notifications items={clientUpdates} title="Latest updates" />
+        </div>
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <CurrentProject p={currentProject} steps={milestones} />
+          <AmountDue {...amountDue} />
+        </div>
+        <SharedFiles items={files} />
+      </div>
+    </>
+  );
+});

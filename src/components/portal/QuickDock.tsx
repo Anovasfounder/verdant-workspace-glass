@@ -33,9 +33,9 @@ export function QuickDock({ storageKey = "todo" }: { storageKey?: string }) {
           <button key={t.id} onClick={() => setOpen((v) => (v === t.id ? null : t.id))} title={t.label} aria-label={t.label}
             className={`tool-shine ${t.id === "ai" ? "tool-shine-loop" : ""} relative grid h-11 w-11 place-items-center overflow-hidden rounded-full transition-transform hover:scale-105 active:scale-95 ${open === t.id ? "ink-ball" : "gloss-btn"}`}>
             {t.id === "ai" ? (
-              <motion.span className="relative grid" animate={{ rotate: [0, -12, 10, -6, 0], scale: [1, 1.12, 1] }} transition={{ duration: 0.8, repeat: Infinity, repeatDelay: 2.4, ease: "easeInOut" }}>
+              <span className="anim-wiggle relative grid">
                 <t.Icon className="h-[18px] w-[18px] text-primary" strokeWidth={2} />
-              </motion.span>
+              </span>
             ) : <t.Icon className="relative h-[18px] w-[18px]" strokeWidth={2} />}
           </button>
         ))}

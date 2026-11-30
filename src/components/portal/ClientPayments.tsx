@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { BadgeCheck, Building2, Check, ChevronDown, Copy, CreditCard, Download, IndianRupee, Landmark, MessageCircle, Printer, ShieldCheck, Smartphone } from "lucide-react";
 import { gstSplit, history as seedHistory, markPaid, payOptions, payeeBank, paymentRequest as req, plan as seedPlan, planSummary, project, type ClientPayment, type Instalment, type PayVia } from "@/data/clientPayments";
-import { inr, useCountUp } from "./useCountUp";
+import { CountUp, inr } from "./useCountUp";
 import { Pop } from "./Pop";
 import { haptic, useSheet } from "./Sheet";
 import { Thumb } from "./TopMenus";
@@ -17,8 +17,7 @@ const viaMeta: Record<PayVia, { label: string; tag: string; Icon: typeof CreditC
 type PayState = "idle" | "busy" | "done";
 
 function Amount({ n, className = "" }: { n: number; className?: string }) {
-  const v = useCountUp(n);
-  return <span className={`display-num ${className}`}>{inr(v)}</span>;
+  return <CountUp to={n} className={`display-num ${className}`} />;
 }
 
 /* ---------- Pay widget (from / to + slide to pay) ---------- */
@@ -41,7 +40,7 @@ function PayWidget({ via, setVia, state, confirming, onPay }: { via: PayVia; set
             </motion.div>
           ) : confirming ? (
             <div className="flex h-[76px] items-center gap-3 rounded-[26px] bg-[oklch(0.62_0.13_150/0.12)] px-5">
-              <motion.span className="h-3 w-3 rounded-full bg-primary" animate={{ scale: [1, 1.6, 1], opacity: [1, 0.5, 1] }} transition={{ duration: 1.4, repeat: Infinity }} />
+              <span className="anim-pulse h-3 w-3 rounded-full bg-primary" />
               <p className="text-[13px]">Transfer marked as sent. Arjun confirms once it lands, usually within a day.</p>
             </div>
           ) : (

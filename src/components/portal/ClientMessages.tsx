@@ -124,7 +124,7 @@ export function MessagesPage() {
             })}
             <AnimatePresence>{typing && (
               <motion.li initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} className="flex w-16 gap-1 rounded-[20px] bg-white px-4 py-3 shadow-soft">
-                {[0, 1, 2].map((d) => <motion.span key={d} className="h-1.5 w-1.5 rounded-full bg-muted-foreground" animate={{ y: [0, -4, 0] }} transition={{ duration: 0.6, repeat: Infinity, delay: d * 0.12 }} />)}
+                {[0, 1, 2].map((d) => <span key={d} className="anim-dot h-1.5 w-1.5 rounded-full bg-muted-foreground" style={{ animationDelay: `${d * 0.12}s` }} />)}
               </motion.li>)}</AnimatePresence>
             {!list.length && <li className="py-10 text-center text-[13px] text-muted-foreground">Nothing here yet.</li>}
           </ul>

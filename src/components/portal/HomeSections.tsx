@@ -2,7 +2,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "
 import { useState } from "react";
 import { AlertTriangle, ArrowUpRight, Bell, Check, CircleCheck, FileText, Inbox, MoreHorizontal, RefreshCw, Trash2, Users, Wallet, X , Sparkles } from "lucide-react";
 import type { ActionItem, Notice, Project, Stat } from "@/data/home";
-import { inr, useCountUp } from "./useCountUp";
+import { CountUp } from "./useCountUp";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 export const rise = (i = 0) => ({ initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { delay: Math.min(i, 6) * 0.025, duration: 0.3, ease } });
@@ -25,14 +25,13 @@ function Spark({ data, tone, id }: { data: number[]; tone: string; id: string })
 const tintClass = { mint: "tint-mint", lime: "tint-lime", peach: "tint-peach", rose: "tint-rose" } as const;
 
 function StatTile({ s, i }: { s: Stat; i: number }) {
-  const v = useCountUp(s.value);
   const Icon = statIcon[s.id as keyof typeof statIcon] ?? Users;
   return (
     <motion.div {...rise(i)} whileHover={{ y: -4 }} className={`stat-card stat-${s.tint} relative flex min-h-40 flex-col justify-between gap-4 overflow-hidden rounded-[24px] p-4 sm:min-h-44 sm:rounded-[28px] sm:p-5`}>
       {s.trend && <Spark data={s.trend} tone={statTone[s.tint]} id={s.id} />}
       <div className="relative flex items-start justify-between">
         <span className="display-num min-w-0 truncate text-[24px] text-foreground sm:text-[32px] xl:text-[36px]">
-          {s.prefix && <span className="mr-0.5 align-top text-base text-foreground/50 sm:text-lg">{s.prefix}</span>}{inr(v)}
+          {s.prefix && <span className="mr-0.5 align-top text-base text-foreground/50 sm:text-lg">{s.prefix}</span>}<CountUp to={s.value} />
         </span>
         <span className="hidden h-9 w-9 shrink-0 place-items-center sm:grid metal rounded-xl"><Icon className="h-4 w-4" /></span>
       </div>

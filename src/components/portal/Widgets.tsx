@@ -11,23 +11,23 @@ export const rise = (i = 0) => ({ initial: { opacity: 0, y: 14 }, animate: { opa
 /** Apple-style widget: soft outer shell + crisp inner card. `footer` sits in the shell under the card. */
 export function Widget({ children, footer, className = "", innerClassName = "p-5", i = 0 }: { children: ReactNode; footer?: ReactNode; className?: string; innerClassName?: string; i?: number }) {
   return (
-    <motion.section {...rise(i)} className={`widget ${className}`}>
+    <section className={`rise-in widget ${className}`} style={{ animationDelay: `${0.05 * i}s` }}>
       <div className={`widget-inner ${innerClassName}`}>{children}</div>
       {footer}
-    </motion.section>
+    </section>
   );
 }
 
 export function SectionHead({ eyebrow, title, sub, right }: { eyebrow: string; title: string; sub?: ReactNode; right?: ReactNode }) {
   return (
-    <motion.header {...rise(0)} className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <header className="rise-in mb-6 flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0">
         <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-muted-foreground">{eyebrow}</p>
         <h1 className="mt-1 text-[26px] leading-tight sm:text-[30px]">{title}</h1>
         {sub && <p className="mt-1 text-[13px] text-muted-foreground">{sub}</p>}
       </div>
       {right}
-    </motion.header>
+    </header>
   );
 }
 
@@ -58,7 +58,7 @@ export function SlideToAct({ label, doneLabel, busyLabel = "Working…", state, 
     <div ref={track} className={`slide-track relative h-[76px] overflow-hidden rounded-[26px] select-none ${disabled ? "opacity-50" : ""}`}>
       <motion.div style={{ width: fill }} className={`absolute inset-y-0 left-0 rounded-[26px] ${done ? "bg-success" : "bg-[oklch(0.62_0.13_150/0.18)]"}`} />
       <motion.span style={{ opacity: state === "idle" ? fade : 1 }} className={`pointer-events-none absolute inset-0 grid place-items-center pl-16 text-[15px] font-medium ${done ? "text-primary-foreground" : ""}`}>
-        {state === "idle" ? <span className="shimmer-text">{label}</span> : state === "busy" ? <span className="text-muted-foreground">{busyLabel}</span> : doneLabel}
+        {state === "idle" ? <span className="shimmer-text">{label}<span aria-hidden className="shimmer-win"><span>{label}</span></span></span> : state === "busy" ? <span className="text-muted-foreground">{busyLabel}</span> : doneLabel}
       </motion.span>
       <motion.button type="button" aria-label={label} disabled={disabled || state !== "idle"}
         drag={state === "idle" && !disabled ? "x" : false} dragConstraints={{ left: 0, right: max }} dragElastic={0.02} dragMomentum={false}
@@ -66,9 +66,9 @@ export function SlideToAct({ label, doneLabel, busyLabel = "Working…", state, 
         style={{ x }} whileTap={{ scale: 0.96 }}
         className="absolute left-1.5 top-1.5 grid h-16 w-[76px] cursor-grab touch-none place-items-center rounded-[22px] bg-white shadow-[0_6px_16px_-6px_oklch(0.2_0_0/0.35),0_0_0_1px_oklch(0.2_0_0/0.05)] active:cursor-grabbing">
         <AnimatePresence mode="wait" initial={false}>
-          {state === "busy" ? <motion.span key="b" initial={{ scale: 0 }} animate={{ scale: 1, rotate: 360 }} transition={{ rotate: { duration: 0.8, repeat: Infinity, ease: "linear" } }} className="h-5 w-5 rounded-full border-2 border-primary border-t-transparent" />
+          {state === "busy" ? <motion.span key="b" initial={{ scale: 0 }} animate={{ scale: 1 }} className="grid"><span className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" /></motion.span>
             : done ? <motion.span key="d" initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={springy}><Check className="h-6 w-6 text-primary" strokeWidth={3} /></motion.span>
-            : <motion.span key="i" animate={{ x: [0, 5, 0] }} transition={{ duration: 1.4, repeat: Infinity }}><ArrowRight className="h-6 w-6" strokeWidth={1.8} /></motion.span>}
+            : <motion.span key="i" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="anim-nudge grid"><ArrowRight className="h-6 w-6" strokeWidth={1.8} /></motion.span>}
         </AnimatePresence>
       </motion.button>
     </div>

@@ -36,7 +36,7 @@ function Journey() {
               <div className="relative"><Ring value={v} size={48} stroke={5} tone={p.status === "next" ? "oklch(0.75 0.005 260)" : "oklch(0.72 0.17 150)"} />
                 <span className="absolute inset-0 grid place-items-center text-[11px] font-semibold">{p.status === "done" ? <Check className="h-4 w-4" strokeWidth={3} /> : `${v}%`}</span></div>
               <div className="min-w-0"><p className="text-[14px] font-semibold">{p.name}</p><p className={`text-[11.5px] ${on ? "opacity-70" : "text-muted-foreground"}`}>{p.when}</p></div>
-              {p.status === "current" && <motion.span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-[oklch(0.75_0.18_150)]" animate={{ scale: [1, 1.7, 1], opacity: [1, 0.4, 1] }} transition={{ duration: 1.5, repeat: Infinity }} />}
+              {p.status === "current" && <span className="anim-pulse absolute right-3 top-3 h-2 w-2 rounded-full bg-[oklch(0.75_0.18_150)]" />}
             </motion.button>
           );
         })}
@@ -142,7 +142,7 @@ function Deliverables({ items, onOpen }: { items: Deliverable[]; onOpen: (d: Del
             <div className="flex items-center justify-between gap-2 px-1.5 pb-1 pt-2.5">
               <div className="min-w-0"><p className="truncate text-[13px] font-medium">{d.name}</p><p className="text-[11px] text-muted-foreground">{d.date}</p></div>
               {d.status === "approved" ? <span className="bg-success grid h-6 w-6 shrink-0 place-items-center rounded-full text-primary-foreground"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
-                : <motion.span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[oklch(0.78_0.15_65)]" animate={{ scale: [1, 1.5, 1] }} transition={{ duration: 1.4, repeat: Infinity }} />}
+                : <span className="anim-pulse h-2.5 w-2.5 shrink-0 rounded-full bg-[oklch(0.78_0.15_65)]" />}
             </div>
           </motion.button>
         ))}

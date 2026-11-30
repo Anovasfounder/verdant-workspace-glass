@@ -115,7 +115,7 @@ export function AIAssistant() {
                   <p className={`max-w-[85%] rounded-[20px] px-4 py-2.5 text-[13px] leading-snug ${m.from === "me" ? "bg-success text-primary-foreground" : "gloss-btn"}`}>{m.text}</p>
                 </motion.div>
               ))}
-              {typing && <div className="gloss-btn flex w-16 gap-1 rounded-full px-4 py-3">{[0, 1, 2].map((d) => <motion.span key={d} className="h-1.5 w-1.5 rounded-full bg-muted-foreground" animate={{ y: [0, -3, 0] }} transition={{ duration: 0.6, repeat: Infinity, delay: d * 0.12 }} />)}</div>}
+              {typing && <div className="gloss-btn flex w-16 gap-1 rounded-full px-4 py-3">{[0, 1, 2].map((d) => <span key={d} className="anim-dot h-1.5 w-1.5 rounded-full bg-muted-foreground" style={{ animationDelay: `${d * 0.12}s` }} />)}</div>}
               <div ref={end} />
             </div>
             <div className="flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
@@ -129,7 +129,7 @@ export function AIAssistant() {
         )}
       </AnimatePresence>
       <button onClick={() => setOpen((v) => !v)} aria-label="AI assistant" className="glass fixed bottom-20 right-3 z-30 grid h-20 w-14 place-items-center rounded-full transition-transform hover:scale-105 sm:right-6 sm:h-32 sm:w-20 md:bottom-8">
-        <motion.img src={mascot.url} alt="" className="h-9 w-9 mix-blend-multiply sm:h-12 sm:w-12" animate={{ y: [0, -5, 0] }} transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }} />
+        <img src={mascot.url} alt="" className="anim-float h-9 w-9 mix-blend-multiply sm:h-12 sm:w-12" />
       </button>
     </>
   );

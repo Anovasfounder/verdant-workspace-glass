@@ -1,13 +1,16 @@
-import { AnimatePresence, motion, useDragControls } from "framer-motion";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 /**
  * App Store-style sheets. Each portal has one real page (/ and /client); every other
  * section is a sheet that slides up over it. The open sheet lives in the `sheet` search
  * param, so links, refresh and the back button all work.
+ *
+ * Performance: every moving part is a CSS animation of transform/opacity (runs on the
+ * compositor, never waits for React), blur is paused on the page behind while a sheet is
+ * up, and the sheet's content mounts one frame after the panel starts moving.
  */
-export type SheetDef = { id: string; title: string; eyebrow?: string; render: () => ReactNode };
+export type SheetDef = { id: string; title: string; eyebrow?: string; render: () => ReactNode; preload?: () => void };
 type Ctx = { current: string | null; open: (id: string) => void; close: () => void };
 const SheetCtx = createContext<Ctx>({ current: null, open: () => {}, close: () => {} });
 export const useSheet = () => useContext(SheetCtx);
@@ -15,7 +18,7 @@ export const useSheet = () => useContext(SheetCtx);
 /** Light haptic tick on phones that support it. */
 export const haptic = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* not supported */ } };
 
-const spring = { type: "spring", stiffness: 320, damping: 34, mass: 0.9 } as const;
+const CLOSE_MS = 300;
 
 export function SheetProvider({ current, onNavigate, sheets, children }: {
   current: string | null;
@@ -37,13 +40,35 @@ export function SheetProvider({ current, onNavigate, sheets, children }: {
   }, [onNavigate]);
   const value = useMemo(() => ({ current: def ? def.id : null, open, close }), [def, open, close]);
 
+  // Warm up every sheet's code once the page is idle, so the first open is instant.
   useEffect(() => {
-    document.documentElement.classList.toggle("sheet-open", !!def);
-    if (!def) return;
+    const run = () => sheets.forEach((s) => s.preload?.());
+    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
+    const t = w.requestIdleCallback ? w.requestIdleCallback(run) : window.setTimeout(run, 1200);
+    return () => { if (!w.requestIdleCallback) clearTimeout(t); };
+  }, [sheets]);
+
+  // Page-behind state lives on <html> as classes so the transition is pure CSS.
+  const isOpen = !!def;
+  useEffect(() => {
+    const el = document.documentElement;
+    if (isOpen) {
+      el.style.setProperty("--scene-origin", `50% ${window.scrollY + window.innerHeight / 2}px`);
+      el.classList.add("sheet-open", "sheet-anim");
+      return;
+    }
+    if (!el.classList.contains("sheet-open")) return;
+    el.classList.remove("sheet-open");
+    const t = setTimeout(() => el.classList.remove("sheet-anim"), 460);
+    return () => clearTimeout(t);
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [def, close]);
+  }, [isOpen, close]);
 
   return (
     <SheetCtx.Provider value={value}>
@@ -53,55 +78,100 @@ export function SheetProvider({ current, onNavigate, sheets, children }: {
   );
 }
 
-/** Wrap the page's <main>: it recedes (scales down, rounds its corners) while a sheet is open. */
+/** Wrap the page's main content: it recedes (scales down, dims) while a sheet is open. */
 export function SheetScene({ children, className = "" }: { children: ReactNode; className?: string }) {
-  const { current } = useSheet();
-  const [origin, setOrigin] = useState("50% 0px");
-  useEffect(() => { if (current) setOrigin(`50% ${window.scrollY + window.innerHeight / 2}px`); }, [current]);
-  return (
-    <motion.main animate={current ? { scale: 0.94, opacity: 0.55, borderRadius: 36 } : { scale: 1, opacity: 1, borderRadius: 0 }}
-      transition={spring} style={{ transformOrigin: origin }} className={className}>
-      {children}
-    </motion.main>
-  );
+  return <main className={`sheet-scene origin-[var(--scene-origin,50%_0)] ${className}`}>{children}</main>;
 }
 
 function SheetHost({ def, onClose }: { def: SheetDef | null; onClose: () => void }) {
-  const controls = useDragControls();
-  const scroller = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState<SheetDef | null>(def);
+  const [closing, setClosing] = useState(false);
+  const [ready, setReady] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
-  useEffect(() => { scroller.current?.scrollTo({ top: 0 }); setScrolled(false); }, [def?.id]);
+  const panel = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ y: number; t: number; dy: number } | null>(null);
 
+  // Own presence: keep the panel mounted while it animates out.
+  useEffect(() => {
+    if (def) { setShown(def); setClosing(false); return; }
+    if (!shown) return;
+    setClosing(true);
+    const t = setTimeout(() => { setShown(null); setClosing(false); setReady(null); }, CLOSE_MS);
+    return () => clearTimeout(t);
+  }, [def]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Mount the (heavy) content a frame after the panel starts moving.
+  const id = shown?.id ?? null;
+  useEffect(() => {
+    if (!id) return;
+    scroller.current?.scrollTo({ top: 0 });
+    setScrolled(false);
+    let r2 = 0;
+    const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => startTransition(() => setReady(id))); });
+    return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
+  }, [id]);
+
+  const content = useMemo(() => (shown && ready === shown.id ? shown.render() : null), [shown, ready]);
+
+  // Drag the handle down to dismiss (plain pointer events; transform only).
+  const onDown = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    const el = panel.current; if (!el) return;
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag.current = { y: e.clientY, t: performance.now(), dy: 0 };
+    el.dataset["dragging"] = "";
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const d = drag.current; const el = panel.current; if (!d || !el) return;
+    const raw = e.clientY - d.y;
+    d.dy = raw > 0 ? raw : raw / 6; // resist upward
+    el.style.transform = `translate3d(0, ${d.dy}px, 0)`;
+  };
+  const onUp = () => {
+    const d = drag.current; const el = panel.current; if (!d || !el) return;
+    drag.current = null;
+    delete el.dataset["dragging"];
+    const v = d.dy / Math.max(1, performance.now() - d.t);
+    if (d.dy > 120 || (d.dy > 30 && v > 0.6)) { el.style.setProperty("--drag", `${d.dy}px`); el.style.transform = ""; onClose(); }
+    else el.style.transform = "";
+  };
+
+  if (!shown) return null;
   return (
-    <AnimatePresence>
-      {def && (
-        <>
-          <motion.div key="sheet-backdrop" aria-hidden onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}
-            className="fixed inset-0 z-[55] bg-[oklch(0.2_0.004_260/0.28)]" />
-          <motion.div key="sheet-panel" role="dialog" aria-modal="true" aria-label={def.title}
-            initial={{ y: "104%" }} animate={{ y: 0 }} exit={{ y: "104%" }} transition={spring}
-            drag="y" dragControls={controls} dragListener={false} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.7 }}
-            onDragEnd={(_, i) => { if (i.offset.y > 120 || i.velocity.y > 650) onClose(); }}
-            className="fixed inset-x-0 bottom-0 top-[max(14px,env(safe-area-inset-top))] z-[60] mx-auto flex max-w-[1320px] flex-col overflow-hidden rounded-t-[30px] bg-background shadow-[0_-20px_60px_-20px_oklch(0.2_0_0/0.45)] md:left-[124px] md:right-8 md:top-7 md:rounded-t-[40px]">
-            <div onPointerDown={(e) => controls.start(e)}
-              className={`relative z-10 flex shrink-0 touch-none items-center gap-3 px-4 pb-2 pt-2.5 transition-shadow sm:px-6 ${scrolled ? "bg-background/90 shadow-[0_1px_0_oklch(0.2_0_0/0.07)]" : ""}`}>
-              <span aria-hidden className="absolute left-1/2 top-2 h-[5px] w-10 -translate-x-1/2 rounded-full bg-foreground/15" />
-              <motion.div key={def.id} initial={false} animate={{ opacity: scrolled ? 1 : 0, y: scrolled ? 0 : 6 }} transition={{ duration: 0.2 }} className="min-w-0 flex-1 pt-3" aria-hidden={!scrolled}>
-                <p className="truncate text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">{def.eyebrow ?? "Workspace"}</p>
-                <p className="truncate text-[15px] font-semibold tracking-[-0.01em]">{def.title}</p>
-              </motion.div>
-              <motion.button whileTap={{ scale: 0.88 }} onClick={onClose} aria-label="Close" className="gloss-btn mt-3 grid h-9 w-9 shrink-0 place-items-center rounded-full"><X className="h-4 w-4" /></motion.button>
-            </div>
-            <div ref={scroller} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 70)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-32 pt-1 sm:px-6 md:pb-12">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div key={def.id} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
-                  {def.render()}
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          </motion.div>
-        </>
-      )}
-    </AnimatePresence>
+    <>
+      <div aria-hidden onClick={onClose} data-closing={closing ? "" : undefined} className="sheet-backdrop fixed inset-0 z-[55] bg-[oklch(0.2_0.004_260/0.28)]" />
+      <div ref={panel} role="dialog" aria-modal="true" aria-label={shown.title} data-closing={closing ? "" : undefined}
+        onAnimationEnd={(e) => { if (e.target === e.currentTarget && !closing) e.currentTarget.dataset["open"] = ""; }}
+        className="sheet-panel fixed inset-x-0 bottom-0 top-[max(14px,env(safe-area-inset-top))] z-[60] mx-auto flex max-w-[1320px] flex-col overflow-hidden rounded-t-[30px] bg-background shadow-[0_-20px_60px_-20px_oklch(0.2_0_0/0.45)] md:left-[124px] md:right-8 md:top-7 md:rounded-t-[40px]">
+        <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+          className={`relative z-10 flex shrink-0 cursor-grab touch-none items-center gap-3 px-4 pb-2 pt-2.5 transition-[background-color,box-shadow] duration-200 active:cursor-grabbing sm:px-6 ${scrolled ? "bg-background/90 shadow-[0_1px_0_oklch(0.2_0_0/0.07)]" : ""}`}>
+          <span aria-hidden className="absolute left-1/2 top-2 h-[5px] w-10 -translate-x-1/2 rounded-full bg-foreground/15" />
+          <div aria-hidden={!scrolled} className={`min-w-0 flex-1 pt-3 transition-[opacity,transform] duration-200 ${scrolled ? "translate-y-0 opacity-100" : "translate-y-1.5 opacity-0"}`}>
+            <p className="truncate text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">{shown.eyebrow ?? "Workspace"}</p>
+            <p className="truncate text-[15px] font-semibold tracking-[-0.01em]">{shown.title}</p>
+          </div>
+          <button onClick={onClose} aria-label="Close" className="gloss-btn mt-3 grid h-9 w-9 shrink-0 place-items-center rounded-full transition-transform duration-150 active:scale-[0.88]"><X className="h-4 w-4" /></button>
+        </div>
+        <div ref={scroller} onScroll={(e) => { const s = e.currentTarget.scrollTop > 70; if (s !== scrolled) setScrolled(s); }}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-32 pt-1 sm:px-6 md:pb-12">
+          {content ? <div key={shown.id} className="sheet-content">{content}</div> : <SheetSkeleton />}
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** Cheap placeholder for the one or two frames before the real content mounts. */
+export function SheetSkeleton() {
+  return (
+    <div aria-hidden className="pt-2">
+      <div className="h-3 w-28 rounded-full bg-muted" />
+      <div className="mt-3 h-7 w-48 rounded-full bg-muted" />
+      <div className="mt-6 grid gap-5 lg:grid-cols-2">
+        <div className="h-64 rounded-[34px] bg-muted/60" />
+        <div className="h-64 rounded-[34px] bg-muted/60" />
+      </div>
+    </div>
   );
 }

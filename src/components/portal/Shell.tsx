@@ -125,7 +125,7 @@ export function Mascot() {
         </motion.div>
       )}
       <button onClick={() => setOpen((v) => !v)} aria-label="Assistant" className="glass grid h-20 w-14 place-items-center rounded-full sm:h-32 sm:w-20 transition-transform hover:scale-105">
-        <motion.img src={mascot.url} alt="" className="h-9 w-9 mix-blend-multiply sm:h-12 sm:w-12" animate={{ y: [0, -5, 0] }} transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }} />
+        <img src={mascot.url} alt="" className="anim-float h-9 w-9 mix-blend-multiply sm:h-12 sm:w-12" />
       </button>
     </div>
   );
@@ -134,9 +134,9 @@ export function Mascot() {
 export function NotifBell({ count, label = "Notifications", onClick }: { count: number; label?: string; onClick?: () => void }) {
   return (
     <button onClick={onClick} aria-label={`${label}${count ? ` · ${count} new` : ""}`} className="group relative grid h-10 w-10 shrink-0 place-items-center rounded-full gloss-btn transition-transform hover:scale-105">
-      <motion.span className="grid origin-top" animate={count ? { rotate: [0, 16, -14, 10, -6, 0] } : {}} transition={{ duration: 0.9, repeat: Infinity, repeatDelay: 3.2, ease: "easeInOut" }}>
+      <span className={`grid origin-top ${count ? "anim-bell" : ""}`}>
         <Bell className="h-[18px] w-[18px]" />
-      </motion.span>
+      </span>
       {count > 0 && (
         <motion.span key={count} initial={{ scale: 0 }} animate={{ scale: [0, 1.2, 1] }} transition={{ duration: 0.45 }}
           className="notif-badge absolute -right-1.5 -top-1.5 grid h-[19px] min-w-[19px] place-items-center rounded-full px-1 text-[10.5px] font-semibold leading-none">
