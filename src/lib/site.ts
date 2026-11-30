@@ -4,6 +4,6 @@
  * Local development (`bun run dev`) still shows the full app so work can continue.
  * To go live again: set COMING_SOON to false and push.
  */
-export const COMING_SOON = true;
+export const COMING_SOON = false;
 
 export const siteLocked = COMING_SOON && !import.meta.env.DEV;
