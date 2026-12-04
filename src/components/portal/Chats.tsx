@@ -21,7 +21,7 @@ function Avatar({ t, size = 44 }: { t: Thread; size?: number }) {
   );
 }
 
-/* Folder-style tabs: active tab merges into the panel below */
+/* Tabs: the active one is bold with an underline that slides (no moving background: it covered the next tab mid-slide) */
 function FolderTabs({ value, onChange, counts }: { value: Tab; onChange: (t: Tab) => void; counts: Record<Tab, number> }) {
   return (
     <div className="flex gap-0.5 overflow-x-auto px-1 pr-6 [mask-image:linear-gradient(90deg,#000_calc(100%-28px),transparent)] [scrollbar-width:none]">
@@ -29,9 +29,8 @@ function FolderTabs({ value, onChange, counts }: { value: Tab; onChange: (t: Tab
         const on = value === t;
         return (
           <button key={t} onClick={() => onChange(t)} className={`type-subhead relative h-11 shrink-0 rounded-t-[18px] px-3.5 font-medium transition-colors ${on ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-            {on && <motion.span layoutId="folder-tab" className="absolute inset-0 rounded-t-[18px] bg-background shadow-[0_-6px_14px_-8px_rgb(0_0_0/0.15)]" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
             <span className="relative flex items-center gap-1.5">{kindMeta[t].label}{counts[t] > 0 && <span className={`grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-semibold ${on ? "notif-badge" : "bg-muted"}`}>{counts[t]}</span>}</span>
-            {on && <motion.span layoutId="folder-line" className="absolute inset-x-3 bottom-1 h-[2px] rounded-full bg-foreground" />}
+            {on && <motion.span layoutId="folder-line" className="pointer-events-none absolute inset-x-3 bottom-1 h-[2px] rounded-full bg-foreground" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
           </button>
         );
       })}
