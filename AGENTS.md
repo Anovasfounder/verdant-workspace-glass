@@ -56,4 +56,5 @@ use the editor.
      - *Tight padding* (gap ≤ 6px, e.g. segmented controls, the toggle's thumb, chips in a capsule): subtraction is exact here; keep it.
      - Never let a radius exceed half the element's height.
   - In code, tie the numbers together so they stay concentric when padding changes, including the `.ui-scale` fluid spacing on big screens: `rounded-[calc(var(--r-outer)-var(--gap))]` or a matching pair, never two unrelated hard-coded values. When you change a container's radius or padding, update the radii nested inside it in the same edit.
+- **Light and dark theme.** Every component must work in both (`DESIGN_SYSTEM.md` §16). Use the theme tokens (`bg-surface`, `bg-surface-2`, `bg-pane`, `bg-skeleton`, `var(--hairline)`, shadcn tokens) instead of `bg-white` or fixed `oklch` greys; give any new light-only utility a `.dark` counterpart in `styles.css`. The toggle is `ThemeToggle.tsx` (top-left), the state is `lib/theme.ts`.
 - Pill/badge text must contrast with its fill: `capsule-done` already has green text, so never add `text-primary-foreground` (white) to it.

@@ -204,8 +204,8 @@ The thread is the product. It should read like a professional messenger, not a f
 
 - **Desktop: the Dock** (`Dock.tsx`, used by both shells). A vertical macOS-style dock on the left edge:
   - Clear glass body (`dock-glass`: low-opacity white, blur 26px, saturate 185%, bright rim). Corners are concentric with the tiles: radius 24px, or a 32px squircle where `corner-shape` is supported.
-  - Tiles are 48px squircle "app icons" (22.5% radius, true squircle where supported). The section tint (`tag-*`) is the fill and the glyph colour. `dock-face` adds the glass gloss, a lit top edge and a drop shadow. A tile without a tint is plain white glass.
-  - Motion: tiles magnify to 1.35× within 150px of the pointer (spring), a section opening bounces its tile twice outwards, a 4px dot marks the open section on the screen-edge side, and the name shows in a glass label on hover or keyboard focus. All of it is off under reduced motion.
+  - Tiles are 48px squircle "app icons" (22.5% radius, true squircle where supported), all the same neutral **water-drop glass** (`dock-face`: clear body, bright specular cap on top, soft glow at the base, thin lit rim) with a plain ink icon. No section colours on the tiles. The open section is an ink drop with a light icon (a pearl drop in dark mode).
+  - The dock is **static**: no magnification or movement on hover. A section opening bounces its tile twice outwards, a 4px dot marks the open section on the screen-edge side, and the name shows in a glass label on hover or keyboard focus. The bounce is off under reduced motion.
   - Tiles shrink (down to 34px) on short windows, so the dock never scrolls. No blur while a sheet animates or is open; it falls back to 78% white.
   - Only working destinations go in the dock. Account settings live in the profile menu.
 - **Phones:** the bottom tab bar (four favourites plus "More").
@@ -254,4 +254,29 @@ The thread is the product. It should read like a professional messenger, not a f
 - [ ] Control sizes match S/M/L/XL; tap targets are big enough
 - [ ] Nothing is clipped: shadows, hover lifts, focus rings, first and last carousel items
 - [ ] Checked at 390, 1440 and 2560 wide
+- [ ] Checked in light **and** dark theme (§16): every text, fill, stroke, hover and focus state is visible in both
 - [ ] Empty, loading and long-text states look intentional
+
+## 16. Dark theme
+
+The theme is the `dark` class on `<html>`, switched by the toggle in the top-left corner (`ThemeToggle.tsx`) and stored by `lib/theme.ts` (applied before first paint, so a reload never flashes). The palette follows Apple's dark mode:
+
+| Role | Light | Dark |
+|---|---|---|
+| Page (`--background`) | grey 0.972 | near-black 0.155 |
+| Surface (`bg-surface`): cards, bars, rows | white | #1C1C1E |
+| Raised (`bg-surface-2`): bubbles, chips, thumbs on a pane | white | #2C2C2E |
+| Pane (`bg-pane`): well behind a list or thread | 0.975 | 0.175 |
+| Label / secondary label | ink / 54% grey | white / 72% grey |
+| Ink (`bg-ink`, `text-ink-foreground`) | black pill, white text | **inverts**: pearl pill, dark text |
+| Primary | green 0.62 | brighter system green 0.7 |
+| Hairline (`var(--hairline)`), `border` | black 7% | white 8–10% |
+
+Rules:
+- **Never hard-code a light colour** (`bg-white`, `oklch(0.9x …)`, `oklch(0.2 0 0 / …)` hairlines). Use a token: `bg-surface`, `bg-surface-2`, `bg-pane`, `bg-skeleton`, `var(--hairline)`, or the shadcn tokens. White is only for things that are white in both themes (the switch thumb, a picture of a website).
+- A new utility with light-only values gets a `.dark .name { … }` counterpart in the dark block of `styles.css`.
+- Things that are dark in both themes (wallet, notch, printer slot) add `ink-fixed` so `bg-ink` stays black.
+- A black PNG glyph gets `glyph` (and its dark-fill parent `on-ink`) so it flips to white where needed.
+- SVG colours go in `style={{ stroke: "var(--…)" }}`, not as a fixed attribute.
+- Glass in dark mode keeps its rim and sheen with white at low alpha (7–14%), and shadows go deeper (black 40–85%).
+- The switch itself is one View Transition: a circle grows from the toggle knob (0.72s, iOS ease). Browsers without View Transitions ease colours for 0.45s; reduced motion switches instantly.

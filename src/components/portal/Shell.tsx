@@ -31,8 +31,8 @@ function useNav() {
 export function Sidebar() {
   const { active, go } = useNav();
   const items: DockItem[] = nav.map((n) => ({
-    id: n.id, label: n.label, tint: "tint" in n ? n.tint : undefined,
-    icon: "img" in n && n.img ? <img src={n.img} alt="" /> : "Icon" in n ? <n.Icon /> : null,
+    id: n.id, label: n.label,
+    icon: "img" in n && n.img ? <img src={n.img} alt="" className="glyph" /> : "Icon" in n ? <n.Icon /> : null,
   }));
   return <Dock items={items} active={active} onOpen={go} />;
 }
@@ -49,10 +49,10 @@ export function MobileBar() {
     <nav className="glass glass-thin fixed bottom-4 left-1/2 z-[65] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 rounded-full p-1.5 md:hidden">
       {items.map((n) => {
         const on = n.id === active;
-        const icon = "img" in n && n.img ? <img src={n.img} alt="" className={`h-5 w-5 ${on ? "invert" : ""}`} /> : "Icon" in n ? <n.Icon className="h-[18px] w-[18px]" /> : null;
+        const icon = "img" in n && n.img ? <img src={n.img} alt="" className="glyph h-5 w-5" /> : "Icon" in n ? <n.Icon className="h-[18px] w-[18px]" /> : null;
         return (
           <motion.button key={n.id} whileTap={{ scale: 0.86 }} onClick={() => go(n.id)} aria-label={n.label} aria-current={on ? "page" : undefined} layout
-            className={on ? "flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground" : "gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full"}>
+            className={on ? "on-ink flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground" : "gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full"}>
             {icon}{on && <motion.span initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: "auto" }}>{n.label}</motion.span>}
           </motion.button>
         );
@@ -101,7 +101,7 @@ export function Mascot() {
         </motion.div>
       )}
       <button onClick={() => setOpen((v) => !v)} aria-label="Assistant" className="glass grid h-20 w-14 place-items-center rounded-full sm:h-32 sm:w-20 transition-transform hover:scale-105">
-        <img src={mascot.url} alt="" className="anim-float h-9 w-9 mix-blend-multiply sm:h-12 sm:w-12" />
+        <img src={mascot.url} alt="" className="anim-float h-9 w-9 mix-blend-multiply dark:mix-blend-normal sm:h-12 sm:w-12" />
       </button>
     </div>
   );

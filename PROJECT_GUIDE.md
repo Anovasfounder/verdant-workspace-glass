@@ -63,7 +63,8 @@ Old URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents
 - `Shell.tsx` — freelancer desktop Dock (`Sidebar`), phone tab bar (4 favourites + "More" app grid), TopPill, NotifBell, Mascot.
 - `ClientShell.tsx` — client desktop Dock (`ClientSidebar`) / tab bar / TopPill + `AIAssistant`.
 - `TopMenus.tsx` — search (⌘K, results jump to sheets), "+ New" menu, notifications "Latest" panel with paper/photo thumbnails, profile menu with big LOG OUT. `Pop.tsx` = dropdown on desktop, bottom action sheet on phones.
-- `Dock.tsx` — the desktop section dock (macOS style): glass body, squircle tiles tinted per section, magnification, launch bounce, open-section dot, hover labels. Used by `Shell.tsx` and `ClientShell.tsx`.
+- `Dock.tsx` — the desktop section dock (macOS style, static): glass body, neutral water-drop squircle tiles with ink icons, the open section as an ink drop, launch bounce, open-section dot, hover labels. Used by `Shell.tsx` and `ClientShell.tsx`.
+- `ThemeToggle.tsx` — the light/dark switch fixed in the top-left corner (rendered once in `__root.tsx`); `src/lib/theme.ts` holds the theme state, storage, no-flash boot script and the circular View Transition reveal. Dark palette lives in the `.dark` block at the end of `styles.css`.
 - `Widgets.tsx` — Apple-style widget kit: `Widget`, `SectionHead`, `SlideToAct`, `HoldButton`, `Switch`, `Toast`, `WeekCalendar`, `EventRow`.
 - `HomeSections.tsx` — `Hero` (large off-centre greeting, vertical date on wide screens), `SecLabel` (numbered section label), `StatGrid`, `ActionStack` (a list: each row has Later + one action), `Notifications`, `Projects` (cards with an ensō progress ring). `ClientSections.tsx` — `Hello`, `CurrentProject`, `AmountDue`, `SharedFiles`.
 - `QuickDock.tsx` (to-do, GST calculator; closes on outside tap / Escape), `Notch.tsx` (hidden until opened), `useCountUp.ts`.

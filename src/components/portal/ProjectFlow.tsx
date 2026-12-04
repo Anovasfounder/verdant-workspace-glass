@@ -23,7 +23,7 @@ function Tag({ p }: { p: Phase }) {
   const v = phaseProgress(p);
   if (p.status === "done") return (
     <span className="flex items-center gap-1.5 rounded-[9px] bg-[oklch(0.93_0.19_115)] py-1 pl-1 pr-2.5 text-[12px] font-semibold text-ink shadow-[0_4px_10px_-4px_oklch(0.5_0.15_115/0.6)]">
-      <span className="grid h-4 w-4 place-items-center rounded-[4px] bg-ink"><Check className="h-3 w-3 text-white" strokeWidth={3} /></span>Done · {p.when}
+      <span className="grid h-4 w-4 place-items-center rounded-[4px] bg-ink"><Check className="h-3 w-3 text-ink-foreground" strokeWidth={3} /></span>Done · {p.when}
     </span>
   );
   if (p.status === "current") return (
@@ -36,7 +36,7 @@ function Tag({ p }: { p: Phase }) {
 
 function Avatar({ who }: { who: "arjun" | "you" }) {
   return who === "arjun" ? (
-    <span className="relative grid h-12 w-12 place-items-center rounded-full bg-background shadow-[0_0_0_1px_oklch(0.2_0_0/0.12),0_6px_14px_-6px_oklch(0.2_0_0/0.35)]">
+    <span className="relative grid h-12 w-12 place-items-center rounded-full bg-background shadow-[0_0_0_1px_var(--hairline),0_6px_14px_-6px_oklch(0.2_0_0/0.35)]">
       <span className="bg-success grid h-10 w-10 place-items-center rounded-full text-[15px] font-semibold text-primary-foreground">A</span>
       <span className="absolute right-0 top-0 h-3 w-3 rounded-full border-2 border-background bg-[oklch(0.62_0.17_150)]" />
     </span>
@@ -135,7 +135,7 @@ export function ProjectFlow({ phases, selected, onSelect, onAsk, onList }: {
           return (
             <div key={p.id} className="flow-node absolute" style={{ left: n.x, top: n.y, width: L.nodeW, height: L.nodeH, animationDelay: `${i * 0.12}s` }}>
               <button onClick={() => { if (drag.current?.moved) return; haptic(); onSelect(p.id); }} aria-pressed={on}
-                className={`flex h-full w-full flex-col justify-end gap-1 rounded-[22px] border bg-white p-3.5 pt-5 text-left transition-[box-shadow,border-color] duration-200 ${on ? "border-ink shadow-[0_14px_30px_-14px_oklch(0.2_0_0/0.45)]" : "border-foreground/12 shadow-[0_6px_16px_-12px_oklch(0.2_0_0/0.3)] hover:border-foreground/25"} ${p.status === "next" ? "opacity-80" : ""}`}>
+                className={`flex h-full w-full flex-col justify-end gap-1 rounded-[22px] border bg-surface p-3.5 pt-5 text-left transition-[box-shadow,border-color] duration-200 ${on ? "border-ink shadow-[0_14px_30px_-14px_oklch(0.2_0_0/0.45)]" : "border-foreground/12 shadow-[0_6px_16px_-12px_oklch(0.2_0_0/0.3)] hover:border-foreground/25"} ${p.status === "next" ? "opacity-80" : ""}`}>
                 <span className="flex items-start gap-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px]" style={{ background: k.tile }}>
                     <span className="grid h-7 w-7 place-items-center rounded-full border-[1.5px] border-ink/80"><k.Icon className="h-3.5 w-3.5 text-ink" strokeWidth={2.4} /></span>

@@ -157,7 +157,7 @@ function RevenueHero() {
 
 function FundsHero({ available, onWithdraw }: { available: number; onWithdraw: () => void }) {
   return (
-    <motion.section {...rise(2)} className="flex flex-col overflow-hidden rounded-[32px] bg-ink p-2 text-ink-foreground shadow-[var(--shadow-glass)]">
+    <motion.section {...rise(2)} className="ink-fixed flex flex-col overflow-hidden rounded-[32px] bg-ink p-2 text-ink-foreground shadow-[var(--shadow-glass)]">
       <div className="money-tile relative flex flex-1 flex-col justify-center overflow-hidden rounded-[26px] px-5 pb-6 pt-5 text-center">
         {["left-3 top-3", "right-3 top-3", "left-3 bottom-3", "right-3 bottom-3"].map((p) => <span key={p} className={`absolute h-1.5 w-1.5 rounded-full bg-[var(--money-ink)] ${p}`} />)}
         <p className="text-[11px] font-semibold uppercase tracking-[0.1em] opacity-70">Available funds</p>

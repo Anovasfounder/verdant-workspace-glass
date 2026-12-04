@@ -131,7 +131,7 @@ function PlanRing({ items }: { items: Instalment[] }) {
       <div className="mt-3 flex items-center gap-5">
         <div className="relative h-[140px] w-[140px] shrink-0">
           <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90">
-            <circle cx="70" cy="70" r={r} fill="none" stroke="oklch(0.94 0.002 260)" strokeWidth="16" />
+            <circle cx="70" cy="70" r={r} fill="none" style={{ stroke: "var(--skeleton-2)" }} strokeWidth="16" />
             {items.map((it, i) => {
               const len = (it.share / 100) * c - gap; const off = acc; acc += (it.share / 100) * c;
               const on = hover === it.id;
@@ -170,7 +170,7 @@ function ReceiptPrinter() {
         <motion.button whileTap={{ scale: 0.92 }} onClick={() => { haptic(); setOpen((v) => !v); }} className="gloss-btn flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-medium"><Printer className="h-4 w-4" />{open ? "Tear off" : "Print"}</motion.button>
       </div>
       <div className="relative mt-4">
-        <div className="relative z-10 h-3 rounded-full bg-ink shadow-[inset_0_-2px_0_oklch(0.4_0_0)]" />
+        <div className="ink-fixed relative z-10 h-3 rounded-full bg-ink shadow-[inset_0_-2px_0_oklch(0.4_0_0)]" />
         <div className="-mt-1.5 overflow-hidden px-3">
           <AnimatePresence initial={false}>
             {open && (
@@ -250,7 +250,7 @@ function AskWidget({ onAsk }: { onAsk: (q: string) => void }) {
       <p className="text-[15px] font-semibold">Questions about this payment?</p>
       <p className="text-[12px] text-muted-foreground">Arjun usually replies within a few hours.</p>
       <div className="mt-3 flex flex-col gap-2">
-        {qs.map((q) => <motion.button key={q} whileTap={{ scale: 0.97 }} onClick={() => onAsk(q)} className="flex h-11 items-center rounded-full px-4 text-left text-[13px] shadow-[inset_0_0_0_1px_oklch(0.2_0_0/0.09)] transition-colors hover:bg-muted/60">{q}</motion.button>)}
+        {qs.map((q) => <motion.button key={q} whileTap={{ scale: 0.97 }} onClick={() => onAsk(q)} className="flex h-11 items-center rounded-full px-4 text-left text-[13px] shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors hover:bg-muted/60">{q}</motion.button>)}
       </div>
       <button onClick={() => open("messages")} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-medium text-ink-foreground"><MessageCircle className="h-4 w-4" />Open chat with Arjun</button>
       <p className="mt-3 flex items-center justify-center gap-1.5 text-[11.5px] text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5 text-primary" />Paid straight to {project.freelancer} · GSTIN {project.gstin}</p>

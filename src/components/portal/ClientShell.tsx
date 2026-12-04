@@ -19,7 +19,7 @@ const nav = [
 ];
 
 function NavIcon({ id, Icon }: { id: string; Icon: (typeof nav)[number]["Icon"] }) {
-  return id === "overview" ? <img src={homeIcon.url} alt="" className="h-6 w-6" /> : <Icon className="h-[18px] w-[18px] text-ink" strokeWidth={2.2} />;
+  return id === "overview" ? <img src={homeIcon.url} alt="" className="glyph h-6 w-6" /> : <Icon className="h-[18px] w-[18px] text-ink" strokeWidth={2.2} />;
 }
 
 function useNav() {
@@ -28,10 +28,9 @@ function useNav() {
 }
 
 /** Desktop: the macOS-style section dock on the left edge (Dock.tsx). */
-const tints: Record<string, string | undefined> = { projects: "tag-lilac", documents: "tag-sky", payments: "tag-lime", messages: "tag-mint" };
 export function ClientSidebar() {
   const { active, go } = useNav();
-  const items: DockItem[] = nav.map((n) => ({ id: n.id, label: n.label, tint: tints[n.id], icon: n.id === "overview" ? <img src={homeIcon.url} alt="" /> : <n.Icon /> }));
+  const items: DockItem[] = nav.map((n) => ({ id: n.id, label: n.label, icon: n.id === "overview" ? <img src={homeIcon.url} alt="" className="glyph" /> : <n.Icon /> }));
   return <Dock items={items} active={active} onOpen={go} />;
 }
 
@@ -43,7 +42,7 @@ export function ClientMobileBar() {
         const on = active === n.id;
         return (
           <motion.button key={n.id} layout whileTap={{ scale: 0.86 }} onClick={() => go(n.id)} aria-label={n.label} aria-current={on ? "page" : undefined}
-            className={on ? "flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground [&_img]:h-5 [&_img]:w-5 [&_img]:invert [&_svg]:text-ink-foreground" : "gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full [&_img]:h-5 [&_img]:w-5"}>
+            className={on ? "on-ink flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground [&_img]:h-5 [&_img]:w-5 [&_svg]:text-ink-foreground" : "gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full [&_img]:h-5 [&_img]:w-5"}>
             <NavIcon id={n.id} Icon={n.Icon} />{on && <motion.span initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: "auto" }}>{n.label}</motion.span>}
           </motion.button>
         );
@@ -114,7 +113,7 @@ export function AIAssistant() {
         )}
       </AnimatePresence>
       <button onClick={() => setOpen((v) => !v)} aria-label="AI assistant" className="glass fixed bottom-20 right-3 z-30 grid h-20 w-14 place-items-center rounded-full transition-transform hover:scale-105 sm:right-6 sm:h-32 sm:w-20 md:bottom-8">
-        <img src={mascot.url} alt="" className="anim-float h-9 w-9 mix-blend-multiply sm:h-12 sm:w-12" />
+        <img src={mascot.url} alt="" className="anim-float h-9 w-9 mix-blend-multiply dark:mix-blend-normal sm:h-12 sm:w-12" />
       </button>
     </>
   );

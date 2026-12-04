@@ -1,4 +1,6 @@
 import { Notch } from "@/components/portal/Notch";
+import { ThemeToggle } from "@/components/portal/ThemeToggle";
+import { THEME_BOOT } from "@/lib/theme";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -113,8 +115,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Applies the saved theme before first paint (lib/theme.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
         <HeadContent />
       </head>
       <body>
@@ -137,6 +141,7 @@ function RootComponent() {
       {/* One loader for the whole app: shown on first load only, CSS-driven so it appears before JS. */}
       <div aria-hidden className="boot-loader"><span className="boot-mark"><i /><i /><i /></span><span className="boot-track" /></div>
       <Notch />
+      <ThemeToggle />
       <Outlet />
     </QueryClientProvider>
   );

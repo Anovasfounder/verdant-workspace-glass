@@ -54,7 +54,7 @@ function ThreadRow({ t, tab, active, onOpen, onPin, onRead }: { t: Thread; tab: 
       </motion.div>
       <motion.button drag="x" dragConstraints={{ left: -112, right: 0 }} dragElastic={0.1} style={{ x }} onDragEnd={end} onClick={() => (x.get() < -4 ? setX(0) : onOpen())}
         aria-current={active ? "true" : undefined}
-        className={`relative flex min-h-[72px] w-full touch-pan-y items-center gap-3 rounded-[20px] px-3 py-3 text-left transition-[background-color,box-shadow] ${active ? "bg-white shadow-[0_0_0_1px_oklch(0.2_0_0/0.06),0_10px_24px_-14px_oklch(0.2_0_0/0.3)]" : "bg-[oklch(0.985_0.001_260)] hover:bg-white"}`}>
+        className={`relative flex min-h-[72px] w-full touch-pan-y items-center gap-3 rounded-[20px] px-3 py-3 text-left transition-[background-color,box-shadow] ${active ? "bg-surface shadow-[0_0_0_1px_var(--hairline),0_10px_24px_-14px_oklch(0.2_0_0/0.3)]" : "bg-surface/60 hover:bg-surface"}`}>
         {active && <span aria-hidden className="absolute left-0 top-1/2 h-8 w-[3px] -translate-y-1/2 rounded-full bg-primary" />}
         <Avatar t={t} />
         <span className="min-w-0 flex-1">
@@ -73,7 +73,7 @@ function ThreadRow({ t, tab, active, onOpen, onPin, onRead }: { t: Thread; tab: 
 
 /* One message. `first`/`last` mark its place in a run from the same sender: only the last
    bubble of a run gets the tail corner, the avatar (theirs) and the timestamp. */
-const ring = "shadow-[0_0_0_1px_oklch(0.2_0_0/0.06),0_4px_12px_-8px_oklch(0.2_0_0/0.22)]";
+const ring = "shadow-[0_0_0_1px_var(--hairline),0_4px_12px_-8px_oklch(0.2_0_0/0.22)]";
 function Bubble({ m, t, first, last, onToggle }: { m: ChatMsg; t: Thread; first: boolean; last: boolean; onToggle: () => void }) {
   const me = m.from === "me";
   const tail = last ? (me ? "rounded-br-md" : "rounded-bl-md") : "";
@@ -90,9 +90,9 @@ function Bubble({ m, t, first, last, onToggle }: { m: ChatMsg; t: Thread; first:
 
   let body: ReactNode;
   if (m.kind === "normal") body = (
-    <div className={`type-body rounded-[22px] px-4 py-2.5 ${tail} ${me ? "bg-ink text-ink-foreground" : `bg-white ${ring}`}`}>{m.text}</div>);
+    <div className={`type-body rounded-[22px] px-4 py-2.5 ${tail} ${me ? "bg-ink text-ink-foreground" : `bg-surface-2 ${ring}`}`}>{m.text}</div>);
   else if (m.kind === "revision") body = (
-    <div className={`w-[min(440px,100%)] rounded-[22px] bg-white p-4 sm:p-5 ${tail} ${ring}`}>
+    <div className={`w-[min(440px,100%)] rounded-[22px] bg-surface-2 p-4 sm:p-5 ${tail} ${ring}`}>
       <div className="flex items-center gap-2">
         <span className="tag tag-peach type-footnote flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium"><RefreshCcw className="h-3.5 w-3.5" />Revision · round {m.round}</span>
       </div>
@@ -132,8 +132,8 @@ function Conversation({ t, tab, onBack, onSend, onToggle }: { t: Thread; tab: Ta
   const sameRun = (a?: ChatMsg, b?: ChatMsg) => !!a && !!b && a.from === b.from && a.kind !== "update" && b.kind !== "update";
 
   return (
-    <motion.section key={t.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ type: "spring", stiffness: 300, damping: 32 }} className="flex h-full min-h-0 flex-col overflow-hidden rounded-[30px] bg-[oklch(0.975_0.002_260)] shadow-[0_0_0_1px_oklch(0.2_0_0/0.06),0_20px_40px_-30px_oklch(0.2_0_0/0.35)]">
-      <header className="flex min-h-[72px] items-center gap-3 border-b border-foreground/[0.06] bg-white px-4 py-3 sm:px-6">
+    <motion.section key={t.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ type: "spring", stiffness: 300, damping: 32 }} className="flex h-full min-h-0 flex-col overflow-hidden rounded-[30px] bg-pane shadow-[0_0_0_1px_var(--hairline),0_20px_40px_-30px_oklch(0.2_0_0/0.35)]">
+      <header className="flex min-h-[72px] items-center gap-3 border-b border-foreground/[0.06] bg-surface px-4 py-3 sm:px-6">
         <button onClick={onBack} aria-label="Back to chats" className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full lg:hidden"><ArrowLeft className="h-4 w-4" /></button>
         <Avatar t={t} size={44} />
         <div className="min-w-0 flex-1"><p className="type-headline truncate">{t.name}</p><p className="type-footnote truncate text-muted-foreground">{t.online ? <><span className="text-primary">Online</span> · </> : ""}{t.company} · {t.project}</p></div>
@@ -155,12 +155,12 @@ function Conversation({ t, tab, onBack, onSend, onToggle }: { t: Thread; tab: Ta
         </div>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-2 sm:px-6 lg:px-8">
-        <p className="type-caption mx-auto mt-4 w-fit rounded-full bg-white px-3 py-1 text-muted-foreground shadow-soft">Today</p>
+        <p className="type-caption mx-auto mt-4 w-fit rounded-full bg-surface-2 px-3 py-1 text-muted-foreground shadow-soft">Today</p>
         <AnimatePresence initial={false}>{msgs.map((m, i) => <Bubble key={m.id} m={m} t={t} first={!sameRun(msgs[i - 1], m)} last={!sameRun(m, msgs[i + 1])} onToggle={() => onToggle(m.id)} />)}</AnimatePresence>
         {!msgs.length && <p className="type-subhead py-12 text-center text-muted-foreground">No {kindMeta[view].label.toLowerCase()} with {t.name.split(" ")[0]} yet.</p>}
         <div ref={end} />
       </div>
-      <footer className="border-t border-foreground/[0.06] bg-white px-3 py-3 sm:px-6 sm:py-4">
+      <footer className="border-t border-foreground/[0.06] bg-surface px-3 py-3 sm:px-6 sm:py-4">
         <div className="mb-3 flex gap-2 overflow-x-auto [scrollbar-width:none]">
           {(["normal", "revision", "update"] as ChatKind[]).map((k) => { const I = kIcon[k]; return (
             <button key={k} onClick={() => setKind(k)} aria-pressed={kind === k} className={`type-footnote flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 font-medium transition-colors ${kind === k ? "bg-ink text-ink-foreground" : "capsule"}`}><I className="h-3.5 w-3.5" />{k === "normal" ? "Message" : k === "revision" ? "Log revision" : "Share update"}</button>); })}
@@ -220,7 +220,7 @@ export function ChatsPage({ top }: { top: ReactNode }) {
           {open ? <Conversation t={open} tab={tab} onBack={() => setMobileOpen(false)}
             onSend={(k, text) => patch(open.id, (x) => ({ ...x, messages: [...x.messages, { id: `m${Date.now()}`, from: "me", kind: k, text, time: now(), ...(k === "revision" ? { status: "open" as const, round: x.messages.filter((m) => m.kind === "revision").reduce((r, m) => Math.max(r, m.round ?? 0), 0) + 1 } : {}) }] }))}
             onToggle={(id) => patch(open.id, (x) => ({ ...x, messages: x.messages.map((m) => (m.id === id ? { ...m, status: m.status === "done" ? "open" : "done" } : m)) }))} />
-            : <div className="type-subhead grid h-full place-items-center rounded-[30px] bg-[oklch(0.975_0.002_260)] text-muted-foreground">Pick a chat to start</div>}
+            : <div className="type-subhead grid h-full place-items-center rounded-[30px] bg-pane text-muted-foreground">Pick a chat to start</div>}
         </div>
       </div>
     </>

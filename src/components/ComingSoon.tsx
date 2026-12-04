@@ -13,7 +13,7 @@ export function ComingSoon() {
           <p className="mx-auto mt-3 max-w-[300px] text-[14px] leading-relaxed text-muted-foreground">
             We're putting the finishing touches on a calmer way to run your clients, from first hello to getting paid.
           </p>
-          <div className="mx-auto mt-6 h-1.5 w-28 overflow-hidden rounded-full bg-[oklch(0.2_0_0/0.07)]"><div className="cs-bar h-full w-1/2 rounded-full bg-success" /></div>
+          <div className="mx-auto mt-6 h-1.5 w-28 overflow-hidden rounded-full bg-foreground/[0.07]"><div className="cs-bar h-full w-1/2 rounded-full bg-success" /></div>
         </div>
       </div>
     </div>

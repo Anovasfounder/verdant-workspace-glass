@@ -53,7 +53,7 @@ function LatestPanel({ items, account, onPick, read }: { items: Activity[]; acco
                 <motion.button whileTap={{ scale: 0.98 }} onClick={() => onPick(a)} className="flex w-full items-center gap-3 rounded-[16px] px-1 py-2.5 text-left transition-colors hover:bg-muted/50">
                   <span className="relative grid h-9 w-9 shrink-0 place-items-center text-muted-foreground">
                     <Icon className="h-5 w-5" strokeWidth={1.7} />
-                    {a.unread && !read && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-primary ring-2 ring-white" />}
+                    {a.unread && !read && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-primary ring-2 ring-surface" />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px]"><span className="font-medium">{a.subject}</span> <span className="text-muted-foreground">{a.verb}</span></span>
@@ -98,7 +98,7 @@ export function ProfileMenu({ name, org, letter, extra }: { name: string; org: s
   return (
     <div className="relative">
       <motion.button whileTap={{ scale: 0.9 }} onClick={() => { haptic(); setOpen((v) => !v); }} aria-label="Profile" aria-expanded={open}
-        className="bg-success grid h-10 w-10 shrink-0 place-items-center rounded-[14px] text-[14px] font-semibold text-primary-foreground ring-2 ring-white">{letter}</motion.button>
+        className="bg-success grid h-10 w-10 shrink-0 place-items-center rounded-[14px] text-[14px] font-semibold text-primary-foreground ring-2 ring-surface">{letter}</motion.button>
       <Pop open={open} onClose={() => { setOpen(false); setBye(false); }} width={260} label="Profile">
         <div className="px-3 pb-2 pt-1.5">
           <p className="truncate text-[14px] font-semibold">{name}</p>
@@ -139,7 +139,7 @@ function Results({ q, items, onPick }: { q: string; items: SearchItem[]; onPick:
         {list.map((s, i) => { const Icon = kindIcon[s.kind]; return (
           <motion.li key={s.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.02 * i } }} exit={{ opacity: 0, scale: 0.96 }}>
             <motion.button whileTap={{ scale: 0.97 }} onClick={() => onPick(s)}
-              className="flex h-14 w-full items-center gap-3 rounded-full px-4 text-left shadow-[inset_0_0_0_1px_oklch(0.2_0_0/0.08)] transition-colors hover:bg-muted/60">
+              className="flex h-14 w-full items-center gap-3 rounded-full px-4 text-left shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors hover:bg-muted/60">
               <Icon className="h-[18px] w-[18px] shrink-0 text-muted-foreground" strokeWidth={1.8} />
               <span className="min-w-0 flex-1"><span className="block truncate text-[14px]">{s.label}</span><span className="block truncate text-[11.5px] text-muted-foreground">{s.sub}</span></span>
             </motion.button>

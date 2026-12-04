@@ -11,7 +11,7 @@ function Ring({ value, size = 56, stroke = 6, tone = "oklch(0.68 0.15 150)" }: {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r;
   return (
     <svg width={size} height={size} className="-rotate-90">
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="oklch(0.93 0.002 260)" strokeWidth={stroke} />
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: "var(--skeleton-2)" }} strokeWidth={stroke} />
       <motion.circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={tone} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c}
         initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - value / 100) }} transition={{ duration: 1, ease, delay: 0.2 }} />
     </svg>
@@ -105,7 +105,7 @@ function Countdown({ onRemind, reminded }: { onRemind: () => void; reminded: boo
 /* ---------- Deliverables gallery + lightbox ---------- */
 function Screen({ d, big }: { d: Deliverable; big?: boolean }) {
   return (
-    <div className={`relative overflow-hidden ${big ? "rounded-[24px]" : "rounded-[16px]"} bg-white shadow-[0_0_0_1px_oklch(0.2_0_0/0.06)]`}>
+    <div className={`relative overflow-hidden ${big ? "rounded-[24px]" : "rounded-[16px]"} bg-white shadow-[0_0_0_1px_var(--hairline)]`}>
       <div className="flex items-center gap-1 px-3 py-2"><span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.7_0.18_25)]" /><span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.8_0.15_85)]" /><span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.72_0.17_150)]" /></div>
       <div className={`${big ? "h-56 sm:h-72" : "h-24"} mx-2 rounded-[12px]`} style={{ background: `linear-gradient(150deg, ${d.tone[0]}, ${d.tone[1]})` }}>
         <div className="flex h-full flex-col justify-end gap-1.5 p-3">

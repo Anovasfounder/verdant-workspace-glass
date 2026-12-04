@@ -6,13 +6,13 @@ import { RefreshCw } from "lucide-react";
  * section loads. A single light sweep moves across the whole skeleton (one transform
  * animation, so it costs nothing on the main thread).
  */
-const B = ({ c = "" }: { c?: string }) => <div className={`rounded-full bg-[oklch(0.92_0.003_260)] ${c}`} />;
+const B = ({ c = "" }: { c?: string }) => <div className={`rounded-full bg-skeleton ${c}`} />;
 const Card = ({ c = "", children }: { c?: string; children?: ReactNode }) => (
   <div className={`widget ${c}`}><div className="widget-inner h-full space-y-3 p-5">{children}</div></div>
 );
 const Row = () => (
   <div className="flex items-center gap-3 py-1.5">
-    <div className="h-10 w-10 shrink-0 rounded-full bg-[oklch(0.92_0.003_260)]" />
+    <div className="h-10 w-10 shrink-0 rounded-full bg-skeleton" />
     <div className="min-w-0 flex-1 space-y-2"><B c="h-3 w-2/3" /><B c="h-2.5 w-1/3" /></div>
     <B c="h-8 w-16" />
   </div>
@@ -25,7 +25,7 @@ const Head = ({ button }: { button?: boolean }) => (
   </div>
 );
 const Grid = ({ n, c, item }: { n: number; c: string; item: string }) => (
-  <div className={`grid gap-4 ${c}`}>{Array.from({ length: n }, (_, i) => <div key={i} className={`rounded-[28px] bg-[oklch(0.94_0.003_260)] ${item}`} />)}</div>
+  <div className={`grid gap-4 ${c}`}>{Array.from({ length: n }, (_, i) => <div key={i} className={`rounded-[28px] bg-skeleton-2 ${item}`} />)}</div>
 );
 
 const layouts: Record<string, () => ReactNode> = {
@@ -45,9 +45,9 @@ const layouts: Record<string, () => ReactNode> = {
   marketing: () => (<>
     <Head />
     <div className="grid gap-5 lg:grid-cols-3">
-      <Card c="h-80"><div className="flex gap-3"><div className="h-16 w-16 rounded-[22px] bg-[oklch(0.92_0.003_260)]" /><div className="flex-1 space-y-2"><B c="h-4 w-1/2" /><B c="h-3 w-3/4" /></div></div><B c="h-20 w-full" /><B c="h-11 w-full" /></Card>
+      <Card c="h-80"><div className="flex gap-3"><div className="h-16 w-16 rounded-[22px] bg-skeleton" /><div className="flex-1 space-y-2"><B c="h-4 w-1/2" /><B c="h-3 w-3/4" /></div></div><B c="h-20 w-full" /><B c="h-11 w-full" /></Card>
       <Card c="h-80"><B c="h-4 w-1/2" />{[90, 80, 60, 40, 25].map((w) => <div key={w} style={{ width: `${w}%` }}><B c="h-7" /></div>)}</Card>
-      <Card c="h-80"><B c="h-6 w-1/2" /><B c="h-3 w-1/3" /><div className="h-24 rounded-[22px] bg-[oklch(0.94_0.003_260)]" /><B c="h-12 w-full" /></Card>
+      <Card c="h-80"><B c="h-6 w-1/2" /><B c="h-3 w-1/3" /><div className="h-24 rounded-[22px] bg-skeleton-2" /><B c="h-12 w-full" /></Card>
     </div>
     <div className="mt-5 grid gap-5 lg:grid-cols-3"><Card c="h-64 lg:col-span-2"><Grid n={3} c="grid-cols-3" item="h-32" /></Card><Card c="h-64"><B c="h-10 w-full" /><B c="h-16 w-full" /></Card></div>
   </>),
@@ -62,7 +62,7 @@ const layouts: Record<string, () => ReactNode> = {
   money: () => (<>
     <Head />
     <B c="h-12 w-full md:w-72" />
-    <Card c="mt-6"><div className="flex gap-4 overflow-hidden">{[0, 1, 2, 3].map((i) => <div key={i} className="h-48 w-60 shrink-0 rounded-[26px] bg-[oklch(0.92_0.003_260)]" />)}</div></Card>
+    <Card c="mt-6"><div className="flex gap-4 overflow-hidden">{[0, 1, 2, 3].map((i) => <div key={i} className="h-48 w-60 shrink-0 rounded-[26px] bg-skeleton" />)}</div></Card>
     <div className="mt-6 grid gap-6 lg:grid-cols-3"><Card c="h-64 lg:col-span-2" /><Card c="h-64" /></div>
   </>),
   tools: () => (<><Head /><Grid n={12} c="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" item="h-36" /></>),
@@ -77,8 +77,8 @@ const layouts: Record<string, () => ReactNode> = {
   payments: () => (<>
     <Head />
     <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
-      <div className="space-y-5"><div className="widget"><div className="widget-inner space-y-4 p-6"><B c="h-4 w-1/3" /><B c="h-14 w-1/2" /><B c="h-3 w-full" /><B c="h-6 w-2/3" /></div><div className="mt-2 h-[76px] rounded-[26px] bg-[oklch(0.92_0.003_260)]" /></div><Card c="h-48" /></div>
-      <div className="space-y-5"><Card c="h-96"><B c="h-6 w-1/2" /><div className="h-24 rounded-[22px] bg-[oklch(0.94_0.003_260)]" /><B c="h-12 w-full" /><B c="h-12 w-full" /></Card><Card c="h-56" /></div>
+      <div className="space-y-5"><div className="widget"><div className="widget-inner space-y-4 p-6"><B c="h-4 w-1/3" /><B c="h-14 w-1/2" /><B c="h-3 w-full" /><B c="h-6 w-2/3" /></div><div className="mt-2 h-[76px] rounded-[26px] bg-skeleton" /></div><Card c="h-48" /></div>
+      <div className="space-y-5"><Card c="h-96"><B c="h-6 w-1/2" /><div className="h-24 rounded-[22px] bg-skeleton-2" /><B c="h-12 w-full" /><B c="h-12 w-full" /></Card><Card c="h-56" /></div>
     </div>
   </>),
   messages: () => (

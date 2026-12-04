@@ -41,7 +41,7 @@ function PublicPage({ onToast }: { onToast: (m: string) => void }) {
           </div>
         </div>
       </div>
-      <div className="mt-4 flex flex-wrap gap-1.5">{pg.services.map((s) => <span key={s} className="rounded-full px-3 py-1 text-[12px] shadow-[inset_0_0_0_1px_oklch(0.2_0_0/0.1)]">{s}</span>)}</div>
+      <div className="mt-4 flex flex-wrap gap-1.5">{pg.services.map((s) => <span key={s} className="rounded-full px-3 py-1 text-[12px] shadow-[inset_0_0_0_1px_var(--hairline)]">{s}</span>)}</div>
       <div className="mt-5 flex items-end justify-between gap-4 rounded-[22px] bg-muted/50 p-4">
         <div><p className="display-num text-[34px] leading-none"><CountUp to={pg.views} /></p><p className="text-[12px] text-muted-foreground">page views this week · {pg.enquiries} enquiries</p></div>
         <div className="flex h-14 items-end gap-1">

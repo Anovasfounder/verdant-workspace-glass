@@ -138,7 +138,7 @@ function Donut({ value, label }: { value: number; label: React.ReactNode }) {
     <div className="relative h-[124px] w-[124px] shrink-0 sm:h-[140px] sm:w-[140px]">
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90 drop-shadow-[0_8px_14px_oklch(0.4_0.01_260/0.12)]">
         <defs>
-          <linearGradient id="dn-track" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="oklch(0.99 0 0)" /><stop offset="1" stopColor="oklch(0.9 0.003 260)" /></linearGradient>
+          <linearGradient id="dn-track" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style={{ stopColor: "var(--dial-a)" }} /><stop offset="1" style={{ stopColor: "var(--dial-b)" }} /></linearGradient>
           <linearGradient id="dn-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="oklch(0.86 0.2 145)" /><stop offset="1" stopColor="oklch(0.72 0.2 145)" /></linearGradient>
           <filter id="dn-glow"><feGaussianBlur stdDeviation="1.6" /></filter>
         </defs>
@@ -146,7 +146,7 @@ function Donut({ value, label }: { value: number; label: React.ReactNode }) {
         {Array.from({ length: 10 }).map((_, i) => { const a = (i / 10) * Math.PI * 2; return <circle key={i} cx={60 + Math.cos(a) * r} cy={60 + Math.sin(a) * r} r="0.9" fill="oklch(0.7 0.005 260)" />; })}
         <motion.circle cx="60" cy="60" r={r} fill="none" stroke="url(#dn-fill)" strokeWidth="22" strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - value / 100) }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.2 }} filter="url(#dn-glow)" opacity="0.55" />
         <motion.circle cx="60" cy="60" r={r} fill="none" stroke="url(#dn-fill)" strokeWidth="20" strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - value / 100) }} transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1], delay: 0.2 }} />
-        <circle cx="60" cy="60" r="33" fill="oklch(1 0 0)" />
+        <circle cx="60" cy="60" r="33" style={{ fill: "var(--surface)" }} />
       </svg>
       <div className="absolute inset-0 grid place-items-center text-center">
         <div><span className="display-num text-[28px] font-bold leading-none sm:text-[32px]">{label}<span className="text-[13px] font-semibold">%</span></span><p className="text-[10px] text-muted-foreground">In progress</p></div>

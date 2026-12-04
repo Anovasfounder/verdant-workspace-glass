@@ -77,6 +77,11 @@
   --color-ink-foreground: var(--ink-foreground);
   --color-glass: var(--glass);
   --color-glass-strong: var(--glass-strong);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-pane: var(--pane);
+  --color-skeleton: var(--skeleton);
+  --color-skeleton-2: var(--skeleton-2);
   --font-sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Geist", "Helvetica Neue", sans-serif;
 }
 
@@ -137,6 +142,14 @@
   --rim: inset 0 0 0 1.5px oklch(1 0 0 / 0.9), inset 0 2px 1px -1px oklch(1 0 0), inset 0 -2px 3px -1px oklch(0.2 0 0 / 0.05);
   --shadow-glass: var(--rim), inset 0 1px 0 oklch(1 0 0), inset 0 0 0 0.5px oklch(0.2 0 0 / 0.05), 0 1px 2px oklch(0.2 0 0 / 0.04), 0 12px 32px -16px oklch(0.2 0 0 / 0.12);
   --shadow-soft: 0 1px 2px oklch(0.2 0 0 / 0.06), 0 6px 16px -10px oklch(0.2 0 0 / 0.18);
+  /* Theme surfaces (white in light mode, Apple's grouped greys in dark mode). Use these
+     instead of bg-white so a component works in both themes. */
+  --surface: oklch(1 0 0);          /* cards, bars, rows */
+  --surface-2: oklch(1 0 0);        /* things that sit on a pane: bubbles, chips, thumbs */
+  --pane: oklch(0.975 0.002 260);   /* tinted well behind a list or a thread */
+  --skeleton: oklch(0.92 0.003 260);
+  --skeleton-2: oklch(0.94 0.003 260);
+  --hairline: oklch(0.2 0 0 / 0.07);
   --shadow-success: inset 0 1px 0 oklch(1 0 0 / 0.35), inset 0 -2px 4px oklch(0.3 0.08 150 / 0.35), 0 1px 2px oklch(0.3 0.08 150 / 0.3), 0 6px 14px -8px oklch(0.5 0.13 150 / 0.5);
 }
 
@@ -510,20 +523,33 @@ html.sheet-open :is(.sheet-scene, .quick-dock, .notch-bar) :is(*, *::before, *::
       0 0 0 0.5px oklch(0.2 0 0 / 0.12), 0 24px 60px -24px oklch(0.2 0.01 260 / 0.38);
   }
   .dock-tile, .dock-face { border-radius: 22.5%; }
-  /* Solid glass tile: a glossy face with a lit top edge, a soft inner base and a small drop shadow. */
+  /* Water-drop glass tile: a clear body, a bright specular cap at the top, a soft caustic glow
+     at the base and a thin lit rim. Icons sit on it in plain ink, as in the old sidebar. */
   .dock-face {
-    box-shadow: inset 0 0 0 0.5px oklch(1 0 0 / 0.9), inset 0 1.5px 0 oklch(1 0 0 / 0.95), inset 0 -3px 6px -2px oklch(0.2 0 0 / 0.1),
-      0 0 0 0.5px oklch(0.2 0 0 / 0.14), 0 2px 3px oklch(0.2 0 0 / 0.08), 0 8px 16px -8px oklch(0.2 0 0 / 0.38);
+    background:
+      radial-gradient(70% 42% at 50% 10%, oklch(1 0 0 / 0.95), oklch(1 0 0 / 0) 72%),
+      radial-gradient(90% 60% at 50% 105%, oklch(1 0 0 / 0.75), oklch(1 0 0 / 0) 62%),
+      linear-gradient(180deg, oklch(1 0 0 / 0.62), oklch(0.95 0.003 260 / 0.42));
+    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.75), inset 0 1.5px 0 oklch(1 0 0), inset 0 -4px 8px -4px oklch(0.2 0.01 260 / 0.16),
+      0 0 0 0.5px oklch(0.2 0 0 / 0.1), 0 2px 3px oklch(0.2 0 0 / 0.06), 0 8px 16px -8px oklch(0.2 0 0 / 0.32);
   }
-  .dock-face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-    background: linear-gradient(180deg, oklch(1 0 0 / 0.55), oklch(1 0 0 / 0) 46%); }
-  .dock-face-plain { background-image: linear-gradient(180deg, oklch(1 0 0), oklch(0.93 0.003 260)); color: var(--ink); }
+  .dock-tile { color: var(--ink); }
+  /* The open section: an ink drop (the old sidebar's ink ball) with a light glyph. */
+  .dock-tile[aria-current="page"] { color: var(--ink-foreground); }
+  .dock-tile[aria-current="page"] .dock-face {
+    background:
+      radial-gradient(70% 42% at 50% 10%, oklch(1 0 0 / 0.38), oklch(1 0 0 / 0) 72%),
+      radial-gradient(90% 80% at 50% 30%, color-mix(in oklab, var(--ink) 70%, oklch(0.55 0.01 260)), var(--ink) 75%);
+    box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.35), inset 0 1.5px 0 oklch(1 0 0 / 0.45), inset 0 -4px 8px -4px oklch(0 0 0 / 0.35),
+      0 0 0 0.5px oklch(0.2 0 0 / 0.2), 0 2px 3px oklch(0.2 0 0 / 0.1), 0 10px 18px -8px oklch(0.2 0 0 / 0.45);
+  }
+  .dock-tile[aria-current="page"] .glyph { filter: invert(1); }
   .dock-tile:focus-visible .dock-face { outline: 2px solid oklch(0.62 0.14 150 / 0.55); outline-offset: 2px; }
   .dock-label { background: oklch(1 0 0 / 0.82); backdrop-filter: blur(16px) saturate(170%); -webkit-backdrop-filter: blur(16px) saturate(170%);
     box-shadow: inset 0 0 0 0.5px oklch(1 0 0 / 0.9), 0 0 0 0.5px oklch(0.2 0 0 / 0.12), 0 8px 18px -8px oklch(0.2 0 0 / 0.3); }
   @supports (corner-shape: squircle) {
     .dock-glass { border-radius: 32px; corner-shape: squircle; }
-    .dock-tile, .dock-face, .dock-face::after { border-radius: 30%; corner-shape: squircle; }
+    .dock-tile, .dock-face { border-radius: 30%; corner-shape: squircle; }
   }
   /* Same rule as .glass: no live blur while a sheet opens or is open; stay legible instead. */
   html.sheet-open .dock-glass, html.sheet-anim .dock-glass { backdrop-filter: none; -webkit-backdrop-filter: none; background: oklch(0.985 0.002 260 / 0.78); }
@@ -786,4 +812,211 @@ html.layer-open :is(.sheet-scene, .sheet-panel, .quick-dock, .notch-bar) :is(*, 
   .ui-scale .xl\:text-lg { font-size: clamp(18px, 13.374px + 0.3215vw, 21.6px); }
   .ui-scale .xl\:text-xl { font-size: clamp(20px, 14.86px + 0.3572vw, 24.0px); }
   .ui-scale .xl\:text-2xl { font-size: clamp(24px, 17.832px + 0.4286vw, 28.8px); }
+}
+
+/* Home glyph (a black PNG): flips to white wherever it sits on a dark fill. */
+.on-ink .glyph { filter: invert(1); }
+:root { --dial-a: oklch(0.99 0 0); --dial-b: oklch(0.9 0.003 260); }
+
+/* =====================================================================================
+ * DARK THEME  (html.dark; toggled by ThemeToggle.tsx, stored by lib/theme.ts)
+ * Apple's dark palette: near-black base, grouped greys #1C1C1E / #2C2C2E / #3A3A3C for
+ * raised surfaces, white labels with 60% secondary labels, and the vivid dark-mode
+ * system green. Glass keeps its rim and sheen but uses light at low alpha instead of
+ * white. "Ink" inverts (black pills become light pearls), so the hierarchy reads the same.
+ * Rules here are unlayered on purpose: they win over the light utilities they replace.
+ * Every new light-only colour needs a dark counterpart here (DESIGN_SYSTEM.md §16).
+ * ===================================================================================== */
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.155 0.004 286);
+  --foreground: oklch(0.975 0.002 286);
+  --card: oklch(0.217 0.004 286 / 0.72);
+  --card-foreground: oklch(0.975 0.002 286);
+  --popover: oklch(0.245 0.004 286);
+  --popover-foreground: oklch(0.975 0.002 286);
+  --primary: oklch(0.7 0.17 150);
+  --primary-foreground: oklch(0.99 0.01 140);
+  --secondary: oklch(0.3 0.035 150);
+  --secondary-foreground: oklch(0.9 0.05 145);
+  --muted: oklch(0.275 0.004 286);
+  --muted-foreground: oklch(0.72 0.01 286);
+  --accent: oklch(0.32 0.06 150);
+  --accent-foreground: oklch(0.87 0.13 150);
+  --destructive: oklch(0.67 0.21 25);
+  --destructive-foreground: oklch(0.99 0 0);
+  --border: oklch(1 0 0 / 0.1);
+  --input: oklch(1 0 0 / 0.14);
+  --ring: oklch(0.72 0.15 150);
+  --chart-1: oklch(0.74 0.18 148);
+  --chart-2: oklch(0.82 0.16 125);
+  --chart-3: oklch(0.8 0.14 65);
+  --chart-4: oklch(0.72 0.17 22);
+  --chart-5: oklch(0.72 0.13 240);
+  --sidebar: oklch(0.217 0.004 286 / 0.6);
+  --sidebar-foreground: oklch(0.975 0.002 286);
+  --sidebar-primary: oklch(0.975 0.002 286);
+  --sidebar-primary-foreground: oklch(0.17 0.004 286);
+  --sidebar-accent: oklch(0.3 0.035 150);
+  --sidebar-accent-foreground: oklch(0.975 0.002 286);
+  --sidebar-border: oklch(1 0 0 / 0.1);
+  --sidebar-ring: oklch(0.72 0.15 150);
+
+  --ink: oklch(0.95 0.003 286);
+  --ink-foreground: oklch(0.17 0.004 286);
+  --glass: oklch(0.25 0.004 286 / 0.62);
+  --glass-strong: oklch(0.27 0.004 286 / 0.86);
+  --tint-mint: linear-gradient(180deg, oklch(0.275 0.004 286 / 0.92), oklch(0.225 0.004 286 / 0.8));
+  --tint-lime: var(--tint-mint);
+  --tint-peach: var(--tint-mint);
+  --tint-rose: var(--tint-mint);
+  --success-gradient: linear-gradient(180deg, oklch(0.72 0.16 150), oklch(0.6 0.15 152));
+  --progress-gradient: linear-gradient(90deg, oklch(0.6 0.13 150), oklch(0.74 0.17 150));
+  --page-gradient: radial-gradient(120% 90% at 50% 25%, oklch(0.205 0.006 286) 0%, oklch(0.15 0.004 286) 55%, oklch(0.115 0.003 286) 100%);
+  --sheen: linear-gradient(180deg, oklch(1 0 0 / 0.07), oklch(1 0 0 / 0) 40%);
+  --wall: oklch(0.11 0.003 286 / 0.55);
+  --pill-glass: linear-gradient(180deg, oklch(0.31 0.004 286 / 0.95), oklch(0.255 0.004 286 / 0.9));
+  --pill-glass-hover: linear-gradient(180deg, oklch(0.35 0.004 286), oklch(0.28 0.004 286));
+  --wall-foreground: oklch(0.975 0.002 286);
+  --wall-muted: oklch(0.72 0.01 286);
+  --rim: inset 0 0 0 1px oklch(1 0 0 / 0.07), inset 0 1px 0 oklch(1 0 0 / 0.12), inset 0 -2px 3px -1px oklch(0 0 0 / 0.35);
+  --shadow-glass: var(--rim), 0 1px 2px oklch(0 0 0 / 0.4), 0 14px 34px -16px oklch(0 0 0 / 0.75);
+  --shadow-soft: 0 1px 2px oklch(0 0 0 / 0.45), 0 8px 18px -10px oklch(0 0 0 / 0.65);
+  --shadow-success: inset 0 1px 0 oklch(1 0 0 / 0.3), inset 0 -2px 4px oklch(0.3 0.08 150 / 0.4), 0 6px 16px -8px oklch(0.6 0.17 150 / 0.55);
+
+  --surface: oklch(0.217 0.004 286);   /* #1C1C1E */
+  --surface-2: oklch(0.277 0.004 286); /* #2C2C2E */
+  --pane: oklch(0.175 0.004 286);
+  --skeleton: oklch(0.27 0.004 286);
+  --skeleton-2: oklch(0.245 0.004 286);
+  --hairline: oklch(1 0 0 / 0.08);
+  --dial-a: oklch(0.34 0.004 286);
+  --dial-b: oklch(0.24 0.004 286);
+
+  --stat-mint: oklch(0.78 0.16 155);
+  --stat-lime: oklch(0.76 0.13 230);
+  --stat-peach: oklch(0.8 0.15 60);
+  --stat-rose: oklch(0.76 0.15 300);
+  --tool-green: oklch(0.5 0.13 150);
+  --tool-sky: oklch(0.5 0.12 240);
+  --tool-peach: oklch(0.55 0.13 55);
+  --tool-lilac: oklch(0.48 0.14 295);
+  --tool-rose: oklch(0.52 0.14 10);
+  --tool-lime: oklch(0.58 0.13 120);
+  --tool-ink-green: oklch(0.85 0.14 150);
+  --tool-ink-sky: oklch(0.84 0.11 240);
+  --tool-ink-peach: oklch(0.86 0.12 60);
+  --tool-ink-lilac: oklch(0.84 0.12 295);
+  --tool-ink-rose: oklch(0.84 0.11 15);
+  --tool-ink-lime: oklch(0.88 0.14 122);
+  --leather: oklch(0.13 0.004 286);
+  --money-ink: oklch(0.3 0.1 145);
+}
+/* Pieces that are dark in both themes keep a dark ink inside them (add `ink-fixed` to a
+   bg-ink object that should stay black, like a wallet or a printer slot). */
+.dark :is(.notch-bar, .leather, .money-tile, .card-metal, .folder-front-green, .ink-fixed) { --ink: oklch(0.1 0.002 286); --ink-foreground: oklch(0.98 0 0); }
+
+.dark body::after { background: radial-gradient(130% 100% at 50% 40%, transparent 55%, oklch(0 0 0 / 0.35) 100%); }
+.dark .glyph { filter: invert(1); }
+.dark :is(.on-ink, .dock-tile[aria-current="page"]) .glyph { filter: none; }
+.dark .bg-wall { box-shadow: inset 0 1px 3px oklch(0 0 0 / 0.45), inset 0 0 0 0.5px oklch(1 0 0 / 0.05); }
+.dark .pill-glass { box-shadow: var(--rim), 0 0 0 0.5px oklch(0 0 0 / 0.6), 0 8px 20px -14px oklch(0 0 0 / 0.8); }
+.dark .gloss-btn { background-image: linear-gradient(180deg, oklch(0.34 0.004 286), oklch(0.265 0.004 286)); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.14), inset 0 -1px 2px oklch(0 0 0 / 0.3), 0 0 0 0.5px oklch(0 0 0 / 0.6), 0 1px 2px oklch(0 0 0 / 0.4), 0 4px 10px -6px oklch(0 0 0 / 0.6); }
+.dark .metal { background-image: linear-gradient(180deg, oklch(0.42 0.004 286), oklch(0.3 0.004 286) 48%, oklch(0.34 0.004 286) 52%, oklch(0.26 0.004 286)); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.2), inset 0 -1px 0 oklch(0 0 0 / 0.3), 0 0 0 0.5px oklch(0 0 0 / 0.6), 0 2px 6px -2px oklch(0 0 0 / 0.6); }
+.dark .capsule { background-image: linear-gradient(180deg, oklch(0.32 0.004 286 / 0.95), oklch(0.265 0.004 286 / 0.92)); box-shadow: var(--rim), 0 0 0 0.5px oklch(0 0 0 / 0.5), 0 6px 14px -10px oklch(0 0 0 / 0.7); }
+.dark .capsule-done { color: oklch(0.86 0.15 152); background-image: linear-gradient(180deg, oklch(0.36 0.08 155), oklch(0.3 0.07 155)); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.1), inset 0 1px 0 oklch(1 0 0 / 0.16), 0 4px 10px -6px oklch(0 0 0 / 0.6); }
+.dark .ink-ball { color: oklch(0.17 0.004 286); background-image: radial-gradient(80% 80% at 50% 20%, oklch(1 0 0), oklch(0.85 0.004 286) 75%); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.6), inset 0 -2px 3px oklch(0 0 0 / 0.14), 0 8px 18px -6px oklch(0 0 0 / 0.65); }
+.dark .notif-badge { box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.35), inset 0 -2px 3px oklch(0.3 0.1 152 / 0.35), 0 4px 10px -3px oklch(0.55 0.16 152 / 0.6); }
+.dark .stat-card { box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.1), inset 0 -24px 40px -28px oklch(0 0 0 / 0.5), 0 0 0 0.5px oklch(1 0 0 / 0.07), 0 14px 32px -16px oklch(0 0 0 / 0.75); }
+.dark .stat-mint { background: var(--sheen), radial-gradient(120% 90% at 100% 0%, oklch(0.55 0.14 155 / 0.6), transparent 60%), linear-gradient(160deg, oklch(0.28 0.025 155), oklch(0.215 0.012 160)); }
+.dark .stat-lime { background: var(--sheen), radial-gradient(120% 90% at 100% 0%, oklch(0.55 0.12 235 / 0.6), transparent 60%), linear-gradient(160deg, oklch(0.28 0.025 235), oklch(0.215 0.012 235)); }
+.dark .stat-peach { background: var(--sheen), radial-gradient(120% 90% at 100% 0%, oklch(0.62 0.14 60 / 0.55), transparent 60%), linear-gradient(160deg, oklch(0.29 0.03 60), oklch(0.215 0.012 55)); }
+.dark .stat-rose { background: var(--sheen), radial-gradient(120% 90% at 100% 0%, oklch(0.55 0.14 305 / 0.6), transparent 60%), linear-gradient(160deg, oklch(0.28 0.025 305), oklch(0.215 0.012 300)); }
+.dark .folder-back-silver { background-image: linear-gradient(180deg, oklch(0.36 0.004 286), oklch(0.3 0.004 286)); }
+.dark .folder-front-silver { background-image: linear-gradient(180deg, oklch(0.42 0.004 286 / 0.85), oklch(0.32 0.004 286 / 0.92)); box-shadow: var(--rim), 0 0 0 0.5px oklch(0 0 0 / 0.5), 0 14px 30px -16px oklch(0 0 0 / 0.7); }
+.dark .folder-back-sky { background-image: linear-gradient(180deg, oklch(0.45 0.08 235), oklch(0.38 0.08 238)); }
+.dark .folder-front-sky { background-image: linear-gradient(180deg, oklch(0.6 0.08 235 / 0.7), oklch(0.45 0.09 238 / 0.88)); box-shadow: var(--rim), 0 14px 30px -16px oklch(0 0 0 / 0.7); }
+.dark :is(.paper, .paper-thumb) { background-image: linear-gradient(180deg, oklch(0.3 0.004 286), oklch(0.26 0.004 286)); background-color: transparent; box-shadow: inset 0 0 0 0.5px oklch(1 0 0 / 0.1), 0 6px 14px -6px oklch(0 0 0 / 0.65); }
+.dark .chip-glass { background: oklch(1 0 0 / 0.12); }
+.dark .tool-shine::after { background: linear-gradient(115deg, transparent 30%, oklch(1 0 0 / 0.22) 48%, oklch(0.85 0.12 150 / 0.18) 54%, transparent 70%); }
+.dark .tool-shine-loop { box-shadow: var(--rim), 0 0 0 0.5px oklch(0 0 0 / 0.5), 0 6px 18px -6px oklch(0.7 0.17 150 / 0.45); }
+.dark .tool-card {
+  background: radial-gradient(120% 90% at 100% 0%, var(--tc) 0%, color-mix(in oklab, var(--tc) 35%, transparent) 38%, transparent 66%), linear-gradient(180deg, oklch(0.25 0.004 286 / 0.96), oklch(0.205 0.004 286 / 0.94));
+  box-shadow: var(--rim), inset 0 -18px 40px -24px oklch(0 0 0 / 0.4), 0 1px 2px oklch(0 0 0 / 0.4), 0 18px 40px -24px oklch(0 0 0 / 0.75);
+}
+.dark .input-capsule { background: linear-gradient(180deg, oklch(0.2 0.004 286), oklch(0.245 0.004 286)); box-shadow: inset 0 1px 3px oklch(0 0 0 / 0.45), inset 0 0 0 1px oklch(1 0 0 / 0.08); }
+.dark .input-capsule:focus { box-shadow: inset 0 1px 3px oklch(0 0 0 / 0.45), 0 0 0 3px color-mix(in oklab, var(--primary) 35%, transparent); }
+.dark .leather { box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.14), inset 0 -10px 24px oklch(0 0 0 / 0.5), 0 0 0 1px oklch(1 0 0 / 0.07), 0 24px 40px -20px oklch(0 0 0 / 0.85); }
+.dark .stitch { border-color: oklch(1 0 0 / 0.18); }
+.dark .card-silver { background-image: linear-gradient(115deg, oklch(1 0 0 / 0) 30%, oklch(1 0 0 / 0.16) 45%, oklch(1 0 0 / 0) 60%), linear-gradient(160deg, oklch(0.44 0.004 286), oklch(0.3 0.004 286)); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.2), 0 -4px 14px -6px oklch(0 0 0 / 0.6); }
+.dark .tag { box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.14), inset 0 -2px 4px oklch(0 0 0 / 0.2), 0 0 0 0.5px oklch(1 0 0 / 0.06), 0 6px 14px -8px oklch(0 0 0 / 0.6); }
+.dark .tag-sky { background-image: linear-gradient(180deg, oklch(0.36 0.07 240), oklch(0.3 0.07 242)); color: oklch(0.84 0.11 240); }
+.dark .tag-lime { background-image: linear-gradient(180deg, oklch(0.4 0.09 122), oklch(0.33 0.08 125)); color: oklch(0.9 0.15 122); }
+.dark .tag-mint { background-image: linear-gradient(180deg, oklch(0.38 0.08 160), oklch(0.31 0.07 160)); color: oklch(0.86 0.13 160); }
+.dark .tag-peach { background-image: linear-gradient(180deg, oklch(0.42 0.09 65), oklch(0.34 0.08 60)); color: oklch(0.88 0.12 70); }
+.dark .tag-lilac { background-image: linear-gradient(180deg, oklch(0.37 0.08 300), oklch(0.3 0.08 300)); color: oklch(0.85 0.11 300); }
+.dark .notch { box-shadow: inset 0 -1px 0 oklch(1 0 0 / 0.14), 0 14px 30px -14px oklch(0 0 0 / 0.8); }
+.dark .widget { background: linear-gradient(180deg, oklch(0.2 0.004 286), oklch(0.178 0.004 286)); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.06), inset 0 1px 0 oklch(1 0 0 / 0.08), 0 18px 40px -26px oklch(0 0 0 / 0.85); }
+.dark .widget-inner { background: var(--surface); box-shadow: 0 0 0 1px oklch(1 0 0 / 0.06), inset 0 1px 0 oklch(1 0 0 / 0.05), 0 8px 18px -14px oklch(0 0 0 / 0.7); }
+.dark .slide-track { background: linear-gradient(180deg, oklch(0.2 0.004 286), oklch(0.24 0.004 286)); box-shadow: inset 0 2px 6px oklch(0 0 0 / 0.45), inset 0 0 0 1px oklch(1 0 0 / 0.06); }
+.dark .shimmer-text { color: oklch(0.62 0.008 286); }
+.dark .skeleton-sweep { background: linear-gradient(100deg, transparent 20%, oklch(1 0 0 / 0.07) 50%, transparent 80%); }
+.dark .boot-loader .boot-track { background: oklch(1 0 0 / 0.1); }
+.dark .flow-board { background-color: oklch(0.185 0.004 286); background-image: radial-gradient(circle, oklch(1 0 0 / 0.14) 1px, transparent 1.3px); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.06); }
+.dark .sec-label .sec-rule { background: linear-gradient(90deg, oklch(1 0 0 / 0.14), transparent); }
+.dark .enso-track { stroke: oklch(1 0 0 / 0.1); }
+.dark .pop-glass {
+  background-color: oklch(0.235 0.004 286 / 0.74);
+  background-image: linear-gradient(180deg, oklch(1 0 0 / 0.08), oklch(1 0 0 / 0) 38%);
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.1), inset 0 1px 0 oklch(1 0 0 / 0.14), 0 0 0 0.5px oklch(0 0 0 / 0.7), 0 2px 6px oklch(0 0 0 / 0.35), 0 34px 70px -28px oklch(0 0 0 / 0.85);
+}
+.dark .modal-scrim { background: oklch(0 0 0 / 0.5); }
+.dark .modal-card {
+  background-color: oklch(0.22 0.004 286 / 0.9);
+  background-image: linear-gradient(180deg, oklch(1 0 0 / 0.07), oklch(1 0 0 / 0) 30%);
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.1), inset 0 1px 0 oklch(1 0 0 / 0.14), 0 0 0 0.5px oklch(0 0 0 / 0.7), 0 40px 90px -30px oklch(0 0 0 / 0.9);
+}
+.dark .sheet-backdrop { background: oklch(0 0 0 / 0.45); }
+/* Dock: smoked glass body, dark water-drop tiles, a pearl drop for the open section. */
+.dark .dock-glass {
+  background: linear-gradient(180deg, oklch(0.3 0.004 286 / 0.42), oklch(0.2 0.004 286 / 0.3));
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12), inset 0 1px 0 oklch(1 0 0 / 0.2), 0 0 0 0.5px oklch(0 0 0 / 0.7), 0 24px 60px -24px oklch(0 0 0 / 0.8);
+}
+.dark .dock-face {
+  background:
+    radial-gradient(70% 42% at 50% 10%, oklch(1 0 0 / 0.28), oklch(1 0 0 / 0) 72%),
+    radial-gradient(90% 60% at 50% 105%, oklch(1 0 0 / 0.14), oklch(1 0 0 / 0) 62%),
+    linear-gradient(180deg, oklch(0.36 0.004 286 / 0.75), oklch(0.24 0.004 286 / 0.7));
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.14), inset 0 1px 0 oklch(1 0 0 / 0.3), inset 0 -4px 8px -4px oklch(0 0 0 / 0.4),
+    0 0 0 0.5px oklch(0 0 0 / 0.6), 0 2px 3px oklch(0 0 0 / 0.3), 0 8px 16px -8px oklch(0 0 0 / 0.7);
+}
+.dark .dock-tile[aria-current="page"] .dock-face {
+  background: radial-gradient(70% 42% at 50% 10%, oklch(1 0 0 / 0.9), oklch(1 0 0 / 0) 72%), radial-gradient(90% 80% at 50% 30%, oklch(0.98 0 0), oklch(0.84 0.004 286) 80%);
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.6), inset 0 -4px 8px -4px oklch(0 0 0 / 0.2), 0 0 0 0.5px oklch(0 0 0 / 0.6), 0 10px 18px -8px oklch(0 0 0 / 0.75);
+}
+.dark .dock-label { background: oklch(0.25 0.004 286 / 0.85); box-shadow: inset 0 0 0 0.5px oklch(1 0 0 / 0.14), 0 0 0 0.5px oklch(0 0 0 / 0.6), 0 8px 18px -8px oklch(0 0 0 / 0.6); }
+html.dark.sheet-open .dock-glass, html.dark.sheet-anim .dock-glass { background: oklch(0.2 0.004 286 / 0.85); }
+
+/* ---------- Theme switch transition ----------
+ * Browsers with View Transitions: the new theme is revealed by a circle growing from the
+ * toggle (one GPU-composited snapshot, so it is smooth however much of the page changes).
+ * Others: every colour, fill and shadow eases over 0.45s for the length of the switch. */
+html.theme-vt::view-transition-old(root), html.theme-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.theme-vt::view-transition-new(root) { animation: theme-reveal 0.72s cubic-bezier(0.32, 0.72, 0, 1) both; }
+@keyframes theme-reveal { from { clip-path: circle(0px at var(--theme-x, 40px) var(--theme-y, 40px)); } to { clip-path: circle(var(--theme-r, 150vmax) at var(--theme-x, 40px) var(--theme-y, 40px)); } }
+html.theme-fade :is(*, *::before, *::after) { transition: background-color 0.45s ease, color 0.45s ease, border-color 0.45s ease, box-shadow 0.45s ease, fill 0.45s ease, stroke 0.45s ease, filter 0.45s ease !important; }
+
+/* Theme toggle (ThemeToggle.tsx): day sky, night sky and a water-drop knob. */
+.theme-toggle { box-shadow: 0 0 0 0.5px oklch(0.2 0 0 / 0.12), 0 6px 16px -8px oklch(0.2 0.02 240 / 0.45); }
+.theme-toggle:focus-visible { outline: 2px solid color-mix(in oklab, var(--primary) 60%, transparent); outline-offset: 3px; }
+.theme-sky-day { background: radial-gradient(60% 90% at 80% 20%, oklch(1 0 0 / 0.7), transparent 70%), linear-gradient(180deg, oklch(0.86 0.07 230), oklch(0.93 0.04 220)); }
+.theme-sky-night { background: radial-gradient(70% 100% at 20% 0%, oklch(0.4 0.08 275 / 0.8), transparent 70%), linear-gradient(180deg, oklch(0.2 0.04 275), oklch(0.14 0.02 280)); }
+.theme-knob {
+  background: radial-gradient(70% 45% at 50% 12%, oklch(1 0 0), oklch(1 0 0 / 0) 75%), radial-gradient(90% 60% at 50% 110%, oklch(1 0 0 / 0.8), oklch(1 0 0 / 0) 65%), linear-gradient(180deg, oklch(0.99 0.005 90 / 0.9), oklch(0.93 0.01 90 / 0.8));
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.8), inset 0 -3px 6px -3px oklch(0.4 0.05 70 / 0.25), 0 2px 4px oklch(0.2 0 0 / 0.18), 0 6px 12px -6px oklch(0.2 0 0 / 0.4);
+}
+.dark .theme-toggle { box-shadow: 0 0 0 0.5px oklch(1 0 0 / 0.14), 0 6px 18px -8px oklch(0 0 0 / 0.8); }
+.dark .theme-knob {
+  background: radial-gradient(70% 45% at 50% 12%, oklch(1 0 0 / 0.45), oklch(1 0 0 / 0) 75%), radial-gradient(90% 60% at 50% 110%, oklch(0.8 0.05 270 / 0.35), oklch(1 0 0 / 0) 65%), linear-gradient(180deg, oklch(0.42 0.03 275 / 0.9), oklch(0.28 0.03 278 / 0.9));
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.25), inset 0 -3px 6px -3px oklch(0 0 0 / 0.4), 0 0 14px oklch(0.9 0.08 95 / 0.25), 0 6px 12px -6px oklch(0 0 0 / 0.7);
 }

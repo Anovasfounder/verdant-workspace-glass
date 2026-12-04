@@ -25,7 +25,7 @@ function Bubble({ m, last }: { m: CMsg; last: boolean }) {
     </div>
   );
   else if (m.kind === "delivery") body = (
-    <div className={`w-[min(340px,80vw)] overflow-hidden rounded-[22px] bg-white p-2 shadow-soft ${me ? "rounded-br-md" : "rounded-bl-md"}`}>
+    <div className={`w-[min(340px,80vw)] overflow-hidden rounded-[22px] bg-surface-2 p-2 shadow-soft ${me ? "rounded-br-md" : "rounded-bl-md"}`}>
       <div className="h-28 rounded-[18px] bg-[linear-gradient(150deg,oklch(0.86_0.1_150),oklch(0.55_0.12_155))] p-3"><span className="block h-2 w-1/2 rounded-full bg-white/80" /><span className="mt-1.5 block h-1.5 w-1/3 rounded-full bg-white/60" /></div>
       <div className="flex items-center justify-between gap-2 px-2 pb-1 pt-2.5">
         <div className="min-w-0"><p className="truncate text-[13.5px] font-semibold">{m.title}</p><p className="truncate text-[11.5px] text-muted-foreground">{m.text}</p></div>
@@ -34,14 +34,14 @@ function Bubble({ m, last }: { m: CMsg; last: boolean }) {
     </div>
   );
   else if (m.kind === "file") body = (
-    <div className={`flex w-[min(340px,80vw)] items-center gap-3 rounded-[22px] bg-white p-3 shadow-soft ${me ? "rounded-br-md" : "rounded-bl-md"}`}>
+    <div className={`flex w-[min(340px,80vw)] items-center gap-3 rounded-[22px] bg-surface-2 p-3 shadow-soft ${me ? "rounded-br-md" : "rounded-bl-md"}`}>
       <Thumb kind="signed" />
       <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold">{m.text}</p><p className="truncate text-[11px] text-muted-foreground">{m.meta}</p></div>
       <button aria-label="Download" className="gloss-btn grid h-9 w-9 shrink-0 place-items-center rounded-full"><Download className="h-4 w-4" /></button>
     </div>
   );
   else if (m.kind === "revision") body = (
-    <div className={`w-[min(380px,80vw)] rounded-[22px] p-4 ${me ? "rounded-br-md bg-ink text-ink-foreground" : "rounded-bl-md bg-white shadow-soft"}`}>
+    <div className={`w-[min(380px,80vw)] rounded-[22px] p-4 ${me ? "rounded-br-md bg-ink text-ink-foreground" : "rounded-bl-md bg-surface-2 shadow-soft"}`}>
       <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] opacity-70"><PenLine className="h-3.5 w-3.5" />Revision #{m.round}</p>
       <p className="mt-1.5 text-[13.5px] leading-snug">{m.text}</p>
       <div className="mt-3 flex gap-1">{["requested", "in progress", "done"].map((s, i) => {
@@ -50,7 +50,7 @@ function Bubble({ m, last }: { m: CMsg; last: boolean }) {
       <p className="mt-1.5 text-[11px] capitalize opacity-70">{m.status}</p>
     </div>
   );
-  else body = <p className={`rounded-[22px] px-4 py-2.5 text-[14px] leading-relaxed ${me ? "bg-success rounded-br-md text-primary-foreground" : "rounded-bl-md bg-white shadow-soft"}`}>{m.text}</p>;
+  else body = <p className={`rounded-[22px] px-4 py-2.5 text-[14px] leading-relaxed ${me ? "bg-success rounded-br-md text-primary-foreground" : "rounded-bl-md bg-surface-2 shadow-soft"}`}>{m.text}</p>;
 
   return (
     <motion.li layout initial={{ opacity: 0, y: 16, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={springy} className={`${base} flex flex-col ${me ? "items-end" : "items-start"}`} style={{ transformOrigin: me ? "bottom right" : "bottom left" }}>
@@ -88,7 +88,7 @@ export function MessagesPage() {
       <aside className="hidden min-h-0 flex-col gap-4 lg:flex">
         <Widget i={0} innerClassName="p-5 text-center">
           <div className="relative mx-auto w-fit"><span className="bg-success grid h-20 w-20 place-items-center rounded-[26px] text-[30px] font-semibold text-primary-foreground">A</span>
-            <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-[3px] border-white bg-[oklch(0.72_0.18_150)]" /></div>
+            <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-[3px] border-surface bg-[oklch(0.72_0.18_150)]" /></div>
           <p className="mt-3 text-[17px] font-semibold">{chatWith.name}</p>
           <p className="text-[12.5px] text-muted-foreground">{chatWith.studio} · {chatWith.replies}</p>
           <div className="mt-4 grid grid-cols-2 gap-2">
@@ -106,7 +106,7 @@ export function MessagesPage() {
 
       <section className="widget flex h-[calc(100dvh-180px)] min-h-[440px] flex-col p-2 lg:h-full">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 pb-2.5 pt-2">
-          <div className="relative lg:hidden"><span className="bg-success grid h-10 w-10 place-items-center rounded-[14px] font-semibold text-primary-foreground">A</span><span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-[oklch(0.72_0.18_150)]" /></div>
+          <div className="relative lg:hidden"><span className="bg-success grid h-10 w-10 place-items-center rounded-[14px] font-semibold text-primary-foreground">A</span><span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-surface bg-[oklch(0.72_0.18_150)]" /></div>
           <div className="min-w-0 flex-1"><p className="truncate font-semibold">{chatWith.name}</p><p className="text-[11.5px] text-primary">{typing ? "typing…" : "Online"}</p></div>
           <div className="capsule order-last flex w-full gap-0.5 overflow-x-auto p-0.5 [scrollbar-width:none] sm:order-none sm:w-auto">
             {filters.map((f) => (
@@ -115,7 +115,7 @@ export function MessagesPage() {
               </button>))}
           </div>
         </div>
-        <div className="widget-inner min-h-0 flex-1 overflow-y-auto bg-[oklch(0.975_0.002_260)] px-3 py-5 sm:px-6">
+        <div className="widget-inner min-h-0 flex-1 overflow-y-auto bg-pane px-3 py-5 sm:px-6">
           <ul className="flex flex-col gap-3">
             {list.map((m) => {
               const sep = m.day !== lastDay ? m.day : null; lastDay = m.day;
@@ -125,7 +125,7 @@ export function MessagesPage() {
               ];
             })}
             <AnimatePresence>{typing && (
-              <motion.li initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} className="flex w-16 gap-1 rounded-[20px] bg-white px-4 py-3 shadow-soft">
+              <motion.li initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} className="flex w-16 gap-1 rounded-[20px] bg-surface-2 px-4 py-3 shadow-soft">
                 {[0, 1, 2].map((d) => <span key={d} className="anim-dot h-1.5 w-1.5 rounded-full bg-muted-foreground" style={{ animationDelay: `${d * 0.12}s` }} />)}
               </motion.li>)}</AnimatePresence>
             {!list.length && <li className="py-10 text-center text-[13px] text-muted-foreground">Nothing here yet.</li>}
@@ -133,11 +133,11 @@ export function MessagesPage() {
           <div ref={end} />
         </div>
         <div className="flex gap-2 overflow-x-auto px-1 pb-1 pt-2 [scrollbar-width:none]">
-          {quickReplies.map((q) => <motion.button key={q} whileTap={{ scale: 0.92 }} onClick={() => send(q)} className="h-9 shrink-0 rounded-full bg-white px-3.5 text-[12.5px] font-medium shadow-soft">{q}</motion.button>)}
+          {quickReplies.map((q) => <motion.button key={q} whileTap={{ scale: 0.92 }} onClick={() => send(q)} className="h-9 shrink-0 rounded-full bg-surface-2 px-3.5 text-[12.5px] font-medium shadow-soft">{q}</motion.button>)}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex items-center gap-2 p-1">
           <button type="button" aria-label="Attach" className="gloss-btn grid h-11 w-11 shrink-0 place-items-center rounded-full"><Paperclip className="h-4 w-4" /></button>
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Message Arjun…" className="h-11 min-w-0 flex-1 rounded-full bg-white px-4 text-[14px] shadow-soft outline-none" />
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Message Arjun…" className="h-11 min-w-0 flex-1 rounded-full bg-surface-2 px-4 text-[14px] shadow-soft outline-none" />
           <motion.button whileTap={{ scale: 0.85 }} aria-label="Send" animate={{ scale: text.trim() ? 1 : 0.85, opacity: text.trim() ? 1 : 0.5 }} className="bg-success grid h-11 w-11 shrink-0 place-items-center rounded-full text-primary-foreground">
             {text.trim() ? <ArrowUp className="h-5 w-5" /> : <Check className="h-4 w-4" />}
           </motion.button>

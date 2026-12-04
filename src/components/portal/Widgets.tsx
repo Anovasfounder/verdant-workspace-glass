@@ -68,7 +68,7 @@ export function SlideToAct({ label, doneLabel, busyLabel = "Working…", state, 
         drag={state === "idle" && !disabled ? "x" : false} dragConstraints={{ left: 0, right: max }} dragElastic={0.02} dragMomentum={false}
         onDragEnd={end} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && state === "idle") { e.preventDefault(); animate(x, max, springy); onComplete(); } }}
         style={{ x }} whileTap={{ scale: 0.96 }}
-        className="absolute left-1.5 top-1.5 grid h-16 w-[76px] cursor-grab touch-none place-items-center rounded-[22px] bg-white shadow-[0_6px_16px_-6px_oklch(0.2_0_0/0.35),0_0_0_1px_oklch(0.2_0_0/0.05)] active:cursor-grabbing">
+        className="absolute left-1.5 top-1.5 grid h-16 w-[76px] cursor-grab touch-none place-items-center rounded-[22px] bg-surface-2 shadow-[0_6px_16px_-6px_oklch(0.2_0_0/0.35),0_0_0_1px_var(--hairline)] active:cursor-grabbing">
         <AnimatePresence mode="wait" initial={false}>
           {state === "busy" ? <motion.span key="b" initial={{ scale: 0 }} animate={{ scale: 1 }} className="grid"><span className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" /></motion.span>
             : done ? <motion.span key="d" initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={springy}><Check className="h-6 w-6 text-primary" strokeWidth={3} /></motion.span>
@@ -103,8 +103,8 @@ export function HoldButton({ label, doneLabel, onDone, done, ms = 900, className
 export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => { haptic(); onChange(!on); }}
-      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-300 ${on ? "bg-[oklch(0.68_0.17_148)]" : "bg-[oklch(0.88_0.003_260)]"}`}>
-      <motion.span layout transition={{ type: "spring", stiffness: 600, damping: 34 }} className={`absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_3px_8px_oklch(0.2_0_0/0.2),0_0_0_0.5px_oklch(0.2_0_0/0.05)] ${on ? "right-[2px]" : "left-[2px]"}`} />
+      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-300 ${on ? "bg-[oklch(0.68_0.17_148)]" : "bg-[oklch(0.88_0.003_260)] dark:bg-[oklch(0.4_0.006_286)]"}`}>
+      <motion.span layout transition={{ type: "spring", stiffness: 600, damping: 34 }} className={`absolute top-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_3px_8px_oklch(0.2_0_0/0.2),0_0_0_0.5px_var(--hairline)] ${on ? "right-[2px]" : "left-[2px]"}`} />
     </button>
   );
 }
