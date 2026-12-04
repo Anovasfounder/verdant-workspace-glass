@@ -4,6 +4,7 @@ import {
   ArrowLeft, ArrowRight, BadgeCheck, Bell, Calculator, Check, ClipboardList, Download, FileSignature, GitPullRequest,
   ListChecks, Lock, Package, Presentation, Receipt, RefreshCw, Repeat, Search, Send, Sparkles, Wand2, X,
 } from "lucide-react";
+import { Layer } from "./Widgets";
 import { designOptions, docTools, recentDocs, toolClients, toolProjects, type DesignOption, type DocTool, type ToolGroup } from "@/data/tools";
 import { inr } from "./useCountUp";
 
@@ -81,7 +82,7 @@ export function ToolsPage({ top }: { top: React.ReactNode }) {
             <li key={d.id} className="glass glass-thin flex min-w-0 items-center gap-3 rounded-full p-2 pr-4">
               <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-full"><Wand2 className="h-4 w-4 text-primary" /></span>
               <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-medium">{d.title}</p><p className="truncate text-[12px] text-muted-foreground">{d.tool} · {d.client} · {d.when}</p></div>
-              <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ${d.status === "Accepted" ? "capsule-done text-primary-foreground" : "capsule text-muted-foreground"}`}>{d.status}</span>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium ${d.status === "Accepted" ? "capsule-done" : "capsule text-muted-foreground"}`}>{d.status}</span>
             </li>
           ))}
         </ul>
@@ -128,14 +129,15 @@ function Wizard({ tool, onClose }: { tool: DocTool; onClose: () => void }) {
   };
 
   return (
-    <motion.div className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/15 p-0 backdrop-blur-sm sm:items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div onClick={(e) => e.stopPropagation()} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={{ duration: 0.28, ease }}
-        className={`glass tc-${tool.tint} relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[32px] bg-glass-strong sm:max-w-[620px] sm:rounded-[36px]`}>
-        <div aria-hidden className="tool-card pointer-events-none absolute inset-x-0 top-0 h-40 rounded-none opacity-90 [box-shadow:none]" />
+    <Layer onClose={onClose}>
+    <motion.div className="modal-scrim fixed inset-0 z-[85] flex items-end justify-center p-0 sm:items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.div role="dialog" aria-modal="true" aria-label={`${tool.name} generator`} onClick={(e) => e.stopPropagation()} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={{ duration: 0.28, ease }}
+        className={`modal-card tc-${tool.tint} relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[32px] sm:max-h-[min(88dvh,860px)] sm:max-w-[640px] sm:rounded-[34px]`}>
+        <div aria-hidden className="tool-card pointer-events-none absolute inset-x-0 top-0 h-44 rounded-none opacity-90 [box-shadow:none] [mask-image:linear-gradient(to_bottom,#000_35%,transparent)]" />
         <div className="relative flex items-start justify-between gap-3 px-5 pt-5 sm:px-7 sm:pt-6">
           <div className="min-w-0">
             <p className="text-ti text-[11.5px] font-medium uppercase tracking-[0.06em]">{tool.name} generator</p>
-            <h2 className="mt-0.5 truncate text-[18px] tracking-[-0.02em]">{phase === "done" ? title : phase === "gen" ? "Writing your document" : steps[step]}</h2>
+            <h2 className="mt-0.5 truncate text-[18px] tracking-[-0.02em]">{phase === "done" ? (sent ? "Sent" : "Ready to send") : phase === "gen" ? "Writing your document" : steps[step]}</h2>
           </div>
           <button onClick={onClose} aria-label="Close" className="capsule grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted-foreground"><X className="h-4 w-4" /></button>
         </div>
@@ -241,7 +243,7 @@ function Wizard({ tool, onClose }: { tool: DocTool; onClose: () => void }) {
               <button onClick={() => { setVersion((v) => v + 1); generate(); }} className="capsule flex h-11 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium"><RefreshCw className="h-4 w-4" /> <span className="hidden min-[400px]:inline">Regenerate</span></button>
               <button onClick={download} className="capsule flex h-11 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium"><Download className="h-4 w-4" /> <span className="hidden min-[400px]:inline">Download</span></button>
               <span className="flex-1" />
-              <button onClick={() => setSent(true)} disabled={sent} className={`relative flex h-11 items-center gap-1.5 overflow-hidden rounded-full px-5 text-[13px] font-medium ${sent ? "capsule-done text-primary-foreground" : "tool-shine ink-ball text-ink-foreground"}`}>
+              <button onClick={() => setSent(true)} disabled={sent} className={`relative flex h-11 items-center gap-1.5 overflow-hidden rounded-full px-5 text-[13px] font-medium ${sent ? "bg-success text-primary-foreground" : "tool-shine ink-ball text-ink-foreground"}`}>
                 {sent ? <><Check className="h-4 w-4" strokeWidth={3} /> Sent to {client.name.split(" ")[0]}</> : <><Send className="h-4 w-4" /> Send to client</>}
               </button>
             </>
@@ -249,6 +251,7 @@ function Wizard({ tool, onClose }: { tool: DocTool; onClose: () => void }) {
         </div>
       </motion.div>
     </motion.div>
+    </Layer>
   );
 }
 

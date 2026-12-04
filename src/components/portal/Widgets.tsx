@@ -105,6 +105,26 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boo
   );
 }
 
+/**
+ * Puts a modal (dialog, drawer, lightbox) on <body>, above every sheet and floating bar.
+ * Anything `position: fixed` rendered inside a sheet is trapped by the sheet panel's
+ * transform: its scrim becomes a box inside the scroll area and the card gets clipped.
+ * Escape closes only this layer, not the sheet underneath.
+ */
+export function Layer({ children, onClose }: { children: ReactNode; onClose?: () => void }) {
+  const [mounted, setMounted] = useState(false);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && close.current) { e.stopImmediatePropagation(); close.current(); } };
+    window.addEventListener("keydown", onKey, true);
+    document.documentElement.classList.add("layer-open");
+    return () => { window.removeEventListener("keydown", onKey, true); document.documentElement.classList.remove("layer-open"); };
+  }, []);
+  return mounted ? createPortal(children, document.body) : null;
+}
+
 /** Small floating confirmation that drops in from the top and leaves on its own. */
 export function Toast({ msg, onDone }: { msg: string | null; onDone: () => void }) {
   const [mounted, setMounted] = useState(false);

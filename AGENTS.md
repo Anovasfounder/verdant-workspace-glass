@@ -44,3 +44,5 @@ use the editor.
     
 - **Home pages scale with the screen.** Use the fluid scale in `styles.css` (`t-xs`/`t-sm`/`t-md`/`t-lg`/`t-num`/`t-hero`, `gap-g`, `gap-s`, `p-pad`) instead of fixed `text-[13px]`-style sizes, so 27"/32" displays get larger type and more space. Layout follows the Zen principles: an off-centre `Hero` (no card), numbered `SecLabel` sections, 7/5 asymmetric splits, generous space between sections.
 - Popovers (`Pop.tsx`) are portalled to `<body>`, fixed, frosted (`pop-glass`) and close on outside tap, Escape and sheet changes. Floating panels (QuickDock) close the same way. Don't put popovers back inside the top pill.
+- Every dialog, drawer or lightbox opened from inside a sheet goes in `<Layer onClose>` (Widgets.tsx): it portals to `<body>` at z-[85] and Escape closes only that layer. Use `modal-scrim` for the backdrop and `modal-card` for the surface. Never render a `fixed inset-0` overlay directly inside a sheet — the sheet panel's transform clips it into a box.
+- Pill/badge text must contrast with its fill: `capsule-done` already has green text, so never add `text-primary-foreground` (white) to it.

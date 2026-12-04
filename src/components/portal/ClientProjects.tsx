@@ -121,7 +121,7 @@ function Screen({ d, big }: { d: Deliverable; big?: boolean }) {
 function Lightbox({ d, onClose, onApprove, onChanges }: { d: Deliverable; onClose: () => void; onApprove: () => void; onChanges: () => void }) {
   return createPortal(
     <motion.div className="fixed inset-0 z-[85] flex items-end justify-center p-3 sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <div className="absolute inset-0 bg-[oklch(0.2_0.004_260/0.5)] backdrop-blur-sm" onClick={onClose} />
+      <div className="modal-scrim absolute inset-0" onClick={onClose} />
       <motion.div layoutId={`deliv-${d.id}`} transition={springy} className="relative w-full max-w-[640px] rounded-[34px] bg-background p-3">
         <Screen d={d} big />
         <div className="flex flex-wrap items-center justify-between gap-3 p-3">

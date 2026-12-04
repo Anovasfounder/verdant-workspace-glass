@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowDownToLine, ArrowUpRight, Bell, Building2, Check, CreditCard, Eye, EyeOff, Plus, QrCode, Smartphone, Sparkles, X, Zap, Hand } from "lucide-react";
+import { Layer } from "./Widgets";
 import { CountUp, inr } from "./useCountUp";
 import { funds, methods as seedMethods, payments, requests as seedRequests, revenue, sent, withdrawals as seedW, type MethodKind, type PayMethod, type Withdrawal } from "@/data/money";
 
@@ -96,8 +97,9 @@ function AddMethodSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (m: Pa
   const [detail, setDetail] = useState("");
   const ph: Record<MethodKind, [string, string]> = { card: ["Card name, e.g. Axis Ace", "Last 4 digits"], upi: ["UPI app, e.g. GPay", "yourname@okaxis"], bank: ["Bank name", "Account no. · IFSC"], qr: ["QR name", "PhonePe / Paytm / GPay"] };
   return (
-    <motion.div className="fixed inset-0 z-50 grid place-items-end bg-foreground/20 p-3 backdrop-blur-sm sm:place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div onClick={(e) => e.stopPropagation()} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ type: "spring", stiffness: 320, damping: 30 }} className="w-full max-w-md rounded-[30px] bg-popover p-5 shadow-[var(--shadow-glass)]">
+    <Layer onClose={onClose}>
+    <motion.div className="modal-scrim fixed inset-0 z-[85] grid place-items-end p-3 sm:place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ type: "spring", stiffness: 320, damping: 30 }} className="modal-card max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[30px] p-5 [scrollbar-width:none]">
         <div className="mb-4 flex items-center justify-between"><h3 className="text-[15px]">Add payment method</h3><button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full gloss-btn"><X className="h-4 w-4" /></button></div>
         <div className="mb-4 grid grid-cols-4 gap-2">
           {(Object.keys(kindTag) as MethodKind[]).map((k) => { const t = kindTag[k]; return (
@@ -111,6 +113,7 @@ function AddMethodSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (m: Pa
         <button disabled={!label || !detail} onClick={() => { onAdd({ id: `m${Date.now()}`, kind, label, detail, holder: "Arjun Mehta" }); onClose(); }} className="mt-4 h-11 w-full rounded-full bg-success text-sm font-medium text-primary-foreground disabled:opacity-40">Save method</button>
       </motion.div>
     </motion.div>
+    </Layer>
   );
 }
 
@@ -178,8 +181,9 @@ function WithdrawSheet({ max, onClose, onDone }: { max: number; onClose: () => v
   const target = seedMethods.find((m) => m.id === to);
   const go = () => { setStage("sending"); setTimeout(() => { setStage("done"); onDone({ id: `w${Date.now()}`, amount: n, to: target ? `${target.label} ${target.detail.slice(0, 9)}` : "Bank", date: "Today", status: "processing" }); }, 1100); };
   return (
-    <motion.div className="fixed inset-0 z-50 grid place-items-end bg-foreground/20 p-3 backdrop-blur-sm sm:place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div onClick={(e) => e.stopPropagation()} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ type: "spring", stiffness: 320, damping: 30 }} className="w-full max-w-md rounded-[30px] bg-popover p-5 shadow-[var(--shadow-glass)]">
+    <Layer onClose={onClose}>
+    <motion.div className="modal-scrim fixed inset-0 z-[85] grid place-items-end p-3 sm:place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ type: "spring", stiffness: 320, damping: 30 }} className="modal-card max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[30px] p-5 [scrollbar-width:none]">
         {stage === "done" ? (
           <div className="py-6 text-center">
             <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 16 }} className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-success"><Check className="h-8 w-8 text-primary-foreground" strokeWidth={3} /></motion.div>
@@ -190,7 +194,7 @@ function WithdrawSheet({ max, onClose, onDone }: { max: number; onClose: () => v
         ) : (<>
           <div className="mb-3 flex items-center justify-between"><h3 className="text-[15px]">Request withdrawal</h3><button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full gloss-btn"><X className="h-4 w-4" /></button></div>
           <div className="rounded-[22px] bg-wall p-4 text-center">
-            <div className="flex items-center justify-center text-[40px] display-num"><span>₹</span><input aria-label="Amount" inputMode="numeric" value={amt} onChange={(e) => setAmt(e.target.value.replace(/\D/g, ""))} className="w-[7ch] bg-transparent text-center outline-none" /></div>
+            <div className="flex items-baseline justify-center text-[40px] display-num"><span className="mr-1 text-[0.55em] text-foreground/45">₹</span><input aria-label="Amount" inputMode="numeric" value={amt} onChange={(e) => setAmt(e.target.value.replace(/\D/g, ""))} style={{ width: `${Math.max(amt.length, 1) + 0.4}ch` }} className="bg-transparent text-left outline-none" /></div>
             <p className={`text-[11.5px] ${n > max ? "text-destructive" : "text-muted-foreground"}`}>Available ₹{inr(max)}</p>
             <div className="mt-3 flex justify-center gap-1.5">{[0.25, 0.5, 1].map((f) => <button key={f} onClick={() => setAmt(String(Math.floor(max * f)))} className="capsule px-3 py-1 text-[12px] font-medium">{f === 1 ? "All" : `${f * 100}%`}</button>)}</div>
           </div>
@@ -204,6 +208,7 @@ function WithdrawSheet({ max, onClose, onDone }: { max: number; onClose: () => v
         </>)}
       </motion.div>
     </motion.div>
+    </Layer>
   );
 }
 

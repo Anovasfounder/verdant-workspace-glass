@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronRight, FileText, FolderKanban, IndianRupee, Lightbulb, Mail, MapPin, MessageCircle, Phone, Plus, Search, Send, StickyNote, UserPlus, X } from "lucide-react";
+import { Layer } from "./Widgets";
 import { clientProfiles, statusLabel, type ClientProfile, type ClientStatus } from "@/data/clients";
 import type { Tint } from "@/data/home";
 
@@ -173,9 +174,10 @@ function Updates({ c }: { c: ClientProfile }) {
 
 function Profile({ c, tab, setTab, onClose, onSend }: { c: ClientProfile; tab: Tab; setTab: (t: Tab) => void; onClose: () => void; onSend: (t: string) => void }) {
   return (
-    <motion.div className="fixed inset-0 z-50 flex justify-end bg-foreground/10 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.aside onClick={(e) => e.stopPropagation()} initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }} transition={{ type: "spring", stiffness: 360, damping: 34 }}
-        className="glass m-2 flex w-full max-w-[460px] flex-col rounded-[32px] bg-glass-strong sm:m-4">
+    <Layer onClose={onClose}>
+    <motion.div className="modal-scrim fixed inset-0 z-[85] flex justify-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.aside role="dialog" aria-modal="true" aria-label={c.company} onClick={(e) => e.stopPropagation()} initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }} transition={{ type: "spring", stiffness: 360, damping: 34 }}
+        className="modal-card m-2 flex w-full max-w-[480px] flex-col overflow-hidden rounded-[32px] sm:m-4">
         <div className={`stat-card stat-${c.tint} m-2 rounded-[26px] p-4`}>
           <div className="flex items-start gap-3">
             <Avatar name={c.company} size={48} />
@@ -200,6 +202,7 @@ function Profile({ c, tab, setTab, onClose, onSend }: { c: ClientProfile; tab: T
         </div>
       </motion.aside>
     </motion.div>
+    </Layer>
   );
 }
 
@@ -213,10 +216,11 @@ function AddClient({ onClose, onAdd }: { onClose: () => void; onAdd: (c: ClientP
       <input type={type} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} className="capsule mt-1 h-10 w-full rounded-full px-4 text-[13px] outline-none" /></label>
   );
   return (
-    <motion.div className="fixed inset-0 z-50 grid place-items-center bg-foreground/10 p-3 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.form onClick={(e) => e.stopPropagation()} initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 10, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 32 }}
+    <Layer onClose={onClose}>
+    <motion.div className="modal-scrim fixed inset-0 z-[85] grid place-items-end p-3 sm:place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.form role="dialog" aria-modal="true" aria-label="Add a client" onClick={(e) => e.stopPropagation()} initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 10, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 32 }}
         onSubmit={(e) => { e.preventDefault(); if (!ok) return; onAdd({ id: crypto.randomUUID(), ...f, tint: tints[Math.floor(Math.random() * 4)]!, since: "Nov 2026", billed: 0, outstanding: 0, contacts: [{ name: f.name, role: "Primary contact" }], tags: [statusLabel[f.status]], notes: "Added just now.", chat: [], updates: [{ id: "n", text: "Client profile created", time: "Just now", kind: "project" }] }); }}
-        className="glass w-full max-w-[420px] space-y-3 rounded-[32px] bg-glass-strong p-5">
+        className="modal-card max-h-[90dvh] w-full max-w-[460px] space-y-3 overflow-y-auto rounded-[32px] p-5 [scrollbar-width:none]">
         <div className="flex items-center gap-3"><span className="ink-ball grid h-10 w-10 place-items-center rounded-full text-ink-foreground"><UserPlus className="h-4 w-4" /></span>
           <div className="flex-1"><p className="text-[15px] font-semibold">Add a client</p><p className="text-[12px] text-muted-foreground">You can invite them to their portal later.</p></div>
           <button type="button" onClick={onClose} aria-label="Close" className="gloss-btn grid h-9 w-9 place-items-center rounded-full"><X className="h-4 w-4" /></button></div>
@@ -231,6 +235,7 @@ function AddClient({ onClose, onAdd }: { onClose: () => void; onAdd: (c: ClientP
         <button disabled={!ok} className="bg-success h-11 w-full rounded-full text-[13px] font-medium text-primary-foreground disabled:opacity-50">Save client</button>
       </motion.form>
     </motion.div>
+    </Layer>
   );
 }
 

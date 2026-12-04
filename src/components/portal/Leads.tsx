@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Flame, Globe, Hand, Instagram, Linkedin, Plus, Search, Snowflake, Sun, Users, X, Briefcase } from "lucide-react";
+import { Layer } from "./Widgets";
 import { leadsSeed, nextStage, pipelineValue, prevStage, qualities, sources, stages, type Lead, type LeadQuality, type LeadSource } from "@/data/leads";
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
@@ -142,13 +143,15 @@ function LeadCard({ lead, onMove, onOpen }: { lead: Lead; onMove: (id: string, d
 /* ---------- Add / detail sheets ---------- */
 function Sheet({ onClose, children, title }: { onClose: () => void; children: ReactNode; title: string }) {
   return (
-    <motion.div className="fixed inset-0 z-50 flex justify-end bg-foreground/10 p-2 backdrop-blur-sm sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.aside onClick={(e) => e.stopPropagation()} initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }} transition={{ type: "spring", stiffness: 320, damping: 32 }}
-        className="glass flex h-full w-full max-w-[420px] flex-col overflow-y-auto rounded-[32px] p-5">
+    <Layer onClose={onClose}>
+    <motion.div className="modal-scrim fixed inset-0 z-[85] flex justify-end p-2 sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.aside role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 40, opacity: 0 }} transition={{ type: "spring", stiffness: 320, damping: 32 }}
+        className="modal-card flex h-full w-full max-w-[440px] flex-col overflow-y-auto rounded-[32px] p-5 [scrollbar-width:none]">
         <div className="flex items-center justify-between"><p className="text-[16px] font-semibold">{title}</p><button onClick={onClose} aria-label="Close" className="gloss-btn grid h-9 w-9 place-items-center rounded-full"><X className="h-4 w-4" /></button></div>
         {children}
       </motion.aside>
     </motion.div>
+    </Layer>
   );
 }
 

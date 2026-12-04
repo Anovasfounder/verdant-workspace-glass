@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import { Check, Cloud, Download, Eye, FileSignature, FileText, Image as ImageIcon, PenLine, Receipt, Search, X } from "lucide-react";
+import { Layer } from "./Widgets";
 import { clientDocs, type ClientDoc, type DocKind } from "@/data/documents";
 import { inr } from "./useCountUp";
 
@@ -172,10 +173,11 @@ function ReviewSheet({ d, onClose, onAccept }: { d: ClientDoc; onClose: () => vo
   const canSign = d.kind === "contract" || d.kind === "proposal";
   const waiting = d.status === "waiting";
   return (
-    <motion.div className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <div className="absolute inset-0 bg-foreground/20 backdrop-blur-sm" onClick={onClose} />
+    <Layer onClose={onClose}>
+    <motion.div className="fixed inset-0 z-[85] flex items-end justify-center p-3 sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <div className="modal-scrim absolute inset-0" onClick={onClose} />
       <motion.div initial={{ y: 40, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 30, scale: 0.98, opacity: 0 }} transition={spring}
-        className="glass relative w-full max-w-[560px] overflow-hidden rounded-[32px] bg-glass-strong">
+        role="dialog" aria-modal="true" aria-label={d.name} className="modal-card relative max-h-[90dvh] w-full max-w-[580px] overflow-y-auto rounded-[32px] [scrollbar-width:none]">
         <div className="flex items-start justify-between gap-3 p-5 pb-3">
           <div className="min-w-0">
             <p className="text-[12px] text-muted-foreground">{d.kind[0]!.toUpperCase() + d.kind.slice(1)}{d.version ? ` · Version ${d.version}` : ""} · {d.date}</p>
@@ -229,5 +231,6 @@ function ReviewSheet({ d, onClose, onAccept }: { d: ClientDoc; onClose: () => vo
         </div>
       </motion.div>
     </motion.div>
+    </Layer>
   );
 }
