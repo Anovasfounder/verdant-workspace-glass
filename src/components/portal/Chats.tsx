@@ -54,7 +54,7 @@ function ThreadRow({ t, tab, active, onOpen, onPin, onRead }: { t: Thread; tab: 
       </motion.div>
       <motion.button drag="x" dragConstraints={{ left: -112, right: 0 }} dragElastic={0.1} style={{ x }} onDragEnd={end} onClick={() => (x.get() < -4 ? setX(0) : onOpen())}
         aria-current={active ? "true" : undefined}
-        className={`relative flex min-h-[72px] w-full touch-pan-y items-center gap-3 rounded-[20px] px-3 py-3 text-left transition-[background-color,box-shadow] ${active ? "bg-surface shadow-[0_0_0_1px_var(--hairline),0_10px_24px_-14px_oklch(0.2_0_0/0.3)]" : "bg-surface/60 hover:bg-surface"}`}>
+        className={`relative flex min-h-[72px] w-full touch-pan-y items-center gap-3 rounded-[20px] px-3 py-3 text-left transition-[background-color,box-shadow] ${active ? "bg-surface shadow-[0_0_0_1px_var(--hairline),0_10px_24px_-14px_oklch(0.2_0_0/0.12)]" : "bg-surface/60 hover:bg-surface"}`}>
         {active && <span aria-hidden className="absolute left-0 top-1/2 h-8 w-[3px] -translate-y-1/2 rounded-full bg-primary" />}
         <Avatar t={t} />
         <span className="min-w-0 flex-1">
@@ -73,7 +73,7 @@ function ThreadRow({ t, tab, active, onOpen, onPin, onRead }: { t: Thread; tab: 
 
 /* One message. `first`/`last` mark its place in a run from the same sender: only the last
    bubble of a run gets the tail corner, the avatar (theirs) and the timestamp. */
-const ring = "shadow-[0_0_0_1px_var(--hairline),0_4px_12px_-8px_oklch(0.2_0_0/0.22)]";
+const ring = "shadow-[0_0_0_1px_var(--hairline),0_4px_12px_-8px_oklch(0.2_0_0/0.088)]";
 function Bubble({ m, t, first, last, onToggle }: { m: ChatMsg; t: Thread; first: boolean; last: boolean; onToggle: () => void }) {
   const me = m.from === "me";
   const tail = last ? (me ? "rounded-br-md" : "rounded-bl-md") : "";
@@ -132,7 +132,7 @@ function Conversation({ t, tab, onBack, onSend, onToggle }: { t: Thread; tab: Ta
   const sameRun = (a?: ChatMsg, b?: ChatMsg) => !!a && !!b && a.from === b.from && a.kind !== "update" && b.kind !== "update";
 
   return (
-    <motion.section key={t.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ type: "spring", stiffness: 300, damping: 32 }} className="flex h-full min-h-0 flex-col overflow-hidden rounded-[30px] bg-pane shadow-[0_0_0_1px_var(--hairline),0_20px_40px_-30px_oklch(0.2_0_0/0.35)]">
+    <motion.section key={t.id} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ type: "spring", stiffness: 300, damping: 32 }} className="flex h-full min-h-0 flex-col overflow-hidden rounded-[30px] bg-pane shadow-[0_0_0_1px_var(--hairline),0_20px_40px_-30px_oklch(0.2_0_0/0.14)]">
       <header className="flex min-h-[72px] items-center gap-3 border-b border-foreground/[0.06] bg-surface px-4 py-3 sm:px-6">
         <button onClick={onBack} aria-label="Back to chats" className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full lg:hidden"><ArrowLeft className="h-4 w-4" /></button>
         <Avatar t={t} size={44} />

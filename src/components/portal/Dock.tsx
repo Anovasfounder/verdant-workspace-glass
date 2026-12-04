@@ -6,7 +6,7 @@ export type DockItem = { id: string; label: string; icon: ReactNode };
 /**
  * Desktop section dock (left edge, vertical), modelled on the macOS Dock:
  * a clear glass body holding static water-drop glass tiles with plain ink icons, the open
- * section as an ink drop, a small bounce when a section opens, a dot beside the open one
+ * section as an ink drop, a single hop when a section opens, a dot beside the open one
  * and a name label on hover. No hover magnification: the dock stays still.
  * Tiles are concentric with the body (body radius = tile radius + padding).
  */
@@ -37,13 +37,13 @@ function DockTile({ item, size, active, onOpen }: { item: DockItem; size: number
   const x = useMotionValue(0);
   const reduce = useReducedMotion();
   const open = () => {
-    // The "launch" bounce: two hops out from the screen edge, like a macOS app opening.
-    if (!active && !reduce) animate(x, [0, 14, 0, 6, 0], { duration: 0.7, times: [0, 0.25, 0.5, 0.72, 1], ease: "easeOut" });
+    // One "launch" hop out from the screen edge and back.
+    if (!active && !reduce) animate(x, [0, 12, 0], { duration: 0.42, times: [0, 0.4, 1], ease: "easeOut" });
     onOpen(item.id);
   };
   return (
     <motion.button type="button" onClick={open} aria-label={item.label} aria-current={active ? "page" : undefined}
-      style={{ width: size, height: size, x }} whileTap={{ scale: 0.92 }}
+      style={{ width: size, height: size, x }}
       className="dock-tile group relative shrink-0 outline-none">
       <span aria-hidden className="dock-face absolute inset-0" />
       <span className="relative grid h-full w-full place-items-center [&_img]:h-[50%] [&_img]:w-[50%] [&_svg]:h-[40%] [&_svg]:w-[40%] [&_svg]:stroke-[2.2]">{item.icon}</span>

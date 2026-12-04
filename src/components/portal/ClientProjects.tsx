@@ -42,7 +42,7 @@ function Journey() {
           return (
             <motion.button key={p.id} onClick={() => { haptic(); setSel(p.id); }} whileTap={{ scale: 0.95 }}
               initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: on ? -4 : 0 }} transition={{ ...springy, delay: 0.05 * i }}
-              className={`relative flex w-[42%] shrink-0 snap-start flex-col items-start gap-3 rounded-[24px] p-3.5 text-left transition-shadow min-[480px]:w-[30%] lg:w-auto ${on ? "bg-ink text-ink-foreground shadow-[0_16px_30px_-14px_oklch(0.2_0_0/0.55)]" : "bg-muted/60"}`}>
+              className={`relative flex w-[42%] shrink-0 snap-start flex-col items-start gap-3 rounded-[24px] p-3.5 text-left transition-shadow min-[480px]:w-[30%] lg:w-auto ${on ? "bg-ink text-ink-foreground shadow-[0_16px_30px_-14px_oklch(0.2_0_0/0.22)]" : "bg-muted/60"}`}>
               <div className="relative"><Ring value={v} size={48} stroke={5} tone={p.status === "next" ? "oklch(0.75 0.005 260)" : "oklch(0.72 0.17 150)"} />
                 <span className="absolute inset-0 grid place-items-center text-[11px] font-semibold">{p.status === "done" ? <Check className="h-4 w-4" strokeWidth={3} /> : `${v}%`}</span></div>
               <div className="min-w-0"><p className="text-[14px] font-semibold">{p.name}</p><p className={`text-[11.5px] ${on ? "opacity-70" : "text-muted-foreground"}`}>{p.when}</p></div>
