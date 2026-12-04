@@ -80,7 +80,7 @@ export function Notch() {
   const feed = feeds[path] ?? feeds["/"]!;
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [hidden, setHidden] = useState(false);
+  const [hidden, setHidden] = useState(true); // collapsed by default; the tab below opens it
   useEffect(() => { setI(0); }, [path]);
   useEffect(() => {
     if (paused || hidden || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -91,7 +91,7 @@ export function Notch() {
   const spring = { type: "spring", stiffness: 360, damping: 30 } as const;
   return (
     <div className="notch-bar pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center md:pl-[100px]">
-      <motion.div animate={{ y: hidden ? "-100%" : 0 }} transition={spring} className="relative flex flex-col items-center">
+      <motion.div initial={false} animate={{ y: hidden ? "-100%" : 0 }} transition={spring} className="relative flex flex-col items-center">
         <motion.button layout onClick={() => setPaused((p) => !p)} aria-label={paused ? "Resume overview" : "Pause overview"}
           transition={spring} className="notch pointer-events-auto flex min-w-[220px] flex-col items-center px-6 pb-2.5 pt-2 text-center">
           <AnimatePresence mode="popLayout" initial={false}>
