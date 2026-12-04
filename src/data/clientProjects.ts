@@ -3,23 +3,24 @@ import { currentProject } from "./client";
 
 export type PhaseStatus = "done" | "current" | "next";
 export interface Task { id: string; name: string; done: boolean; progress?: number }
-export interface Phase { id: string; name: string; status: PhaseStatus; when: string; summary: string; tasks: Task[] }
+/** `headline` is the short bold line on the timeline card; `owner` is who the phase is waiting on right now. */
+export interface Phase { id: string; name: string; headline: string; status: PhaseStatus; when: string; summary: string; owner?: "arjun" | "you"; tasks: Task[] }
 export interface Deliverable { id: string; name: string; phase: string; date: string; status: "review" | "approved"; tone: [string, string] }
 
 export const project = { ...currentProject, freelancer: "Arjun Studio", lead: "Arjun Mehta", nextCall: "Sat, 12 Dec · 11:00 AM" };
 
 export const phases: Phase[] = [
-  { id: "p1", name: "Design", status: "done", when: "Oct", summary: "Brand look, homepage and product page designs.", tasks: [
+  { id: "p1", name: "Design", headline: "Look, homepage & product page", status: "done", when: "Oct", summary: "Brand look, homepage and product page designs.", tasks: [
     { id: "t1", name: "Moodboard & colours", done: true }, { id: "t2", name: "Homepage design", done: true }, { id: "t3", name: "Product page design", done: true },
   ] },
-  { id: "p2", name: "Frontend", status: "done", when: "Nov", summary: "Pages built for phone and desktop.", tasks: [
+  { id: "p2", name: "Frontend", headline: "Pages for phone & desktop", status: "done", when: "Nov", summary: "Pages built for phone and desktop.", tasks: [
     { id: "t4", name: "Homepage build", done: true }, { id: "t5", name: "Product & category pages", done: true }, { id: "t6", name: "Mobile layout", done: true },
   ] },
-  { id: "p3", name: "Backend", status: "current", when: "Now", summary: "Products, cart, checkout and payments working end to end.", tasks: [
+  { id: "p3", name: "Backend", headline: "Products, cart & payments", status: "current", owner: "arjun", when: "Now", summary: "Products, cart, checkout and payments working end to end.", tasks: [
     { id: "t7", name: "Product catalogue (20 items)", done: true }, { id: "t8", name: "Cart & checkout", done: false, progress: 70 },
     { id: "t9", name: "Payment gateway", done: false, progress: 20 }, { id: "t10", name: "Order emails", done: false },
   ] },
-  { id: "p4", name: "Launch", status: "next", when: "20 Dec", summary: "Go live, test real orders, two weeks of support.", tasks: [
+  { id: "p4", name: "Launch", headline: "Go live & 2 weeks support", status: "next", owner: "you", when: "20 Dec", summary: "Go live, test real orders, two weeks of support.", tasks: [
     { id: "t11", name: "Domain & hosting", done: false }, { id: "t12", name: "Test orders", done: false }, { id: "t13", name: "Go live", done: false },
   ] },
 ];

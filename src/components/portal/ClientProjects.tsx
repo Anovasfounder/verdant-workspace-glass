@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { BellRing, Check, MessageCircle, PenLine, Send, X } from "lucide-react";
 import { deliverables as seedDeliverables, phaseProgress, phases, project, type Deliverable, type Phase } from "@/data/clientProjects";
 import { haptic, useSheet } from "./Sheet";
+import { ProjectFlow } from "./ProjectFlow";
 import { EventRow, HoldButton, SectionHead, Toast, Widget, ease, springy } from "./Widgets";
 
 function Ring({ value, size = 56, stroke = 6, tone = "oklch(0.68 0.15 150)" }: { value: number; size?: number; stroke?: number; tone?: string }) {
@@ -22,10 +23,19 @@ const phaseChip = { done: "capsule-done", current: "tag tag-peach", next: "capsu
 /* ---------- Journey: swipeable phase cards + task detail ---------- */
 function Journey() {
   const [sel, setSel] = useState(phases.find((p) => p.status === "current")!.id);
+  const [mode, setMode] = useState<"flow" | "list">("flow");
+  const { open } = useSheet();
   const phase = phases.find((p) => p.id === sel)!;
   return (
     <Widget i={1} innerClassName="p-4 sm:p-5">
-      <div className="flex items-center justify-between px-1"><p className="text-[15px] font-semibold">Project journey</p><p className="text-[12px] text-muted-foreground">Swipe or tap a phase</p></div>
+      <div className="flex items-center justify-between gap-3 px-1">
+        <p className="text-[15px] font-semibold">Project timeline</p>
+        {mode === "flow" ? <p className="text-[12px] text-muted-foreground">Tap a step · drag to move</p>
+          : <button onClick={() => { haptic(); setMode("flow"); }} className="gloss-btn rounded-full px-3 py-1.5 text-[12px] font-medium">Flow view</button>}
+      </div>
+      {mode === "flow" ? (
+        <div className="mt-4"><ProjectFlow phases={phases} selected={sel} onSelect={setSel} onAsk={() => open("messages")} onList={() => setMode("list")} /></div>
+      ) : (
       <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-5 sm:px-5 lg:grid lg:grid-cols-4 lg:overflow-visible">
         {phases.map((p, i) => {
           const on = p.id === sel; const v = phaseProgress(p);
@@ -41,6 +51,7 @@ function Journey() {
           );
         })}
       </div>
+      )}
       <AnimatePresence mode="wait">
         <motion.div key={phase.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }} className="mt-3 rounded-[22px] bg-muted/50 p-4">
           <div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{phase.name}</p><p className="text-[12.5px] text-muted-foreground">{phase.summary}</p></div>

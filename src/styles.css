@@ -456,3 +456,11 @@ html.sheet-open :is(.sheet-scene, .quick-dock, .notch-bar) :is(*, *::before, *::
 @keyframes cs-pop { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes cs-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(200%); } }
 @media (prefers-reduced-motion: reduce) { .cs-pop, .cs-bar, .cs-mark i { animation: none; } }
+
+/* Project timeline flow canvas (ProjectFlow.tsx) */
+.flow-board { background-color: oklch(0.985 0.001 260); background-image: radial-gradient(circle, oklch(0.2 0 0 / 0.2) 1px, transparent 1.3px); background-size: 18px 18px; box-shadow: inset 0 0 0 1px oklch(0.2 0 0 / 0.06); }
+.flow-node { animation: content-in 0.5s var(--ios-ease) both; }
+.flow-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: flow-draw 0.7s var(--ios-ease) forwards; }
+.flow-fade { animation: fade-in 0.4s ease both; }
+@keyframes flow-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .flow-node, .flow-fade { animation: none; } .flow-draw { animation: none; stroke-dashoffset: 0; } }

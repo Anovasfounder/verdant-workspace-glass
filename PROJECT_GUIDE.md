@@ -47,7 +47,7 @@ There are **two pages**. Everything else opens as a **sheet**: it slides up from
 
 | Sheet (client, on `/client`) | Component | What it shows |
 |---|---|---|
-| `projects` | `ClientProjects.tsx` | Swipeable phase cards with task progress, launch countdown + reminder, deliveries gallery → lightbox with **hold to approve**, revision tokens + change request with status steps |
+| `projects` | `ClientProjects.tsx` + `ProjectFlow.tsx` | **Timeline flow canvas** (dotted board, phase cards joined by curved connectors, Done / In progress / Up next tags, "Working" and "You approve" avatars, toolbar: Ask Arjun, zoom, list view, focus; drag to pan) with a list-view fallback of phase cards and task progress, launch countdown + reminder, deliveries gallery → lightbox with **hold to approve**, revision tokens + change request with status steps |
 | `documents` | `ClientDocuments.tsx` | 3D folders, document list, review + e-sign flow |
 | `payments` | `ClientPayments.tsx` | From/To pay card with method picker and **slide to pay** (bank transfer shows copyable details), receipt "printer", due-date calendar, payment-plan ring, history with receipt thumbnails, quick questions |
 | `messages` | `ClientMessages.tsx` | Chat with Arjun: filter tabs, payment / delivery / revision / file cards that open the matching sheet, quick replies, typing + auto reply |
@@ -69,7 +69,7 @@ Old URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents
 ## Data (`src/data/`) — all sample data, typed
 
 `home.ts`, `leads.ts` (+ `nextStage`, `prevStage`, `pipelineValue`), `chats.ts`, `clients.ts`, `client.ts`, `documents.ts`, `money.ts`, `tools.ts`,
-`clientPayments.ts` (+ `gstSplit`, `planSummary`, `markPaid`), `clientProjects.ts` (+ `phaseProgress`), `clientMessages.ts`, `marketing.ts` (+ `sourceStats`), `freelancerDocs.ts` (+ `docSteps`, `stageIndex`, `waitingOnClient`), `activity.ts` (bell feeds, search index + `searchItems`).
+`clientPayments.ts` (+ `gstSplit`, `planSummary`, `markPaid`), `clientProjects.ts` (+ `phaseProgress`; phases carry `headline` and `owner`), `src/lib/flow.ts` (timeline layout + pan clamp, tested), `clientMessages.ts`, `marketing.ts` (+ `sourceStats`), `freelancerDocs.ts` (+ `docSteps`, `stageIndex`, `waitingOnClient`), `activity.ts` (bell feeds, search index + `searchItems`).
 Pure helpers are tested in `src/test/`. These shapes are meant to become the database schema later.
 
 ## Design system (`src/styles.css`)
