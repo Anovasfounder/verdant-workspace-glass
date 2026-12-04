@@ -4,7 +4,7 @@ import {
   ArrowLeft, ArrowRight, BadgeCheck, Bell, Calculator, Check, ClipboardList, Download, FileSignature, GitPullRequest,
   ListChecks, Lock, Package, Presentation, Receipt, RefreshCw, Repeat, Search, Send, Sparkles, Wand2, X,
 } from "lucide-react";
-import { Layer } from "./Widgets";
+import { Layer, SectionHead } from "./Widgets";
 import { designOptions, docTools, recentDocs, toolClients, toolProjects, type DesignOption, type DocTool, type ToolGroup } from "@/data/tools";
 import { inr } from "./useCountUp";
 
@@ -46,14 +46,10 @@ export function ToolsPage({ top }: { top: React.ReactNode }) {
   const list = useMemo(() => docTools.filter((t) => (group === "All" || t.group === group) && (t.name + t.desc).toLowerCase().includes(q.toLowerCase())), [group, q]);
   return (
     <>
-      <div className="sticky-top">{top}</div>
-      <header className="mt-4 flex flex-col gap-1">
-        <p className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Document studio</p>
-        <h1 className="text-[24px] font-semibold tracking-[-0.02em] sm:text-[28px]">Tools</h1>
-        <p className="text-[13px] text-muted-foreground">Create any document you need with a client — proposals, contracts, invoices and more — then send it in one go.</p>
-      </header>
+      {top}
+      <SectionHead eyebrow="Document studio" title="Tools" sub="Proposals, contracts, invoices and more. Fill five short steps, then send it in one go." />
 
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-3 sm:flex sm:items-center sm:justify-between">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:flex sm:items-center sm:justify-between">
         <div className="capsule flex w-full gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none] sm:w-auto">
           {groups.map((g) => (
             <button key={g} onClick={() => setGroup(g)} className={`relative shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors ${group === g ? "text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>

@@ -5,7 +5,7 @@ import { autoReplies, chatWith, cMessages, fallbackReply, quickReplies, type CMs
 import { inr } from "./useCountUp";
 import { haptic, useSheet } from "./Sheet";
 import { Thumb } from "./TopMenus";
-import { Widget, springy } from "./Widgets";
+import { SectionHead, Widget, springy } from "./Widgets";
 
 type Filter = "all" | "revision" | "payment" | "file";
 const filters: { id: Filter; label: string }[] = [{ id: "all", label: "All" }, { id: "revision", label: "Revisions" }, { id: "payment", label: "Payments" }, { id: "file", label: "Files" }];
@@ -14,10 +14,10 @@ const match = (m: CMsg, f: Filter) => f === "all" || m.kind === f || (f === "fil
 function Bubble({ m, last }: { m: CMsg; last: boolean }) {
   const { open } = useSheet();
   const me = m.from === "me";
-  const base = `max-w-[82%] sm:max-w-[70%] ${me ? "ml-auto" : ""}`;
+  const base = `max-w-[min(560px,82%)] ${me ? "ml-auto" : ""}`;
   let body;
   if (m.kind === "payment") body = (
-    <div className="money-tile w-64 overflow-hidden rounded-[24px] p-4">
+    <div className={`money-tile w-[min(300px,80vw)] overflow-hidden rounded-[22px] p-4 ${me ? "rounded-br-md" : "rounded-bl-md"}`}>
       <p className="text-[11px] font-semibold uppercase tracking-[0.1em] opacity-70">Payment request · {m.invoice}</p>
       <p className="display-num mt-1 text-[32px] leading-none">₹{inr(m.amount ?? 0)}</p>
       <p className="mt-1 text-[12.5px] font-medium">{m.title}</p>
@@ -25,7 +25,7 @@ function Bubble({ m, last }: { m: CMsg; last: boolean }) {
     </div>
   );
   else if (m.kind === "delivery") body = (
-    <div className="w-64 overflow-hidden rounded-[24px] bg-white p-2 shadow-soft">
+    <div className={`w-[min(340px,80vw)] overflow-hidden rounded-[22px] bg-white p-2 shadow-soft ${me ? "rounded-br-md" : "rounded-bl-md"}`}>
       <div className="h-28 rounded-[18px] bg-[linear-gradient(150deg,oklch(0.86_0.1_150),oklch(0.55_0.12_155))] p-3"><span className="block h-2 w-1/2 rounded-full bg-white/80" /><span className="mt-1.5 block h-1.5 w-1/3 rounded-full bg-white/60" /></div>
       <div className="flex items-center justify-between gap-2 px-2 pb-1 pt-2.5">
         <div className="min-w-0"><p className="truncate text-[13.5px] font-semibold">{m.title}</p><p className="truncate text-[11.5px] text-muted-foreground">{m.text}</p></div>
@@ -34,14 +34,14 @@ function Bubble({ m, last }: { m: CMsg; last: boolean }) {
     </div>
   );
   else if (m.kind === "file") body = (
-    <div className="flex w-64 items-center gap-3 rounded-[22px] bg-white p-3 shadow-soft">
+    <div className={`flex w-[min(340px,80vw)] items-center gap-3 rounded-[22px] bg-white p-3 shadow-soft ${me ? "rounded-br-md" : "rounded-bl-md"}`}>
       <Thumb kind="signed" />
       <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold">{m.text}</p><p className="truncate text-[11px] text-muted-foreground">{m.meta}</p></div>
       <button aria-label="Download" className="gloss-btn grid h-9 w-9 shrink-0 place-items-center rounded-full"><Download className="h-4 w-4" /></button>
     </div>
   );
   else if (m.kind === "revision") body = (
-    <div className={`w-64 rounded-[22px] p-3.5 ${me ? "bg-ink text-ink-foreground" : "bg-white shadow-soft"}`}>
+    <div className={`w-[min(380px,80vw)] rounded-[22px] p-4 ${me ? "rounded-br-md bg-ink text-ink-foreground" : "rounded-bl-md bg-white shadow-soft"}`}>
       <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] opacity-70"><PenLine className="h-3.5 w-3.5" />Revision #{m.round}</p>
       <p className="mt-1.5 text-[13.5px] leading-snug">{m.text}</p>
       <div className="mt-3 flex gap-1">{["requested", "in progress", "done"].map((s, i) => {
@@ -50,7 +50,7 @@ function Bubble({ m, last }: { m: CMsg; last: boolean }) {
       <p className="mt-1.5 text-[11px] capitalize opacity-70">{m.status}</p>
     </div>
   );
-  else body = <p className={`rounded-[22px] px-4 py-2.5 text-[14px] leading-snug ${me ? "bg-success rounded-br-md text-primary-foreground" : "rounded-bl-md bg-white shadow-soft"}`}>{m.text}</p>;
+  else body = <p className={`rounded-[22px] px-4 py-2.5 text-[14px] leading-relaxed ${me ? "bg-success rounded-br-md text-primary-foreground" : "rounded-bl-md bg-white shadow-soft"}`}>{m.text}</p>;
 
   return (
     <motion.li layout initial={{ opacity: 0, y: 16, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={springy} className={`${base} flex flex-col ${me ? "items-end" : "items-start"}`} style={{ transformOrigin: me ? "bottom right" : "bottom left" }}>
@@ -82,8 +82,10 @@ export function MessagesPage() {
   let lastDay = "";
   const lastMine = [...list].reverse().find((m) => m.from === "me")?.id;
   return (
-    <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
-      <aside className="hidden flex-col gap-4 lg:flex">
+    <>
+    <div className="hidden lg:block"><SectionHead eyebrow={chatWith.studio} title="Messages" sub={`Talk to ${chatWith.name} · revisions, payments and files stay in this thread`} /></div>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:h-[calc(100dvh-clamp(240px,9vw+130px,340px))] lg:min-h-[560px] lg:grid-cols-[clamp(280px,20vw,380px)_minmax(0,1fr)]">
+      <aside className="hidden min-h-0 flex-col gap-4 lg:flex">
         <Widget i={0} innerClassName="p-5 text-center">
           <div className="relative mx-auto w-fit"><span className="bg-success grid h-20 w-20 place-items-center rounded-[26px] text-[30px] font-semibold text-primary-foreground">A</span>
             <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-[3px] border-white bg-[oklch(0.72_0.18_150)]" /></div>
@@ -102,8 +104,8 @@ export function MessagesPage() {
         </Widget>
       </aside>
 
-      <section className="widget flex h-[calc(100dvh-150px)] min-h-[520px] flex-col p-2 md:h-[calc(100dvh-140px)]">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 pb-2 pt-1.5">
+      <section className="widget flex h-[calc(100dvh-180px)] min-h-[440px] flex-col p-2 lg:h-full">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 pb-2.5 pt-2">
           <div className="relative lg:hidden"><span className="bg-success grid h-10 w-10 place-items-center rounded-[14px] font-semibold text-primary-foreground">A</span><span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-[oklch(0.72_0.18_150)]" /></div>
           <div className="min-w-0 flex-1"><p className="truncate font-semibold">{chatWith.name}</p><p className="text-[11.5px] text-primary">{typing ? "typing…" : "Online"}</p></div>
           <div className="capsule order-last flex w-full gap-0.5 overflow-x-auto p-0.5 [scrollbar-width:none] sm:order-none sm:w-auto">
@@ -113,7 +115,7 @@ export function MessagesPage() {
               </button>))}
           </div>
         </div>
-        <div className="widget-inner min-h-0 flex-1 overflow-y-auto bg-[oklch(0.975_0.002_260)] px-3 py-4 sm:px-5">
+        <div className="widget-inner min-h-0 flex-1 overflow-y-auto bg-[oklch(0.975_0.002_260)] px-3 py-5 sm:px-6">
           <ul className="flex flex-col gap-3">
             {list.map((m) => {
               const sep = m.day !== lastDay ? m.day : null; lastDay = m.day;
@@ -142,5 +144,6 @@ export function MessagesPage() {
         </form>
       </section>
     </div>
+    </>
   );
 }

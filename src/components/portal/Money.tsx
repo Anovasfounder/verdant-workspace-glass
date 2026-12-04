@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowDownToLine, ArrowUpRight, Bell, Building2, Check, CreditCard, Eye, EyeOff, Plus, QrCode, Smartphone, Sparkles, X, Zap, Hand } from "lucide-react";
-import { Layer } from "./Widgets";
+import { Layer, SectionHead } from "./Widgets";
 import { CountUp, inr } from "./useCountUp";
 import { funds, methods as seedMethods, payments, requests as seedRequests, revenue, sent, withdrawals as seedW, type MethodKind, type PayMethod, type Withdrawal } from "@/data/money";
 
@@ -54,7 +54,7 @@ function Head({ title, sub, right }: { title: string; sub?: string; right?: Reac
 function MethodCard({ m, onDefault }: { m: PayMethod; onDefault: () => void }) {
   const [hide, setHide] = useState(true);
   return (
-    <motion.div layout whileHover={{ y: -4 }} transition={{ type: "spring", stiffness: 300, damping: 24 }} className="group relative h-[200px] w-[260px] shrink-0 snap-start">
+    <motion.div layout whileHover={{ y: -4 }} transition={{ type: "spring", stiffness: 300, damping: 24 }} className="group relative h-[200px] w-full min-w-0">
       {/* item poking out of the wallet */}
       <motion.div className={`absolute inset-x-4 top-0 h-[120px] rounded-[18px] p-3.5 transition-transform duration-500 group-hover:-translate-y-3 ${m.kind === "card" ? "card-metal text-primary-foreground" : "card-silver text-foreground"}`}>
         <div className="flex items-start justify-between text-[11px] font-medium">
@@ -121,11 +121,11 @@ function Methods() {
   const [list, setList] = useState(seedMethods);
   const [adding, setAdding] = useState(false);
   return (
-    <Card i={1} className="overflow-hidden">
-      <Head title="Payment methods" sub="Needed for both manual and automatic payments" right={<button onClick={() => setAdding(true)} className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-medium text-ink-foreground transition-transform active:scale-95"><Plus className="h-4 w-4" /> Add</button>} />
-      <div className="-mx-5 flex snap-x gap-4 overflow-x-auto px-5 pb-2 pt-2 [scrollbar-width:none] sm:-mx-6 sm:px-6">
+    <Card i={3}>
+      <Head title="Where you get paid" sub="Your cards, UPI, bank and QR. Clients see the default one on invoices." right={<button onClick={() => setAdding(true)} className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-medium text-ink-foreground transition-transform active:scale-95"><Plus className="h-4 w-4" /> Add</button>} />
+      <div className="grid grid-cols-1 gap-4 pt-2 min-[520px]:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-5">
         {list.map((m) => <MethodCard key={m.id} m={m} onDefault={() => setList((l) => l.map((x) => ({ ...x, isDefault: x.id === m.id })))} />)}
-        <button onClick={() => setAdding(true)} className="grid h-[200px] w-[160px] shrink-0 place-items-center rounded-[26px] bg-wall text-muted-foreground transition-colors hover:text-foreground">
+        <button onClick={() => setAdding(true)} className="grid h-[200px] w-full place-items-center rounded-[26px] border border-dashed border-foreground/10 bg-wall text-muted-foreground transition-colors hover:text-foreground">
           <span className="flex flex-col items-center gap-2 text-[12.5px]"><span className="grid h-11 w-11 place-items-center rounded-full gloss-btn"><Plus className="h-5 w-5" /></span>New method</span>
         </button>
       </div>
@@ -309,29 +309,19 @@ export function MoneyPage({ top }: { top: ReactNode }) {
   const [withdrawing, setWithdrawing] = useState(false);
   return (
     <div>
-      <motion.header {...rise(0)} className="grid grid-cols-1 items-center gap-4 md:grid-cols-[minmax(0,1fr)_auto]">
-        <div className="min-w-0 pt-1">
-          <p className="text-[12px] text-muted-foreground">Your earnings, methods and payouts</p>
-          <h1 className="text-[26px] leading-tight sm:text-[32px]">Money</h1>
-        </div>
-        <div className="min-w-0">{top}</div>
-      </motion.header>
-      <div className="mt-5 grid grid-cols-1 items-center gap-3 md:grid-cols-[auto_minmax(0,1fr)]">
-        <div role="tablist" aria-label="Payment mode" className="glass glass-thin relative flex w-full rounded-full p-1 md:w-auto">
-          {([["manual", "Manual", Hand], ["auto", "Automatic", Zap]] as const).map(([id, label, Icon]) => (
-            <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)} className={`relative flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full px-5 text-[13px] font-medium transition-colors md:flex-none ${mode === id ? "text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-              {mode === id && <motion.span layoutId="money-mode" className="ink-ball absolute inset-0 rounded-full" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-              <Icon className="relative h-3.5 w-3.5" /> <span className="relative">{label}</span>
-            </button>))}
-        </div>
-        <motion.p key={mode} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground md:justify-end">
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
-          {mode === "manual" ? "Clients pay you directly to your UPI, bank, QR or card shown on invoices." : "Clients pay through our checkout. Money collects here and you withdraw any time."}
-        </motion.p>
-      </div>
+      {top}
+      <SectionHead eyebrow="Earnings" title="Money"
+        sub={<motion.span key={mode} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="inline-flex items-start gap-2"><Sparkles className="mt-[0.25em] h-[1em] w-[1em] shrink-0 text-primary" />{mode === "manual" ? "Clients pay you directly to the UPI, bank, QR or card on your invoices." : "Clients pay through our checkout. Money collects here and you withdraw any time."}</motion.span>}
+        right={
+          <div role="tablist" aria-label="Payment mode" className="glass glass-thin relative flex rounded-full p-1">
+            {([["manual", "Manual", Hand], ["auto", "Automatic", Zap]] as const).map(([id, label, Icon]) => (
+              <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)} className={`relative flex h-10 items-center justify-center gap-1.5 rounded-full px-5 text-[13px] font-medium transition-colors ${mode === id ? "text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+                {mode === id && <motion.span layoutId="money-mode" className="ink-ball absolute inset-0 rounded-full" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                <Icon className="relative h-3.5 w-3.5" /> <span className="relative">{label}</span>
+              </button>))}
+          </div>} />
 
-      <div className="mt-6 flex flex-col gap-6">
-        <Methods />
+      <div className="flex flex-col gap-6">
         <AnimatePresence mode="wait">
           <motion.div key={mode} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.3, ease }} className="grid gap-6 lg:grid-cols-3">
             {mode === "manual" ? (<>
@@ -350,6 +340,7 @@ export function MoneyPage({ top }: { top: ReactNode }) {
             </>)}
           </motion.div>
         </AnimatePresence>
+        <Methods />
       </div>
       <AnimatePresence>{withdrawing && <WithdrawSheet max={available} onClose={() => setWithdrawing(false)} onDone={(w) => { setAvailable((a) => a - w.amount); setWds((l) => [w, ...l]); }} />}</AnimatePresence>
     </div>

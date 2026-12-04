@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import { Check, Cloud, Download, Eye, FileSignature, FileText, Image as ImageIcon, PenLine, Receipt, Search, X } from "lucide-react";
-import { Layer } from "./Widgets";
+import { Layer, SectionHead } from "./Widgets";
 import { clientDocs, type ClientDoc, type DocKind } from "@/data/documents";
 import { inr } from "./useCountUp";
 
@@ -25,16 +25,10 @@ export function DocumentsPage({ top, freelancer }: { top: React.ReactNode; freel
 
   return (
     <>
-      <div className="flex flex-col-reverse gap-4">
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3, ease }}>
-          <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-muted-foreground">Shared by {freelancer}</p>
-          <h1 className="mt-1 text-[26px] sm:text-[30px]">Documents</h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">{count("waiting")} waiting for you · {docs.length} in total</p>
-        </motion.div>
-        <div className="sticky-top">{top}</div>
-      </div>
+      {top}
+      <SectionHead eyebrow={`Shared by ${freelancer}`} title="Documents" sub={`${count("waiting")} waiting for you · ${docs.length} in total`} />
 
-      <div className="mt-7 grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-6 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-6 lg:grid-cols-4">
         <Folder i={0} tone="green" title="Waiting for you" meta={`${count("waiting")} files · needs action`} active={filter === "waiting"} onClick={() => setFilter("waiting")}
           badge={<span className="chip-glass hidden whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium text-ink-foreground sm:inline">Updated 1d</span>}
           left={<div className="flex -space-x-1.5"><Avatar l="A" /><Avatar l="Y" /></div>} papers="docs" />

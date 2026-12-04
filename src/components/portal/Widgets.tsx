@@ -25,7 +25,7 @@ export function Widget({ children, footer, className = "", innerClassName = "p-5
 export function SectionHead({ eyebrow, title, sub, right }: { eyebrow: string; title: string; sub?: ReactNode; right?: ReactNode }) {
   return (
     <header className="rise-in mb-[clamp(24px,2vw,44px)] flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-      <div className="min-w-0 max-w-[68ch]">
+      <div className="min-w-0 max-w-[min(88ch,100%)]">
         <p className="t-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">{eyebrow}</p>
         <h1 className="mt-[clamp(4px,0.4vw,10px)] text-[clamp(28px,1.5vw+8px,50px)] font-semibold leading-[1.05] tracking-[-0.03em]">{title}</h1>
         {sub && <div className="t-md mt-[clamp(6px,0.5vw,12px)] text-muted-foreground">{sub}</div>}

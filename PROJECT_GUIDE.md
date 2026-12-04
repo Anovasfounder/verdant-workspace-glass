@@ -58,7 +58,7 @@ Old URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents
 
 ## Components (`src/components/portal/`)
 
-- `Sheet.tsx` — `SheetProvider` (URL-synced), `SheetScene` (page recedes), the sheet panel (CSS slide, drag to dismiss), `useSheet()`, `haptic()`.
+- `Sheet.tsx` — `SheetProvider` (URL-synced), `SheetScene` (page recedes), the sheet panel (CSS slide, drag to dismiss), `useSheet()`, `haptic()`. Sheet content is wrapped in `.ui-scale` (fluid type and spacing for big screens, max width 1760px).
 - `Skeleton.tsx` — a loading skeleton per section + `SectionBoundary` (retry card if a section fails).
 - `Shell.tsx` — freelancer Sidebar, phone tab bar (4 favourites + "More" app grid), TopPill, NotifBell, Mascot.
 - `ClientShell.tsx` — client Sidebar / tab bar / TopPill + `AIAssistant`.

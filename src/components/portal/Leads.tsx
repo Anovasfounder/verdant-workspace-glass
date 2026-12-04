@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Flame, Globe, Hand, Instagram, Linkedin, Plus, Search, Snowflake, Sun, Users, X, Briefcase } from "lucide-react";
-import { Layer } from "./Widgets";
+import { Layer, SectionHead } from "./Widgets";
 import { leadsSeed, nextStage, pipelineValue, prevStage, qualities, sources, stages, type Lead, type LeadQuality, type LeadSource } from "@/data/leads";
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
@@ -230,18 +230,18 @@ export function LeadsPage({ top }: { top: ReactNode }) {
 
   return (
     <>
-      <div className="sticky-top flex justify-end">{top}</div>
-      <div className="mt-4"><h1 className="text-[22px] font-semibold tracking-tight">Leads</h1><p className="text-[12.5px] text-muted-foreground">Every enquiry, from first hello to won deal.</p></div>
+      {top}
+      <SectionHead eyebrow="Sales" title="Leads" sub={`${leads.filter((l) => l.stage !== "lost" && l.stage !== "won").length} open · every enquiry, from first hello to won deal`} />
 
       <AnimatePresence>{tip && (
-        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0, marginTop: 0 }} className="capsule mt-4 flex items-center gap-3 rounded-full py-1.5 pl-1.5 pr-2">
+        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0, marginTop: 0 }} className="capsule mb-5 flex items-center gap-3 rounded-full py-1.5 pl-1.5 pr-2">
           <span className="anim-nudge gloss-btn grid h-8 w-8 shrink-0 place-items-center rounded-full"><Hand className="h-4 w-4" /></span>
           <p className="min-w-0 flex-1 text-[12px] text-muted-foreground"><b className="text-foreground">Swipe a card right</b> to move it ahead, left to step back. Tap it for details.</p>
           <button onClick={() => setTip(false)} aria-label="Dismiss tip" className="grid h-7 w-7 shrink-0 place-items-center rounded-full hover:bg-muted"><X className="h-3.5 w-3.5" /></button>
         </motion.div>
       )}</AnimatePresence>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <PipelineCard leads={leads} />
         <SourcesCard leads={leads} active={src} onPick={setSrc} />
         <QualityStack leads={leads} active={q} onPick={setQ} />
