@@ -545,7 +545,7 @@ html.sheet-open :is(.sheet-scene, .quick-dock, .notch-bar) :is(*, *::before, *::
   }
   .dock-tile[aria-current="page"] .glyph { filter: invert(1); }
   .dock-tile:focus-visible .dock-face { outline: 2px solid oklch(0.62 0.14 150 / 0.55); outline-offset: 2px; }
-  .dock-label { background: oklch(1 0 0 / 0.82); backdrop-filter: blur(16px) saturate(170%); -webkit-backdrop-filter: blur(16px) saturate(170%);
+  .dock-label { color: var(--foreground); background: oklch(1 0 0 / 0.82); backdrop-filter: blur(16px) saturate(170%); -webkit-backdrop-filter: blur(16px) saturate(170%);
     box-shadow: inset 0 0 0 0.5px oklch(1 0 0 / 0.9), 0 0 0 0.5px oklch(0.2 0 0 / 0.12), 0 8px 18px -8px oklch(0.2 0 0 / 0.12); }
   @supports (corner-shape: squircle) {
     .dock-glass { border-radius: 32px; corner-shape: squircle; }
@@ -1062,3 +1062,13 @@ html.theme-fade :is(*, *::before, *::after) { transition: background-color 0.45s
 .dark .action-pill-primary .action-chip { background: oklch(1 0 0 / 0.22); color: inherit; }
 .dark .count-tile { background: linear-gradient(180deg, oklch(0.92 0 0), oklch(0.72 0.004 286)); box-shadow: 0 0 0 0.5px oklch(0 0 0 / 0.6), 0 8px 18px -8px oklch(0 0 0 / 0.7); }
 .dark .thumb-card { box-shadow: inset 0 0 0 2.5px oklch(0.95 0 0 / 0.9), 0 0 0 0.5px oklch(0 0 0 / 0.5), 0 8px 16px -8px oklch(0 0 0 / 0.7); }
+
+/* ---------- Chat composer (Composer.tsx) ---------- */
+.composer { background: var(--surface); box-shadow: 0 0 0 1px var(--hairline), 0 1px 2px oklch(0.2 0 0 / 0.04), 0 12px 32px -20px oklch(0.2 0 0 / 0.16); transition: box-shadow 0.2s ease; cursor: text; }
+.composer:focus-within { box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 45%, transparent), 0 0 0 4px color-mix(in oklab, var(--primary) 12%, transparent), 0 12px 32px -20px oklch(0.2 0 0 / 0.16); }
+.composer-tool { color: var(--muted-foreground); transition: background-color 0.15s, color 0.15s; cursor: pointer; }
+.composer-tool:hover { background: color-mix(in oklab, var(--foreground) 6%, transparent); color: var(--foreground); }
+.composer-send { background: var(--ink); color: var(--ink-foreground); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.18), 0 4px 10px -6px oklch(0.2 0 0 / 0.4); transition: background-color 0.2s, color 0.2s; }
+.composer-send:disabled { background: color-mix(in oklab, var(--foreground) 9%, transparent); color: var(--muted-foreground); box-shadow: none; }
+.dark .composer { background: var(--surface-2); box-shadow: 0 0 0 1px oklch(1 0 0 / 0.08), 0 14px 34px -20px oklch(0 0 0 / 0.7); }
+.dark .composer:focus-within { box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 55%, transparent), 0 0 0 4px color-mix(in oklab, var(--primary) 16%, transparent), 0 14px 34px -20px oklch(0 0 0 / 0.7); }

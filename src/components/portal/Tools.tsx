@@ -4,7 +4,7 @@ import {
   ArrowLeft, ArrowRight, BadgeCheck, Bell, Calculator, Check, ClipboardList, Download, FileSignature, GitPullRequest,
   ListChecks, Lock, Package, Presentation, Receipt, RefreshCw, Repeat, Search, Send, Sparkles, Wand2, X,
 } from "lucide-react";
-import { Layer, SectionHead } from "./Widgets";
+import { Layer, SectionHead, Segmented } from "./Widgets";
 import { designOptions, docTools, recentDocs, toolClients, toolProjects, type DesignOption, type DocTool, type ToolGroup } from "@/data/tools";
 import { inr } from "./useCountUp";
 
@@ -50,14 +50,7 @@ export function ToolsPage({ top }: { top: React.ReactNode }) {
       <SectionHead eyebrow="Document studio" title="Tools" sub="Proposals, contracts, invoices and more. Fill five short steps, then send it in one go." />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:flex sm:items-center sm:justify-between">
-        <div className="capsule flex w-full gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none] sm:w-auto">
-          {groups.map((g) => (
-            <button key={g} onClick={() => setGroup(g)} className={`relative shrink-0 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors ${group === g ? "text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-              {group === g && <motion.span layoutId="tool-tab" className="ink-ball absolute inset-0 rounded-full" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-              <span className="relative">{g}</span>
-            </button>
-          ))}
-        </div>
+        <Segmented id="tools" value={group} onChange={setGroup} items={groups.map((g) => ({ id: g, label: g }))} />
         <label className="capsule flex h-10 items-center gap-2 rounded-full px-3.5 text-muted-foreground sm:w-64">
           <Search className="h-4 w-4 shrink-0" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search tools" className="w-full min-w-0 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground" />

@@ -1,11 +1,12 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, Check, CheckCheck, Download, Eye, FileText, Mail, Paperclip, Phone, PenLine, Wallet } from "lucide-react";
+import { Check, CheckCheck, Download, Eye, FileText, Mail, Phone, PenLine, Wallet } from "lucide-react";
 import { autoReplies, chatWith, cMessages, fallbackReply, quickReplies, type CMsg } from "@/data/clientMessages";
 import { inr } from "./useCountUp";
 import { haptic, useSheet } from "./Sheet";
 import { Thumb } from "./TopMenus";
-import { SectionHead, Widget, springy } from "./Widgets";
+import { SectionHead, Segmented, Widget, springy } from "./Widgets";
+import { Composer } from "./Composer";
 
 type Filter = "all" | "revision" | "payment" | "file";
 const filters: { id: Filter; label: string }[] = [{ id: "all", label: "All" }, { id: "revision", label: "Revisions" }, { id: "payment", label: "Payments" }, { id: "file", label: "Files" }];
@@ -84,43 +85,20 @@ export function MessagesPage() {
   return (
     <>
     <div className="hidden lg:block"><SectionHead eyebrow={chatWith.studio} title="Messages" sub={`Talk to ${chatWith.name} · revisions, payments and files stay in this thread`} /></div>
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:h-[calc(100dvh-clamp(240px,9vw+130px,340px))] lg:min-h-[560px] lg:grid-cols-[clamp(280px,20vw,380px)_minmax(0,1fr)]">
-      <aside className="hidden min-h-0 flex-col gap-4 lg:flex">
-        <Widget i={0} innerClassName="p-5 text-center">
-          <div className="relative mx-auto w-fit"><span className="bg-success grid h-20 w-20 place-items-center rounded-[26px] text-[30px] font-semibold text-primary-foreground">A</span>
-            <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-[3px] border-surface bg-[oklch(0.72_0.18_150)]" /></div>
-          <p className="mt-3 text-[17px] font-semibold">{chatWith.name}</p>
-          <p className="text-[12.5px] text-muted-foreground">{chatWith.studio} · {chatWith.replies}</p>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <button className="gloss-btn flex h-11 flex-col items-center justify-center rounded-[16px] text-[11px]"><Phone className="h-4 w-4" /></button>
-            <button className="gloss-btn flex h-11 flex-col items-center justify-center rounded-[16px] text-[11px]"><Mail className="h-4 w-4" /></button>
-          </div>
-        </Widget>
-        <Widget i={1} innerClassName="p-4">
-          <p className="mb-2 text-[13px] font-semibold">Shared in this chat</p>
-          {msgs.filter((m) => m.kind === "file" || m.kind === "delivery").map((m) => (
-            <div key={m.id} className="flex items-center gap-3 py-1.5"><FileText className="h-4 w-4 text-muted-foreground" /><span className="min-w-0 flex-1 truncate text-[13px]">{m.title ?? m.text}</span><span className="text-[11px] text-muted-foreground">{m.day}</span></div>
-          ))}
-        </Widget>
-      </aside>
-
-      <section className="widget flex h-[calc(100dvh-180px)] min-h-[440px] flex-col p-2 lg:h-full">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 pb-2.5 pt-2">
-          <div className="relative lg:hidden"><span className="bg-success grid h-10 w-10 place-items-center rounded-[14px] font-semibold text-primary-foreground">A</span><span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-surface bg-[oklch(0.72_0.18_150)]" /></div>
-          <div className="min-w-0 flex-1"><p className="truncate font-semibold">{chatWith.name}</p><p className="text-[11.5px] text-primary">{typing ? "typing…" : "Online"}</p></div>
-          <div className="capsule order-last flex w-full gap-0.5 overflow-x-auto p-0.5 [scrollbar-width:none] sm:order-none sm:w-auto">
-            {filters.map((f) => (
-              <button key={f.id} onClick={() => setFilter(f.id)} className={`relative h-8 flex-1 shrink-0 rounded-full px-2.5 text-[12px] font-medium sm:flex-none sm:px-3 ${filter === f.id ? "text-ink-foreground" : "text-muted-foreground"}`}>
-                {filter === f.id && <motion.span layoutId="cm-filter" className="ink-ball absolute inset-0 rounded-full" transition={springy} />}<span className="relative">{f.label}</span>
-              </button>))}
-          </div>
-        </div>
-        <div className="widget-inner min-h-0 flex-1 overflow-y-auto bg-pane px-3 py-5 sm:px-6">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:h-[calc(100dvh-clamp(240px,9vw+130px,340px))] lg:min-h-[560px] lg:grid-cols-[minmax(0,1fr)_clamp(280px,20vw,380px)]">
+      {/* The conversation is the main thing: it takes the wide column, the profile sits beside it. */}
+      <section className="flex h-[calc(100dvh-180px)] min-h-[440px] flex-col overflow-hidden rounded-[30px] bg-pane shadow-[0_0_0_1px_var(--hairline),0_20px_40px_-30px_oklch(0.2_0_0/0.14)] lg:h-full">
+        <header className="flex min-h-[72px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-foreground/[0.06] bg-surface px-4 py-3 sm:px-6">
+          <div className="relative"><span className="bg-success grid h-11 w-11 place-items-center rounded-[15px] text-[17px] font-semibold text-primary-foreground">A</span><span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-surface bg-[oklch(0.72_0.18_150)]" /></div>
+          <div className="min-w-0 flex-1"><p className="type-headline truncate">{chatWith.name}</p><p className="type-footnote truncate text-muted-foreground"><span className="text-primary">{typing ? "typing…" : "Online"}</span> · {chatWith.replies}</p></div>
+          <Segmented id="client-messages" size="sm" value={filter} onChange={setFilter} items={filters} className="order-last w-full sm:order-none sm:w-auto" />
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-5 sm:px-6 lg:px-8">
           <ul className="flex flex-col gap-3">
             {list.map((m) => {
               const sep = m.day !== lastDay ? m.day : null; lastDay = m.day;
               return [
-                sep && <li key={`d-${m.id}`} className="my-1 self-center rounded-full bg-background px-3 py-1 text-[11px] font-medium text-muted-foreground shadow-soft">{sep}</li>,
+                sep && <li key={`d-${m.id}`} className="type-caption my-2 self-center rounded-full bg-surface-2 px-3 py-1 text-muted-foreground shadow-soft">{sep}</li>,
                 <Bubble key={m.id} m={m} last={m.id === lastMine} />,
               ];
             })}
@@ -128,21 +106,32 @@ export function MessagesPage() {
               <motion.li initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} className="flex w-16 gap-1 rounded-[20px] bg-surface-2 px-4 py-3 shadow-soft">
                 {[0, 1, 2].map((d) => <span key={d} className="anim-dot h-1.5 w-1.5 rounded-full bg-muted-foreground" style={{ animationDelay: `${d * 0.12}s` }} />)}
               </motion.li>)}</AnimatePresence>
-            {!list.length && <li className="py-10 text-center text-[13px] text-muted-foreground">Nothing here yet.</li>}
+            {!list.length && <li className="type-subhead py-10 text-center text-muted-foreground">Nothing here yet.</li>}
           </ul>
           <div ref={end} />
         </div>
-        <div className="flex gap-2 overflow-x-auto px-1 pb-1 pt-2 [scrollbar-width:none]">
-          {quickReplies.map((q) => <motion.button key={q} whileTap={{ scale: 0.92 }} onClick={() => send(q)} className="h-9 shrink-0 rounded-full bg-surface-2 px-3.5 text-[12.5px] font-medium shadow-soft">{q}</motion.button>)}
-        </div>
-        <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex items-center gap-2 p-1">
-          <button type="button" aria-label="Attach" className="gloss-btn grid h-11 w-11 shrink-0 place-items-center rounded-full"><Paperclip className="h-4 w-4" /></button>
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Message Arjun…" className="h-11 min-w-0 flex-1 rounded-full bg-surface-2 px-4 text-[14px] shadow-soft outline-none" />
-          <motion.button whileTap={{ scale: 0.85 }} aria-label="Send" animate={{ scale: text.trim() ? 1 : 0.85, opacity: text.trim() ? 1 : 0.5 }} className="bg-success grid h-11 w-11 shrink-0 place-items-center rounded-full text-primary-foreground">
-            {text.trim() ? <ArrowUp className="h-5 w-5" /> : <Check className="h-4 w-4" />}
-          </motion.button>
-        </form>
+        <Composer value={text} onChange={setText} onSend={() => send(text)} label={`Message ${chatWith.name}`} placeholder={`Message ${chatWith.name.split(" ")[0]}…`}
+          above={quickReplies.map((q) => <motion.button key={q} type="button" whileTap={{ scale: 0.94 }} onClick={() => send(q)} className="capsule type-footnote h-8 shrink-0 rounded-full px-3.5 font-medium">{q}</motion.button>)} />
       </section>
+
+      <aside className="hidden min-h-0 flex-col gap-4 lg:flex">
+        <Widget i={0} innerClassName="p-5 text-center">
+          <div className="relative mx-auto w-fit"><span className="bg-success grid h-20 w-20 place-items-center rounded-[26px] text-[30px] font-semibold text-primary-foreground">A</span>
+            <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-[3px] border-surface bg-[oklch(0.72_0.18_150)]" /></div>
+          <p className="type-headline mt-3">{chatWith.name}</p>
+          <p className="type-footnote text-muted-foreground">{chatWith.studio} · {chatWith.replies}</p>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <button aria-label="Call" className="gloss-btn type-footnote flex h-11 items-center justify-center gap-1.5 rounded-full font-medium"><Phone className="h-4 w-4" /> Call</button>
+            <button aria-label="Email" className="gloss-btn type-footnote flex h-11 items-center justify-center gap-1.5 rounded-full font-medium"><Mail className="h-4 w-4" /> Email</button>
+          </div>
+        </Widget>
+        <Widget i={1} className="min-h-0 flex-1" innerClassName="p-4 overflow-y-auto">
+          <p className="type-subhead mb-2 font-semibold">Shared in this chat</p>
+          {msgs.filter((m) => m.kind === "file" || m.kind === "delivery").map((m) => (
+            <div key={m.id} className="flex items-center gap-3 py-2"><span className="metal grid h-8 w-8 shrink-0 place-items-center rounded-[10px]"><FileText className="h-4 w-4 text-muted-foreground" /></span><span className="type-subhead min-w-0 flex-1 truncate">{m.title ?? m.text}</span><span className="type-footnote text-muted-foreground">{m.day}</span></div>
+          ))}
+        </Widget>
+      </aside>
     </div>
     </>
   );

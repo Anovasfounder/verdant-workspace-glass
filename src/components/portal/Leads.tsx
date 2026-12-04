@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Flame, Globe, Hand, Instagram, Linkedin, Plus, Search, Snowflake, Sun, Users, X, Briefcase } from "lucide-react";
-import { Layer, SectionHead } from "./Widgets";
+import { Layer, SectionHead, Segmented } from "./Widgets";
 import { leadsSeed, nextStage, pipelineValue, prevStage, qualities, sources, stages, type Lead, type LeadQuality, type LeadSource } from "@/data/leads";
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
@@ -16,18 +16,6 @@ function Avatar({ name, size = 34 }: { name: string; size?: number }) {
   return <span style={{ width: size, height: size, fontSize: size * 0.36 }} className="metal grid shrink-0 place-items-center rounded-full font-semibold text-foreground/80">{initials(name)}</span>;
 }
 
-function Segmented<T extends string>({ value, onChange, items, id }: { value: T; onChange: (v: T) => void; items: { id: T; label: ReactNode }[]; id: string }) {
-  return (
-    <div className="glass glass-thin flex w-full gap-1 overflow-x-auto rounded-full p-1 [scrollbar-width:none] sm:w-auto">
-      {items.map((it) => (
-        <button key={it.id} onClick={() => onChange(it.id)} className="relative h-9 shrink-0 rounded-full px-4 text-[12.5px] font-medium text-foreground/70 transition-colors hover:text-foreground">
-          {value === it.id && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-          <span className={`relative flex items-center gap-1.5 ${value === it.id ? "text-ink-foreground" : ""}`}>{it.label}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /* ---------- Bento: pipeline, sources, quality stack ---------- */
 function PipelineCard({ leads }: { leads: Lead[] }) {

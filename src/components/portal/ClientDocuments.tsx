@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import { Check, Cloud, Download, Eye, FileSignature, FileText, Image as ImageIcon, PenLine, Receipt, Search, X } from "lucide-react";
-import { Layer, SectionHead } from "./Widgets";
+import { Layer, SectionHead, Segmented } from "./Widgets";
 import { clientDocs, type ClientDoc, type DocKind } from "@/data/documents";
 import { inr } from "./useCountUp";
 
@@ -41,14 +41,8 @@ export function DocumentsPage({ top, freelancer }: { top: React.ReactNode; freel
       </div>
 
       <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="capsule flex max-w-full gap-1 overflow-x-auto p-1 [scrollbar-width:none]">
-          {filters.map((f) => (
-            <button key={f.id} onClick={() => setFilter(f.id)} className={`relative h-8 shrink-0 rounded-full px-3.5 text-[12.5px] font-medium transition-colors ${filter === f.id ? "text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-              {filter === f.id && <motion.span layoutId="doc-filter" transition={spring} className="ink-ball absolute inset-0 rounded-full" />}
-              <span className="relative">{f.label}{f.id === "waiting" && count("waiting") > 0 && <span className="notif-badge relative ml-1.5 inline-grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px]">{count("waiting")}</span>}</span>
-            </button>
-          ))}
-        </div>
+        <Segmented id="client-docs" value={filter} onChange={setFilter}
+          items={filters.map((f) => ({ id: f.id, label: <>{f.label}{f.id === "waiting" && count("waiting") > 0 && <span className="notif-badge relative inline-grid h-4 min-w-4 place-items-center rounded-full px-1 text-[10px]">{count("waiting")}</span>}</> }))} />
         <label className="capsule flex h-10 items-center gap-2 px-4 sm:w-64">
           <Search className="h-4 w-4 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search documents" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground" />
@@ -135,7 +129,7 @@ function DocRow({ d, i, onOpen }: { d: ClientDoc; i: number; onOpen: () => void 
   const s = statusChip[d.status];
   return (
     <motion.li layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.03, duration: 0.35, ease } }} exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.15 } }}
-      className="glass group flex items-center gap-3 rounded-[24px] p-2.5 pr-3 transition-transform hover:-translate-y-0.5 sm:gap-4 sm:rounded-full sm:pr-3">
+      whileHover={{ y: -2 }} className="glass group flex items-center gap-3 rounded-[24px] p-2.5 pr-3 sm:gap-4 sm:rounded-full sm:pr-3">
       <span className="metal grid h-11 w-11 shrink-0 place-items-center rounded-full"><Icon className="h-[18px] w-[18px] text-primary" /></span>
       <button onClick={onOpen} className="min-w-0 flex-1 text-left">
         <p className="truncate text-[13.5px] font-medium">{d.name}{d.version && <span className="ml-1.5 text-muted-foreground">· v{d.version}</span>}</p>

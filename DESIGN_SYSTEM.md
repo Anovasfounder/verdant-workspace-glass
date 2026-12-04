@@ -147,6 +147,8 @@ backdrop 55 · sheet panel 60 · shell nav 65 · `Layer` modals 85 · `Pop` popo
 
 ---
 
+- **Filters and segmented controls:** always `Segmented` (`Widgets.tsx`): a capsule track with an ink ball that glides on one shared spring (420/34), M by default and S in tight headers. Don't hand-roll a `layoutId` pill.
+
 ## 7. Cards
 
 ```
@@ -221,6 +223,16 @@ The thread is the product. It should read like a professional messenger, not a f
 
 ---
 
+### 9b. Chat layout and composer
+
+- **The conversation is the primary column.** On desktop it takes the wide left column. Supporting panels sit in the narrow right column: the thread list in freelancer Chats, the profile and shared files in client Messages. Phones show one column.
+- **Every chat uses `Composer` (`Composer.tsx`)**, modelled on Claude and ChatGPT:
+  - A 26px-radius surface with a hairline rim and a soft green focus glow.
+  - A text field (`type-body`) that grows from about 56px to 8 lines.
+  - A toolbar row under the field: attach, emoji, optional `ComposerChip`s for the message type, a keyboard hint (xl screens and up) and a 40px round send button, which is ink when there's text and muted when empty.
+  - Enter sends; Shift+Enter adds a line. Quick replies go in `above` as S-size capsules.
+- Don't build a one-off chat input.
+
 ## 10. Navigation
 
 - **Desktop: the Dock** (`Dock.tsx`, used by both shells). A vertical macOS-style dock on the left edge:
@@ -275,6 +287,8 @@ The thread is the product. It should read like a professional messenger, not a f
 - [ ] Control sizes match S/M/L/XL; tap targets are big enough
 - [ ] Nothing is clipped: shadows, hover lifts, focus rings, first and last carousel items
 - [ ] Checked at 390, 1440 and 2560 wide
+- [ ] Reuses the kit (`Segmented`, `Composer`, `ActionPill`, `Widget`…) instead of a one-off copy
+- [ ] Nothing animated by CSS `transition` is also moved by framer-motion (`layout`, `whileHover`), or the two fight and bounce
 - [ ] Checked in light **and** dark theme (§16): every text, fill, stroke, hover and focus state is visible in both
 - [ ] Empty, loading and long-text states look intentional
 

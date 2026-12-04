@@ -1,5 +1,5 @@
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "framer-motion";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 
 export type DockItem = { id: string; label: string; icon: ReactNode };
 
@@ -36,7 +36,9 @@ function useTileSize(count: number) {
 function DockTile({ item, size, active, onOpen }: { item: DockItem; size: number; active: boolean; onOpen: (id: string) => void }) {
   const x = useMotionValue(0);
   const reduce = useReducedMotion();
-  const open = () => {
+  const open = (e: MouseEvent<HTMLButtonElement>) => {
+    // A pointer click shouldn't leave a keyboard focus ring (or the label) on the tile.
+    if (e.detail > 0) e.currentTarget.blur();
     // One "launch" hop out from the screen edge and back.
     if (!active && !reduce) animate(x, [0, 12, 0], { duration: 0.42, times: [0, 0.4, 1], ease: "easeOut" });
     onOpen(item.id);

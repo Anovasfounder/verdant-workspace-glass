@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronRight, FileText, FolderKanban, IndianRupee, Lightbulb, Mail, MapPin, MessageCircle, Phone, Plus, Search, Send, StickyNote, UserPlus, X } from "lucide-react";
-import { Layer, SectionHead } from "./Widgets";
+import { Layer, SectionHead, Segmented } from "./Widgets";
 import { clientProfiles, statusLabel, type ClientProfile, type ClientStatus } from "@/data/clients";
 import type { Tint } from "@/data/home";
 
@@ -256,14 +256,7 @@ export function ClientsPage({ top }: { top: ReactNode }) {
         right={<button onClick={() => setAdding(true)} className="flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 text-[13px] font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><Plus className="h-4 w-4" /> Add client</button>} />
       <Insight clients={list} />
       <div className="mt-6 flex flex-wrap items-center gap-2">
-        <div className="glass glass-thin flex gap-1 rounded-full p-1">
-          {(["all", "active", "lead", "past"] as const).map((s) => (
-            <button key={s} onClick={() => setFilter(s)} className={`relative h-9 rounded-full px-4 text-[12.5px] font-medium ${filter === s ? "text-ink-foreground" : ""}`}>
-              {filter === s && <motion.span layoutId="client-filter" className="ink-ball absolute inset-0 rounded-full" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-              <span className="relative">{s === "all" ? "All" : statusLabel[s]}</span>
-            </button>
-          ))}
-        </div>
+        <Segmented id="clients" value={filter} onChange={setFilter} items={(["all", "active", "lead", "past"] as const).map((x) => ({ id: x, label: x === "all" ? "All" : statusLabel[x] }))} />
         <label className="capsule flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-4 sm:max-w-xs"><Search className="h-4 w-4 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" /></label>
       </div>
       <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">

@@ -5,7 +5,7 @@ import { leadsSeed } from "@/data/leads";
 import { platformColor, postsSeed, publicPage as pg, reviewAsks, sourceStats, testimonials, type Platform, type Post } from "@/data/marketing";
 import { CountUp, inr } from "./useCountUp";
 import { haptic } from "./Sheet";
-import { EventRow, SectionHead, Switch, Toast, WeekCalendar, Widget, ease, springy } from "./Widgets";
+import { EventRow, SectionHead, Segmented, Switch, Toast, WeekCalendar, Widget, ease, springy } from "./Widgets";
 
 /* ---------- Public page card ---------- */
 function PublicPage({ onToast }: { onToast: (m: string) => void }) {
@@ -185,12 +185,7 @@ function Referral({ onToast }: { onToast: (m: string) => void }) {
     <Widget i={5} innerClassName="p-5">
       <div className="flex items-center gap-3"><div className="min-w-0 flex-1"><p className="text-[15px] font-semibold">Referral reward</p><p className="text-[12px] text-muted-foreground">Turn happy clients into your sales team</p></div><Switch on={on} onChange={setOn} label="Referral reward" /></div>
       <motion.div animate={{ opacity: on ? 1 : 0.4 }} className={on ? "" : "pointer-events-none"}>
-        <div className="capsule mt-4 flex p-1">
-          {[500, 1000, 2000].map((r) => (
-            <button key={r} onClick={() => { haptic(); setReward(r); }} className={`relative h-9 flex-1 rounded-full text-[13px] font-medium ${reward === r ? "text-ink-foreground" : "text-muted-foreground"}`}>
-              {reward === r && <motion.span layoutId="ref-reward" transition={springy} className="ink-ball absolute inset-0 rounded-full" />}<span className="relative">₹{inr(r)}</span>
-            </button>))}
-        </div>
+        <Segmented id="ref-reward" fill className="mt-4" value={reward} onChange={setReward} items={[500, 1000, 2000].map((r) => ({ id: r, label: `₹${inr(r)}` }))} />
         <motion.p key={reward} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} className="mt-3 rounded-[20px] rounded-bl-md bg-[oklch(0.62_0.13_150/0.1)] px-4 py-3 text-[13px] leading-snug">{msg}</motion.p>
         <motion.button whileTap={{ scale: 0.96 }} onClick={() => { navigator.clipboard?.writeText(msg).catch(() => {}); haptic(); onToast("Message copied · paste it on WhatsApp"); }}
           className="gloss-btn mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-full text-[13px] font-medium"><Copy className="h-4 w-4" />Copy message</motion.button>

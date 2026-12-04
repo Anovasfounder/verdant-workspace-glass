@@ -73,6 +73,31 @@ export function ThumbStack({ fills, size = 56 }: { fills: string[]; size?: numbe
 }
 
 /**
+ * The one segmented filter used on every page (Leads, Clients, Tools, Documents, Messages,
+ * Marketing…): a capsule track with an ink ball that glides to the picked option.
+ * Same size, spring and colours everywhere; `fill` stretches the options to equal widths.
+ */
+export const segSpring = { type: "spring", stiffness: 420, damping: 34 } as const;
+export function Segmented<T extends string | number>({ value, onChange, items, id, size = "md", fill, className = "" }: {
+  value: T; onChange: (v: T) => void; items: { id: T; label: ReactNode }[]; id: string; size?: "sm" | "md"; fill?: boolean; className?: string;
+}) {
+  return (
+    <div role="tablist" className={`capsule flex max-w-full gap-1 overflow-x-auto p-1 [scrollbar-width:none] ${className}`}>
+      {items.map((it) => {
+        const on = value === it.id;
+        return (
+          <button key={String(it.id)} type="button" role="tab" aria-selected={on} onClick={() => { if (!on) { haptic(); onChange(it.id); } }}
+            className={`relative shrink-0 rounded-full font-medium transition-colors ${size === "sm" ? "h-8 px-3 text-[12px]" : "h-9 px-4 text-[12.5px]"} ${fill ? "flex-1" : ""} ${on ? "text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+            {on && <motion.span layoutId={`segmented-${id}`} className="ink-ball absolute inset-0 rounded-full" transition={segSpring} />}
+            <span className="relative flex items-center justify-center gap-1.5 whitespace-nowrap">{it.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
  * The one header every section uses: a quiet eyebrow, a large title, one line of context,
  * and an optional action slot on the right. Sizes follow the fluid home-page scale.
  */
