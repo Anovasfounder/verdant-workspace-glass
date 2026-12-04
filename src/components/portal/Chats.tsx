@@ -29,7 +29,7 @@ function FolderTabs({ value, onChange, counts }: { value: Tab; onChange: (t: Tab
         const on = value === t;
         return (
           <button key={t} onClick={() => onChange(t)} className={`type-subhead relative h-11 shrink-0 rounded-t-[18px] px-3.5 font-medium transition-colors ${on ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-            <span className="relative flex items-center gap-1.5">{kindMeta[t].label}{counts[t] > 0 && <span className={`grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-semibold ${on ? "notif-badge" : "bg-muted"}`}>{counts[t]}</span>}</span>
+            <span className="relative flex items-center gap-1.5">{kindMeta[t].label}{counts[t] > 0 && <span className={`grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-semibold ${on ? "notif-badge relative after:hidden" : "bg-muted"}`}>{counts[t]}</span>}</span>
             {on && <motion.span layoutId="folder-line" className="pointer-events-none absolute inset-x-3 bottom-1 h-[2px] rounded-full bg-foreground" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
           </button>
         );
@@ -62,7 +62,7 @@ function ThreadRow({ t, tab, active, onOpen, onPin, onRead }: { t: Thread; tab: 
           <span className="mt-1 flex items-center gap-1.5">
             {last && last.kind !== "normal" && (() => { const I = kIcon[last.kind]; return <I className="h-3.5 w-3.5 shrink-0 text-primary" />; })()}
             <span className={`type-subhead truncate ${t.unread ? "font-medium text-foreground" : "text-muted-foreground"}`}>{last ? (last.from === "me" ? "You: " : "") + last.text : "No messages here"}</span>
-            {t.unread > 0 && <span className="notif-badge ml-auto grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full px-1 text-[11px] font-semibold">{t.unread}</span>}
+            {t.unread > 0 && <span className="notif-badge relative ml-auto grid h-[18px] min-w-[18px] shrink-0 place-items-center rounded-full px-1 text-[11px] font-semibold">{t.unread}</span>}
           </span>
           <span className="type-footnote mt-0.5 block truncate text-muted-foreground/80">{t.company} · {t.project}</span>
         </span>
