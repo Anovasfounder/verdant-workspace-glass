@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { memo, useCallback } from "react";
 import { QuickDock } from "@/components/portal/QuickDock";
 import { MobileBar, Sidebar, TopPill } from "@/components/portal/Shell";
-import { ActionStack, GoalCard, Notifications, Projects, StatGrid } from "@/components/portal/HomeSections";
+import { ActionStack, Hero, Notifications, Projects, StatGrid } from "@/components/portal/HomeSections";
 import { SheetProvider, SheetScene } from "@/components/portal/Sheet";
 import { freelancerSheets, sheetSearch } from "@/components/portal/sheets";
 import { actions, freelancer, notices, projects, stats } from "@/data/home";
@@ -32,8 +32,10 @@ function Home() {
         <Sidebar />
         <MobileBar />
         <QuickDock storageKey="freelancer-todo" />
-        <SheetScene className="mx-auto max-w-[1440px] px-4 pb-32 pt-[80px] sm:px-6 md:pb-16 md:pl-[124px] md:pr-8">
+        <SheetScene className="home-frame px-4 pb-32 pt-[80px] sm:px-6 md:pb-[var(--section)] md:pl-[128px] md:pr-[100px] min-[1800px]:pl-[152px] min-[1800px]:pr-[124px]">
+          <div className="mx-auto w-full max-w-[1960px]">
           <HomeBody />
+          </div>
         </SheetScene>
       </div>
     </SheetProvider>
@@ -44,13 +46,18 @@ function Home() {
 const HomeBody = memo(function HomeBody() {
   return (
     <>
-      <div className="sticky-top"><TopPill /></div>
-      <div className="mt-4"><GoalCard name={freelancer.name} tip={<>Latest: {notices[0]?.text}. <span className="font-semibold text-primary">{actions.length} things</span> need you today.</>} /></div>
-      <div className="mt-6 flex flex-col gap-8 sm:mt-8 sm:gap-10">
+      {/* On wide screens the top bar shares the first row with the greeting instead of taking its own. */}
+      <div className="sticky-top xl:h-0 xl:items-start"><TopPill /></div>
+      <div className="mt-[clamp(20px,2vw,48px)] xl:mt-0">
+        <Hero name={freelancer.name} eyebrow={`${freelancer.business} · Freelancer`}>
+          Latest: {notices[0]?.text}. <span className="font-semibold text-foreground">{actions.length} things</span> need you today.
+        </Hero>
+      </div>
+      <div className="gap-s mt-[var(--section)] flex flex-col">
         <StatGrid stats={stats} />
-        <div className="grid gap-8 sm:gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <ActionStack items={actions} />
-          <Notifications items={notices} />
+        <div className="gap-s grid lg:grid-cols-12 lg:gap-g">
+          <div className="flex min-w-0 lg:col-span-7"><ActionStack items={actions} /></div>
+          <div className="flex min-w-0 lg:col-span-5"><Notifications items={notices} /></div>
         </div>
         <Projects items={projects} />
       </div>

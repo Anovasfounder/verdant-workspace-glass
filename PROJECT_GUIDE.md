@@ -64,7 +64,8 @@ Old URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents
 - `ClientShell.tsx` — client Sidebar / tab bar / TopPill + `AIAssistant`.
 - `TopMenus.tsx` — search (⌘K, results jump to sheets), "+ New" menu, notifications "Latest" panel with paper/photo thumbnails, profile menu with big LOG OUT. `Pop.tsx` = dropdown on desktop, bottom action sheet on phones.
 - `Widgets.tsx` — Apple-style widget kit: `Widget`, `SectionHead`, `SlideToAct`, `HoldButton`, `Switch`, `Toast`, `WeekCalendar`, `EventRow`.
-- `QuickDock.tsx` (to-do, GST calculator), `Notch.tsx`, `HomeSections.tsx`, `ClientSections.tsx`, `useCountUp.ts` as before.
+- `HomeSections.tsx` — `Hero` (large off-centre greeting, vertical date on wide screens), `SecLabel` (numbered section label), `StatGrid`, `ActionStack` (a list: each row has Later + one action), `Notifications`, `Projects` (cards with an ensō progress ring). `ClientSections.tsx` — `Hello`, `CurrentProject`, `AmountDue`, `SharedFiles`.
+- `QuickDock.tsx` (to-do, GST calculator; closes on outside tap / Escape), `Notch.tsx` (hidden until opened), `useCountUp.ts`.
 
 ## Data (`src/data/`) — all sample data, typed
 
@@ -78,6 +79,7 @@ White/soft-grey glass with green primary (oklch). Key custom utilities:
 `glass`, `glass-thin`, `gloss-btn`, `capsule`, `capsule-done`, `ink-ball`, `metal`, `stat-card` + `stat-{mint,lime,peach,rose}`,
 `tool-card` + `tc-{green,sky,peach,lilac,rose,lime}`, `leather`, `money-tile`, `tag-*`, `folder-back-*`/`folder-front-*`, `notif-badge`, `notch`, `bg-success`, `bg-progress`, `input-capsule`,
 and for the widget look: `widget` / `widget-inner` (double-rim cards), `paper-thumb`, `receipt-edge` (torn paper), `slide-track`, `shimmer-text`.
+Fluid scale for home pages: `t-xs` … `t-hero`, `gap-g`, `gap-s`, `p-pad` (sizes grow from 1440px to 2560px wide). `pop-glass` = frosted popover surface; `sec-label`, `tategaki`, `enso-*` = the Japanese-inspired touches.
 Font: SF Pro Display stack with Geist fallback. Text selection and pinch-zoom are disabled globally.
 
 ## Project rules (from AGENTS.md)

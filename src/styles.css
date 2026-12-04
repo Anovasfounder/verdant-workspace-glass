@@ -464,3 +464,52 @@ html.sheet-open :is(.sheet-scene, .quick-dock, .notch-bar) :is(*, *::before, *::
 .flow-fade { animation: fade-in 0.4s ease both; }
 @keyframes flow-draw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .flow-node, .flow-fade { animation: none; } .flow-draw { animation: none; stroke-dashoffset: 0; } }
+
+/* ---------- Fluid scale (home pages) ----------
+ * Type and spacing grow with the screen, so a 27"/32" display gets a calmer, larger page
+ * instead of a phone-sized column. 1440px wide = the old sizes; 2560px ≈ 1.25×.
+ * Principles: Kanso (fewer, larger things), Seijaku (space between sections),
+ * Fukinsei (an off-centre hero balanced by empty space). */
+:root {
+  --t-xs: clamp(11.5px, 0.22vw + 8.3px, 13.5px);
+  --t-sm: clamp(13px, 0.27vw + 9.1px, 16px);
+  --t-md: clamp(14.5px, 0.32vw + 9.9px, 18px);
+  --t-lg: clamp(17px, 0.45vw + 10.5px, 22px);
+  --t-num: clamp(26px, 1.25vw + 8px, 44px);
+  --t-hero: clamp(30px, 2.1vw + 2px, 58px);
+  --gap: clamp(14px, 0.9vw + 2px, 28px);      /* between cards */
+  --section: clamp(40px, 2.6vw + 6px, 80px);  /* between sections */
+  --pad: clamp(18px, 1vw + 4px, 34px);        /* inside cards */
+}
+@utility t-xs { font-size: var(--t-xs); line-height: 1.4; }
+@utility t-sm { font-size: var(--t-sm); line-height: 1.45; }
+@utility t-md { font-size: var(--t-md); line-height: 1.35; }
+@utility t-lg { font-size: var(--t-lg); line-height: 1.25; letter-spacing: -0.02em; }
+@utility t-num { font-size: var(--t-num); line-height: 1; }
+@utility t-hero { font-size: var(--t-hero); line-height: 1.04; letter-spacing: -0.035em; }
+@utility gap-g { gap: var(--gap); }
+@utility gap-s { gap: var(--section); }
+@utility p-pad { padding: var(--pad); }
+@utility px-pad { padding-left: var(--pad); padding-right: var(--pad); }
+
+/* Numbered section label: a quiet "01" + title, Japanese editorial style. */
+.sec-label { display: flex; align-items: baseline; gap: 0.75em; }
+.sec-label .sec-no { font-size: var(--t-xs); font-weight: 500; letter-spacing: 0.08em; color: var(--muted-foreground); font-feature-settings: "tnum"; }
+.sec-label .sec-rule { flex: 1; height: 1px; align-self: center; background: linear-gradient(90deg, oklch(0.2 0 0 / 0.1), transparent); }
+/* Vertical date stamp beside the hero (tategaki), wide screens only. */
+.tategaki { writing-mode: vertical-rl; text-orientation: mixed; letter-spacing: 0.22em; }
+
+/* Ensō: an unfinished brush circle used as the progress ring on project cards. */
+.enso-track { stroke: oklch(0.2 0 0 / 0.07); }
+.enso-ink { stroke: var(--primary); transition: stroke-dashoffset 1.2s var(--ios-ease); }
+
+/* ---------- Popovers & floating panels: real frosted glass ----------
+ * They are fixed and portalled to <body>, so blur is cheap here and they always sit
+ * above the page, the sidebar and the dock. */
+@utility pop-glass {
+  background-color: oklch(0.995 0.001 260 / 0.74);
+  background-image: linear-gradient(180deg, oklch(1 0 0 / 0.85), oklch(1 0 0 / 0) 38%), radial-gradient(120% 60% at 50% 0%, oklch(1 0 0 / 0.6), transparent 70%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(28px) saturate(170%);
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.75), inset 0 1.5px 0 oklch(1 0 0), inset 0 -1px 0 oklch(0.2 0 0 / 0.04), 0 0 0 0.5px oklch(0.2 0 0 / 0.1), 0 2px 6px oklch(0.2 0 0 / 0.06), 0 34px 70px -28px oklch(0.2 0.01 260 / 0.45);
+}

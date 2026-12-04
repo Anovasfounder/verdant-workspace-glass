@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { memo, useCallback } from "react";
 import { QuickDock } from "@/components/portal/QuickDock";
 import { ClientMobileBar, ClientSidebar, ClientTopPill } from "@/components/portal/ClientShell";
-import { AIInsight, AmountDue, CurrentProject, Hello, SharedFiles } from "@/components/portal/ClientSections";
+import { AmountDue, CurrentProject, Hello, SharedFiles } from "@/components/portal/ClientSections";
 import { ActionStack, Notifications, StatGrid } from "@/components/portal/HomeSections";
 import { SheetProvider, SheetScene } from "@/components/portal/Sheet";
 import { clientSheets, sheetSearch } from "@/components/portal/sheets";
@@ -33,8 +33,10 @@ function ClientOverview() {
         <ClientSidebar />
         <ClientMobileBar />
         <QuickDock storageKey="client-todo" />
-        <SheetScene className="mx-auto max-w-[1440px] px-4 pb-32 pt-[80px] sm:px-6 md:pb-16 md:pl-[124px] md:pr-8">
+        <SheetScene className="home-frame px-4 pb-32 pt-[80px] sm:px-6 md:pb-[var(--section)] md:pl-[128px] md:pr-[100px] min-[1800px]:pl-[152px] min-[1800px]:pr-[124px]">
+          <div className="mx-auto w-full max-w-[1960px]">
           <OverviewBody />
+          </div>
         </SheetScene>
       </div>
     </SheetProvider>
@@ -45,18 +47,17 @@ function ClientOverview() {
 const OverviewBody = memo(function OverviewBody() {
   return (
     <>
-      <div className="sticky-top"><ClientTopPill freelancer={clientUser.freelancer} /></div>
-      <div className="mt-4"><Hello name={clientUser.name} company={clientUser.company} /></div>
-      <div className="mt-6 flex flex-col gap-8 sm:mt-8 sm:gap-10">
+      <div className="sticky-top xl:h-0 xl:items-start"><ClientTopPill freelancer={clientUser.freelancer} /></div>
+      <div className="mt-[clamp(20px,2vw,48px)] xl:mt-0"><Hello name={clientUser.name} company={clientUser.company} /></div>
+      <div className="gap-s mt-[var(--section)] flex flex-col">
         <StatGrid stats={clientStats} />
-        <AIInsight />
-        <div className="grid gap-8 sm:gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <ActionStack items={clientActions} />
-          <Notifications items={clientUpdates} title="Latest updates" />
+        <div className="gap-g grid lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-8"><CurrentProject p={currentProject} steps={milestones} /></div>
+          <div className="min-w-0 lg:col-span-4"><AmountDue {...amountDue} /></div>
         </div>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-          <CurrentProject p={currentProject} steps={milestones} />
-          <AmountDue {...amountDue} />
+        <div className="gap-s grid lg:grid-cols-12 lg:gap-g">
+          <div className="flex min-w-0 lg:col-span-7"><ActionStack items={clientActions} no="01" title="Waiting on you" /></div>
+          <div className="flex min-w-0 lg:col-span-5"><Notifications items={clientUpdates} title="Latest updates" no="02" /></div>
         </div>
         <SharedFiles items={files} />
       </div>

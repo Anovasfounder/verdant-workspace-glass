@@ -42,3 +42,5 @@ use the editor.
 - Every sheet has a skeleton in `Skeleton.tsx` shaped like its layout (add one when you add a sheet; `skeleton` on the SheetDef picks it). Sheet content mounts after the slide-in, inside `SectionBoundary` (a crash shows a retry card instead of breaking the app).
 - Blur (`backdrop-filter`) only on fixed chrome (`.fixed.glass`, `.sticky-top .glass`); never on scrolling cards — it causes scroll lag and half-drawn tiles. Looping decorations behind an open sheet are paused by CSS.
     
+- **Home pages scale with the screen.** Use the fluid scale in `styles.css` (`t-xs`/`t-sm`/`t-md`/`t-lg`/`t-num`/`t-hero`, `gap-g`, `gap-s`, `p-pad`) instead of fixed `text-[13px]`-style sizes, so 27"/32" displays get larger type and more space. Layout follows the Zen principles: an off-centre `Hero` (no card), numbered `SecLabel` sections, 7/5 asymmetric splits, generous space between sections.
+- Popovers (`Pop.tsx`) are portalled to `<body>`, fixed, frosted (`pop-glass`) and close on outside tap, Escape and sheet changes. Floating panels (QuickDock) close the same way. Don't put popovers back inside the top pill.

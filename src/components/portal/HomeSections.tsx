@@ -1,8 +1,9 @@
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useState } from "react";
-import { AlertTriangle, ArrowUpRight, Bell, Check, CircleCheck, FileText, Inbox, MoreHorizontal, RefreshCw, Trash2, Users, Wallet, X , Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Bell, Check, CircleCheck, FileText, Inbox, RefreshCw, Trash2, Users, Wallet, X } from "lucide-react";
 import type { ActionItem, Notice, Project, Stat } from "@/data/home";
 import { CountUp } from "./useCountUp";
+import { useSheet } from "./Sheet";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 export const rise = (i = 0) => ({ initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { delay: Math.min(i, 6) * 0.025, duration: 0.3, ease } });
@@ -27,93 +28,110 @@ const tintClass = { mint: "tint-mint", lime: "tint-lime", peach: "tint-peach", r
 function StatTile({ s, i }: { s: Stat; i: number }) {
   const Icon = statIcon[s.id as keyof typeof statIcon] ?? Users;
   return (
-    <motion.div {...rise(i)} whileHover={{ y: -4 }} className={`stat-card stat-${s.tint} relative flex min-h-40 flex-col justify-between gap-4 overflow-hidden rounded-[24px] p-4 sm:min-h-44 sm:rounded-[28px] sm:p-5`}>
+    <motion.div {...rise(i)} whileHover={{ y: -4 }} className={`stat-card stat-${s.tint} relative flex min-h-[clamp(150px,8vw+40px,250px)] flex-col justify-between gap-4 overflow-hidden rounded-[24px] p-pad sm:rounded-[30px]`}>
       {s.trend && <Spark data={s.trend} tone={statTone[s.tint]} id={s.id} />}
-      <div className="relative flex items-start justify-between">
-        <span className="display-num min-w-0 truncate text-[24px] text-foreground sm:text-[32px] xl:text-[36px]">
-          {s.prefix && <span className="mr-0.5 align-top text-base text-foreground/50 sm:text-lg">{s.prefix}</span>}<CountUp to={s.value} />
+      <div className="relative flex items-start justify-between gap-2">
+        <span className="display-num t-num min-w-0 truncate text-foreground">
+          {s.prefix && <span className="mr-0.5 align-top text-[0.5em] text-foreground/50">{s.prefix}</span>}<CountUp to={s.value} />
         </span>
-        <span className="hidden h-9 w-9 shrink-0 place-items-center sm:grid metal rounded-xl"><Icon className="h-4 w-4" /></span>
+        <span className="metal hidden h-[clamp(36px,1.2vw+18px,44px)] w-[clamp(36px,1.2vw+18px,44px)] shrink-0 place-items-center rounded-xl sm:grid"><Icon className="h-[45%] w-[45%]" /></span>
       </div>
       <div className="relative mb-[22%]">
-        <p className="text-[13px] font-medium tracking-tight text-foreground/80 sm:text-[14px]">{s.label}</p>
-        <p className="text-[13px] text-muted-foreground">{s.note}</p>
+        <p className="t-sm font-medium tracking-tight text-foreground/85">{s.label}</p>
+        <p className="t-xs text-muted-foreground">{s.note}</p>
       </div>
     </motion.div>
   );
 }
 
 export function StatGrid({ stats }: { stats: Stat[] }) {
-  return <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{stats.map((s, i) => <StatTile key={s.id} s={s} i={i} />)}</div>;
+  return <div className="grid grid-cols-2 gap-g lg:grid-cols-4">{stats.map((s, i) => <StatTile key={s.id} s={s} i={i} />)}</div>;
 }
 
-export function GoalCard({ name, tip, sub }: { name: string; tip: React.ReactNode; sub?: string }) {
+/**
+ * The page opener. No card: a large greeting set off-centre and left to breathe (Fukinsei,
+ * Seijaku). On wide screens the date runs vertically beside it, like a Japanese page.
+ */
+export function Hero({ name, eyebrow, children }: { name: string; eyebrow?: string; children?: React.ReactNode }) {
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const date = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
   return (
-    <motion.section {...rise(0)} className="glass flex w-full items-start gap-3.5 rounded-[28px] p-4 sm:max-w-[520px] sm:rounded-[32px] sm:p-5">
-      <span className="tool-shine tool-shine-loop ink-ball relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full"><Sparkles className="relative h-[18px] w-[18px] text-ink-foreground" /></span>
+    <motion.section {...rise(0)} className="flex items-stretch gap-[clamp(16px,1.6vw,40px)] xl:max-w-[calc(100%-480px)]">
+      <p aria-hidden className="tategaki hidden shrink-0 border-r border-foreground/10 pr-[clamp(12px,0.8vw,20px)] t-xs font-medium uppercase text-muted-foreground xl:block">{date}</p>
       <div className="min-w-0">
-        <p className="text-[11.5px] font-medium uppercase tracking-[0.06em] text-muted-foreground">{sub ?? date}</p>
-        <h1 className="mt-0.5 text-[18px] font-semibold leading-tight tracking-[-0.02em] sm:text-[20px]">{greet}, {name}.</h1>
-        <p className="mt-1 text-[13px] leading-snug text-muted-foreground">{tip}</p>
+        <p className="t-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">{eyebrow}<span className="xl:hidden">{eyebrow ? ` · ${date}` : date}</span></p>
+        <h1 className="t-hero mt-[clamp(8px,0.6vw,16px)] font-semibold">{greet},<br /><span className="text-foreground/45">{name}.</span></h1>
+        <div className="t-md mt-[clamp(12px,1vw,24px)] max-w-[52ch] text-muted-foreground">{children}</div>
       </div>
     </motion.section>
   );
 }
 
+/** Section opener: a quiet number, the title, a fading hairline, and an optional action. */
+export function SecLabel({ no, title, count, action, onAction }: { no: string; title: string; count?: number; action?: string; onAction?: () => void }) {
+  return (
+    <div className="sec-label px-1">
+      <span className="sec-no">{no}</span>
+      <h2 className="t-lg font-semibold">{title}{count !== undefined && <span className="ml-2 font-normal text-muted-foreground">{count}</span>}</h2>
+      <span aria-hidden className="sec-rule" />
+      {action && <button onClick={onAction} className="gloss-btn t-xs shrink-0 rounded-full px-3.5 py-1.5 font-medium transition-colors hover:bg-background">{action}</button>}
+    </div>
+  );
+}
+
 const actionIcon = { Invoice: FileText, Revision: RefreshCw, "Follow-up": Bell } as const;
 
-export function ActionStack({ items }: { items: ActionItem[] }) {
+/**
+ * Everything waiting on you, as one calm list: each row reads left to right (what, then
+ * the one button that does it). Nothing is stacked or hidden behind another card.
+ */
+export function ActionStack({ items, no = "01", title = "Needs your action" }: { items: ActionItem[]; no?: string; title?: string }) {
   const [list, setList] = useState(items);
+  const [later, setLater] = useState<string[]>([]);
   const dismiss = (id: string) => setList((l) => l.filter((x) => x.id !== id));
-  const snooze = (id: string) => setList((l) => { const x = l.find((i) => i.id === id); return x ? [...l.filter((i) => i.id !== id), x] : l; });
+  const snooze = (id: string) => { setLater((v) => [...v, id]); setList((l) => { const x = l.find((i) => i.id === id); return x ? [...l.filter((i) => i.id !== id), x] : l; }); };
   return (
-    <motion.section {...rise(4)} className="flex min-w-0 flex-col gap-4">
-      <Heading title="Needs your action" count={list.length} />
-      <div className="relative [--ac-h:156px] sm:[--ac-h:164px]" style={{ height: 'calc(var(--ac-h) + ' + Math.min(Math.max(list.length - 1, 0), 2) * 14 + 'px)' }}>
-        <AnimatePresence initial={false}>
-          {list.length === 0 && (
-            <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass glass-thin absolute inset-x-0 top-0 grid h-[var(--ac-h)] place-items-center rounded-[32px] p-4 text-center">
-              <div><CircleCheck className="mx-auto h-8 w-8 text-primary" /><p className="mt-2 font-medium">You're all caught up</p><p className="text-sm text-muted-foreground">Add a lead or send an invoice to keep things moving.</p></div>
-            </motion.div>
-          )}
-          {list.slice(0, 3).map((a, i) => {
-            const Icon = actionIcon[a.kind as keyof typeof actionIcon] ?? FileText;
-            return (
-              <motion.article key={a.id} layout
-                initial={{ opacity: 0, y: 30, scale: 0.95 }}
-                animate={{ opacity: 1, y: i * 14, scale: 1 - i * 0.045, zIndex: 10 - i }}
-                exit={{ opacity: 0, y: -24, scale: 0.96, transition: { duration: 0.22, ease } }}
-                transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                className="glass absolute inset-x-0 top-0 h-[var(--ac-h)] rounded-[28px] bg-glass-strong p-5 origin-bottom sm:rounded-[32px] sm:p-6"
-              >
-                {i === 0 && (
-                  <div className="absolute right-3 -top-3 flex gap-1.5 sm:-right-2">
-                    <button aria-label="More" className="grid h-9 w-9 place-items-center gloss-btn rounded-full text-muted-foreground"><MoreHorizontal className="h-4 w-4" /></button>
-                    <button onClick={() => dismiss(a.id)} aria-label="Dismiss" className="grid h-9 w-9 place-items-center gloss-btn rounded-full text-muted-foreground"><X className="h-4 w-4" /></button>
-                  </div>
-                )}
-                <div className="flex items-start gap-4">
-                  <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-[11px] sm:h-10 sm:w-10"><Icon className="h-5 w-5 text-muted-foreground" /></span>
-                  <div className="min-w-0">
-                    <p className="truncate text-[13px] text-muted-foreground sm:text-[13px]">{a.meta}</p>
-                    <h3 className="truncate text-[15px] font-semibold sm:text-[17px] tracking-[-0.015em]">{a.title}</h3>
-                  </div>
-                </div>
-                <div className="mt-5 flex items-center justify-between gap-2 sm:mt-6 sm:gap-3">
-                  <button onClick={() => snooze(a.id)} className="gloss-btn flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-medium text-muted-foreground sm:h-11 sm:px-5 sm:text-[13px] shadow-soft transition-colors hover:text-foreground">
-                    <Bell className="h-4 w-4" /> <span className="hidden min-[400px]:inline">Remind me later</span><span className="min-[400px]:hidden">Later</span>
-                  </button>
-                  <motion.button whileTap={{ scale: 0.95 }} onClick={() => dismiss(a.id)} className="bg-success flex h-10 min-w-0 items-center gap-2 rounded-full px-4 text-[13px] sm:h-11 sm:px-5 sm:text-[13px] font-medium text-primary-foreground">
-                    <Check className="h-4 w-4 shrink-0" strokeWidth={3} /> <span className="truncate">{a.cta}</span>
-                  </motion.button>
-                </div>
-              </motion.article>
-            );
-          })}
-        </AnimatePresence>
+    <motion.section {...rise(4)} className="flex w-full min-w-0 flex-col gap-g">
+      <SecLabel no={no} title={title} count={list.length} />
+      <div className="glass flex flex-1 flex-col overflow-hidden rounded-[28px] bg-glass-strong sm:rounded-[34px]">
+        {list.length === 0 ? (
+          <div className="grid h-full min-h-[220px] place-items-center p-pad text-center">
+            <div><CircleCheck className="mx-auto h-8 w-8 text-primary" /><p className="t-md mt-2 font-medium">You're all caught up</p><p className="t-sm text-muted-foreground">Nothing is waiting on you right now.</p></div>
+          </div>
+        ) : (
+          <ul className="flex h-full flex-col">
+            <AnimatePresence initial={false}>
+              {list.map((a, i) => {
+                const Icon = actionIcon[a.kind as keyof typeof actionIcon] ?? FileText;
+                const snoozed = later.includes(a.id);
+                return (
+                  <motion.li key={a.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.18 } }}
+                    transition={{ type: "spring", stiffness: 420, damping: 36 }}
+                    className={`group flex flex-col justify-center gap-3 px-pad py-[clamp(16px,1vw+4px,28px)] sm:flex-row sm:items-center sm:gap-5 lg:max-h-[170px] lg:flex-1 ${i ? "border-t border-foreground/[0.06]" : ""}`}>
+                    <div className="flex min-w-0 flex-1 items-center gap-[clamp(12px,0.8vw+4px,20px)]">
+                      <span className="metal grid h-[clamp(38px,1.2vw+20px,48px)] w-[clamp(38px,1.2vw+20px,48px)] shrink-0 place-items-center rounded-[12px]"><Icon className="h-[45%] w-[45%] text-muted-foreground" /></span>
+                      <div className="min-w-0">
+                        <p className="t-xs truncate text-muted-foreground">{a.meta}{snoozed && <span className="ml-2 text-foreground/40">· snoozed</span>}</p>
+                        <h3 className="t-md truncate font-semibold tracking-[-0.015em]">{a.title}</h3>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2 pl-[calc(clamp(38px,1.2vw+20px,48px)+clamp(12px,0.8vw+4px,20px))] sm:pl-0">
+                      <button onClick={() => snooze(a.id)} aria-label={`Remind me later: ${a.title}`} title="Remind me later"
+                        className="gloss-btn t-xs flex h-[clamp(36px,0.8vw+26px,46px)] items-center gap-1.5 rounded-full px-3.5 font-medium text-muted-foreground transition-colors hover:text-foreground">
+                        <Bell className="h-4 w-4" /> Later
+                      </button>
+                      <motion.button whileTap={{ scale: 0.95 }} onClick={() => dismiss(a.id)}
+                        className="bg-success t-xs flex h-[clamp(36px,0.8vw+26px,46px)] items-center gap-1.5 rounded-full px-4 font-semibold text-primary-foreground">
+                        <Check className="h-4 w-4 shrink-0" strokeWidth={3} /> {a.cta}
+                      </motion.button>
+                    </div>
+                  </motion.li>
+                );
+              })}
+            </AnimatePresence>
+          </ul>
+        )}
       </div>
     </motion.section>
   );
@@ -134,8 +152,8 @@ function NoticeCard({ n, i, open, gap, total, onRemove }: { n: Notice; i: number
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.2, ease } }}
       transition={{ type: "spring", stiffness: 380, damping: 34, mass: 0.8 }}
-      style={{ top: Math.min(i, 4) * 10, zIndex: i + 1, marginBottom: gap - 76 }}
-      className="group sticky h-[76px] shrink-0 will-change-transform"
+      style={{ top: Math.min(i, 4) * 10, zIndex: i + 1, marginBottom: gap }}
+      className="group sticky h-[clamp(76px,1.6vw+54px,92px)] shrink-0 will-change-transform"
     >
       <motion.button onClick={onRemove} aria-label="Delete notification" style={{ opacity: trashOpacity, scale: trashScale }}
         className="bg-danger absolute right-2 top-1/2 grid h-14 w-14 -translate-y-1/2 place-items-center rounded-full text-destructive-foreground">
@@ -149,10 +167,10 @@ function NoticeCard({ n, i, open, gap, total, onRemove }: { n: Notice; i: number
         <motion.div animate={{ opacity: open || i === 0 ? 1 : 0 }} className="flex min-w-0 flex-1 items-center gap-3.5">
           <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-[11px]"><Icon className="h-5 w-5 text-primary" /></span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-semibold tracking-[-0.01em] text-wall-foreground sm:text-[13px]">{n.text}</p>
-            <p className="text-[13px] text-wall-muted">{n.tone === "success" ? "Money · Documents" : n.tone === "info" ? "Documents" : "Sales"}</p>
+            <p className="t-sm truncate font-semibold tracking-[-0.01em] text-wall-foreground">{n.text}</p>
+            <p className="t-xs text-wall-muted">{n.tone === "success" ? "Money · Documents" : n.tone === "info" ? "Documents" : "Sales"}</p>
           </div>
-          <span className="shrink-0 pr-2 text-[12px] text-wall-muted transition-opacity group-hover:opacity-0">{n.time}</span>
+          <span className="t-xs shrink-0 pr-2 text-wall-muted transition-opacity group-hover:opacity-0">{n.time}</span>
         </motion.div>
         {(open || i === 0) && (
           <div className="pointer-events-none absolute right-4 flex translate-x-2 gap-2 opacity-0 transition-all duration-300 group-hover:pointer-events-auto group-hover:translate-x-0 group-hover:opacity-100">
@@ -165,65 +183,73 @@ function NoticeCard({ n, i, open, gap, total, onRemove }: { n: Notice; i: number
   );
 }
 
-export function Notifications({ items, title = "Recent notifications" }: { items: Notice[]; title?: string }) {
+export function Notifications({ items, title = "Recent notifications", no = "02" }: { items: Notice[]; title?: string; no?: string }) {
   const [list, setList] = useState(items);
   return (
-    <motion.section {...rise(5)} className="flex min-w-0 flex-col gap-4">
-      <Heading title={title} count={list.length} />
-      <div className="bg-wall relative rounded-[28px] p-3 sm:rounded-[36px] sm:p-4">
+    <motion.section {...rise(5)} className="flex w-full min-w-0 flex-col gap-g">
+      <SecLabel no={no} title={title} count={list.length} />
+      <div className="bg-wall relative flex-1 rounded-[28px] p-3 sm:rounded-[34px] sm:p-4">
         {list.length === 0 ? <div className="grid h-[300px] place-items-center text-center"><div><CircleCheck className="mx-auto h-7 w-7 text-primary" /><p className="mt-2 text-sm text-wall-muted">No new notifications</p></div></div> : (
-          <div className="relative flex h-[300px] flex-col overflow-y-auto overscroll-contain rounded-[38px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="relative flex h-[clamp(300px,9vw+130px,420px)] flex-col overflow-y-auto overscroll-contain rounded-[38px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <AnimatePresence initial={false}>
-              {list.map((n, i) => <NoticeCard key={n.id} n={n} i={i} open gap={86} total={list.length} onRemove={() => setList((l) => l.filter((x) => x.id !== n.id))} />)}
+              {list.map((n, i) => <NoticeCard key={n.id} n={n} i={i} open gap={10} total={list.length} onRemove={() => setList((l) => l.filter((x) => x.id !== n.id))} />)}
             </AnimatePresence>
-            <div className="h-24 shrink-0" />
+            <div className="h-6 shrink-0" />
           </div>
         )}
-        <p className="mt-3 text-center text-[12px] text-wall-muted">Scroll to see more · <span className="hidden sm:inline">Hover for actions · </span>Swipe left to delete</p>
+        <p className="mt-3 text-center text-[12px] text-wall-muted [@media(hover:hover)]:hidden">Swipe left to delete</p>
       </div>
     </motion.section>
   );
 }
 
-export function Projects({ items }: { items: Project[] }) {
+/** Ensō: an unfinished brush circle. Never closes, even at 100%, so the eye keeps moving. */
+function Enso({ value, size = 64 }: { value: number; size?: number }) {
+  const r = 26, arc = 2 * Math.PI * r * 0.9; // 90% of a circle: the gap stays open
   return (
-    <motion.section {...rise(8)} className="flex flex-col gap-4">
-      <Heading title="Active projects" count={items.length} action="All projects" />
+    <svg viewBox="0 0 64 64" width={size} height={size} className="shrink-0 -rotate-[100deg]" aria-hidden>
+      <circle cx="32" cy="32" r={r} fill="none" strokeWidth="5" strokeLinecap="round" className="enso-track" strokeDasharray={`${arc} 999`} />
+      <motion.circle cx="32" cy="32" r={r} fill="none" strokeWidth="5.5" strokeLinecap="round" className="enso-ink" strokeDasharray={`${arc} 999`}
+        initial={{ strokeDashoffset: arc }} animate={{ strokeDashoffset: arc * (1 - value / 100) }} transition={{ duration: 1.2, ease, delay: 0.4 }} />
+    </svg>
+  );
+}
+
+export function Projects({ items, no = "03" }: { items: Project[]; no?: string }) {
+  const { open } = useSheet();
+  return (
+    <motion.section {...rise(8)} className="flex flex-col gap-g">
+      <SecLabel no={no} title="Active projects" count={items.length} action="All clients" onAction={() => open("clients")} />
       {items.length === 0 ? <div className="glass glass-thin rounded-[32px]"><Empty text="No active projects. Convert a lead to start one." /></div> : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-g sm:grid-cols-2 xl:grid-cols-3">
           {items.map((p, i) => (
-            <motion.article key={p.id} {...rise(9 + i)} whileHover={{ y: -5 }} className="group relative pt-5">
-              <div className="absolute left-0 top-0 h-10 w-2/5 rounded-t-[24px] bg-glass-strong shadow-soft" />
-              <div className="absolute inset-x-6 top-2 h-16 rounded-2xl bg-background shadow-soft transition-transform duration-500 group-hover:-translate-y-2 group-hover:rotate-[-2deg]" />
-              <div className="glass relative rounded-[28px] rounded-tl-[12px] bg-glass-strong p-5 sm:p-6">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-accent px-2.5 py-1 text-[12px] font-medium text-accent-foreground">{p.stage}</span>
-                  <span className="text-[13px] text-muted-foreground">Due {p.due}</span>
+            <motion.article key={p.id} {...rise(9 + i)} whileHover={{ y: -4 }}
+              className="glass flex flex-col gap-[clamp(18px,1.2vw+6px,32px)] rounded-[28px] bg-glass-strong p-pad sm:rounded-[32px]">
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="t-xs truncate text-muted-foreground">{p.client}</p>
+                  <h3 className="t-lg mt-1 truncate font-semibold">{p.name}</h3>
+                  <span className="t-xs mt-3 inline-flex items-center gap-1.5 rounded-full bg-accent px-2.5 py-1 font-medium text-accent-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary" />{p.stage}</span>
                 </div>
-                <h3 className="mt-4 truncate text-[15px] font-semibold sm:text-[16px] tracking-[-0.015em]">{p.name}</h3>
-                <p className="text-[13px] text-muted-foreground">{p.client}</p>
-                <div className="mt-5 h-2 overflow-hidden rounded-full bg-muted">
-                  <motion.div className="bg-progress h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${p.progress}%` }} transition={{ duration: 1.2, ease, delay: 0.6 + i * 0.1 }} />
+                <div className="relative grid place-items-center">
+                  <Enso value={p.progress} size={72} />
+                  <span className="display-num t-sm absolute">{p.progress}<span className="text-[0.7em] text-muted-foreground">%</span></span>
                 </div>
-                <div className="mt-2.5 flex justify-between text-[13px] text-muted-foreground">
-                  <span>{p.progress}% done</span>
-                  <span>Revisions {p.revisionsUsed}/{p.revisionsIncluded}</span>
-                </div>
+              </div>
+              <div className="t-xs flex items-center justify-between gap-3 border-t border-foreground/[0.06] pt-[clamp(12px,0.8vw+4px,20px)] text-muted-foreground">
+                <span>Due <span className="font-medium text-foreground">{p.due}</span></span>
+                <span className="flex items-center gap-2">
+                  Revisions
+                  <span className="flex gap-1" aria-label={`${p.revisionsUsed} of ${p.revisionsIncluded} used`}>
+                    {Array.from({ length: p.revisionsIncluded }, (_, k) => <span key={k} className={`h-2 w-2 rounded-full ${k < p.revisionsUsed ? "bg-foreground/60" : "bg-foreground/12 ring-1 ring-inset ring-foreground/15"}`} />)}
+                  </span>
+                </span>
               </div>
             </motion.article>
           ))}
         </div>
       )}
     </motion.section>
-  );
-}
-
-function Heading({ title, count, action, onAction }: { title: string; count?: number; action?: string; onAction?: () => void }) {
-  return (
-    <div className="flex items-center justify-between px-1">
-      <h2 className="text-[14px] font-semibold tracking-[-0.02em] sm:text-[15px]">{title}{count !== undefined && <span className="ml-2 text-muted-foreground">{count}</span>}</h2>
-      {action && <button onClick={onAction} className="gloss-btn rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors hover:bg-background">{action}</button>}
-    </div>
   );
 }
 

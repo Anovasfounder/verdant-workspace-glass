@@ -38,8 +38,8 @@ export function Thumb({ kind }: { kind: ActivityThumb }) {
 
 function LatestPanel({ items, account, onPick, read }: { items: Activity[]; account: string; onPick: (a: Activity) => void; read: boolean }) {
   return (
-    <div className="widget p-2">
-      <div className="flex items-center gap-2.5 px-3 pb-2.5 pt-2 text-muted-foreground">
+    <div>
+      <div className="flex items-center gap-2.5 px-3 pb-2.5 pt-1.5 text-muted-foreground">
         <CloudUpload className="h-5 w-5" />
         <span className="truncate text-[14px] font-medium">{account}</span>
       </div>

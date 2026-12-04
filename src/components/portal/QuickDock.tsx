@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSheet } from "./Sheet";
 import { Calculator, Check, CircleCheck, ListTodo, Plus, Sparkles, Trash2, X } from "lucide-react";
 
 type Tool = "todo" | "calc" | "ai";
@@ -14,13 +15,25 @@ const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 
 export function QuickDock({ storageKey = "todo" }: { storageKey?: string }) {
   const [open, setOpen] = useState<Tool | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const { current } = useSheet();
+  // Close on an outside tap, on Escape, and whenever a sheet opens or closes.
+  useEffect(() => { setOpen(null); }, [current]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null); };
+    const onDown = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(null); };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onDown, true);
+    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown, true); };
+  }, [open]);
   const tools = [
     { id: "calc" as const, label: "Calculator", Icon: Calculator },
     { id: "todo" as const, label: "To-do", Icon: ListTodo },
     { id: "ai" as const, label: "AI", Icon: Sparkles },
   ];
   return (
-    <div className="quick-dock fixed bottom-20 right-3 z-40 flex flex-col items-end gap-3 sm:right-6 md:bottom-8">
+    <div ref={root} className="quick-dock fixed bottom-20 right-3 z-40 flex flex-col items-end gap-3 sm:right-6 md:bottom-8">
       <AnimatePresence mode="wait">
         {open && (
           <motion.div key={open} initial={{ opacity: 0, y: 14, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.97, transition: { duration: 0.15 } }} transition={spring} className="origin-bottom-right">
@@ -47,9 +60,7 @@ export function QuickDock({ storageKey = "todo" }: { storageKey?: string }) {
 function Panel({ title, sub, onClose, children }: { title: string; sub: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <div className="relative w-[min(340px,calc(100vw-24px))]">
-      <div aria-hidden className="absolute inset-x-6 -bottom-2 h-10 rounded-[28px] bg-glass shadow-soft" />
-      <div aria-hidden className="absolute inset-x-12 -bottom-4 h-10 rounded-[28px] bg-glass/60 shadow-soft" />
-      <div className="glass relative max-h-[calc(100dvh-230px)] overflow-y-auto overscroll-contain rounded-[32px] bg-glass-strong [scrollbar-width:none] md:max-h-[calc(100dvh-200px)]">
+      <div className="pop-glass relative max-h-[calc(100dvh-230px)] overflow-y-auto overscroll-contain rounded-[30px] [scrollbar-width:none] md:max-h-[calc(100dvh-200px)]">
         <div className="flex items-start justify-between px-5 pt-5">
           <div><p className="text-[12px] text-muted-foreground">{sub}</p><h3 className="text-[17px]">{title}</h3></div>
           <button onClick={onClose} aria-label="Close" className="capsule grid h-8 w-8 place-items-center text-muted-foreground"><X className="h-3.5 w-3.5" /></button>
