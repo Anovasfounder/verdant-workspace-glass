@@ -1,12 +1,12 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
-import { BarChart3, Bell, MessageCircle, Briefcase, FileText, Megaphone, Wand2, Settings, Wallet, LayoutGrid } from "lucide-react";
+import { BarChart3, Bell, MessageCircle, Briefcase, FileText, Megaphone, Wand2, Wallet, LayoutGrid } from "lucide-react";
 import homeIcon from "@/assets/icon-home.png.asset.json";
-import sidebarIcon from "@/assets/icon-sidebar.png.asset.json";
 import mascot from "@/assets/mascot.png.asset.json";
 import { freelancerActivity, freelancerSearch } from "@/data/activity";
 import { haptic, useSheet } from "./Sheet";
 import { Pop } from "./Pop";
+import { Dock, type DockItem } from "./Dock";
 import { BellMenu, NewMenu, ProfileMenu, SearchMenu } from "./TopMenus";
 
 // Every item except Home opens as a sheet over the Home page (see Sheet.tsx).
@@ -27,38 +27,14 @@ function useNav() {
   return { active: current ?? "home", go };
 }
 
-function NavButton({ item, active, expanded, onClick }: { item: (typeof nav)[number]; active: boolean; expanded: boolean; onClick: () => void }) {
-  return (
-    <motion.button whileTap={{ scale: 0.9 }} onClick={onClick} title={item.label} aria-current={active ? "page" : undefined}
-      className="group relative flex h-11 items-center gap-3 rounded-full pr-2 text-sm font-medium text-foreground/80 transition-colors hover:text-foreground">
-      {active && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full gloss-btn" transition={{ type: "spring", stiffness: 400, damping: 32 }} />}
-      <span className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform duration-300 group-hover:scale-105 ${active ? "ink-ball [&_img]:invert [&_svg]:text-ink-foreground" : "gloss-btn"}`}>
-        {"img" in item && item.img ? <img src={item.img} alt="" className="h-6 w-6" /> : "Icon" in item && <item.Icon className="h-[18px] w-[18px] text-ink" strokeWidth={2.2} />}
-      </span>
-      {expanded && <span className="relative whitespace-nowrap">{item.label}</span>}
-    </motion.button>
-  );
-}
-
+/** Desktop: the macOS-style section dock on the left edge (Dock.tsx). */
 export function Sidebar() {
-  const [expanded, setExpanded] = useState(false);
   const { active, go } = useNav();
-  return (
-    <motion.aside
-      initial={{ opacity: 0, x: -12 }}
-      animate={{ opacity: 1, x: 0, width: expanded ? 196 : 76 }}
-      transition={{ type: "spring", stiffness: 260, damping: 30 }}
-      className="glass fixed left-6 top-1/2 z-[65] hidden max-h-[calc(100vh-48px)] -translate-y-1/2 flex-col items-start gap-6 overflow-y-auto rounded-[40px] px-4 py-5 [scrollbar-width:none] md:flex"
-    >
-      <button onClick={() => setExpanded((v) => !v)} aria-label="Toggle sidebar" className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform hover:scale-105">
-        <img src={sidebarIcon.url} alt="" className={`h-6 w-6 transition-transform duration-300 ${expanded ? "" : "rotate-180"}`} />
-      </button>
-      <nav className="flex flex-col gap-2 [@media(max-height:620px)]:gap-1">
-        {nav.map((n) => <NavButton key={n.id} item={n} active={n.id === active} expanded={expanded} onClick={() => go(n.id)} />)}
-      </nav>
-      <button title="Settings" className="grid h-11 w-11 place-items-center rounded-full text-muted-foreground transition-colors hover:text-foreground"><Settings className="h-5 w-5" /></button>
-    </motion.aside>
-  );
+  const items: DockItem[] = nav.map((n) => ({
+    id: n.id, label: n.label, tint: "tint" in n ? n.tint : undefined,
+    icon: "img" in n && n.img ? <img src={n.img} alt="" /> : "Icon" in n ? <n.Icon /> : null,
+  }));
+  return <Dock items={items} active={active} onOpen={go} />;
 }
 
 /** Phone tab bar: four favourites plus a "More" grid of every section, like an app library. */

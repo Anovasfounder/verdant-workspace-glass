@@ -46,7 +46,8 @@ Use the role class. Don't pick a px size.
 - **Numbers:** money and counts use tabular figures (`display-num` or `[font-feature-settings:'tnum']`), so columns line up.
 - **Line length:** paragraphs 45–75 characters (`max-w-[68ch]`), headers up to `88ch`.
 - **Truncation:** single-line names and previews `truncate`. Never truncate the main message or the amount.
-- **Inside sections (`.ui-scale`)**, legacy `text-[13px]` style classes still work (they get a readability floor and fluid growth). New code uses the roles. Don't use half sizes (12.5, 13.5) in new code.
+- **Inside sections (`.ui-scale`)**, legacy `text-[13px]` style classes still work: they render about 1px larger (13 → 14) and grow fluidly. New code uses the roles, and when you convert a legacy size, go one role up so nothing shrinks: 10.5–11 → footnote, 12–12.5 → subhead, 13–13.5 → callout, 14 → body, 15–16 → headline. Don't use half sizes (12.5, 13.5) in new code.
+- **`bg-background` is the grey page colour, not white.** Cards, bubbles, rows and bars that should read as white use `bg-white` (or `widget-inner`).
 
 ---
 
@@ -161,7 +162,7 @@ widget (34 radius, 8 padding)
 - The header title and the first content line start on the same left edge. Don't add extra `px-1` to the title.
 - Header actions centre on the title line, not the whole header block.
 - Empty card states: centred, muted subhead, one secondary action, at least 120px tall.
-- Cards in the same row stretch to equal height only when they share a bottom action line. Otherwise use `items-start`.
+- Cards in a row may stretch to equal height: a stretched `widget` grows its inner card too (built into the CSS), so there's never an empty shell band. Columns of cards stack as independent flex columns (`flex flex-col gap-5` per column), not as grid rows tied across columns, so a short card never leaves a hole beside a tall one.
 
 ---
 
@@ -186,7 +187,7 @@ widget (34 radius, 8 padding)
 
 The thread is the product. It should read like a professional messenger, not a feed of cards.
 
-- **Pane:** tinted surface `oklch(0.975 0.002 260)`. Message column `px-6 py-6` on desktop and `px-3 py-4` on phones. Messages are capped at a comfortable column (`max-w-[760px]` for the readable area, bubbles up to 75% of it).
+- **Pane:** tinted surface `oklch(0.975 0.002 260)`; header and composer bars are white. Message area `px-6`–`px-8` on desktop and `px-3` on phones. Bubbles take up to 75% of the pane and never more than 620px, so lines stay readable on big screens.
 - **Bubbles:** `type-body`. Padding `px-4 py-3` (`p-pad-sm` for wide screens). Radius 22 with a 6px tail corner on the sender's side (`rounded-br-md` for me, `rounded-bl-md` for them). Mine are `bg-ink`; theirs are white with a Flat ring.
 - **Grouping:** consecutive messages from one sender sit 4px apart and form a group. Only the last bubble keeps the tail. Groups are 16–20px apart. Date separators have 24px around them.
 - **Timestamps:** footnote, muted, under the last bubble of a group (4px gap), aligned to the bubble's side. Read receipts sit beside the time.
@@ -199,7 +200,17 @@ The thread is the product. It should read like a professional messenger, not a f
 
 ---
 
-## 10. Overlays
+## 10. Navigation
+
+- **Desktop: the Dock** (`Dock.tsx`, used by both shells). A vertical macOS-style dock on the left edge:
+  - Clear glass body (`dock-glass`: low-opacity white, blur 26px, saturate 185%, bright rim). Corners are concentric with the tiles: radius 24px, or a 32px squircle where `corner-shape` is supported.
+  - Tiles are 48px squircle "app icons" (22.5% radius, true squircle where supported). The section tint (`tag-*`) is the fill and the glyph colour. `dock-face` adds the glass gloss, a lit top edge and a drop shadow. A tile without a tint is plain white glass.
+  - Motion: tiles magnify to 1.35× within 150px of the pointer (spring), a section opening bounces its tile twice outwards, a 4px dot marks the open section on the screen-edge side, and the name shows in a glass label on hover or keyboard focus. All of it is off under reduced motion.
+  - Tiles shrink (down to 34px) on short windows, so the dock never scrolls. No blur while a sheet animates or is open; it falls back to 78% white.
+  - Only working destinations go in the dock. Account settings live in the profile menu.
+- **Phones:** the bottom tab bar (four favourites plus "More").
+
+## 11. Overlays
 
 - **Modal** (`Layer` + `modal-scrim` + `modal-card`): radius 34, padding 24 (`p-6`). Title in `type-title-2`, body subhead, footer actions L. Widths 440 / 560 / 720 / 880. On phones, a bottom sheet with 8px side margins.
 - **Popover** (`Pop`): `pop-glass`, radius 28, padding 10. Rows are 44 tall with radius 18 (concentric), label callout and hint footnote.
@@ -207,7 +218,7 @@ The thread is the product. It should read like a professional messenger, not a f
 
 ---
 
-## 11. Layout
+## 12. Layout
 
 - **Page frame:** sections sit in the sheet with fluid side padding, content capped at 1760px. Home pages cap at 1960px.
 - **Grids:** 12 columns; preferred splits 7/5 and 8/4 (asymmetry, Fukinsei). 3-up for equal items. `gap-g` between cards. Single-column mobile grids use `grid-cols-[minmax(0,1fr)]`.
@@ -217,7 +228,7 @@ The thread is the product. It should read like a professional messenger, not a f
 
 ---
 
-## 12. Motion
+## 13. Motion
 
 - Animate only `transform` and `opacity` (see the performance rules in `AGENTS.md`).
 - Tap feedback 100–150ms (`whileTap` scale 0.95–0.97). Popovers 180–220ms. Sheets and drawers use a spring (stiffness 300–420, damping 30–36).
@@ -226,7 +237,7 @@ The thread is the product. It should read like a professional messenger, not a f
 
 ---
 
-## 13. Accessibility checklist (every component)
+## 14. Accessibility checklist (every component)
 
 - Contrast: text 4.5:1, large text and icons 3:1, including on tinted tags.
 - Every icon-only control has an `aria-label`. Selected states use `aria-current` or `aria-pressed`.
@@ -235,7 +246,7 @@ The thread is the product. It should read like a professional messenger, not a f
 
 ---
 
-## 14. Before you ship a component
+## 15. Before you ship a component
 
 - [ ] Uses type roles (or legacy sizes inside `.ui-scale`); no half-pixel sizes in new code
 - [ ] Spacing is on the 4px grid, with smaller gaps inside groups than between them

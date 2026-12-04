@@ -1,13 +1,13 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useRef, useState } from "react";
 import { FolderKanban, FileText, LayoutGrid, MessageCircle, Send, Sparkles, Wallet, X } from "lucide-react";
-import sidebarIcon from "@/assets/icon-sidebar.png.asset.json";
 import homeIcon from "@/assets/icon-home.png.asset.json";
 import mascot from "@/assets/mascot.png.asset.json";
 import { aiAnswers, aiSuggestions } from "@/data/client";
 import { clientActivity } from "@/data/activity";
 import { haptic, useSheet } from "./Sheet";
 import { BellMenu, ProfileMenu } from "./TopMenus";
+import { Dock, type DockItem } from "./Dock";
 
 // Overview is the client's one real page; the rest open as sheets over it.
 const nav = [
@@ -27,27 +27,12 @@ function useNav() {
   return { active: current ?? "overview", go: (id: string) => (id === "overview" ? (haptic(), close()) : open(id)) };
 }
 
+/** Desktop: the macOS-style section dock on the left edge (Dock.tsx). */
+const tints: Record<string, string | undefined> = { projects: "tag-lilac", documents: "tag-sky", payments: "tag-lime", messages: "tag-mint" };
 export function ClientSidebar() {
-  const [expanded, setExpanded] = useState(false);
   const { active, go } = useNav();
-  return (
-    <motion.aside initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0, width: expanded ? 196 : 76 }} transition={{ type: "spring", stiffness: 260, damping: 30 }}
-      className="glass fixed left-6 top-1/2 z-[65] hidden max-h-[calc(100vh-48px)] -translate-y-1/2 flex-col items-start gap-6 overflow-y-auto rounded-[40px] px-4 py-5 [scrollbar-width:none] md:flex">
-      <button onClick={() => setExpanded((v) => !v)} aria-label="Toggle sidebar" className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform hover:scale-105">
-        <img src={sidebarIcon.url} alt="" className={`h-6 w-6 transition-transform duration-300 ${expanded ? "" : "rotate-180"}`} />
-      </button>
-      <nav className="flex flex-col gap-2">
-        {nav.map((n) => (
-          <motion.button key={n.id} whileTap={{ scale: 0.9 }} onClick={() => go(n.id)} title={n.label} aria-current={active === n.id ? "page" : undefined}
-            className="group relative flex h-11 items-center gap-3 rounded-full pr-2 text-sm font-medium text-foreground/80 hover:text-foreground">
-            {active === n.id && <motion.span layoutId="client-pill" className="absolute inset-0 rounded-full gloss-btn" />}
-            <span className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform group-hover:scale-105 ${active === n.id ? "ink-ball [&_img]:invert [&_svg]:text-ink-foreground" : "gloss-btn"}`}><NavIcon id={n.id} Icon={n.Icon} /></span>
-            {expanded && <span className="relative whitespace-nowrap">{n.label}</span>}
-          </motion.button>
-        ))}
-      </nav>
-    </motion.aside>
-  );
+  const items: DockItem[] = nav.map((n) => ({ id: n.id, label: n.label, tint: tints[n.id], icon: n.id === "overview" ? <img src={homeIcon.url} alt="" /> : <n.Icon /> }));
+  return <Dock items={items} active={active} onOpen={go} />;
 }
 
 export function ClientMobileBar() {

@@ -60,9 +60,10 @@ Old URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents
 
 - `Sheet.tsx` — `SheetProvider` (URL-synced), `SheetScene` (page recedes), the sheet panel (CSS slide, drag to dismiss), `useSheet()`, `haptic()`. Sheet content is wrapped in `.ui-scale` (fluid type and spacing for big screens, max width 1760px).
 - `Skeleton.tsx` — a loading skeleton per section + `SectionBoundary` (retry card if a section fails).
-- `Shell.tsx` — freelancer Sidebar, phone tab bar (4 favourites + "More" app grid), TopPill, NotifBell, Mascot.
-- `ClientShell.tsx` — client Sidebar / tab bar / TopPill + `AIAssistant`.
+- `Shell.tsx` — freelancer desktop Dock (`Sidebar`), phone tab bar (4 favourites + "More" app grid), TopPill, NotifBell, Mascot.
+- `ClientShell.tsx` — client desktop Dock (`ClientSidebar`) / tab bar / TopPill + `AIAssistant`.
 - `TopMenus.tsx` — search (⌘K, results jump to sheets), "+ New" menu, notifications "Latest" panel with paper/photo thumbnails, profile menu with big LOG OUT. `Pop.tsx` = dropdown on desktop, bottom action sheet on phones.
+- `Dock.tsx` — the desktop section dock (macOS style): glass body, squircle tiles tinted per section, magnification, launch bounce, open-section dot, hover labels. Used by `Shell.tsx` and `ClientShell.tsx`.
 - `Widgets.tsx` — Apple-style widget kit: `Widget`, `SectionHead`, `SlideToAct`, `HoldButton`, `Switch`, `Toast`, `WeekCalendar`, `EventRow`.
 - `HomeSections.tsx` — `Hero` (large off-centre greeting, vertical date on wide screens), `SecLabel` (numbered section label), `StatGrid`, `ActionStack` (a list: each row has Later + one action), `Notifications`, `Projects` (cards with an ensō progress ring). `ClientSections.tsx` — `Hello`, `CurrentProject`, `AmountDue`, `SharedFiles`.
 - `QuickDock.tsx` (to-do, GST calculator; closes on outside tap / Escape), `Notch.tsx` (hidden until opened), `useCountUp.ts`.
