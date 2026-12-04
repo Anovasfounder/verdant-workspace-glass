@@ -4,6 +4,8 @@ import { AlertTriangle, ArrowUpRight, Bell, Check, CircleCheck, FileText, Inbox,
 import type { ActionItem, Notice, Project, Stat } from "@/data/home";
 import { CountUp } from "./useCountUp";
 import { useSheet } from "./Sheet";
+import { ActionPill, CountTile, Groove, NestSlot } from "./Widgets";
+import { daysUntil } from "@/lib/dates";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 export const rise = (i = 0) => ({ initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { delay: Math.min(i, 6) * 0.025, duration: 0.3, ease } });
@@ -225,9 +227,8 @@ export function Projects({ items, no = "03" }: { items: Project[]; no?: string }
       {items.length === 0 ? <div className="glass glass-thin rounded-[32px]"><Empty text="No active projects. Convert a lead to start one." /></div> : (
         <div className="grid gap-g sm:grid-cols-2 xl:grid-cols-3">
           {items.map((p, i) => (
-            <motion.article key={p.id} {...rise(9 + i)} whileHover={{ y: -4 }}
-              className="glass flex flex-col gap-[clamp(18px,1.2vw+6px,32px)] rounded-[28px] bg-glass-strong p-pad sm:rounded-[32px]">
-              <div className="flex items-start justify-between gap-4">
+            <motion.article key={p.id} {...rise(9 + i)} whileHover={{ y: -4 }} className="nest-card glass bg-glass-strong">
+              <div className="flex items-start justify-between gap-4 p-pad">
                 <div className="min-w-0">
                   <p className="t-xs truncate text-muted-foreground">{p.client}</p>
                   <h3 className="t-lg mt-1 truncate font-semibold">{p.name}</h3>
@@ -238,15 +239,20 @@ export function Projects({ items, no = "03" }: { items: Project[]; no?: string }
                   <span className="display-num t-sm absolute">{p.progress}<span className="text-[0.7em] text-muted-foreground">%</span></span>
                 </div>
               </div>
-              <div className="t-xs flex items-center justify-between gap-3 border-t border-foreground/[0.06] pt-[clamp(12px,0.8vw+4px,20px)] text-muted-foreground">
-                <span>Due <span className="font-medium text-foreground">{p.due}</span></span>
-                <span className="flex items-center gap-2">
-                  Revisions
-                  <span className="flex gap-1" aria-label={`${p.revisionsUsed} of ${p.revisionsIncluded} used`}>
-                    {Array.from({ length: p.revisionsIncluded }, (_, k) => <span key={k} className={`h-2 w-2 rounded-full ${k < p.revisionsUsed ? "bg-foreground/60" : "bg-foreground/12 ring-1 ring-inset ring-foreground/15"}`} />)}
+              <Groove />
+              <NestSlot className="flex items-center gap-3">
+                <CountTile days={daysUntil(p.due) ?? 0} size={50} />
+                <div className="min-w-0 flex-1">
+                  <p className="type-callout text-sheen truncate font-semibold">Due {p.due}</p>
+                  <span className="type-footnote mt-1 flex items-center gap-2 text-muted-foreground">
+                    Revisions
+                    <span className="flex gap-1" aria-label={`${p.revisionsUsed} of ${p.revisionsIncluded} used`}>
+                      {Array.from({ length: p.revisionsIncluded }, (_, k) => <span key={k} className={`h-2 w-2 rounded-full ${k < p.revisionsUsed ? "bg-foreground/60" : "bg-foreground/12 ring-1 ring-inset ring-foreground/15"}`} />)}
+                    </span>
                   </span>
-                </span>
-              </div>
+                </div>
+                <ActionPill label="Open" onClick={() => open("clients")} />
+              </NestSlot>
             </motion.article>
           ))}
         </div>

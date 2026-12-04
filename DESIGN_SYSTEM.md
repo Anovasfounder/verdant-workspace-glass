@@ -166,6 +166,27 @@ widget (34 radius, 8 padding)
 
 ---
 
+### 7b. Container in container (the Live Activity card)
+
+For a card that pairs a summary with the thing to do next, split it into two parts (`Widgets.tsx`):
+
+```
+<article class="nest-card glass …">   ← radius --card-r (30 / 34px)
+  header  (p-pad): CountTile or icon · title · one sub line · optional ring on the right
+  <Groove/>        ← engraved full-width line: dark hairline + lit hairline under it
+  <NestSlot>       ← recessed inner panel, inset --nest-gap (10 / 12px) from the card edge
+    secondary detail (text-sheen heading, ThumbStack, progress) + ActionPill(s)
+  </NestSlot>
+</article>
+```
+
+- The panel's radius is `--card-r − --nest-gap`, so its corners stay concentric with the card's.
+- **CountTile** is a flip-calendar day counter for due dates: a black face with a light 3px rim (face radius 15, rim radius 18), the number, and a unit band (Days / Day / Today / Late). It stays black in both themes.
+- **ActionPill** is a pill with a round chip at its end that holds the icon (height 44, chip 32, inset 6, concentric). Use `tone="primary"` for the main action; there is one primary per panel.
+- **ThumbStack**: up to three rounded thumbnails with light rims, fanned at −10° / 2° / 12°.
+- **`text-sheen`** is the panel heading that fades from secondary to primary label. Use it once per panel and never for body text.
+- In use: the client Amount due card and Current project delivery, and the freelancer Active project cards. Use it for new summary and action cards. Don't use it for list rows or dense tables.
+
 ## 8. Lists and rows
 
 - Row: min height 56 (avatar 40–44), padding 12, gap 12 from avatar to text.

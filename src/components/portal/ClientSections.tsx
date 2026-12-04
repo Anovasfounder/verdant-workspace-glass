@@ -1,10 +1,13 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
-import { Check, Download, Eye, FileText, Paperclip, PenLine, Sparkles, Wallet, X } from "lucide-react";
+import { Check, Download, Eye, FileText, Paperclip, PenLine, Sparkles, X } from "lucide-react";
 import { Hero, SecLabel, rise } from "./HomeSections";
 import { useSheet } from "./Sheet";
 import { CountUp, inr } from "./useCountUp";
-import type { files as FilesT, milestones as MilestonesT } from "@/data/client";
+import { clientToday, type files as FilesT, type milestones as MilestonesT } from "@/data/client";
+import { daysUntil } from "@/lib/dates";
+import { plan } from "@/data/clientPayments";
+import { ActionPill, CountTile, Groove, NestSlot, ThumbStack } from "./Widgets";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -26,7 +29,8 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
   const [sent, setSent] = useState(false);
   const left = p.revisionsIncluded - p.revisionsUsed - (sent ? 1 : 0);
   return (
-    <motion.section {...rise(4)} className="glass relative h-full overflow-hidden rounded-[30px] bg-glass-strong p-pad sm:rounded-[36px]">
+    <motion.section {...rise(4)} className="nest-card glass relative h-full bg-glass-strong">
+      <div className="p-pad">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="t-xs font-medium uppercase tracking-[0.1em] text-muted-foreground">Current project</p>
@@ -51,21 +55,26 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
         </ol>
       </div>
 
-      <div className="mt-[clamp(24px,1.6vw+4px,40px)] flex flex-col gap-4 rounded-[24px] bg-muted/60 p-[clamp(14px,0.8vw+6px,24px)] xl:flex-row xl:items-center xl:justify-between">
-        <div className="min-w-0">
-          <p className="t-xs text-muted-foreground">Latest delivery</p>
-          <p className="t-md truncate font-semibold">Homepage & product pages</p>
-          <p className="t-xs text-muted-foreground">Revisions: {p.revisionsIncluded - left} of {p.revisionsIncluded} used</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button className="gloss-btn flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium"><Eye className="h-4 w-4" /> Preview</button>
-          <button onClick={() => setSheet(true)} disabled={left <= 0} className="gloss-btn flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium disabled:opacity-50"><PenLine className="h-4 w-4" /> Request revision</button>
-          <motion.button whileTap={{ scale: 0.95 }} onClick={() => setApproved(true)} className="bg-success flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium text-primary-foreground">
-            <Check className="h-4 w-4" strokeWidth={3} /> {approved ? "Approved" : "Approve"}
-          </motion.button>
-        </div>
       </div>
-      {sent && <p className="mt-3 text-[13px] text-muted-foreground">Revision status: <span className="font-medium text-primary">Requested</span> → Accepted → In progress → Delivered → Approved</p>}
+      <Groove />
+      <NestSlot className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 min-[1700px]:flex-row min-[1700px]:items-center min-[1700px]:justify-between">
+          <div className="flex min-w-0 items-center gap-4">
+            <ThumbStack size={52} fills={["linear-gradient(150deg, oklch(0.88 0.09 150), oklch(0.58 0.12 155))", "linear-gradient(150deg, oklch(0.93 0.07 75), oklch(0.72 0.14 50))", "linear-gradient(150deg, oklch(0.9 0.06 300), oklch(0.62 0.14 295))"]} />
+            <div className="min-w-0">
+              <p className="type-footnote text-muted-foreground">Latest delivery</p>
+              <p className="type-headline text-sheen truncate">Homepage & product pages</p>
+              <p className="type-footnote text-muted-foreground">Revisions: {p.revisionsIncluded - left} of {p.revisionsIncluded} used</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <ActionPill label="Preview" icon={<Eye className="h-4 w-4" />} />
+            <ActionPill label="Request revision" icon={<PenLine className="h-4 w-4" />} onClick={() => setSheet(true)} disabled={left <= 0} />
+            <ActionPill tone="primary" label={approved ? "Approved" : "Approve"} icon={<Check className="h-4 w-4" strokeWidth={3} />} onClick={() => setApproved(true)} />
+          </div>
+        </div>
+        {sent && <p className="type-footnote text-muted-foreground">Revision status: <span className="font-medium text-primary">Requested</span> → Accepted → In progress → Delivered → Approved</p>}
+      </NestSlot>
 
       <AnimatePresence>
         {sheet && (
@@ -92,23 +101,53 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
 export function AmountDue({ amount, invoice, due, paid }: { amount: number; invoice: string; due: string; paid: number }) {
   const [state, setState] = useState<"due" | "paying" | "paid">("due");
   const total = amount + paid;
+  const days = daysUntil(due, clientToday) ?? 0;
   return (
-    <motion.section {...rise(5)} className="glass glass-thin tint-lime flex h-full flex-col justify-between gap-6 rounded-[30px] p-pad sm:rounded-[36px]">
-      <div className="flex items-start justify-between">
-        <div><p className="t-xs font-medium uppercase tracking-[0.1em] text-muted-foreground">Amount due</p><p className="t-sm text-muted-foreground">{invoice} · Due {due}</p></div>
-        <span className="gloss-btn grid h-10 w-10 place-items-center rounded-2xl"><Wallet className="h-5 w-5" /></span>
+    <motion.section {...rise(5)} className="nest-card glass glass-thin tint-lime h-full">
+      <div className="flex items-center gap-[clamp(14px,1vw+4px,22px)] p-pad">
+        {state === "paid" ? <span className="bg-success grid h-[70px] w-16 shrink-0 place-items-center rounded-[18px] text-primary-foreground"><Check className="h-7 w-7" strokeWidth={3} /></span> : <CountTile days={days} size={64} />}
+        <div className="min-w-0">
+          <p className="t-xs font-medium uppercase tracking-[0.1em] text-muted-foreground">Amount due</p>
+          <p className="display-num mt-1 text-[clamp(30px,1.6vw+10px,54px)] leading-none"><span className="align-top text-[0.45em] text-foreground/50">₹</span>{state === "paid" ? "0" : <CountUp to={amount} />}</p>
+          <p className="t-sm mt-1.5 truncate text-muted-foreground">{invoice} · Due {due}</p>
+        </div>
       </div>
-      <p className="display-num text-[clamp(34px,2vw+12px,64px)] leading-none"><span className="align-top text-[0.45em] text-foreground/50">₹</span>{state === "paid" ? "0" : <CountUp to={amount} />}</p>
-      <div>
-        <div className="h-2 overflow-hidden rounded-full bg-glass-strong"><motion.div className="bg-progress h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${((state === "paid" ? total : paid) / total) * 100}%` }} transition={{ duration: 1, ease }} /></div>
-        <p className="t-xs mt-2 text-muted-foreground">₹{inr(state === "paid" ? total : paid)} of ₹{inr(total)} paid</p>
-      </div>
-      <motion.button whileTap={{ scale: 0.97 }} disabled={state !== "due"} onClick={() => { setState("paying"); setTimeout(() => setState("paid"), 1100); }}
-        className="bg-success t-sm flex h-[clamp(48px,1vw+36px,58px)] items-center justify-center gap-2 rounded-full font-semibold text-primary-foreground">
-        {state === "due" && <>Pay ₹{inr(amount)}</>}
-        {state === "paying" && <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />}
-        {state === "paid" && <><Check className="h-4 w-4" strokeWidth={3} /> Paid · Receipt sent</>}
-      </motion.button>
+      <Groove />
+      <NestSlot className="flex flex-col justify-between gap-5">
+        <div>
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="type-headline text-sheen">₹{inr(state === "paid" ? total : paid)} paid</p>
+            <p className="type-footnote text-muted-foreground">of ₹{inr(total)}</p>
+          </div>
+          {/* One segment per instalment of the plan, sized by its share. */}
+          <div className="mt-3 flex gap-1">
+            {plan.map((it, k) => {
+              const done = it.status === "paid" || state === "paid";
+              return <motion.span key={it.id} initial={{ opacity: 0, scaleX: 0.4 }} animate={{ opacity: 1, scaleX: 1 }} transition={{ delay: 0.2 + k * 0.08, duration: 0.5, ease }}
+                className={`h-2 origin-left rounded-full ${done ? "bg-progress" : "bg-foreground/[0.08]"}`} style={{ flexGrow: it.share }} />;
+            })}
+          </div>
+          <ul className="mt-4 flex flex-col gap-2.5">
+            {plan.map((it) => {
+              const done = it.status === "paid" || state === "paid";
+              return (
+                <li key={it.id} className="type-footnote flex items-center gap-2.5">
+                  <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${done ? "bg-success text-primary-foreground" : "ring-1 ring-inset ring-foreground/20"}`}>{done && <Check className="h-3 w-3" strokeWidth={3.2} />}</span>
+                  <span className={`min-w-0 flex-1 truncate ${done ? "text-muted-foreground" : "font-medium"}`}>{it.label}</span>
+                  <span className="text-muted-foreground">{done ? it.date : `due ${it.date}`}</span>
+                  <span className="w-[4.5em] text-right font-medium tabular-nums">₹{inr(it.amount)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+        <motion.button whileTap={{ scale: 0.97 }} disabled={state !== "due"} onClick={() => { setState("paying"); setTimeout(() => setState("paid"), 1100); }}
+          className="bg-success t-sm flex h-[clamp(48px,1vw+36px,58px)] items-center justify-center gap-2 rounded-full font-semibold text-primary-foreground">
+          {state === "due" && <>Pay ₹{inr(amount)}</>}
+          {state === "paying" && <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />}
+          {state === "paid" && <><Check className="h-4 w-4" strokeWidth={3} /> Paid · Receipt sent</>}
+        </motion.button>
+      </NestSlot>
     </motion.section>
   );
 }

@@ -34,7 +34,7 @@ use the editor.
 - Old section URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents`, `/client/payments`) are redirect-only routes to `?sheet=`. Keep them so old links work.
 - One app-wide loader lives in `__root.tsx` (`.boot-loader`, CSS-only). Don't add per-page loaders.
 - Freelancer shell (desktop Dock, phone tab bar with "More" grid, top pill) is `Shell.tsx`; client shell is `ClientShell.tsx`. Both desktop navs are the shared macOS-style `Dock` (`Dock.tsx`, spec in DESIGN_SYSTEM.md §10). Nav items open sheets via `useSheet`. Top-pill menus (search, + New, notifications, profile) are in `TopMenus.tsx`; `Pop.tsx` is the popover (dropdown on desktop, bottom action sheet on phones).
-- New screens use the Apple-style widget kit in `Widgets.tsx` (`Widget`, `SlideToAct`, `HoldButton`, `Switch`, `Toast`, `WeekCalendar`, `EventRow`) and `haptic()` from `Sheet.tsx` for interactions.
+- New screens use the Apple-style widget kit in `Widgets.tsx` (`Widget`, the container-in-container parts `Groove`/`NestSlot`/`ActionPill`/`CountTile`/`ThumbStack` on a `nest-card` (DESIGN_SYSTEM.md §7b), `SlideToAct`, `HoldButton`, `Switch`, `Toast`, `WeekCalendar`, `EventRow`) and `haptic()` from `Sheet.tsx` for interactions.
 - Anything `position: fixed` inside a sheet or the top pill must be portalled to `document.body` (the sheet panel and glass pill create containing blocks).
 - Page wrappers use overflow-x-clip (not hidden) so the sticky top bar works. The sticky top pill sits below the notch (`.sticky-top` top: 80px).
 - Lead stage rules (`nextStage`, `pipelineValue`) live in `src/data/leads.ts` with tests in `src/test/leads.test.ts`; other pure helpers are tested in `src/test/*.test.ts`.

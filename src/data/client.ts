@@ -18,6 +18,9 @@ export const milestones = [
 
 export const currentProject = { name: "Online store", progress: 60, start: "2 Nov", due: "20 Dec", revisionsUsed: 1, revisionsIncluded: 2 };
 
+/** The client sample data is written as of this day ("Due in 2 days" for 2 Dec). */
+export const clientToday = new Date(2026, 10, 30);
+
 export const amountDue = { amount: 24000, invoice: "INV-015", due: "2 Dec", paid: 36000 };
 
 export const clientUpdates: Notice[] = [

@@ -1,7 +1,7 @@
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { haptic } from "./Sheet";
 
 export const ease = [0.22, 1, 0.36, 1] as const;
@@ -15,6 +15,60 @@ export function Widget({ children, footer, className = "", innerClassName = "p-5
       <div className={`widget-inner ${innerClassName}`}>{children}</div>
       {footer}
     </section>
+  );
+}
+
+/* ---------- Container in container (DESIGN_SYSTEM.md §7) ----------
+ * A card split into a header and a recessed inner panel, like an iOS Live Activity:
+ *   <article className="nest-card glass …">  header (p-pad)  <Groove/>  <NestSlot>…</NestSlot>  </article>
+ * The slot's panel hugs the card's lower corners concentrically: its radius is the card's
+ * radius (--card-r) minus the slot gap (--nest-gap), both set by .nest-card. */
+
+/** Engraved divider across the full card width: a dark line with a lit line under it. */
+export function Groove({ className = "" }: { className?: string }) {
+  return <div aria-hidden className={`groove ${className}`} />;
+}
+
+/** The recessed inner panel, inset by --nest-gap from the card edge. */
+export function NestSlot({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className="nest-slot"><div className={`nest ${className}`}>{children}</div></div>;
+}
+
+/** Pill button carrying a round chip at its end (pill in pill, concentric). */
+export function ActionPill({ label, onClick, icon, tone = "glass", className = "", disabled }: { label: ReactNode; onClick?: () => void; icon?: ReactNode; tone?: "glass" | "primary"; className?: string; disabled?: boolean }) {
+  return (
+    <motion.button type="button" whileTap={{ scale: 0.96 }} onClick={() => { haptic(); onClick?.(); }} disabled={disabled}
+      className={`action-pill ${tone === "primary" ? "action-pill-primary" : ""} type-subhead inline-flex h-11 shrink-0 items-center gap-3 rounded-full py-1.5 pl-4 pr-1.5 font-medium disabled:opacity-50 ${className}`}>
+      <span className="truncate">{label}</span>
+      <span className="action-chip grid h-8 w-8 shrink-0 place-items-center rounded-full">{icon ?? <ArrowUpRight className="h-4 w-4" strokeWidth={2.4} />}</span>
+    </motion.button>
+  );
+}
+
+/** Flip-calendar countdown tile: "16 / DAYS". Stays black with a light rim in both themes. */
+export function CountTile({ days, size = 64 }: { days: number; size?: number }) {
+  const late = days < 0;
+  const unit = days === 0 ? "Today" : late ? "Late" : Math.abs(days) === 1 ? "Day" : "Days";
+  return (
+    <span className="count-tile ink-fixed shrink-0" style={{ width: size, height: size + 6 }} aria-label={days === 0 ? "Due today" : late ? `${-days} days late` : `${days} days left`}>
+      <span className="count-face">
+        <span aria-hidden className="count-hanger" />
+        <span className={`count-num display-num ${late ? "text-[oklch(0.78_0.16_25)]" : ""}`} style={{ fontSize: size * 0.44 }}>{Math.abs(days)}</span>
+        <span className="count-unit" style={{ fontSize: Math.max(9, size * 0.15) }}>{unit}</span>
+      </span>
+    </span>
+  );
+}
+
+/** A fanned stack of up to three rounded thumbnails with light rims (deliveries, galleries). */
+export function ThumbStack({ fills, size = 56 }: { fills: string[]; size?: number }) {
+  const tilt = [-10, 2, 12], shift = [0, 0.42, 0.84];
+  return (
+    <span aria-hidden className="relative shrink-0" style={{ width: size * (1 + 0.42 * (fills.slice(0, 3).length - 1)), height: size * 1.05 }}>
+      {fills.slice(0, 3).map((f, i) => (
+        <span key={i} className="thumb-card absolute top-0" style={{ left: size * shift[i]!, width: size, height: size, background: f, transform: `rotate(${tilt[i]}deg) translateY(${i === 1 ? size * 0.06 : 0}px)`, zIndex: i }} />
+      ))}
+    </span>
   );
 }
 
