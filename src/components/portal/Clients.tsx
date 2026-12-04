@@ -202,14 +202,8 @@ function Profile({ c, tab, setTab, onClose, onSend }: { c: ClientProfile; tab: T
             <button onClick={onClose} aria-label="Close" className="gloss-btn grid h-9 w-9 place-items-center rounded-full"><X className="h-4 w-4" /></button>
           </div>
         </div>
-        <div className="mx-4 flex gap-1 rounded-full bg-muted/70 p-1">
-          {(["overview", "chat", "updates", "portal"] as Tab[]).map((t) => (
-            <button key={t} onClick={() => setTab(t)} className="relative h-9 flex-1 rounded-full text-[12.5px] font-medium capitalize">
-              {tab === t && <motion.span layoutId="profile-tab" className="gloss-btn absolute inset-0 rounded-full" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-              <span className="relative">{t}{t === "chat" ? ` · ${c.chat.length}` : ""}</span>
-            </button>
-          ))}
-        </div>
+        <div className="mx-4"><Segmented id="profile-tab" fill size="sm" value={tab} onChange={setTab}
+          items={(["overview", "chat", "updates", "portal"] as Tab[]).map((t) => ({ id: t, label: `${t[0]!.toUpperCase()}${t.slice(1)}${t === "chat" ? ` · ${c.chat.length}` : ""}` }))} /></div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <AnimatePresence mode="wait">
             <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }} className="h-full">

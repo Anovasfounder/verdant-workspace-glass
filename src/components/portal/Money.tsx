@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowDownToLine, ArrowUpRight, Bell, Building2, Check, CreditCard, Eye, EyeOff, Plus, QrCode, Smartphone, Sparkles, X, Zap, Hand } from "lucide-react";
-import { Layer, SectionHead } from "./Widgets";
+import { Layer, SectionHead, Segmented } from "./Widgets";
 import { CountUp, inr } from "./useCountUp";
 import { funds, methods as seedMethods, payments, requests as seedRequests, revenue, sent, withdrawals as seedW, type MethodKind, type PayMethod, type Withdrawal } from "@/data/money";
 
@@ -313,13 +313,8 @@ export function MoneyPage({ top }: { top: ReactNode }) {
       <SectionHead eyebrow="Earnings" title="Money"
         sub={<motion.span key={mode} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="inline-flex items-start gap-2"><Sparkles className="mt-[0.25em] h-[1em] w-[1em] shrink-0 text-primary" />{mode === "manual" ? "Clients pay you directly to the UPI, bank, QR or card on your invoices." : "Clients pay through our checkout. Money collects here and you withdraw any time."}</motion.span>}
         right={
-          <div role="tablist" aria-label="Payment mode" className="glass glass-thin relative flex rounded-full p-1">
-            {([["manual", "Manual", Hand], ["auto", "Automatic", Zap]] as const).map(([id, label, Icon]) => (
-              <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)} className={`relative flex h-10 items-center justify-center gap-1.5 rounded-full px-5 text-[13px] font-medium transition-colors ${mode === id ? "text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-                {mode === id && <motion.span layoutId="money-mode" className="ink-ball absolute inset-0 rounded-full" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-                <Icon className="relative h-3.5 w-3.5" /> <span className="relative">{label}</span>
-              </button>))}
-          </div>} />
+          <Segmented id="money-mode" value={mode} onChange={setMode}
+            items={([["manual", "Manual", Hand], ["auto", "Automatic", Zap]] as const).map(([id, label, Icon]) => ({ id, label: <><Icon className="h-3.5 w-3.5" />{label}</> }))} />} />
 
       <div className="flex flex-col gap-6">
         <AnimatePresence mode="wait">

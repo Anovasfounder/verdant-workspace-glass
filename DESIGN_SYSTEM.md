@@ -147,7 +147,7 @@ backdrop 55 · sheet panel 60 · shell nav 65 · `Layer` modals 85 · `Pop` popo
 
 ---
 
-- **Filters and segmented controls:** always `Segmented` (`Widgets.tsx`): a capsule track with an ink ball that glides on one shared spring (420/34), M by default and S in tight headers. Don't hand-roll a `layoutId` pill.
+- **Filters and segmented controls:** always `Segmented` (`Widgets.tsx`): a capsule track with an ink ball that glides on one shared spring (420/34), M by default and S in tight headers. Don't hand-roll a `layoutId` pill. This is the **only** active-state for tabs, filters and view switches (section filters, profile tabs, chat folders, mode switches): no underlines, no white gloss pills, no indicators sliding in from another direction. Static picks inside forms (`Chips`) use the same ink fill without the glide.
 
 ## 7. Cards
 

@@ -2,7 +2,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useTransform, type Pa
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Check, CheckCheck, ChevronDown, Flag, IndianRupee, MessageCircle, Pin, RefreshCcw, Search, X } from "lucide-react";
 import { kindMeta, threadsSeed, type ChatKind, type ChatMsg, type Thread } from "@/data/chats";
-import { SectionHead } from "./Widgets";
+import { SectionHead, Segmented } from "./Widgets";
 import { Composer, ComposerChip } from "./Composer";
 
 type Tab = ChatKind | "all";
@@ -21,20 +21,11 @@ function Avatar({ t, size = 44 }: { t: Thread; size?: number }) {
   );
 }
 
-/* Tabs: the active one is bold with an underline that slides (no moving background: it covered the next tab mid-slide) */
+/* Thread filter: the shared Segmented control, with a count on each option */
 function FolderTabs({ value, onChange, counts }: { value: Tab; onChange: (t: Tab) => void; counts: Record<Tab, number> }) {
   return (
-    <div className="flex gap-0.5 overflow-x-auto px-1 pr-6 [mask-image:linear-gradient(90deg,#000_calc(100%-28px),transparent)] [scrollbar-width:none]">
-      {tabs.map((t) => {
-        const on = value === t;
-        return (
-          <button key={t} onClick={() => onChange(t)} className={`type-subhead relative h-11 shrink-0 rounded-t-[18px] px-3.5 font-medium transition-colors ${on ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-            <span className="relative flex items-center gap-1.5">{kindMeta[t].label}{counts[t] > 0 && <span className={`grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-semibold ${on ? "notif-badge relative after:hidden" : "bg-muted"}`}>{counts[t]}</span>}</span>
-            {on && <motion.span layoutId="folder-line" className="pointer-events-none absolute inset-x-3 bottom-1 h-[2px] rounded-full bg-foreground" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-          </button>
-        );
-      })}
-    </div>
+    <Segmented id="chats-tabs" size="sm" value={value} onChange={onChange} className="mb-3"
+      items={tabs.map((t) => ({ id: t, label: <>{kindMeta[t].label}{counts[t] > 0 && <span className={`grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-semibold ${value === t ? "bg-ink-foreground/20" : "bg-foreground/10"}`}>{counts[t]}</span>}</> }))} />
   );
 }
 
@@ -190,7 +181,7 @@ export function ChatsPage({ top }: { top: ReactNode }) {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:h-[calc(100dvh-clamp(240px,9vw+130px,340px))] lg:min-h-[560px] lg:grid-cols-[minmax(0,1fr)_clamp(340px,25vw,460px)]">
         <aside className={`min-h-0 flex-col lg:order-2 ${mobileOpen ? "hidden lg:flex" : "flex"}`}>
           <FolderTabs value={tab} onChange={setTab} counts={counts} />
-          <div className="flex min-h-0 flex-1 flex-col rounded-[28px] rounded-tl-[12px] bg-background p-3 shadow-soft">
+          <div className="flex min-h-0 flex-1 flex-col rounded-[28px] bg-background p-3 shadow-soft">
             <label className="flex h-11 items-center gap-2 rounded-full bg-muted/70 px-4"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search chats" placeholder="Search people or projects" className="type-subhead w-full min-w-0 bg-transparent outline-hidden" /></label>
             <p className="type-caption px-3 pb-2 pt-4 text-muted-foreground">{kindMeta[tab].hint}</p>
             <AnimatePresence>{tip && (
