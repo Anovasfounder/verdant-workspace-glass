@@ -22,13 +22,13 @@ const GREY = "oklch(0.78 0.004 260)";
 function Tag({ p }: { p: Phase }) {
   const v = phaseProgress(p);
   if (p.status === "done") return (
-    <span className="flex items-center gap-1.5 rounded-[9px] bg-[oklch(0.93_0.19_115)] py-1 pl-1 pr-2.5 text-[12px] font-semibold text-ink shadow-[0_4px_10px_-4px_oklch(0.5_0.15_115/0.6)]">
-      <span className="grid h-4 w-4 place-items-center rounded-[4px] bg-ink"><Check className="h-3 w-3 text-ink-foreground" strokeWidth={3} /></span>Done · {p.when}
+    <span className="flex items-center gap-1.5 rounded-[9px] bg-[oklch(0.93_0.19_115)] py-1 pl-1 pr-2.5 text-[12px] font-semibold text-[oklch(0.2_0.004_260)] shadow-[0_4px_10px_-4px_oklch(0.5_0.15_115/0.6)] dark:bg-[oklch(0.9_0.17_115/0.14)] dark:text-[oklch(0.9_0.15_115)] dark:shadow-none dark:ring-1 dark:ring-[oklch(0.9_0.17_115/0.22)]">
+      <span className="grid h-4 w-4 place-items-center rounded-[4px] bg-[oklch(0.2_0.004_260)] dark:bg-[oklch(0.9_0.15_115)]"><Check className="h-3 w-3 text-white dark:text-[oklch(0.2_0.004_260)]" strokeWidth={3} /></span>Done · {p.when}
     </span>
   );
   if (p.status === "current") return (
-    <span className="flex items-center gap-1.5 rounded-[9px] bg-[oklch(0.86_0.16_150)] px-2.5 py-1 text-[12px] font-semibold text-ink shadow-[0_4px_10px_-4px_oklch(0.5_0.15_150/0.6)]">
-      <span className="anim-pulse h-1.5 w-1.5 rounded-full bg-ink" />In progress · {v}%
+    <span className="flex items-center gap-1.5 rounded-[9px] bg-[oklch(0.86_0.16_150)] px-2.5 py-1 text-[12px] font-semibold text-[oklch(0.2_0.004_260)] shadow-[0_4px_10px_-4px_oklch(0.5_0.15_150/0.6)] dark:bg-[oklch(0.78_0.16_150/0.16)] dark:text-[oklch(0.84_0.15_150)] dark:shadow-none dark:ring-1 dark:ring-[oklch(0.78_0.16_150/0.25)]">
+      <span className="anim-pulse h-1.5 w-1.5 rounded-full bg-[oklch(0.2_0.004_260)] dark:bg-[oklch(0.84_0.15_150)]" />In progress · {v}%
     </span>
   );
   return <span className="rounded-[9px] border border-dashed border-foreground/25 bg-background px-2.5 py-1 text-[12px] font-semibold text-muted-foreground">Up next · {p.when}</span>;
@@ -135,7 +135,7 @@ export function ProjectFlow({ phases, selected, onSelect, onAsk, onList }: {
           return (
             <div key={p.id} className="flow-node absolute" style={{ left: n.x, top: n.y, width: L.nodeW, height: L.nodeH, animationDelay: `${i * 0.12}s` }}>
               <button onClick={() => { if (drag.current?.moved) return; haptic(); onSelect(p.id); }} aria-pressed={on}
-                className={`flex h-full w-full flex-col justify-end gap-1 rounded-[22px] border bg-surface p-3.5 pt-5 text-left transition-[box-shadow,border-color] duration-200 ${on ? "border-ink shadow-[0_14px_30px_-14px_oklch(0.2_0_0/0.18)]" : "border-foreground/12 shadow-[0_6px_16px_-12px_oklch(0.2_0_0/0.12)] hover:border-foreground/25"} ${p.status === "next" ? "opacity-80" : ""}`}>
+                className={`flex h-full w-full flex-col justify-end gap-1 rounded-[22px] border bg-surface p-3.5 pt-5 text-left transition-[box-shadow,border-color] duration-200 ${on ? "border-ink shadow-[0_14px_30px_-14px_oklch(0.2_0_0/0.18)] dark:border-foreground/30 dark:shadow-[0_0_0_3px_oklch(1_0_0/0.06)]" : "border-foreground/12 shadow-[0_6px_16px_-12px_oklch(0.2_0_0/0.12)] hover:border-foreground/25"} ${p.status === "next" ? "opacity-80" : ""}`}>
                 <span className="flex items-start gap-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px]" style={{ background: k.tile }}>
                     <span className="grid h-7 w-7 place-items-center rounded-full border-[1.5px] border-ink/80"><k.Icon className="h-3.5 w-3.5 text-ink" strokeWidth={2.4} /></span>

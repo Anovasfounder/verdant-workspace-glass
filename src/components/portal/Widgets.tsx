@@ -218,7 +218,7 @@ export function Toast({ msg, onDone }: { msg: string | null; onDone: () => void 
     <AnimatePresence>
       {msg && (
         <motion.div key={msg} initial={{ y: -60, opacity: 0, scale: 0.9 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -40, opacity: 0, scale: 0.95 }} transition={springy}
-          className="pointer-events-none fixed left-1/2 top-4 z-[90] flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-[13px] font-medium text-ink-foreground shadow-[0_16px_30px_-12px_oklch(0.2_0_0/0.2)]">
+          className="pointer-events-none fixed left-1/2 top-4 z-[90] flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-4 py-2.5 text-[13px] font-medium text-ink-foreground shadow-[0_16px_30px_-12px_oklch(0.2_0_0/0.2)] dark:bg-[oklch(0.27_0.006_286/0.92)] dark:text-foreground dark:shadow-[0_16px_34px_-12px_oklch(0_0_0/0.6),inset_0_0_0_1px_oklch(1_0_0/0.1)] dark:backdrop-blur-xl">
           <span className="bg-success grid h-5 w-5 place-items-center rounded-full"><Check className="h-3 w-3" strokeWidth={3} /></span>{msg}
         </motion.div>
       )}

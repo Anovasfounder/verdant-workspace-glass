@@ -90,7 +90,7 @@ export function Notch() {
   const item = feed[i % feed.length]!;
   const spring = { type: "spring", stiffness: 360, damping: 30 } as const;
   return (
-    <div className="notch-bar pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center md:pl-[100px]">
+    <div className="notch-bar pointer-events-none fixed inset-x-0 top-0 z-[70] flex justify-center md:pl-[100px]">
       <motion.div initial={false} animate={{ y: hidden ? "-100%" : 0 }} transition={spring} className="relative flex flex-col items-center">
         <motion.button layout onClick={() => setPaused((p) => !p)} aria-label={paused ? "Resume overview" : "Pause overview"}
           transition={spring} className="notch pointer-events-auto flex min-w-[220px] flex-col items-center px-6 pb-2.5 pt-2 text-center">
