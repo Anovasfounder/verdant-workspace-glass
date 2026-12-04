@@ -247,6 +247,8 @@ The thread is the product. It should read like a professional messenger, not a f
 
 - **Modal** (`Layer` + `modal-scrim` + `modal-card`): radius 34, padding 24 (`p-6`). Title in `type-title-2`, body subhead, footer actions L. Widths 440 / 560 / 720 / 880. On phones, a bottom sheet with 8px side margins.
 - **Popover** (`Pop`): `pop-glass`, radius 28, padding 10. Rows are 44 tall with radius 18 (concentric), label callout and hint footnote.
+- **Form modal / wizard** (`Forms.tsx`): use `Modal` (520 wide, `wide` = 760) with an ink icon ball in the header, `StepRail` for multi-step flows (done steps = green check, current = ink pill, future = muted), `StepBody` cross-fades steps, a hairline-topped footer with `GhostBtn` Back on the left, the step's blocking hint in footnote, and `InkBtn` Next/Create on the right. Group fields in `Panel` (radius 24, `foreground/3.5%` fill, hairline ring). Inputs are `fieldCls` (M, 44 tall capsule), text areas `areaCls` (radius 20). Choices are `Chips` (selected = ink); on/off rows are a label + hint with a `Switch` on the right, separated by hairlines.
+- **Locked section:** `SectionGuard` shows a centred `metal` lock tile, `type-title-2` heading, one callout line and a gloss "Back to home" button. Never hide a section silently when someone deep-links to it.
 - **Toast:** bottom centre above the dock, `capsule`, M height, one line plus an optional action. Auto-dismiss after 3–4s.
 
 ---

@@ -14,7 +14,9 @@ import { Route as ChatsRouteImport } from './routes/chats'
 import { Route as ClientRouteImport } from './routes/client'
 import { Route as ClientsRouteImport } from './routes/clients'
 import { Route as LeadsRouteImport } from './routes/leads'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as MoneyRouteImport } from './routes/money'
+import { Route as SignupRouteImport } from './routes/signup'
 import { Route as ToolsRouteImport } from './routes/tools'
 import { Route as ClientDocumentsRouteImport } from './routes/client_.documents'
 import { Route as ClientPaymentsRouteImport } from './routes/client_.payments'
@@ -44,9 +46,19 @@ const LeadsRoute = LeadsRouteImport.update({
   path: '/leads',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MoneyRoute = MoneyRouteImport.update({
   id: '/money',
   path: '/money',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ToolsRoute = ToolsRouteImport.update({
@@ -71,7 +83,9 @@ export interface FileRoutesByFullPath {
   '/client': typeof ClientRoute
   '/clients': typeof ClientsRoute
   '/leads': typeof LeadsRoute
+  '/login': typeof LoginRoute
   '/money': typeof MoneyRoute
+  '/signup': typeof SignupRoute
   '/tools': typeof ToolsRoute
   '/client/documents': typeof ClientDocumentsRoute
   '/client/payments': typeof ClientPaymentsRoute
@@ -82,7 +96,9 @@ export interface FileRoutesByTo {
   '/client': typeof ClientRoute
   '/clients': typeof ClientsRoute
   '/leads': typeof LeadsRoute
+  '/login': typeof LoginRoute
   '/money': typeof MoneyRoute
+  '/signup': typeof SignupRoute
   '/tools': typeof ToolsRoute
   '/client/documents': typeof ClientDocumentsRoute
   '/client/payments': typeof ClientPaymentsRoute
@@ -94,7 +110,9 @@ export interface FileRoutesById {
   '/client': typeof ClientRoute
   '/clients': typeof ClientsRoute
   '/leads': typeof LeadsRoute
+  '/login': typeof LoginRoute
   '/money': typeof MoneyRoute
+  '/signup': typeof SignupRoute
   '/tools': typeof ToolsRoute
   '/client_/documents': typeof ClientDocumentsRoute
   '/client_/payments': typeof ClientPaymentsRoute
@@ -107,7 +125,9 @@ export interface FileRouteTypes {
     | '/client'
     | '/clients'
     | '/leads'
+    | '/login'
     | '/money'
+    | '/signup'
     | '/tools'
     | '/client/documents'
     | '/client/payments'
@@ -118,7 +138,9 @@ export interface FileRouteTypes {
     | '/client'
     | '/clients'
     | '/leads'
+    | '/login'
     | '/money'
+    | '/signup'
     | '/tools'
     | '/client/documents'
     | '/client/payments'
@@ -129,7 +151,9 @@ export interface FileRouteTypes {
     | '/client'
     | '/clients'
     | '/leads'
+    | '/login'
     | '/money'
+    | '/signup'
     | '/tools'
     | '/client_/documents'
     | '/client_/payments'
@@ -141,7 +165,9 @@ export interface RootRouteChildren {
   ClientRoute: typeof ClientRoute
   ClientsRoute: typeof ClientsRoute
   LeadsRoute: typeof LeadsRoute
+  LoginRoute: typeof LoginRoute
   MoneyRoute: typeof MoneyRoute
+  SignupRoute: typeof SignupRoute
   ToolsRoute: typeof ToolsRoute
   ClientDocumentsRoute: typeof ClientDocumentsRoute
   ClientPaymentsRoute: typeof ClientPaymentsRoute
@@ -184,11 +210,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LeadsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/money': {
       id: '/money'
       path: '/money'
       fullPath: '/money'
       preLoaderRoute: typeof MoneyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tools': {
@@ -221,7 +261,9 @@ const rootRouteChildren: RootRouteChildren = {
   ClientRoute: ClientRoute,
   ClientsRoute: ClientsRoute,
   LeadsRoute: LeadsRoute,
+  LoginRoute: LoginRoute,
   MoneyRoute: MoneyRoute,
+  SignupRoute: SignupRoute,
   ToolsRoute: ToolsRoute,
   ClientDocumentsRoute: ClientDocumentsRoute,
   ClientPaymentsRoute: ClientPaymentsRoute,

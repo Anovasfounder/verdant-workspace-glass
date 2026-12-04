@@ -1,12 +1,15 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Asterisk, Briefcase, CloudUpload, Eye, FileSignature, FileText, IndianRupee, LayoutGrid, LogOut, MessageCircle, PenLine, Plus, Receipt, Search, Settings, Sparkles, User, UserPlus, Wand2 } from "lucide-react";
+import { ArrowLeftRight, Asterisk, Briefcase, FolderKanban, CloudUpload, Eye, FileSignature, FileText, IndianRupee, LayoutGrid, LogOut, MessageCircle, PenLine, Plus, Receipt, Search, Settings, Sparkles, User, UserPlus, Wand2 } from "lucide-react";
 import type { Activity, ActivityIcon, ActivityThumb, SearchItem, SearchKind } from "@/data/activity";
 import { searchItems } from "@/data/activity";
 import { Pop } from "./Pop";
 import { haptic, useSheet } from "./Sheet";
 import { NotifBell } from "./Shell";
+import { intent } from "./Forms";
+import { AccountSwitcher, useAccess } from "./Workspace";
+import { signOut, useSignedInMember } from "@/lib/session";
 
 const actIcon: Record<ActivityIcon, typeof Eye> = { upload: CloudUpload, sign: FileSignature, paid: IndianRupee, view: Eye, lead: UserPlus, message: MessageCircle, revision: PenLine };
 
@@ -87,9 +90,15 @@ export function BellMenu({ items, account, label = "Notifications" }: { items: A
 }
 
 /** Profile dropdown: who you are, settings, upgrade, and a big dark sign-out. */
-export function ProfileMenu({ name, org, letter, extra }: { name: string; org: string; letter: string; extra?: { label: string; to: "/" | "/client" } }) {
+export function ProfileMenu({ name, org, letter, extra, switcher }: { name: string; org: string; letter: string; extra?: { label: string; to: "/" | "/client" } | undefined; switcher?: boolean }) {
   const [open, setOpen] = useState(false);
   const [bye, setBye] = useState(false);
+  const [switching, setSwitching] = useState(false);
+  const navigate = useNavigate();
+  const me = useSignedInMember();
+  // Only the owner and admins can look through teammates' eyes.
+  const canSwitch = switcher && !!me && (me.role === "owner" || me.role === "admin");
+  const logOut = () => { haptic(14); setBye(true); setTimeout(() => { signOut(); navigate({ to: "/login" }); }, 700); };
   const rows = [
     { Icon: User, label: "My profile", badge: true },
     { Icon: Settings, label: "Account settings" },
@@ -99,7 +108,13 @@ export function ProfileMenu({ name, org, letter, extra }: { name: string; org: s
     <div className="relative">
       <motion.button whileTap={{ scale: 0.9 }} onClick={() => { haptic(); setOpen((v) => !v); }} aria-label="Profile" aria-expanded={open}
         className="bg-success grid h-10 w-10 shrink-0 place-items-center rounded-[14px] text-[14px] font-semibold text-primary-foreground ring-2 ring-surface">{letter}</motion.button>
-      <Pop open={open} onClose={() => { setOpen(false); setBye(false); }} width={260} label="Profile">
+      <Pop open={open} onClose={() => { setOpen(false); setBye(false); setSwitching(false); }} width={switching ? 330 : 280} label="Profile">
+        {switching ? (
+          <div className="p-1">
+            <button onClick={() => setSwitching(false)} className="type-footnote mb-3 flex items-center gap-1 px-1 font-medium text-muted-foreground hover:text-foreground">← Back</button>
+            <AccountSwitcher compact onSwitched={() => { setOpen(false); setSwitching(false); }} />
+          </div>
+        ) : <>
         <div className="px-3 pb-2 pt-1.5">
           <p className="truncate text-[14px] font-semibold">{name}</p>
           <p className="truncate text-[12px] text-muted-foreground">{org}</p>
@@ -113,17 +128,21 @@ export function ProfileMenu({ name, org, letter, extra }: { name: string; org: s
               </button>
             </li>
           ))}
+          {canSwitch && (
+            <li><button onClick={() => { haptic(); setSwitching(true); }} className="flex h-11 w-full items-center gap-3 rounded-[16px] px-3 text-left text-[14px] transition-colors hover:bg-muted/70"><ArrowLeftRight className="h-[18px] w-[18px]" strokeWidth={1.8} />Switch account<span className="ml-auto text-[12px] text-muted-foreground">Team</span></button></li>
+          )}
           {extra && (
             <li><Link to={extra.to} className="flex h-11 w-full items-center gap-3 rounded-[16px] px-3 text-[14px] transition-colors hover:bg-muted/70"><LayoutGrid className="h-[18px] w-[18px]" strokeWidth={1.8} />{extra.label}</Link></li>
           )}
         </ul>
-        <motion.button whileTap={{ scale: 0.97 }} onClick={() => { haptic(14); setBye(true); }}
+        <motion.button whileTap={{ scale: 0.97 }} onClick={logOut}
           className="mt-2 flex h-14 w-full items-center justify-between rounded-[20px] bg-ink px-5 text-ink-foreground">
           <AnimatePresence mode="wait" initial={false}>
             <motion.span key={bye ? "b" : "a"} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} className="text-[17px] font-bold tracking-tight">{bye ? "See you soon 👋" : "LOG OUT"}</motion.span>
           </AnimatePresence>
           <LogOut className="h-5 w-5 opacity-80" />
         </motion.button>
+        </>}
       </Pop>
     </div>
   );
@@ -188,13 +207,16 @@ export function SearchMenu({ items }: { items: SearchItem[] }) {
 export function NewMenu() {
   const [open, setOpen] = useState(false);
   const { open: openSheet } = useSheet();
-  const go = (id: string) => { setOpen(false); openSheet(id); };
+  const { can, actor } = useAccess();
+  const go = (id: string, want?: string) => { setOpen(false); if (want) intent.set(want); openSheet(id); };
+  const canCreate = !actor || ["owner", "admin", "manager"].includes(actor.role);
   const rows = [
-    { Icon: UserPlus, label: "New lead", hint: "Add someone who reached out", sheet: "leads" },
-    { Icon: Briefcase, label: "Add client", hint: "Start a client profile", sheet: "clients" },
-    { Icon: Receipt, label: "Request payment", hint: "Send an invoice to a client", sheet: "money" },
-    { Icon: Sparkles, label: "Schedule a post", hint: "Plan this week's marketing", sheet: "marketing" },
-  ];
+    { Icon: FolderKanban, label: "New project", hint: "Client, scope, quote and team", sheet: "projects", want: "new-project", show: can("projects") && canCreate },
+    { Icon: UserPlus, label: "New lead", hint: "Add someone who reached out", sheet: "leads", show: can("leads") },
+    { Icon: Briefcase, label: "Add client", hint: "Profile, billing and portal login", sheet: "clients", want: "new-client", show: can("clients") },
+    { Icon: Receipt, label: "Request payment", hint: "Send an invoice to a client", sheet: "money", show: can("money") },
+    { Icon: Sparkles, label: "Schedule a post", hint: "Plan this week's marketing", sheet: "marketing", show: can("marketing") },
+  ].filter((r) => r.show);
   return (
     <div className="relative">
       <motion.button whileTap={{ scale: 0.92 }} onClick={() => { haptic(); setOpen((v) => !v); }} aria-expanded={open}
@@ -203,18 +225,18 @@ export function NewMenu() {
       </motion.button>
       <Pop open={open} onClose={() => setOpen(false)} width={300} label="Create new">
         <ul className="flex flex-col gap-0.5">
-          {rows.map(({ Icon, label, hint, sheet }, i) => (
+          {rows.map(({ Icon, label, hint, sheet, want }, i) => (
             <motion.li key={label} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0, transition: { delay: 0.03 * i } }}>
-              <button onClick={() => go(sheet)} className="flex w-full items-center gap-3 rounded-[18px] px-3 py-2.5 text-left transition-colors hover:bg-muted/70">
+              <button onClick={() => go(sheet, want)} className="flex w-full items-center gap-3 rounded-[18px] px-3 py-2.5 text-left transition-colors hover:bg-muted/70">
                 <span className="gloss-btn grid h-9 w-9 shrink-0 place-items-center rounded-[12px]"><Icon className="h-[17px] w-[17px]" strokeWidth={1.9} /></span>
                 <span className="min-w-0"><span className="block text-[14px]">{label}</span><span className="block truncate text-[11.5px] text-muted-foreground">{hint}</span></span>
               </button>
             </motion.li>
           ))}
         </ul>
-        <motion.button whileTap={{ scale: 0.97 }} onClick={() => go("tools")} className="mt-2 flex h-14 w-full items-center justify-between rounded-[20px] bg-ink px-5 text-ink-foreground">
+        {can("tools") && <motion.button whileTap={{ scale: 0.97 }} onClick={() => go("tools")} className="mt-2 flex h-14 w-full items-center justify-between rounded-[20px] bg-ink px-5 text-ink-foreground">
           <span className="text-[16px] font-bold tracking-tight">GENERATE A DOC</span><Wand2 className="h-5 w-5 opacity-80" />
-        </motion.button>
+        </motion.button>}
       </Pop>
     </div>
   );

@@ -7,6 +7,7 @@ import { aiAnswers, aiSuggestions } from "@/data/client";
 import { clientActivity } from "@/data/activity";
 import { haptic, useSheet } from "./Sheet";
 import { BellMenu, ProfileMenu } from "./TopMenus";
+import { useSession } from "@/lib/session";
 import { Dock, type DockItem } from "./Dock";
 
 // Overview is the client's one real page; the rest open as sheets over it.
@@ -60,7 +61,7 @@ export function ClientTopPill({ freelancer }: { freelancer: string }) {
         <span className="min-w-0"><span className="block text-[11px] leading-none text-muted-foreground">Your studio</span><span className="block truncate text-[13px] font-semibold">{freelancer}</span></span>
       </span>
       <BellMenu items={clientActivity} account="asha@ashafoods.in" label="Updates" />
-      <ProfileMenu name="Asha Rao" org="Asha Foods · Client" letter="A" extra={{ label: "Back to freelancer view", to: "/" }} />
+      <ClientProfileMenu />
     </motion.div>
   );
 }
@@ -117,4 +118,12 @@ export function AIAssistant() {
       </button>
     </>
   );
+}
+
+/** Client's profile menu: their own name; a workspace user previewing the portal gets a way back. */
+function ClientProfileMenu() {
+  const s = useSession();
+  const name = s?.kind === "client" ? s.name : "Asha Rao";
+  const org = `${s?.kind === "client" ? s.workspace : "Asha Foods"} · Client`;
+  return <ProfileMenu name={name} org={org} letter={name[0] ?? "A"} extra={s && s.kind !== "client" ? { label: "Back to my workspace", to: "/" } : undefined} />;
 }

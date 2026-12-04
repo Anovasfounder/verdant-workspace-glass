@@ -223,8 +223,8 @@ export function Projects({ items, no = "03" }: { items: Project[]; no?: string }
   const { open } = useSheet();
   return (
     <motion.section {...rise(8)} className="flex flex-col gap-g">
-      <SecLabel no={no} title="Active projects" count={items.length} action="All clients" onAction={() => open("clients")} />
-      {items.length === 0 ? <div className="glass glass-thin rounded-[32px]"><Empty text="No active projects. Convert a lead to start one." /></div> : (
+      <SecLabel no={no} title="Active projects" count={items.length} action="All projects" onAction={() => open("projects")} />
+      {items.length === 0 ? <div className="glass glass-thin rounded-[32px]"><Empty text="No active projects yet. Start one from + New." /></div> : (
         <div className="grid gap-g sm:grid-cols-2 xl:grid-cols-3">
           {items.map((p, i) => (
             <motion.article key={p.id} {...rise(9 + i)} whileHover={{ y: -4 }} className="nest-card glass bg-glass-strong">

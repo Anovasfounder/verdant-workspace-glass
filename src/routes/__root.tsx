@@ -7,6 +7,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useLocation,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -129,6 +130,12 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** The notch belongs to the workspace and client portal, not the sign-in screens. */
+function ChromeForPath() {
+  const auth = useLocation({ select: (l) => /^\/(login|signup)\/?$/.test(l.pathname) });
+  return auth ? null : <Notch />;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -140,7 +147,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       {/* One loader for the whole app: shown on first load only, CSS-driven so it appears before JS. */}
       <div aria-hidden className="boot-loader"><span className="boot-mark"><i /><i /><i /></span><span className="boot-track" /></div>
-      <Notch />
+      <ChromeForPath />
       <ThemeToggle />
       <Outlet />
     </QueryClientProvider>

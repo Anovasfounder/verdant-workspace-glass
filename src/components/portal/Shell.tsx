@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
-import { BarChart3, Bell, MessageCircle, Briefcase, FileText, Megaphone, Wand2, Wallet, LayoutGrid } from "lucide-react";
+import { BarChart3, Bell, MessageCircle, Briefcase, FileText, FolderKanban, Megaphone, Wand2, Wallet, LayoutGrid, Users } from "lucide-react";
+import { roles, type SectionId } from "@/data/team";
 import homeIcon from "@/assets/icon-home.png.asset.json";
 import mascot from "@/assets/mascot.png.asset.json";
 import { freelancerActivity, freelancerSearch } from "@/data/activity";
@@ -8,10 +9,13 @@ import { haptic, useSheet } from "./Sheet";
 import { Pop } from "./Pop";
 import { Dock, type DockItem } from "./Dock";
 import { BellMenu, NewMenu, ProfileMenu, SearchMenu } from "./TopMenus";
+import { useAccess } from "./Workspace";
+import { useSignedInMember } from "@/lib/session";
 
 // Every item except Home opens as a sheet over the Home page (see Sheet.tsx).
 export const nav = [
   { id: "home", label: "Home", img: homeIcon.url },
+  { id: "projects", label: "Projects", Icon: FolderKanban, tint: "tag-mint" },
   { id: "leads", label: "Leads", Icon: BarChart3, tint: "tag-sky" },
   { id: "chats", label: "Chats", Icon: MessageCircle, tint: "tag-mint" },
   { id: "marketing", label: "Marketing", Icon: Megaphone, tint: "tag-peach" },
@@ -19,7 +23,14 @@ export const nav = [
   { id: "documents", label: "Documents", Icon: FileText, tint: "tag-sky" },
   { id: "money", label: "Money", Icon: Wallet, tint: "tag-lime" },
   { id: "tools", label: "Tools", Icon: Wand2, tint: "tag-peach" },
+  { id: "team", label: "Team", Icon: Users, tint: "tag-lilac" },
 ];
+
+/** The sections this viewer may open (agency members see only what their role allows). */
+function useVisibleNav() {
+  const { can } = useAccess();
+  return nav.filter((n) => can(n.id as SectionId));
+}
 
 function useNav() {
   const { current, open, close } = useSheet();
@@ -30,7 +41,7 @@ function useNav() {
 /** Desktop: the macOS-style section dock on the left edge (Dock.tsx). */
 export function Sidebar() {
   const { active, go } = useNav();
-  const items: DockItem[] = nav.map((n) => ({
+  const items: DockItem[] = useVisibleNav().map((n) => ({
     id: n.id, label: n.label,
     icon: "img" in n && n.img ? <img src={n.img} alt="" className="glyph" /> : "Icon" in n ? <n.Icon /> : null,
   }));
@@ -41,9 +52,10 @@ export function Sidebar() {
 export function MobileBar() {
   const { active, go } = useNav();
   const [more, setMore] = useState(false);
-  const fav = ["home", "leads", "chats", "money"];
-  const items = nav.filter((n) => fav.includes(n.id));
-  const extra = nav.filter((n) => !fav.includes(n.id));
+  const visible = useVisibleNav();
+  const fav = ["home", ...["projects", "chats", "money", "leads", "documents"].filter((id) => visible.some((n) => n.id === id)).slice(0, 3)];
+  const items = fav.map((id) => visible.find((n) => n.id === id)!).filter(Boolean);
+  const extra = visible.filter((n) => !fav.includes(n.id));
   const moreOn = extra.some((n) => n.id === active);
   return (
     <nav className="glass glass-thin fixed bottom-4 left-1/2 z-[65] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 rounded-full p-1.5 md:hidden">
@@ -78,6 +90,10 @@ export function MobileBar() {
 }
 
 export function TopPill() {
+  const { session } = useAccess();
+  const me = useSignedInMember(); // who signed in (not who they're viewing as)
+  const name = session?.name ?? "Arjun Mehta";
+  const org = `${session?.workspace ?? "Arjun Studio"} · ${session?.kind === "agency" ? (me ? roles[me.role].label : "Agency") : "Freelancer"}`;
   return (
     <motion.div
       initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
@@ -85,8 +101,8 @@ export function TopPill() {
     >
       <SearchMenu items={freelancerSearch} />
       <NewMenu />
-      <BellMenu items={freelancerActivity} account="arjun@arjunstudio.in" />
-      <ProfileMenu name="Arjun Mehta" org="Arjun Studio · Freelancer" letter="A" extra={{ label: "Preview client portal", to: "/client" }} />
+      <BellMenu items={freelancerActivity} account={session?.email ?? "arjun@arjunstudio.in"} />
+      <ProfileMenu name={name} org={org} letter={name[0]?.toUpperCase() ?? "A"} switcher={session?.kind === "agency"} />
     </motion.div>
   );
 }

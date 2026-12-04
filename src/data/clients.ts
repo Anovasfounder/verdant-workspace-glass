@@ -11,10 +11,36 @@ export interface ClientProfile {
   contacts: { name: string; role: string }[];
   tags: string[]; notes: string;
   chat: ChatMsg[]; updates: ClientUpdate[];
+  /** Extra profile and billing details (set in the Add client form). */
+  details?: ClientDetails;
+  /** Client portal login set up by the freelancer / agency. */
+  portal?: PortalAccess;
+}
+
+export interface ClientDetails {
+  contactRole: string; whatsapp: string; website: string; industry: string; source: string;
+  gstin: string; pan: string; address: { line: string; city: string; state: string; pin: string };
+  currency: "INR" | "USD" | "EUR" | "GBP"; paymentTerms: string; preferredChannel: string;
+}
+
+export type PortalPermission = "projects" | "documents" | "payments" | "messages" | "approve" | "revisions";
+export const portalPermissions: { id: PortalPermission; label: string; hint: string }[] = [
+  { id: "projects", label: "See projects", hint: "Progress, milestones and deliveries" },
+  { id: "approve", label: "Approve deliveries", hint: "Sign off designs and builds" },
+  { id: "revisions", label: "Request revisions", hint: "Counts against included revisions" },
+  { id: "documents", label: "Documents", hint: "Proposals, contracts, invoices" },
+  { id: "payments", label: "Pay invoices", hint: "UPI, card or bank transfer" },
+  { id: "messages", label: "Messages", hint: "Chat with your team" },
+];
+
+export interface PortalAccess {
+  enabled: boolean; email: string; password: string; mustChange: boolean; twoFactor: boolean;
+  permissions: PortalPermission[]; status: "not-invited" | "invited" | "active"; invitedVia?: "email" | "whatsapp" | "link";
 }
 
 export const clientProfiles: ClientProfile[] = [
-  { id: "asha", name: "Asha Rao", company: "Asha Foods", email: "asha@ashafoods.in", phone: "+91 98200 11223", city: "Pune", status: "active", tint: "mint", since: "Aug 2026",
+  { id: "asha", portal: { enabled: true, email: "asha@ashafoods.in", password: "asha2026", mustChange: false, twoFactor: false, permissions: ["projects", "approve", "revisions", "documents", "payments", "messages"], status: "active", invitedVia: "email" },
+    name: "Asha Rao", company: "Asha Foods", email: "asha@ashafoods.in", phone: "+91 98200 11223", city: "Pune", status: "active", tint: "mint", since: "Aug 2026",
     billed: 60000, outstanding: 24000, project: { name: "Online store", stage: "Backend", progress: 60, due: "12 Dec" },
     contacts: [{ name: "Asha Rao", role: "Owner" }, { name: "Vikram", role: "Operations" }], tags: ["E-commerce", "Retainer"],
     notes: "Prefers WhatsApp for quick questions. Pays on time after a reminder.",

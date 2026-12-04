@@ -1,9 +1,11 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, ChevronRight, FileText, FolderKanban, IndianRupee, Lightbulb, Mail, MapPin, MessageCircle, Phone, Plus, Search, Send, StickyNote, UserPlus, X } from "lucide-react";
-import { Layer, SectionHead, Segmented } from "./Widgets";
-import { clientProfiles, statusLabel, type ClientProfile, type ClientStatus } from "@/data/clients";
-import type { Tint } from "@/data/home";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowUpRight, Building2, ChevronRight, FileText, FolderKanban, IndianRupee, KeyRound, Lightbulb, Mail, MapPin, MessageCircle, Phone, Plus, Search, Send, StickyNote, X } from "lucide-react";
+import { Layer, SectionHead, Segmented, Toast } from "./Widgets";
+import { ClientForm, PortalSettings } from "./ClientForm";
+import { intent } from "./Forms";
+import { clientsStore } from "@/lib/session";
+import { statusLabel, type ClientProfile, type ClientStatus } from "@/data/clients";
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 const initials = (s: string) => s.split(" ").map((w) => w[0]).slice(0, 2).join("");
@@ -50,6 +52,7 @@ function ClientCard({ c, i, onOpen }: { c: ClientProfile; i: number; onOpen: (ta
           <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold">{c.company}</p><p className="truncate text-[11px] text-muted-foreground">{c.name} · {c.city}</p></div>
           <span className={`rounded-full px-2.5 py-1 text-[10.5px] font-medium ${c.status === "active" ? "capsule-done" : "capsule"}`}>{statusLabel[c.status]}</span>
         </div>
+        {c.portal?.enabled && <p className="mt-2 flex w-fit items-center gap-1 rounded-full bg-background/60 px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground"><KeyRound className="h-3 w-3" />Portal {c.portal.status === "active" ? "active" : "invite sent"}</p>}
         <p className="mx-auto mt-5 w-fit rounded-full bg-background/60 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Total billed</p>
         <p className="display-num mt-1 text-center text-[30px] leading-none">{inr(c.billed)}</p>
         <div className="mt-4 flex justify-center -space-x-2">
@@ -79,7 +82,7 @@ function ClientCard({ c, i, onOpen }: { c: ClientProfile; i: number; onOpen: (ta
   );
 }
 
-type Tab = "overview" | "chat" | "updates";
+type Tab = "overview" | "chat" | "updates" | "portal";
 
 function Node({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`capsule relative rounded-[20px] px-3.5 py-3 ${className}`}>{children}</div>;
@@ -120,6 +123,7 @@ function Overview({ c }: { c: ClientProfile }) {
           const Ico = I as typeof Mail;
           return <div key={k} className="capsule flex items-center gap-2.5 rounded-full px-3 py-2"><Ico className="h-4 w-4 text-muted-foreground" />{v as string}</div>;
         })}
+        {c.details && (c.details.gstin || c.details.address.line) && <div className="capsule flex gap-2.5 rounded-[18px] px-3 py-2.5"><Building2 className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /><span>{[c.details.gstin && `GSTIN ${c.details.gstin}`, [c.details.address.line, c.details.address.city, c.details.address.state, c.details.address.pin].filter(Boolean).join(", "), `${c.details.currency} · ${c.details.paymentTerms}`].filter(Boolean).join(" · ")}</span></div>}
         <div className="capsule flex gap-2.5 rounded-[18px] px-3 py-2.5"><StickyNote className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /><span>{c.notes}</span></div>
       </div>
     </div>
@@ -172,6 +176,19 @@ function Updates({ c }: { c: ClientProfile }) {
   );
 }
 
+/** Manage a client's portal login after creation (credentials, permissions, invite status). */
+function PortalTab({ c }: { c: ClientProfile }) {
+  const p = c.portal ?? { enabled: false, email: c.email, password: "", mustChange: true, twoFactor: false, permissions: ["projects", "documents", "payments", "messages"], status: "not-invited" as const };
+  const save = (next: typeof p) => clientsStore.set((l) => l.map((x) => (x.id === c.id ? { ...x, portal: { ...next, status: next.enabled ? (x.portal?.status === "active" ? "active" : "invited") : "not-invited" } } : x)));
+  return (
+    <div className="space-y-3">
+      <div className="capsule flex items-center gap-2.5 rounded-full px-3 py-2 text-[12.5px]"><span className={`h-2 w-2 rounded-full ${p.status === "active" ? "bg-primary" : p.status === "invited" ? "bg-[oklch(0.75_0.15_75)]" : "bg-foreground/25"}`} />
+        {p.status === "active" ? "Signed in to their portal" : p.status === "invited" ? "Invite sent, not signed in yet" : "No portal access yet"}</div>
+      <PortalSettings value={p.password ? p : { ...p, password: "" }} onChange={save} />
+    </div>
+  );
+}
+
 function Profile({ c, tab, setTab, onClose, onSend }: { c: ClientProfile; tab: Tab; setTab: (t: Tab) => void; onClose: () => void; onSend: (t: string) => void }) {
   return (
     <Layer onClose={onClose}>
@@ -186,7 +203,7 @@ function Profile({ c, tab, setTab, onClose, onSend }: { c: ClientProfile; tab: T
           </div>
         </div>
         <div className="mx-4 flex gap-1 rounded-full bg-muted/70 p-1">
-          {(["overview", "chat", "updates"] as Tab[]).map((t) => (
+          {(["overview", "chat", "updates", "portal"] as Tab[]).map((t) => (
             <button key={t} onClick={() => setTab(t)} className="relative h-9 flex-1 rounded-full text-[12.5px] font-medium capitalize">
               {tab === t && <motion.span layoutId="profile-tab" className="gloss-btn absolute inset-0 rounded-full" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
               <span className="relative">{t}{t === "chat" ? ` · ${c.chat.length}` : ""}</span>
@@ -196,7 +213,7 @@ function Profile({ c, tab, setTab, onClose, onSend }: { c: ClientProfile; tab: T
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <AnimatePresence mode="wait">
             <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }} className="h-full">
-              {tab === "overview" ? <Overview c={c} /> : tab === "chat" ? <Chat c={c} onSend={onSend} /> : <Updates c={c} />}
+              {tab === "overview" ? <Overview c={c} /> : tab === "chat" ? <Chat c={c} onSend={onSend} /> : tab === "updates" ? <Updates c={c} /> : <PortalTab c={c} />}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -206,45 +223,16 @@ function Profile({ c, tab, setTab, onClose, onSend }: { c: ClientProfile; tab: T
   );
 }
 
-const tints: Tint[] = ["mint", "lime", "peach", "rose"];
-
-function AddClient({ onClose, onAdd }: { onClose: () => void; onAdd: (c: ClientProfile) => void }) {
-  const [f, setF] = useState({ name: "", company: "", email: "", phone: "", city: "", status: "lead" as ClientStatus });
-  const ok = f.name.trim() && f.company.trim();
-  const field = (k: keyof typeof f, label: string, type = "text") => (
-    <label className="block"><span className="text-[11px] text-muted-foreground">{label}</span>
-      <input type={type} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} className="capsule mt-1 h-10 w-full rounded-full px-4 text-[13px] outline-none" /></label>
-  );
-  return (
-    <Layer onClose={onClose}>
-    <motion.div className="modal-scrim fixed inset-0 z-[85] grid place-items-end p-3 sm:place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.form role="dialog" aria-modal="true" aria-label="Add a client" onClick={(e) => e.stopPropagation()} initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 10, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 32 }}
-        onSubmit={(e) => { e.preventDefault(); if (!ok) return; onAdd({ id: crypto.randomUUID(), ...f, tint: tints[Math.floor(Math.random() * 4)]!, since: "Nov 2026", billed: 0, outstanding: 0, contacts: [{ name: f.name, role: "Primary contact" }], tags: [statusLabel[f.status]], notes: "Added just now.", chat: [], updates: [{ id: "n", text: "Client profile created", time: "Just now", kind: "project" }] }); }}
-        className="modal-card max-h-[90dvh] w-full max-w-[460px] space-y-3 overflow-y-auto rounded-[32px] p-5 [scrollbar-width:none]">
-        <div className="flex items-center gap-3"><span className="ink-ball grid h-10 w-10 place-items-center rounded-full text-ink-foreground"><UserPlus className="h-4 w-4" /></span>
-          <div className="flex-1"><p className="text-[15px] font-semibold">Add a client</p><p className="text-[12px] text-muted-foreground">You can invite them to their portal later.</p></div>
-          <button type="button" onClick={onClose} aria-label="Close" className="gloss-btn grid h-9 w-9 place-items-center rounded-full"><X className="h-4 w-4" /></button></div>
-        <div className="grid gap-3 sm:grid-cols-2">{field("name", "Contact name")}{field("company", "Company")}{field("email", "Email", "email")}{field("phone", "Phone")}</div>
-        {field("city", "City")}
-        <div className="flex gap-1 rounded-full bg-muted/70 p-1">
-          {(["lead", "active"] as ClientStatus[]).map((s) => (
-            <button type="button" key={s} onClick={() => setF({ ...f, status: s })} className="relative h-8 flex-1 rounded-full text-[12px] font-medium">
-              {f.status === s && <motion.span layoutId="add-status" className="gloss-btn absolute inset-0 rounded-full" />}<span className="relative">{statusLabel[s]}</span></button>
-          ))}
-        </div>
-        <button disabled={!ok} className="bg-success h-11 w-full rounded-full text-[13px] font-medium text-primary-foreground disabled:opacity-50">Save client</button>
-      </motion.form>
-    </motion.div>
-    </Layer>
-  );
-}
-
 export function ClientsPage({ top }: { top: ReactNode }) {
-  const [list, setList] = useState(clientProfiles);
+  const list = clientsStore.use();
+  const setList = clientsStore.set;
+  const [toast, setToast] = useState<string | null>(null);
+  const want = intent.use();
   const [filter, setFilter] = useState<"all" | ClientStatus>("all");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<{ id: string; tab: Tab } | null>(null);
   const [adding, setAdding] = useState(false);
+  useEffect(() => { if (want === "new-client" && intent.take("new-client")) setAdding(true); }, [want]);
   const shown = useMemo(() => list.filter((c) => (filter === "all" || c.status === filter) && `${c.name} ${c.company}`.toLowerCase().includes(q.toLowerCase())), [list, filter, q]);
   const current = list.find((c) => c.id === open?.id);
   const send = (text: string) => current && setList((l) => l.map((c) => c.id === current.id ? { ...c, chat: [...c.chat, { id: crypto.randomUUID(), from: "me", text, time: "Now" }] } : c));
@@ -268,8 +256,9 @@ export function ClientsPage({ top }: { top: ReactNode }) {
       {!shown.length && <p className="mt-6 text-center text-[13px] text-muted-foreground">No clients match. Try another filter.</p>}
       <AnimatePresence>
         {current && open && <Profile key="p" c={current} tab={open.tab} setTab={(tab) => setOpen({ id: current.id, tab })} onClose={() => setOpen(null)} onSend={send} />}
-        {adding && <AddClient key="a" onClose={() => setAdding(false)} onAdd={(c) => { setList((l) => [c, ...l]); setAdding(false); setOpen({ id: c.id, tab: "overview" }); }} />}
+        {adding && <ClientForm key="a" onClose={() => setAdding(false)} onAdd={(c) => { setList((l) => [c, ...l]); setAdding(false); setToast(c.portal?.enabled ? `${c.company} added · portal invite sent` : `${c.company} added`); setOpen({ id: c.id, tab: "overview" }); }} />}
       </AnimatePresence>
+      <Toast msg={toast} onDone={() => setToast(null)} />
     </>
   );
 }

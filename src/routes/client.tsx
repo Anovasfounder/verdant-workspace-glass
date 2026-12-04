@@ -4,6 +4,7 @@ import { QuickDock } from "@/components/portal/QuickDock";
 import { ClientMobileBar, ClientSidebar, ClientTopPill } from "@/components/portal/ClientShell";
 import { AmountDue, CurrentProject, Hello, SharedFiles } from "@/components/portal/ClientSections";
 import { ActionStack, Notifications, StatGrid } from "@/components/portal/HomeSections";
+import { Gate } from "@/components/portal/Gate";
 import { SheetProvider, SheetScene } from "@/components/portal/Sheet";
 import { clientSheets, sheetSearch } from "@/components/portal/sheets";
 import { amountDue, clientStats, clientActions, clientUpdates, clientUser, currentProject, files, milestones } from "@/data/client";
@@ -28,6 +29,7 @@ function ClientOverview() {
   const navigate = Route.useNavigate();
   const go = useCallback((id: string | null, { replace }: { replace: boolean }) => navigate({ search: id ? { sheet: id } : {}, replace, resetScroll: false }), [navigate]);
   return (
+    <Gate need="client">
     <SheetProvider current={sheet ?? null} onNavigate={go} sheets={clientSheets}>
       <div className="client-theme min-h-screen overflow-x-clip">
         <ClientSidebar />
@@ -40,6 +42,7 @@ function ClientOverview() {
         </SheetScene>
       </div>
     </SheetProvider>
+    </Gate>
   );
 }
 

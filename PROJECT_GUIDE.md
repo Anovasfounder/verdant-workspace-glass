@@ -28,19 +28,29 @@ only change local React state.
 
 ## Pages and sheets
 
-There are **two pages**. Everything else opens as a **sheet**: it slides up from the bottom over the home page with rounded corners and a gap at the top, the page behind recedes, and you close it by dragging the handle down, tapping outside, pressing Esc or Back. The open sheet is in the URL (`/?sheet=leads`, `/client?sheet=payments`). Registry: `src/components/portal/sheets.tsx`.
+There are **two app pages** plus the sign-in screens. Everything else opens as a **sheet**: it slides up from the bottom over the home page with rounded corners and a gap at the top, the page behind recedes, and you close it by dragging the handle down, tapping outside, pressing Esc or Back. The open sheet is in the URL (`/?sheet=leads`, `/client?sheet=payments`). Registry: `src/components/portal/sheets.tsx`.
 
 | Page | File | What it shows |
 |---|---|---|
 | `/` | `routes/index.tsx` | Freelancer Home: greeting, 4 stat tiles with sparklines, "Needs your action" stack, swipeable notifications, active projects |
 | `/client` | `routes/client.tsx` | Client Overview: stats, AI summary, action stack, updates, current project + revision request, amount due, shared files |
+| `/login` | `routes/login.tsx` | Sign in: Workspace / "I'm a client" switch, email + password, Google, and four demo accounts (freelancer, agency owner, team member, client) |
+| `/signup` | `routes/signup.tsx` | Create account: account → freelancer or agency → workspace (name, team size, services) → invite team (agency) → done |
+
+Both app pages are wrapped in `Gate`: signed out → `/login`. Who is signed in decides what you see:
+- **Freelancer** — every section except Team.
+- **Agency owner / admin** — everything, plus **Team** and the **account switcher** (profile menu → Switch account, or the Team page) to view the workspace as any teammate; a "Viewing as … · Back to me" pill shows while doing so.
+- **Agency member** — only the sections their role (or the owner's overrides) allows, and only projects assigned to them (managers and finance see all projects). Opening a locked section shows a "No access" card.
+- **Client** — the client portal, signed in with the login the freelancer set up in Clients → Add client → Portal access (demo: asha@ashafoods.in / asha2026).
 
 | Sheet (freelancer, on `/`) | Component | What it shows |
 |---|---|---|
 | `leads` | `Leads.tsx` | Pipeline value + chart, sources, quality stack, kanban with swipe-to-move |
 | `chats` | `Chats.tsx` | Folder tabs, swipe-to-pin threads, typed bubbles |
 | `marketing` | `Marketing.tsx` | Public page card (copy/share, "available" switch, views), lead sources by value, content calendar (pick a day, plan a post), reviews (testimonial carousel + "ask for review"), referral reward (switch, amount, copyable message) |
-| `clients` | `Clients.tsx` | Client cards, profile drawer, add-client form |
+| `projects` | `ProjectsBoard.tsx` | Summary strip, status filter + search, project cards (stage, progress, revisions left, team avatars). **New project wizard**: client (pick or create) → basics (type, brief, dates, priority) → scope (deliverables with suggestions, requirements, links, tags) → commitments (revisions, extra revision rate, reply time, support days, channel, check-ins) → quote (line items, GST, discount, totals, payment milestones with presets) → files & team (attach docs, assign members, lead) → review. Project detail: overview (status, stage, progress, requirements checklist, commitments), scope, money (hidden for roles without Money), files, team |
+| `clients` | `Clients.tsx` + `ClientForm.tsx` | Client cards (portal badge), profile drawer with Overview / Chat / Updates / **Portal** tabs. **Add client**: contact (people, industry, source, notes) → business & billing (GSTIN, PAN, address, currency, terms, channel) → portal access (login email, temporary password with show/copy/regenerate, must-change, two-step, permissions, invite by email/WhatsApp/link) → review |
+| `team` | `Team.tsx` | Agency owner/admin only. Account switcher, people (edit role, section toggles, project assignment, profile, remove, view as), roles × sections matrix, invite member (role defaults, sections, projects, invite link) |
 | `documents` | `FreelancerDocuments.tsx` | Paper-stack filters by type, every doc with its draft→sent→viewed→signed/paid steps, Send / Nudge / copy link, "Latest" activity |
 | `money` | `Money.tsx` | Manual vs Automatic, wallet methods, revenue, requests, funds + withdraw |
 | `tools` | `Tools.tsx` | 12 document generators with a 5-step wizard |
@@ -67,11 +77,12 @@ Old URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents
 - `ThemeToggle.tsx` — the light/dark switch fixed in the top-left corner (rendered once in `__root.tsx`); `src/lib/theme.ts` holds the theme state, storage, no-flash boot script and the circular View Transition reveal. Dark palette lives in the `.dark` block at the end of `styles.css`.
 - `Widgets.tsx` — Apple-style widget kit: `Widget`, `SectionHead`, `SlideToAct`, `HoldButton`, `Switch`, `Toast`, `WeekCalendar`, `EventRow`.
 - `HomeSections.tsx` — `Hero` (large off-centre greeting, vertical date on wide screens), `SecLabel` (numbered section label), `StatGrid`, `ActionStack` (a list: each row has Later + one action), `Notifications`, `Projects` (cards with an ensō progress ring). `ClientSections.tsx` — `Hello`, `CurrentProject`, `AmountDue`, `SharedFiles`.
+- `Workspace.tsx` — `MemberAvatar`, `AvatarStack`, `useAccess()`, `useMyProjects()`, `SectionGuard`, `ViewingAsBanner`, `AccountSwitcher` (swipeable cover-flow of teammates). `Gate.tsx` — sign-in gate for the two pages. `Forms.tsx` — modal / stepper / field kit for big forms. `components/auth/Auth.tsx` — sign-in screen shell and inputs.
 - `QuickDock.tsx` (to-do, GST calculator; closes on outside tap / Escape), `Notch.tsx` (hidden until opened), `useCountUp.ts`.
 
 ## Data (`src/data/`) — all sample data, typed
 
-`home.ts`, `leads.ts` (+ `nextStage`, `prevStage`, `pipelineValue`), `chats.ts`, `clients.ts`, `client.ts`, `documents.ts`, `money.ts`, `tools.ts`,
+`team.ts` (roles, sections, members), `projects.ts` (full project records + `quoteTotals`, `milestoneAmounts`, `toCard`), `home.ts`, `leads.ts` (+ `nextStage`, `prevStage`, `pipelineValue`), `chats.ts`, `clients.ts`, `client.ts`, `documents.ts`, `money.ts`, `tools.ts`,
 `clientPayments.ts` (+ `gstSplit`, `planSummary`, `markPaid`), `clientProjects.ts` (+ `phaseProgress`; phases carry `headline` and `owner`), `src/lib/flow.ts` (timeline layout + pan clamp, tested), `clientMessages.ts`, `marketing.ts` (+ `sourceStats`), `freelancerDocs.ts` (+ `docSteps`, `stageIndex`, `waitingOnClient`), `activity.ts` (bell feeds, search index + `searchItems`).
 Pure helpers are tested in `src/test/`. These shapes are meant to become the database schema later.
 
@@ -94,8 +105,8 @@ Font: SF Pro Display stack with Geist fallback. Text selection and pinch-zoom ar
 
 ## Known gaps / next steps
 
-1. No backend: enable Lovable Cloud (Supabase) and turn `src/data/*` shapes into tables + auth (freelancer vs client roles).
-2. Payments, e-sign codes, reminders, review requests, "send to client", downloads and log out are simulated in local state.
+1. No backend: sign-in, roles, members, projects and clients are front-end only (localStorage via `src/lib/session.ts`). Enable Lovable Cloud (Supabase) and turn these stores into tables + real auth; keep `src/lib/access.ts` as the rules.
+2. Payments, e-sign codes, reminders, review requests, invites, "send to client" and downloads are simulated in local state. The client portal still shows Asha's sample data for any client login.
 3. Profile rows (My profile, Account settings, Go Pro) and the Settings button don't open anything yet.
 4. Some Notch numbers are still hardcoded and can drift from page data.
 
