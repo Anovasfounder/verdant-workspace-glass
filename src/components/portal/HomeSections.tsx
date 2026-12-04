@@ -56,12 +56,14 @@ export function Hero({ name, eyebrow, children }: { name: string; eyebrow?: stri
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const date = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
+  // Greeting and date depend on the visitor's clock; the server renders in UTC, so the
+  // text may differ at hydration. That's expected: React keeps the browser's version.
   return (
     <motion.section {...rise(0)} className="flex items-stretch gap-[clamp(16px,1.6vw,40px)] xl:max-w-[calc(100%-480px)]">
-      <p aria-hidden className="tategaki hidden shrink-0 border-r border-foreground/10 pr-[clamp(12px,0.8vw,20px)] t-xs font-medium uppercase text-muted-foreground xl:block">{date}</p>
+      <p aria-hidden suppressHydrationWarning className="tategaki hidden shrink-0 border-r border-foreground/10 pr-[clamp(12px,0.8vw,20px)] t-xs font-medium uppercase text-muted-foreground xl:block">{date}</p>
       <div className="min-w-0">
-        <p className="t-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">{eyebrow}<span className="xl:hidden">{eyebrow ? ` · ${date}` : date}</span></p>
-        <h1 className="t-hero mt-[clamp(8px,0.6vw,16px)] font-semibold">{greet},<br /><span className="text-foreground/45">{name}.</span></h1>
+        <p className="t-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">{eyebrow}<span suppressHydrationWarning className="xl:hidden">{eyebrow ? ` · ${date}` : date}</span></p>
+        <h1 className="t-hero mt-[clamp(8px,0.6vw,16px)] font-semibold"><span suppressHydrationWarning>{`${greet},`}</span><br /><span className="text-foreground/45">{name}.</span></h1>
         <div className="t-md mt-[clamp(12px,1vw,24px)] max-w-[52ch] text-muted-foreground">{children}</div>
       </div>
     </motion.section>
