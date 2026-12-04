@@ -1,6 +1,6 @@
 # Claude Code instructions — Verdant Workspace Glass
 
-Read `AGENTS.md` (Lovable rules + project conventions) and `PROJECT_GUIDE.md` (what every page, component and data file does) before changing code.
+Read `AGENTS.md` (Lovable rules + project conventions), `PROJECT_GUIDE.md` (what every page, component and data file does) and, before any UI work, `DESIGN_SYSTEM.md` (type, spacing, radius, controls, cards, lists, chat, overlays) before changing code.
 
 ## How we work
 - The owner gives instructions in chat; implement them, commit, and push to `main`.

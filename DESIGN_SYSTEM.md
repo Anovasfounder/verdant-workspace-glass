@@ -1,0 +1,246 @@
+# Verdant design system
+
+The rules every component follows, existing and future. Read this before building or changing UI.
+The look (palette, glass, gloss, leather, widgets) stays as it is; this file fixes **size, weight,
+spacing, alignment and rhythm**, so every screen reads as one calm, professional product on a
+13" laptop and on a 32" display.
+
+Tokens live in `src/styles.css` ("Design system tokens" and "Fluid scale"). All sizes below are
+**what you see at 1440px wide**. Everything grows smoothly to about 1.2× by 2560px. Never add
+breakpoint-by-breakpoint font sizes to fake this.
+
+---
+
+## 1. Principles
+
+1. **One job per screen area.** Each card answers one question. If a card needs two headers, split it.
+2. **Fewer, larger things (Kanso).** Prefer one strong number or title over five small labels.
+3. **Space carries meaning.** Closer means related. Spacing between groups is always larger than spacing inside a group (at least 1.5×).
+4. **Align to edges, not to centres.** Text starts on the same left line down the card. Centre only hero numbers, empty states and system notices.
+5. **Calm by default.** Colour, motion and weight are for status and the primary action. Everything else is neutral.
+6. **Readable first.** Nothing under 11px. Body copy 15px. Muted text still passes 4.5:1 contrast.
+
+---
+
+## 2. Typography
+
+### Type roles
+
+Use the role class. Don't pick a px size.
+
+| Role | Class | Size @1440 → 2560 | Line height | Weight | Use for |
+|---|---|---|---|---|---|
+| Display | `t-hero` | 30 → 58 | 1.04 | 600 | Home greeting only |
+| Title 1 | `type-title-1` | 28 → 50 | 1.05 | 600, −0.03em | Page/section title (`SectionHead`) |
+| Title 2 | `type-title-2` | 20 → 28 | 1.2 | 600, −0.02em | Modal titles, big card titles |
+| Headline | `type-headline` | 16 → 20 | 1.3 | 600, −0.01em | Card titles, chat header name |
+| Body | `type-body` | 15 → 18 | 1.5 | 400 | Messages, paragraphs, descriptions |
+| Callout | `type-callout` | 14 → 17 | 1.4 | 500 | List-row titles, button labels (L) |
+| Subhead | `type-subhead` | 13 → 15.5 | 1.4 | 400 | Secondary lines, inputs, button labels (M) |
+| Footnote | `type-footnote` | 12 → 14 | 1.35 | 400/500 | Meta, timestamps, tags, chip labels |
+| Caption | `type-caption` | 11 → 13 | 1.3 | 500, +0.1em, UPPERCASE | Eyebrows, column labels |
+| Number | `t-num` / `display-num` | 26 → 44 | 1 | 600 | Money and stat figures (tabular) |
+
+- **Weights:** only 400, 500 and 600. 700 is allowed only for one-character marks (like `#2`). Never use weight alone to show status; pair it with colour or an icon.
+- **Colour:** primary text `text-foreground`; secondary `text-muted-foreground`; tertiary is `text-muted-foreground` at no less than 80% opacity. Never put grey text on a tinted fill.
+- **Numbers:** money and counts use tabular figures (`display-num` or `[font-feature-settings:'tnum']`), so columns line up.
+- **Line length:** paragraphs 45–75 characters (`max-w-[68ch]`), headers up to `88ch`.
+- **Truncation:** single-line names and previews `truncate`. Never truncate the main message or the amount.
+- **Inside sections (`.ui-scale`)**, legacy `text-[13px]` style classes still work (they get a readability floor and fluid growth). New code uses the roles. Don't use half sizes (12.5, 13.5) in new code.
+
+---
+
+## 3. Spacing
+
+A 4px grid. In Tailwind units (1 = 4px, scaled fluidly inside sections):
+
+| Token | px | Tailwind | Use |
+|---|---|---|---|
+| 3xs | 2 | `0.5` | Hairline nudges only |
+| 2xs | 4 | `1` | Between consecutive bubbles of one sender; icon to badge |
+| xs | 6 | `1.5` | Icon to label inside a small control |
+| sm | 8 | `2` | Icon to label in M/L controls; between list rows; between chips |
+| md | 12 | `3` | Avatar to text; label to value; inside compact tiles |
+| lg | 16 | `4` | Card header to content; between blocks in a card (`gap-in`) |
+| xl | 20 | `5` | Card padding (default) |
+| 2xl | 24 | `6` | Modal padding; between sender groups in chat |
+| 3xl | 32 | `8` | Between card groups when not using `gap-g` |
+| section | 40 → 80 | `gap-s` / `--section` | Between page sections |
+
+Fluid spacing tokens:
+
+- `p-pad` (18 → 34): hero cards and home tiles.
+- `p-pad-sm` (14 → 22): compact cards, rows and bubbles.
+- `gap-g` (14 → 28): between cards in a grid.
+- `gap-in` (10 → 18): between blocks inside a card.
+
+**Rhythm rule:** the space inside a group must be smaller than the space between groups. Typical
+ladder: row items 8, blocks in a card 16, cards 20 (`gap-g`), sections 40+.
+
+**Overflow and clipping:** a scroll container clips both axes. Any horizontal scroller (carousels,
+chip rows, tab strips) gets at least `py-2` inside it, with `-my-2` outside if needed, so lifts,
+hover offsets and shadows aren't cut. Swipe rows clip only the x-axis (`overflow-x-clip`).
+Content that bleeds to a card edge (`-mx-5 px-5`) keeps the card's padding as its scroll padding
+(`scroll-px-5`), so the first item lines up with the card title.
+
+---
+
+## 4. Shape (radius)
+
+| Radius | Use |
+|---|---|
+| 8 | Tiny inner bits: skeleton bars, mini thumbnails |
+| 12 | Inputs and thumbs nested with a 12–16px gap |
+| 16 | Inner tiles, menu rows |
+| 20 | List rows, small cards |
+| 22 | Chat bubbles and message cards (6px "tail" corner on the sender side) |
+| 26 | `widget-inner` |
+| 28–30 | Standalone cards, panels, popovers |
+| 34 | `widget` shell, modals, phone sheets |
+| full | Buttons, chips, pills, badges, avatars, segmented controls |
+
+**Nested corners must be concentric:** inner radius = outer radius − gap, with the fixes for roomy
+padding and fixed shapes described in `AGENTS.md`. Example: a 24px card with 8px padding → 16px
+inner screen.
+
+---
+
+## 5. Elevation and layers
+
+| Level | Look | Use |
+|---|---|---|
+| 0 Flat | `shadow-[0_0_0_1px_oklch(0.2_0_0/0.06)]` | Inner cards, bubbles, rows on a tinted surface |
+| 1 Raised | `shadow-soft` | Cards on the page, the selected row |
+| 2 Control | `gloss-btn`, `capsule` | Buttons and chips |
+| 3 Overlay | `pop-glass`, `modal-card` | Popovers, modals |
+
+Z-index ladder (don't invent new values): content 0–10 · in-card menus 20 · dock 40 · sheet
+backdrop 55 · sheet panel 60 · shell nav 65 · `Layer` modals 85 · `Pop` popovers 90 · coming-soon 200.
+
+---
+
+## 6. Controls
+
+| Size | Height | Tailwind | Label | Icon | Side padding | Use |
+|---|---|---|---|---|---|---|
+| S | 32 | `h-8` | footnote, 500 | 14 (`h-3.5`) | `px-3` | Chips, filters, inline row actions |
+| M | 40 | `h-10` | subhead, 500 | 16 (`h-4`) | `px-4` | Default buttons, inputs, search, segmented |
+| L | 44 | `h-11` | callout, 500 | 16–18 | `px-5` | Primary CTA, composer, any phone action |
+| XL | 52 | `h-13` | callout, 600 | 20 | `px-6` | Hero actions (Withdraw, Slide to pay) |
+
+- Icon-only buttons are circles at the same height (`w-10 h-10`), and always have `aria-label`.
+- **Tap targets:** at least 40px on desktop and 44px on phones. If the visual is smaller, extend the hit area with padding.
+- One primary button per view (`bg-ink` or `bg-success`). Secondary buttons are `gloss-btn` or `capsule`; tertiary are text-only.
+- Order buttons with the primary on the right on desktop. On phones, full width with the primary at the bottom.
+- Disabled: 40% opacity and no shadow change. Loading: keep the width and swap the label for a spinner.
+
+**Chips / tags / badges**
+
+- *Chip* (interactive filter): S size, `capsule`; active is `bg-ink text-ink-foreground` or `ink-ball`.
+- *Tag* (status, not clickable): `tag tag-*` or `capsule-done`, `px-2.5 py-1`, footnote 500. Text must contrast with the fill.
+- *Badge* (count): min 18×18, `notif-badge`, 11px 600 tabular, centred.
+
+**Inputs:** M or L height, `px-4`, subhead text. Label above in footnote 500 muted, 6px gap. Helper or error text below in footnote. Focus ring 2px `primary/30`. Search fields include a 16px leading icon with an 8px gap.
+
+**Tabs:** segmented capsule (`capsule` + `ink-ball` thumb, M height) for 2–5 views; folder tabs for list filters. Counts are badges. Strips that may overflow get the right-edge fade mask.
+
+---
+
+## 7. Cards
+
+```
+widget (34 radius, 8 padding)
+└─ widget-inner (26 radius)  p-5 default · p-pad hero · p-4 compact
+   ├─ header row:  title (type-headline) + sub (type-footnote, muted)   … actions right (S/M)
+   │               16px below
+   ├─ content blocks, gap-in between them
+   │               20px below
+   └─ footer actions (M/L), right-aligned or full width
+```
+
+- The header title and the first content line start on the same left edge. Don't add extra `px-1` to the title.
+- Header actions centre on the title line, not the whole header block.
+- Empty card states: centred, muted subhead, one secondary action, at least 120px tall.
+- Cards in the same row stretch to equal height only when they share a bottom action line. Otherwise use `items-start`.
+
+---
+
+## 8. Lists and rows
+
+- Row: min height 56 (avatar 40–44), padding 12, gap 12 from avatar to text.
+- Line 1: title (callout, 500–600) with the meta (footnote, muted) right-aligned on the same baseline.
+- Line 2: preview (subhead, muted; foreground 500 if unread). Trailing badge right-aligned.
+- Line 3 (optional): context (footnote, muted).
+- Separate rows with **either** an 8px gap (card-like rows) **or** a 1px divider inset to the text start (flat lists), never both.
+- Selected row: opaque surface + Raised shadow + a 3px primary bar on the left. Never translucent.
+
+**Swipe rows:**
+
+- The action tray sits behind the row and only shows while it slides (opacity follows the drag).
+- Actions are M icon buttons (40), 8 apart and 12 from the edge, vertically centred.
+- The row keeps its shadow while open. The list keeps at least 8px between rows, so a lifted row never overlaps its neighbours.
+
+---
+
+## 9. Chat (Chats, client Messages)
+
+The thread is the product. It should read like a professional messenger, not a feed of cards.
+
+- **Pane:** tinted surface `oklch(0.975 0.002 260)`. Message column `px-6 py-6` on desktop and `px-3 py-4` on phones. Messages are capped at a comfortable column (`max-w-[760px]` for the readable area, bubbles up to 75% of it).
+- **Bubbles:** `type-body`. Padding `px-4 py-3` (`p-pad-sm` for wide screens). Radius 22 with a 6px tail corner on the sender's side (`rounded-br-md` for me, `rounded-bl-md` for them). Mine are `bg-ink`; theirs are white with a Flat ring.
+- **Grouping:** consecutive messages from one sender sit 4px apart and form a group. Only the last bubble keeps the tail. Groups are 16–20px apart. Date separators have 24px around them.
+- **Timestamps:** footnote, muted, under the last bubble of a group (4px gap), aligned to the bubble's side. Read receipts sit beside the time.
+- **Their avatar:** 32px, beside the last bubble of their group (bottom aligned). Earlier bubbles in the group are indented by the same 32 + 8px.
+- **Rich messages** (revision, invoice, file, delivery): same tail rules, width `min(440px, 85%)`, padding 16–20, header row = tag (footnote 500) + time on the right, title in callout 500, actions S/M.
+- **System events** (project updates): centred, `max-w-[560px]`, footnote, `bg-accent/70` pill with an icon. No tail, no avatar.
+- **Header:** 64–72px tall. Avatar 40, name `type-headline`, status footnote muted, actions M on the right.
+- **Composer:** mode chips S above the field (8px gap). Field L (44+) with `type-subhead`/`type-body` text. Attach and emoji as M icon buttons. Send is an L circle, disabled at 40% until there's text. Footer padding 12/16.
+- **Scroll:** opens at the newest message. New messages scroll into view smoothly. The page itself never scrolls behind the thread on desktop.
+
+---
+
+## 10. Overlays
+
+- **Modal** (`Layer` + `modal-scrim` + `modal-card`): radius 34, padding 24 (`p-6`). Title in `type-title-2`, body subhead, footer actions L. Widths 440 / 560 / 720 / 880. On phones, a bottom sheet with 8px side margins.
+- **Popover** (`Pop`): `pop-glass`, radius 28, padding 10. Rows are 44 tall with radius 18 (concentric), label callout and hint footnote.
+- **Toast:** bottom centre above the dock, `capsule`, M height, one line plus an optional action. Auto-dismiss after 3–4s.
+
+---
+
+## 11. Layout
+
+- **Page frame:** sections sit in the sheet with fluid side padding, content capped at 1760px. Home pages cap at 1960px.
+- **Grids:** 12 columns; preferred splits 7/5 and 8/4 (asymmetry, Fukinsei). 3-up for equal items. `gap-g` between cards. Single-column mobile grids use `grid-cols-[minmax(0,1fr)]`.
+- **Headers:** every section starts with `SectionHead`. The page title sits at the same height on every section.
+- **Full-height tools** (chat, editors) fit `100dvh` minus the header and scroll inside themselves.
+- **Breakpoints:** phone < 640, tablet 640–1023, laptop 1024–1599, desktop 1600–2199, large ≥ 2200. Layout changes at those points; type and spacing scale fluidly in between.
+
+---
+
+## 12. Motion
+
+- Animate only `transform` and `opacity` (see the performance rules in `AGENTS.md`).
+- Tap feedback 100–150ms (`whileTap` scale 0.95–0.97). Popovers 180–220ms. Sheets and drawers use a spring (stiffness 300–420, damping 30–36).
+- Items enter with an 8–12px rise and a fade, staggered by at most 50ms. Exit faster than enter.
+- Respect `prefers-reduced-motion`: no loops, no parallax.
+
+---
+
+## 13. Accessibility checklist (every component)
+
+- Contrast: text 4.5:1, large text and icons 3:1, including on tinted tags.
+- Every icon-only control has an `aria-label`. Selected states use `aria-current` or `aria-pressed`.
+- Focus is visible (ring), the order follows reading order, and Escape closes the top layer only.
+- Tap targets meet the sizes in section 6. Nothing relies on hover alone.
+
+---
+
+## 14. Before you ship a component
+
+- [ ] Uses type roles (or legacy sizes inside `.ui-scale`); no half-pixel sizes in new code
+- [ ] Spacing is on the 4px grid, with smaller gaps inside groups than between them
+- [ ] Nested radii are concentric
+- [ ] Control sizes match S/M/L/XL; tap targets are big enough
+- [ ] Nothing is clipped: shadows, hover lifts, focus rings, first and last carousel items
+- [ ] Checked at 390, 1440 and 2560 wide
+- [ ] Empty, loading and long-text states look intentional

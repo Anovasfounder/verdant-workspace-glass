@@ -105,7 +105,7 @@ function Countdown({ onRemind, reminded }: { onRemind: () => void; reminded: boo
 /* ---------- Deliverables gallery + lightbox ---------- */
 function Screen({ d, big }: { d: Deliverable; big?: boolean }) {
   return (
-    <div className={`relative overflow-hidden ${big ? "rounded-[24px]" : "rounded-[18px]"} bg-white shadow-[0_0_0_1px_oklch(0.2_0_0/0.06)]`}>
+    <div className={`relative overflow-hidden ${big ? "rounded-[24px]" : "rounded-[16px]"} bg-white shadow-[0_0_0_1px_oklch(0.2_0_0/0.06)]`}>
       <div className="flex items-center gap-1 px-3 py-2"><span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.7_0.18_25)]" /><span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.8_0.15_85)]" /><span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.72_0.17_150)]" /></div>
       <div className={`${big ? "h-56 sm:h-72" : "h-24"} mx-2 rounded-[12px]`} style={{ background: `linear-gradient(150deg, ${d.tone[0]}, ${d.tone[1]})` }}>
         <div className="flex h-full flex-col justify-end gap-1.5 p-3">
@@ -142,16 +142,17 @@ function Deliverables({ items, onOpen }: { items: Deliverable[]; onOpen: (d: Del
   const waiting = items.filter((d) => d.status === "review").length;
   return (
     <Widget i={3} innerClassName="p-4 sm:p-5">
-      <div className="flex items-center justify-between px-1"><p className="text-[15px] font-semibold">Deliveries</p>
-        <span className={`${waiting ? "tag tag-peach" : "capsule-done"} px-2.5 py-1 text-[11px] font-semibold`}>{waiting ? `${waiting} to review` : "All approved"}</span></div>
-      <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-5 sm:px-5">
+      <div className="flex items-center justify-between gap-3"><div><p className="type-headline">Deliveries</p><p className="type-footnote mt-0.5 text-muted-foreground">Tap a screen to review it full size</p></div>
+        <span className={`${waiting ? "tag tag-peach" : "capsule-done"} type-footnote shrink-0 rounded-full px-3 py-1.5 font-medium`}>{waiting ? `${waiting} to review` : "All approved"}</span></div>
+      {/* py-3/-my-1 leaves room for the hover lift and shadows inside the scroller (it clips both axes). */}
+      <div className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-3 pt-2 [scrollbar-width:none] sm:-mx-5 sm:scroll-px-5 sm:px-5">
         {items.map((d, i) => (
           <motion.button key={d.id} layoutId={`deliv-${d.id}`} onClick={() => { haptic(); onOpen(d); }} whileHover={{ y: -4 }} whileTap={{ scale: 0.96 }}
             initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ ...springy, delay: 0.05 * i }}
-            className="w-[200px] shrink-0 snap-start rounded-[24px] bg-muted/60 p-2 text-left">
+            className="w-[clamp(200px,14vw,260px)] shrink-0 snap-start rounded-[24px] bg-muted/60 p-2 text-left transition-shadow hover:shadow-soft">
             <Screen d={d} />
-            <div className="flex items-center justify-between gap-2 px-1.5 pb-1 pt-2.5">
-              <div className="min-w-0"><p className="truncate text-[13px] font-medium">{d.name}</p><p className="text-[11px] text-muted-foreground">{d.date}</p></div>
+            <div className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-3">
+              <div className="min-w-0"><p className="type-callout truncate font-medium">{d.name}</p><p className="type-footnote text-muted-foreground">{d.date}</p></div>
               {d.status === "approved" ? <span className="bg-success grid h-6 w-6 shrink-0 place-items-center rounded-full text-primary-foreground"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
                 : <span className="anim-pulse h-2.5 w-2.5 shrink-0 rounded-full bg-[oklch(0.78_0.15_65)]" />}
             </div>
@@ -225,10 +226,11 @@ export function ProjectsPage() {
     <>
       <SectionHead eyebrow={`Built by ${project.freelancer}`} title={project.name} sub={`${project.progress}% done · started ${project.start} · launch ${project.due}`} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-5"><Journey /><Deliverables items={items} onOpen={setOpen} /></div>
+        <div className="flex min-w-0 flex-col gap-5"><Journey /></div>
         <div className="flex min-w-0 flex-col gap-5">
           <Countdown reminded={reminded} onRemind={() => { haptic(); setReminded((r) => !r); if (!reminded) setToast("We'll remind you an hour before"); }} />
           <Revisions asking={asking} setAsking={setAsking} onSent={() => setToast("Change request sent to Arjun")} />
+          <Deliverables items={items} onOpen={setOpen} />
         </div>
       </div>
       <AnimatePresence>{open && <Lightbox d={items.find((x) => x.id === open.id) ?? open} onClose={() => setOpen(null)} onApprove={() => approve(open.id)} onChanges={() => { setOpen(null); setAsking(true); }} />}</AnimatePresence>

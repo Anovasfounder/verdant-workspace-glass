@@ -370,8 +370,13 @@ img { -webkit-user-drag: none; }
   background: linear-gradient(180deg, oklch(0.975 0.001 260), oklch(0.955 0.002 260));
   box-shadow: inset 0 0 0 1px oklch(0.2 0 0 / 0.06), inset 0 1px 0 oklch(1 0 0), 0 18px 40px -26px oklch(0.2 0 0 / 0.35);
 }
+/* A stretched widget (equal-height rows) grows its inner card too, never an empty shell. */
+@layer components {
+  .widget { display: flex; flex-direction: column; }
+  .widget > .widget-inner { flex: 1 1 auto; }
+}
 @utility widget-inner {
-  border-radius: 27px; background: oklch(1 0 0);
+  border-radius: 26px; background: oklch(1 0 0); /* concentric: 34px shell − 8px padding */
   box-shadow: 0 0 0 1px oklch(0.2 0 0 / 0.06), 0 1px 2px oklch(0.2 0 0 / 0.04), 0 8px 18px -14px oklch(0.2 0 0 / 0.25);
 }
 /* Paper thumbnail (documents, receipts) */
@@ -491,6 +496,34 @@ html.sheet-open :is(.sheet-scene, .quick-dock, .notch-bar) :is(*, *::before, *::
 @utility gap-s { gap: var(--section); }
 @utility p-pad { padding: var(--pad); }
 @utility px-pad { padding-left: var(--pad); padding-right: var(--pad); }
+
+/* ---------- Design system tokens (DESIGN_SYSTEM.md is the spec) ----------
+ * Type roles, inner spacing and control sizes for every component. All of them read as
+ * the listed size at 1440px wide and grow ~1.2× by 2560px. New components use these
+ * roles instead of picking a px size. */
+:root {
+  --fs-caption: clamp(11px, 0.14vw + 9px, 13px);
+  --fs-footnote: clamp(12px, 0.16vw + 9.7px, 14px);
+  --fs-subhead: clamp(13px, 0.2vw + 10.2px, 15.5px);
+  --fs-callout: clamp(14px, 0.22vw + 10.9px, 17px);
+  --fs-body: clamp(15px, 0.25vw + 11.5px, 18px);
+  --fs-headline: clamp(16px, 0.3vw + 11.8px, 20px);
+  --fs-title-2: clamp(20px, 0.5vw + 13px, 28px);
+  --fs-title-1: clamp(28px, 1.5vw + 8px, 50px);
+  --pad-sm: clamp(14px, 0.5vw + 6.8px, 22px);   /* compact cards, list rows, bubbles */
+  --gap-in: clamp(10px, 0.4vw + 4.2px, 18px);   /* between blocks inside one card */
+}
+@utility type-caption { font-size: var(--fs-caption); line-height: 1.3; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; }
+@utility type-footnote { font-size: var(--fs-footnote); line-height: 1.35; }
+@utility type-subhead { font-size: var(--fs-subhead); line-height: 1.4; }
+@utility type-callout { font-size: var(--fs-callout); line-height: 1.4; }
+@utility type-body { font-size: var(--fs-body); line-height: 1.5; }
+@utility type-headline { font-size: var(--fs-headline); line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; }
+@utility type-title-2 { font-size: var(--fs-title-2); line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; }
+@utility type-title-1 { font-size: var(--fs-title-1); line-height: 1.05; font-weight: 600; letter-spacing: -0.03em; }
+@utility p-pad-sm { padding: var(--pad-sm); }
+@utility px-pad-sm { padding-left: var(--pad-sm); padding-right: var(--pad-sm); }
+@utility gap-in { gap: var(--gap-in); }
 
 /* Numbered section label: a quiet "01" + title, Japanese editorial style. */
 .sec-label { display: flex; align-items: baseline; gap: 0.75em; }

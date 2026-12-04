@@ -287,13 +287,13 @@ export function PaymentsPage() {
         <div className="flex min-w-0 flex-col gap-5">
           <PayWidget via={via} setVia={setVia} state={state} confirming={confirming} onPay={pay} />
           <ReceiptPrinter />
+          <History items={items} />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           <DueCalendar paid={state === "done"} />
           <PlanRing items={plan} />
+          <AskWidget onAsk={(q) => setToast(`Asked Arjun: “${q}”`)} />
         </div>
-        <History items={items} />
-        <AskWidget onAsk={(q) => setToast(`Asked Arjun: “${q}”`)} />
       </div>
       <Toast msg={toast} onDone={() => setToast(null)} />
     </>

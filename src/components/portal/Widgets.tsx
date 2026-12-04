@@ -177,8 +177,8 @@ export function WeekCalendar({ start, today, marks, onPick, picked }: {
 /** Coloured-bar event row (calendar widgets). */
 export function EventRow({ color, title, sub, right, done }: { color: string; title: string; sub: string; right?: ReactNode; done?: boolean }) {
   return (
-    <div className="widget p-1.5">
-      <div className="widget-inner flex items-center gap-3 rounded-[22px] px-4 py-3">
+    <div className="widget rounded-[28px] p-1.5">
+      <div className="widget-inner flex flex-row items-center gap-3 rounded-[22px] px-4 py-3">
         <span className="h-9 w-1 shrink-0 rounded-full" style={{ background: color }} />
         <div className="min-w-0 flex-1">
           <p className={`truncate text-[14px] font-medium ${done ? "text-muted-foreground line-through" : ""}`}>{title}</p>
