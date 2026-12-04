@@ -527,3 +527,198 @@ html.sheet-open :is(.sheet-scene, .quick-dock, .notch-bar) :is(*, *::before, *::
 }
 /* While a modal is up, the page and sheets behind stop their looping decorations. */
 html.layer-open :is(.sheet-scene, .sheet-panel, .quick-dock, .notch-bar) :is(*, *::before, *::after) { animation-play-state: paused !important; }
+
+/* ---------- Section scale (generated) ----------
+ * `.ui-scale` wraps every sheet's content and every modal. Inside it:
+ *  - small fixed sizes get a readability floor (13px text reads as 14px, 11px as 12px…),
+ *  - text and Tailwind spacing (p-*, gap-*, h-*, w-*…) grow smoothly from 1440px to ~1.2× at 2560px.
+ * Same idea as the home pages' t-* scale, applied without rewriting each section. */
+.ui-scale { --spacing: clamp(0.25rem, 2.972px + 0.0714vw, 0.3rem); }
+.ui-scale .text-\[9\.5px\] { font-size: clamp(10.5px, 7.801px + 0.1875vw, 12.6px); }
+.ui-scale .text-\[10px\] { font-size: clamp(11px, 8.173px + 0.1965vw, 13.2px); }
+.ui-scale .text-\[10\.5px\] { font-size: clamp(11.5px, 8.544px + 0.2054vw, 13.8px); }
+.ui-scale .text-\[11px\] { font-size: clamp(12px, 8.916px + 0.2143vw, 14.4px); }
+.ui-scale .text-\[11\.5px\] { font-size: clamp(12.5px, 9.287px + 0.2233vw, 15.0px); }
+.ui-scale .text-\[12px\] { font-size: clamp(13px, 9.659px + 0.2322vw, 15.6px); }
+.ui-scale .text-\[12\.5px\] { font-size: clamp(13.5px, 10.03px + 0.2411vw, 16.2px); }
+.ui-scale .text-\[13px\] { font-size: clamp(14px, 10.402px + 0.25vw, 16.8px); }
+.ui-scale .text-\[13\.5px\] { font-size: clamp(14.5px, 10.774px + 0.259vw, 17.4px); }
+.ui-scale .text-\[14px\] { font-size: clamp(15px, 11.145px + 0.2679vw, 18.0px); }
+.ui-scale .text-\[14\.5px\] { font-size: clamp(15.5px, 11.517px + 0.2768vw, 18.6px); }
+.ui-scale .text-\[15px\] { font-size: clamp(16px, 11.888px + 0.2858vw, 19.2px); }
+.ui-scale .text-\[16px\] { font-size: clamp(17px, 12.631px + 0.3036vw, 20.4px); }
+.ui-scale .text-\[17px\] { font-size: clamp(18px, 13.374px + 0.3215vw, 21.6px); }
+.ui-scale .text-\[18px\] { font-size: clamp(18px, 13.374px + 0.3215vw, 21.6px); }
+.ui-scale .text-\[20px\] { font-size: clamp(20px, 14.86px + 0.3572vw, 24.0px); }
+.ui-scale .text-\[22px\] { font-size: clamp(22px, 16.346px + 0.3929vw, 26.4px); }
+.ui-scale .text-\[24px\] { font-size: clamp(24px, 17.832px + 0.4286vw, 28.8px); }
+.ui-scale .text-\[26px\] { font-size: clamp(26px, 19.318px + 0.4644vw, 31.2px); }
+.ui-scale .text-\[28px\] { font-size: clamp(28px, 20.804px + 0.5001vw, 33.6px); }
+.ui-scale .text-\[30px\] { font-size: clamp(30px, 22.29px + 0.5358vw, 36.0px); }
+.ui-scale .text-\[32px\] { font-size: clamp(32px, 23.776px + 0.5715vw, 38.4px); }
+.ui-scale .text-\[34px\] { font-size: clamp(34px, 25.262px + 0.6072vw, 40.8px); }
+.ui-scale .text-\[40px\] { font-size: clamp(40px, 29.72px + 0.7144vw, 48.0px); }
+.ui-scale .text-\[44px\] { font-size: clamp(44px, 32.692px + 0.7858vw, 52.8px); }
+.ui-scale .text-\[46px\] { font-size: clamp(46px, 34.178px + 0.8216vw, 55.2px); }
+.ui-scale .text-\[52px\] { font-size: clamp(52px, 38.636px + 0.9287vw, 62.4px); }
+.ui-scale .text-\[56px\] { font-size: clamp(56px, 41.608px + 1.0002vw, 67.2px); }
+.ui-scale .text-\[60px\] { font-size: clamp(60px, 44.58px + 1.0716vw, 72.0px); }
+.ui-scale .text-\[64px\] { font-size: clamp(64px, 47.552px + 1.143vw, 76.8px); }
+.ui-scale .text-xs { font-size: clamp(13px, 9.659px + 0.2322vw, 15.6px); }
+.ui-scale .text-sm { font-size: clamp(15px, 11.145px + 0.2679vw, 18.0px); }
+.ui-scale .text-base { font-size: clamp(17px, 12.631px + 0.3036vw, 20.4px); }
+.ui-scale .text-lg { font-size: clamp(18px, 13.374px + 0.3215vw, 21.6px); }
+.ui-scale .text-xl { font-size: clamp(20px, 14.86px + 0.3572vw, 24.0px); }
+.ui-scale .text-2xl { font-size: clamp(24px, 17.832px + 0.4286vw, 28.8px); }
+@media (min-width: 640px) {
+  .ui-scale .sm\:text-\[9\.5px\] { font-size: clamp(10.5px, 7.801px + 0.1875vw, 12.6px); }
+  .ui-scale .sm\:text-\[10px\] { font-size: clamp(11px, 8.173px + 0.1965vw, 13.2px); }
+  .ui-scale .sm\:text-\[10\.5px\] { font-size: clamp(11.5px, 8.544px + 0.2054vw, 13.8px); }
+  .ui-scale .sm\:text-\[11px\] { font-size: clamp(12px, 8.916px + 0.2143vw, 14.4px); }
+  .ui-scale .sm\:text-\[11\.5px\] { font-size: clamp(12.5px, 9.287px + 0.2233vw, 15.0px); }
+  .ui-scale .sm\:text-\[12px\] { font-size: clamp(13px, 9.659px + 0.2322vw, 15.6px); }
+  .ui-scale .sm\:text-\[12\.5px\] { font-size: clamp(13.5px, 10.03px + 0.2411vw, 16.2px); }
+  .ui-scale .sm\:text-\[13px\] { font-size: clamp(14px, 10.402px + 0.25vw, 16.8px); }
+  .ui-scale .sm\:text-\[13\.5px\] { font-size: clamp(14.5px, 10.774px + 0.259vw, 17.4px); }
+  .ui-scale .sm\:text-\[14px\] { font-size: clamp(15px, 11.145px + 0.2679vw, 18.0px); }
+  .ui-scale .sm\:text-\[14\.5px\] { font-size: clamp(15.5px, 11.517px + 0.2768vw, 18.6px); }
+  .ui-scale .sm\:text-\[15px\] { font-size: clamp(16px, 11.888px + 0.2858vw, 19.2px); }
+  .ui-scale .sm\:text-\[16px\] { font-size: clamp(17px, 12.631px + 0.3036vw, 20.4px); }
+  .ui-scale .sm\:text-\[17px\] { font-size: clamp(18px, 13.374px + 0.3215vw, 21.6px); }
+  .ui-scale .sm\:text-\[18px\] { font-size: clamp(18px, 13.374px + 0.3215vw, 21.6px); }
+  .ui-scale .sm\:text-\[20px\] { font-size: clamp(20px, 14.86px + 0.3572vw, 24.0px); }
+  .ui-scale .sm\:text-\[22px\] { font-size: clamp(22px, 16.346px + 0.3929vw, 26.4px); }
+  .ui-scale .sm\:text-\[24px\] { font-size: clamp(24px, 17.832px + 0.4286vw, 28.8px); }
+  .ui-scale .sm\:text-\[26px\] { font-size: clamp(26px, 19.318px + 0.4644vw, 31.2px); }
+  .ui-scale .sm\:text-\[28px\] { font-size: clamp(28px, 20.804px + 0.5001vw, 33.6px); }
+  .ui-scale .sm\:text-\[30px\] { font-size: clamp(30px, 22.29px + 0.5358vw, 36.0px); }
+  .ui-scale .sm\:text-\[32px\] { font-size: clamp(32px, 23.776px + 0.5715vw, 38.4px); }
+  .ui-scale .sm\:text-\[34px\] { font-size: clamp(34px, 25.262px + 0.6072vw, 40.8px); }
+  .ui-scale .sm\:text-\[40px\] { font-size: clamp(40px, 29.72px + 0.7144vw, 48.0px); }
+  .ui-scale .sm\:text-\[44px\] { font-size: clamp(44px, 32.692px + 0.7858vw, 52.8px); }
+  .ui-scale .sm\:text-\[46px\] { font-size: clamp(46px, 34.178px + 0.8216vw, 55.2px); }
+  .ui-scale .sm\:text-\[52px\] { font-size: clamp(52px, 38.636px + 0.9287vw, 62.4px); }
+  .ui-scale .sm\:text-\[56px\] { font-size: clamp(56px, 41.608px + 1.0002vw, 67.2px); }
+  .ui-scale .sm\:text-\[60px\] { font-size: clamp(60px, 44.58px + 1.0716vw, 72.0px); }
+  .ui-scale .sm\:text-\[64px\] { font-size: clamp(64px, 47.552px + 1.143vw, 76.8px); }
+  .ui-scale .sm\:text-xs { font-size: clamp(13px, 9.659px + 0.2322vw, 15.6px); }
+  .ui-scale .sm\:text-sm { font-size: clamp(15px, 11.145px + 0.2679vw, 18.0px); }
+  .ui-scale .sm\:text-base { font-size: clamp(17px, 12.631px + 0.3036vw, 20.4px); }
+  .ui-scale .sm\:text-lg { font-size: clamp(18px, 13.374px + 0.3215vw, 21.6px); }
+  .ui-scale .sm\:text-xl { font-size: clamp(20px, 14.86px + 0.3572vw, 24.0px); }
+  .ui-scale .sm\:text-2xl { font-size: clamp(24px, 17.832px + 0.4286vw, 28.8px); }
+}
+@media (min-width: 768px) {
+  .ui-scale .md\:text-\[9\.5px\] { font-size: clamp(10.5px, 7.801px + 0.1875vw, 12.6px); }
+  .ui-scale .md\:text-\[10px\] { font-size: clamp(11px, 8.173px + 0.1965vw, 13.2px); }
+  .ui-scale .md\:text-\[10\.5px\] { font-size: clamp(11.5px, 8.544px + 0.2054vw, 13.8px); }
+  .ui-scale .md\:text-\[11px\] { font-size: clamp(12px, 8.916px + 0.2143vw, 14.4px); }
+  .ui-scale .md\:text-\[11\.5px\] { font-size: clamp(12.5px, 9.287px + 0.2233vw, 15.0px); }
+  .ui-scale .md\:text-\[12px\] { font-size: clamp(13px, 9.659px + 0.2322vw, 15.6px); }
+  .ui-scale .md\:text-\[12\.5px\] { font-size: clamp(13.5px, 10.03px + 0.2411vw, 16.2px); }
+  .ui-scale .md\:text-\[13px\] { font-size: clamp(14px, 10.402px + 0.25vw, 16.8px); }
+  .ui-scale .md\:text-\[13\.5px\] { font-size: clamp(14.5px, 10.774px + 0.259vw, 17.4px); }
+  .ui-scale .md\:text-\[14px\] { font-size: clamp(15px, 11.145px + 0.2679vw, 18.0px); }
+  .ui-scale .md\:text-\[14\.5px\] { font-size: clamp(15.5px, 11.517px + 0.2768vw, 18.6px); }
+  .ui-scale .md\:text-\[15px\] { font-size: clamp(16px, 11.888px + 0.2858vw, 19.2px); }
+  .ui-scale .md\:text-\[16px\] { font-size: clamp(17px, 12.631px + 0.3036vw, 20.4px); }
+  .ui-scale .md\:text-\[17px\] { font-size: clamp(18px, 13.374px + 0.3215vw, 21.6px); }
+  .ui-scale .md\:text-\[18px\] { font-size: clamp(18px, 13.374px + 0.3215vw, 21.6px); }
+  .ui-scale .md\:text-\[20px\] { font-size: clamp(20px, 14.86px + 0.3572vw, 24.0px); }
+  .ui-scale .md\:text-\[22px\] { font-size: clamp(22px, 16.346px + 0.3929vw, 26.4px); }
+  .ui-scale .md\:text-\[24px\] { font-size: clamp(24px, 17.832px + 0.4286vw, 28.8px); }
+  .ui-scale .md\:text-\[26px\] { font-size: clamp(26px, 19.318px + 0.4644vw, 31.2px); }
+  .ui-scale .md\:text-\[28px\] { font-size: clamp(28px, 20.804px + 0.5001vw, 33.6px); }
+  .ui-scale .md\:text-\[30px\] { font-size: clamp(30px, 22.29px + 0.5358vw, 36.0px); }
+  .ui-scale .md\:text-\[32px\] { font-size: clamp(32px, 23.776px + 0.5715vw, 38.4px); }
+  .ui-scale .md\:text-\[34px\] { font-size: clamp(34px, 25.262px + 0.6072vw, 40.8px); }
+  .ui-scale .md\:text-\[40px\] { font-size: clamp(40px, 29.72px + 0.7144vw, 48.0px); }
+  .ui-scale .md\:text-\[44px\] { font-size: clamp(44px, 32.692px + 0.7858vw, 52.8px); }
+  .ui-scale .md\:text-\[46px\] { font-size: clamp(46px, 34.178px + 0.8216vw, 55.2px); }
+  .ui-scale .md\:text-\[52px\] { font-size: clamp(52px, 38.636px + 0.9287vw, 62.4px); }
+  .ui-scale .md\:text-\[56px\] { font-size: clamp(56px, 41.608px + 1.0002vw, 67.2px); }
+  .ui-scale .md\:text-\[60px\] { font-size: clamp(60px, 44.58px + 1.0716vw, 72.0px); }
+  .ui-scale .md\:text-\[64px\] { font-size: clamp(64px, 47.552px + 1.143vw, 76.8px); }
+  .ui-scale .md\:text-xs { font-size: clamp(13px, 9.659px + 0.2322vw, 15.6px); }
+  .ui-scale .md\:text-sm { font-size: clamp(15px, 11.145px + 0.2679vw, 18.0px); }
+  .ui-scale .md\:text-base { font-size: clamp(17px, 12.631px + 0.3036vw, 20.4px); }
+  .ui-scale .md\:text-lg { font-size: clamp(18px, 13.374px + 0.3215vw, 21.6px); }
+  .ui-scale .md\:text-xl { font-size: clamp(20px, 14.86px + 0.3572vw, 24.0px); }
+  .ui-scale .md\:text-2xl { font-size: clamp(24px, 17.832px + 0.4286vw, 28.8px); }
+}
+@media (min-width: 1024px) {
+  .ui-scale .lg\:text-\[9\.5px\] { font-size: clamp(10.5px, 7.801px + 0.1875vw, 12.6px); }
+  .ui-scale .lg\:text-\[10px\] { font-size: clamp(11px, 8.173px + 0.1965vw, 13.2px); }
+  .ui-scale .lg\:text-\[10\.5px\] { font-size: clamp(11.5px, 8.544px + 0.2054vw, 13.8px); }
+  .ui-scale .lg\:text-\[11px\] { font-size: clamp(12px, 8.916px + 0.2143vw, 14.4px); }
+  .ui-scale .lg\:text-\[11\.5px\] { font-size: clamp(12.5px, 9.287px + 0.2233vw, 15.0px); }
+  .ui-scale .lg\:text-\[12px\] { font-size: clamp(13px, 9.659px + 0.2322vw, 15.6px); }
+  .ui-scale .lg\:text-\[12\.5px\] { font-size: clamp(13.5px, 10.03px + 0.2411vw, 16.2px); }
+  .ui-scale .lg\:text-\[13px\] { font-size: clamp(14px, 10.402px + 0.25vw, 16.8px); }
+  .ui-scale .lg\:text-\[13\.5px\] { font-size: clamp(14.5px, 10.774px + 0.259vw, 17.4px); }
+  .ui-scale .lg\:text-\[14px\] { font-size: clamp(15px, 11.145px + 0.2679vw, 18.0px); }
+  .ui-scale .lg\:text-\[14\.5px\] { font-size: clamp(15.5px, 11.517px + 0.2768vw, 18.6px); }
+  .ui-scale .lg\:text-\[15px\] { font-size: clamp(16px, 11.888px + 0.2858vw, 19.2px); }
+  .ui-scale .lg\:text-\[16px\] { font-size: clamp(17px, 12.631px + 0.3036vw, 20.4px); }
+  .ui-scale .lg\:text-\[17px\] { font-size: clamp(18px, 13.374px + 0.3215vw, 21.6px); }
+  .ui-scale .lg\:text-\[18px\] { font-size: clamp(18px, 13.374px + 0.3215vw, 21.6px); }
+  .ui-scale .lg\:text-\[20px\] { font-size: clamp(20px, 14.86px + 0.3572vw, 24.0px); }
+  .ui-scale .lg\:text-\[22px\] { font-size: clamp(22px, 16.346px + 0.3929vw, 26.4px); }
+  .ui-scale .lg\:text-\[24px\] { font-size: clamp(24px, 17.832px + 0.4286vw, 28.8px); }
+  .ui-scale .lg\:text-\[26px\] { font-size: clamp(26px, 19.318px + 0.4644vw, 31.2px); }
+  .ui-scale .lg\:text-\[28px\] { font-size: clamp(28px, 20.804px + 0.5001vw, 33.6px); }
+  .ui-scale .lg\:text-\[30px\] { font-size: clamp(30px, 22.29px + 0.5358vw, 36.0px); }
+  .ui-scale .lg\:text-\[32px\] { font-size: clamp(32px, 23.776px + 0.5715vw, 38.4px); }
+  .ui-scale .lg\:text-\[34px\] { font-size: clamp(34px, 25.262px + 0.6072vw, 40.8px); }
+  .ui-scale .lg\:text-\[40px\] { font-size: clamp(40px, 29.72px + 0.7144vw, 48.0px); }
+  .ui-scale .lg\:text-\[44px\] { font-size: clamp(44px, 32.692px + 0.7858vw, 52.8px); }
+  .ui-scale .lg\:text-\[46px\] { font-size: clamp(46px, 34.178px + 0.8216vw, 55.2px); }
+  .ui-scale .lg\:text-\[52px\] { font-size: clamp(52px, 38.636px + 0.9287vw, 62.4px); }
+  .ui-scale .lg\:text-\[56px\] { font-size: clamp(56px, 41.608px + 1.0002vw, 67.2px); }
+  .ui-scale .lg\:text-\[60px\] { font-size: clamp(60px, 44.58px + 1.0716vw, 72.0px); }
+  .ui-scale .lg\:text-\[64px\] { font-size: clamp(64px, 47.552px + 1.143vw, 76.8px); }
+  .ui-scale .lg\:text-xs { font-size: clamp(13px, 9.659px + 0.2322vw, 15.6px); }
+  .ui-scale .lg\:text-sm { font-size: clamp(15px, 11.145px + 0.2679vw, 18.0px); }
+  .ui-scale .lg\:text-base { font-size: clamp(17px, 12.631px + 0.3036vw, 20.4px); }
+  .ui-scale .lg\:text-lg { font-size: clamp(18px, 13.374px + 0.3215vw, 21.6px); }
+  .ui-scale .lg\:text-xl { font-size: clamp(20px, 14.86px + 0.3572vw, 24.0px); }
+  .ui-scale .lg\:text-2xl { font-size: clamp(24px, 17.832px + 0.4286vw, 28.8px); }
+}
+@media (min-width: 1280px) {
+  .ui-scale .xl\:text-\[9\.5px\] { font-size: clamp(10.5px, 7.801px + 0.1875vw, 12.6px); }
+  .ui-scale .xl\:text-\[10px\] { font-size: clamp(11px, 8.173px + 0.1965vw, 13.2px); }
+  .ui-scale .xl\:text-\[10\.5px\] { font-size: clamp(11.5px, 8.544px + 0.2054vw, 13.8px); }
+  .ui-scale .xl\:text-\[11px\] { font-size: clamp(12px, 8.916px + 0.2143vw, 14.4px); }
+  .ui-scale .xl\:text-\[11\.5px\] { font-size: clamp(12.5px, 9.287px + 0.2233vw, 15.0px); }
+  .ui-scale .xl\:text-\[12px\] { font-size: clamp(13px, 9.659px + 0.2322vw, 15.6px); }
+  .ui-scale .xl\:text-\[12\.5px\] { font-size: clamp(13.5px, 10.03px + 0.2411vw, 16.2px); }
+  .ui-scale .xl\:text-\[13px\] { font-size: clamp(14px, 10.402px + 0.25vw, 16.8px); }
+  .ui-scale .xl\:text-\[13\.5px\] { font-size: clamp(14.5px, 10.774px + 0.259vw, 17.4px); }
+  .ui-scale .xl\:text-\[14px\] { font-size: clamp(15px, 11.145px + 0.2679vw, 18.0px); }
+  .ui-scale .xl\:text-\[14\.5px\] { font-size: clamp(15.5px, 11.517px + 0.2768vw, 18.6px); }
+  .ui-scale .xl\:text-\[15px\] { font-size: clamp(16px, 11.888px + 0.2858vw, 19.2px); }
+  .ui-scale .xl\:text-\[16px\] { font-size: clamp(17px, 12.631px + 0.3036vw, 20.4px); }
+  .ui-scale .xl\:text-\[17px\] { font-size: clamp(18px, 13.374px + 0.3215vw, 21.6px); }
+  .ui-scale .xl\:text-\[18px\] { font-size: clamp(18px, 13.374px + 0.3215vw, 21.6px); }
+  .ui-scale .xl\:text-\[20px\] { font-size: clamp(20px, 14.86px + 0.3572vw, 24.0px); }
+  .ui-scale .xl\:text-\[22px\] { font-size: clamp(22px, 16.346px + 0.3929vw, 26.4px); }
+  .ui-scale .xl\:text-\[24px\] { font-size: clamp(24px, 17.832px + 0.4286vw, 28.8px); }
+  .ui-scale .xl\:text-\[26px\] { font-size: clamp(26px, 19.318px + 0.4644vw, 31.2px); }
+  .ui-scale .xl\:text-\[28px\] { font-size: clamp(28px, 20.804px + 0.5001vw, 33.6px); }
+  .ui-scale .xl\:text-\[30px\] { font-size: clamp(30px, 22.29px + 0.5358vw, 36.0px); }
+  .ui-scale .xl\:text-\[32px\] { font-size: clamp(32px, 23.776px + 0.5715vw, 38.4px); }
+  .ui-scale .xl\:text-\[34px\] { font-size: clamp(34px, 25.262px + 0.6072vw, 40.8px); }
+  .ui-scale .xl\:text-\[40px\] { font-size: clamp(40px, 29.72px + 0.7144vw, 48.0px); }
+  .ui-scale .xl\:text-\[44px\] { font-size: clamp(44px, 32.692px + 0.7858vw, 52.8px); }
+  .ui-scale .xl\:text-\[46px\] { font-size: clamp(46px, 34.178px + 0.8216vw, 55.2px); }
+  .ui-scale .xl\:text-\[52px\] { font-size: clamp(52px, 38.636px + 0.9287vw, 62.4px); }
+  .ui-scale .xl\:text-\[56px\] { font-size: clamp(56px, 41.608px + 1.0002vw, 67.2px); }
+  .ui-scale .xl\:text-\[60px\] { font-size: clamp(60px, 44.58px + 1.0716vw, 72.0px); }
+  .ui-scale .xl\:text-\[64px\] { font-size: clamp(64px, 47.552px + 1.143vw, 76.8px); }
+  .ui-scale .xl\:text-xs { font-size: clamp(13px, 9.659px + 0.2322vw, 15.6px); }
+  .ui-scale .xl\:text-sm { font-size: clamp(15px, 11.145px + 0.2679vw, 18.0px); }
+  .ui-scale .xl\:text-base { font-size: clamp(17px, 12.631px + 0.3036vw, 20.4px); }
+  .ui-scale .xl\:text-lg { font-size: clamp(18px, 13.374px + 0.3215vw, 21.6px); }
+  .ui-scale .xl\:text-xl { font-size: clamp(20px, 14.86px + 0.3572vw, 24.0px); }
+  .ui-scale .xl\:text-2xl { font-size: clamp(24px, 17.832px + 0.4286vw, 28.8px); }
+}

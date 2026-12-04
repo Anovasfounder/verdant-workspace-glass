@@ -151,7 +151,7 @@ function SheetHost({ def, onClose }: { def: SheetDef | null; onClose: () => void
       <div aria-hidden onClick={onClose} data-closing={closing ? "" : undefined} className="sheet-backdrop fixed inset-0 z-[55] bg-[oklch(0.2_0.004_260/0.28)]" />
       <div ref={panel} role="dialog" aria-modal="true" aria-label={shown.title} data-closing={closing ? "" : undefined}
         onAnimationEnd={(e) => { if (e.target !== e.currentTarget || closing) return; e.currentTarget.dataset["open"] = ""; settled.current = true; if (id) mount(id); }}
-        className="sheet-panel fixed inset-x-0 bottom-0 top-[max(14px,env(safe-area-inset-top))] z-[60] mx-auto flex max-w-[1320px] flex-col overflow-hidden rounded-t-[30px] bg-background shadow-[0_-20px_60px_-20px_oklch(0.2_0_0/0.45)] md:left-[124px] md:right-8 md:top-7 md:rounded-t-[40px]">
+        className="sheet-panel fixed inset-x-0 bottom-0 top-[max(14px,env(safe-area-inset-top))] z-[60] mx-auto flex max-w-[1320px] flex-col md:max-w-[1960px] overflow-hidden rounded-t-[30px] bg-background shadow-[0_-20px_60px_-20px_oklch(0.2_0_0/0.45)] md:left-[124px] md:right-8 md:top-7 md:rounded-t-[40px]">
         <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
           className={`relative z-10 flex shrink-0 cursor-grab touch-none items-center gap-3 px-4 pb-2 pt-2.5 transition-[background-color,box-shadow] duration-200 active:cursor-grabbing sm:px-6 ${scrolled ? "bg-background/90 shadow-[0_1px_0_oklch(0.2_0_0/0.07)]" : ""}`}>
           <span aria-hidden className="absolute left-1/2 top-2 h-[5px] w-10 -translate-x-1/2 rounded-full bg-foreground/15" />
@@ -162,8 +162,10 @@ function SheetHost({ def, onClose }: { def: SheetDef | null; onClose: () => void
           <button onClick={onClose} aria-label="Close" className="gloss-btn mt-3 grid h-9 w-9 shrink-0 place-items-center rounded-full transition-transform duration-150 active:scale-[0.88]"><X className="h-4 w-4" /></button>
         </div>
         <div ref={scroller} onScroll={(e) => { const s = e.currentTarget.scrollTop > 70; if (s !== scrolled) setScrolled(s); }}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-32 pt-1 sm:px-6 md:pb-12">
-          {content ? <SectionBoundary key={shown.id} onRetry={shown.preload}><div className="sheet-content">{content}</div></SectionBoundary> : <Skeleton id={shown.skeleton ?? shown.id} />}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-32 pt-1 sm:px-6 md:px-[clamp(28px,2.6vw,72px)] md:pb-[clamp(48px,3vw,80px)]">
+          <div className="ui-scale mx-auto w-full max-w-[1760px]">
+            {content ? <SectionBoundary key={shown.id} onRetry={shown.preload}><div className="sheet-content">{content}</div></SectionBoundary> : <Skeleton id={shown.skeleton ?? shown.id} />}
+          </div>
         </div>
       </div>
     </>

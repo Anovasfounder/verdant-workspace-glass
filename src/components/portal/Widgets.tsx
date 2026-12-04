@@ -18,15 +18,19 @@ export function Widget({ children, footer, className = "", innerClassName = "p-5
   );
 }
 
+/**
+ * The one header every section uses: a quiet eyebrow, a large title, one line of context,
+ * and an optional action slot on the right. Sizes follow the fluid home-page scale.
+ */
 export function SectionHead({ eyebrow, title, sub, right }: { eyebrow: string; title: string; sub?: ReactNode; right?: ReactNode }) {
   return (
-    <header className="rise-in mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div className="min-w-0">
-        <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-muted-foreground">{eyebrow}</p>
-        <h1 className="mt-1 text-[26px] leading-tight sm:text-[30px]">{title}</h1>
-        {sub && <p className="mt-1 text-[13px] text-muted-foreground">{sub}</p>}
+    <header className="rise-in mb-[clamp(24px,2vw,44px)] flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+      <div className="min-w-0 max-w-[68ch]">
+        <p className="t-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">{eyebrow}</p>
+        <h1 className="mt-[clamp(4px,0.4vw,10px)] text-[clamp(28px,1.5vw+8px,50px)] font-semibold leading-[1.05] tracking-[-0.03em]">{title}</h1>
+        {sub && <div className="t-md mt-[clamp(6px,0.5vw,12px)] text-muted-foreground">{sub}</div>}
       </div>
-      {right}
+      {right && <div className="flex shrink-0 flex-wrap items-center gap-2">{right}</div>}
     </header>
   );
 }
@@ -122,7 +126,7 @@ export function Layer({ children, onClose }: { children: ReactNode; onClose?: ()
     document.documentElement.classList.add("layer-open");
     return () => { window.removeEventListener("keydown", onKey, true); document.documentElement.classList.remove("layer-open"); };
   }, []);
-  return mounted ? createPortal(children, document.body) : null;
+  return mounted ? createPortal(<div className="ui-scale contents">{children}</div>, document.body) : null;
 }
 
 /** Small floating confirmation that drops in from the top and leaves on its own. */
