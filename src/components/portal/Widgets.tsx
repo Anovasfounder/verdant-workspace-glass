@@ -1,17 +1,19 @@
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { haptic } from "./Sheet";
+import { reveal } from "./reveal";
 
 export const ease = [0.22, 1, 0.36, 1] as const;
 export const springy = { type: "spring", stiffness: 380, damping: 30 } as const;
-export const rise = (i = 0) => ({ initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.05 * i, duration: 0.45, ease } });
+/** Same as reveal(): kept as `rise` for the home and client sections that already import it. */
+export const rise = reveal;
 
 /** Apple-style widget: soft outer shell + crisp inner card. `footer` sits in the shell under the card. */
 export function Widget({ children, footer, className = "", innerClassName = "p-5", i = 0 }: { children: ReactNode; footer?: ReactNode; className?: string; innerClassName?: string; i?: number }) {
   return (
-    <section className={`rise-in widget ${className}`} style={{ animationDelay: `${0.04 * Math.min(i, 8)}s` }}>
+    <section className={`rise-in widget ${className}`} style={{ animationDelay: `${0.04 * Math.min(i, 12)}s` }}>
       <div className={`widget-inner ${innerClassName}`}>{children}</div>
       {footer}
     </section>
@@ -81,18 +83,55 @@ export const segSpring = { type: "spring", stiffness: 420, damping: 34 } as cons
 export function Segmented<T extends string | number>({ value, onChange, items, id, size = "md", fill, className = "" }: {
   value: T; onChange: (v: T) => void; items: { id: T; label: ReactNode }[]; id: string; size?: "sm" | "md"; fill?: boolean; className?: string;
 }) {
+  // When the options don't fit (narrow columns, phones) the track scrolls sideways. Keep every
+  // option reachable: the picked one scrolls into view, the mouse wheel scrolls sideways, arrow
+  // keys move between options, and the edges fade while there is more to see.
+  const track = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ l: false, r: false });
+  const measure = () => {
+    const el = track.current; if (!el) return;
+    const l = el.scrollLeft > 2, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 2;
+    setEdges((e) => (e.l === l && e.r === r ? e : { l, r }));
+  };
+  useEffect(() => {
+    const el = track.current; if (!el) return;
+    measure();
+    const ro = new ResizeObserver(measure); ro.observe(el);
+    const wheel = (e: WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault(); el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener("wheel", wheel, { passive: false });
+    return () => { ro.disconnect(); el.removeEventListener("wheel", wheel); };
+  }, []);
+  useEffect(() => {
+    const el = track.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    el?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }, [value]);
+  const pick = (v: T) => { if (v !== value) { haptic(); onChange(v); } };
+  const onKey = (e: ReactKeyboardEvent) => {
+    const at = items.findIndex((it) => it.id === value);
+    const to = e.key === "ArrowRight" ? at + 1 : e.key === "ArrowLeft" ? at - 1 : e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : -1;
+    if (to < 0 || to >= items.length || e.key.length === 1) return;
+    e.preventDefault(); pick(items[to]!.id);
+    requestAnimationFrame(() => track.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus());
+  };
+  const fade = edges.l || edges.r ? `linear-gradient(90deg, ${edges.l ? "transparent, #000 28px" : "#000"}, ${edges.r ? "#000 calc(100% - 28px), transparent" : "#000"})` : undefined;
   return (
-    <div role="tablist" className={`capsule flex max-w-full gap-1 overflow-x-auto p-1 [scrollbar-width:none] ${className}`}>
+    <div className={`capsule min-w-0 max-w-full p-1 ${className}`}>
+    <div ref={track} role="tablist" onScroll={measure} onKeyDown={onKey}
+      className="flex gap-1 overflow-x-auto rounded-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ maskImage: fade, WebkitMaskImage: fade }}>
       {items.map((it) => {
         const on = value === it.id;
         return (
-          <button key={String(it.id)} type="button" role="tab" aria-selected={on} onClick={() => { if (!on) { haptic(); onChange(it.id); } }}
+          <button key={String(it.id)} type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1} onClick={() => pick(it.id)}
             className={`relative rounded-full font-medium transition-colors ${size === "sm" ? "h-8 text-[12px]" : "h-9 text-[12.5px]"} ${fill ? "min-w-fit flex-1 px-2.5" : size === "sm" ? "shrink-0 px-3" : "shrink-0 px-4"} ${on ? "text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>
             {on && <motion.span layoutId={`segmented-${id}`} className="ink-ball absolute inset-0 rounded-full" transition={segSpring} />}
             <span className="relative flex items-center justify-center gap-1.5 whitespace-nowrap">{it.label}</span>
           </button>
         );
       })}
+    </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@
  * The one enter animation for every card, row and list item in the portal: a soft fade with a
  * short rise and a hint of scale, like Apple's product cards. Spread it on a motion element:
  *   <motion.li layout="position" {...reveal(i)} …>
- * `i` is the item's index; the stagger is capped so long lists never wait on the last row.
+ * `i` is the item's index; the stagger is capped (12 steps) so long lists never wait on the last row.
  * The CSS twin is `.rise-in` (Widget), which uses the same keyframes, ease and timing.
  *
  * Filtered lists: put `key={filter}` on the list so switching the filter re-reveals every item the
@@ -11,7 +11,7 @@
 
 export const REVEAL_EASE = [0.22, 1, 0.36, 1] as const;
 export const REVEAL_STEP = 0.04;
-const MAX_STAGGER = 8;
+const MAX_STAGGER = 12;
 
 export function reveal(i = 0) {
   return {

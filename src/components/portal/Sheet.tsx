@@ -162,7 +162,7 @@ function SheetHost({ def, onClose }: { def: SheetDef | null; onClose: () => void
           <button onClick={onClose} aria-label="Close" className="gloss-btn mt-3 grid h-9 w-9 shrink-0 place-items-center rounded-full transition-transform duration-150 active:scale-[0.88]"><X className="h-4 w-4" /></button>
         </div>
         <div ref={scroller} onScroll={(e) => { const s = e.currentTarget.scrollTop > 70; if (s !== scrolled) setScrolled(s); }}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-32 pt-1 sm:px-6 md:px-[clamp(28px,2.6vw,72px)] md:pb-[clamp(48px,3vw,80px)]">
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:auto] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-4 pb-32 pt-1 sm:px-6 md:px-[clamp(28px,2.6vw,72px)] md:pb-[clamp(48px,3vw,80px)]">
           <div className="ui-scale mx-auto w-full max-w-[1760px]">
             {content ? <SectionBoundary key={shown.id} onRetry={shown.preload}><div className="sheet-content">{content}</div></SectionBoundary> : <Skeleton id={shown.skeleton ?? shown.id} />}
           </div>

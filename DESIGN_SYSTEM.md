@@ -272,6 +272,8 @@ The thread is the product. It should read like a professional messenger, not a f
 - **Card reveal is one animation everywhere:** `reveal(i)` from `portal/reveal.ts` (fade, 12px rise, 0.985→1 scale, 0.5s, ease `[0.22, 1, 0.36, 1]`, 40ms stagger capped at 8 items). `Widget` uses its CSS twin `.rise-in`. Don't write a new `initial`/`animate` for a card or list row.
 - Filtered lists put `key={filter}` on the list so a filter switch re-reveals every item the same way. Never wrap cards in `AnimatePresence mode="popLayout"` or put plain `layout` on the list.
 - `html`/`body` clip sideways (`overflow-x: clip`) and keep a stable scrollbar gutter, so nothing can widen or shift the page.
+- Sheets scroll without a visible scrollbar, so a list that grows past one screen never narrows the cards.
+- `Segmented` keeps every option reachable when it overflows: the picked option scrolls into view, the wheel scrolls it sideways, arrow keys/Home/End move between options, and the edges fade.
 - Respect `prefers-reduced-motion`: no loops, no parallax.
 
 ---
