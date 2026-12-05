@@ -49,7 +49,7 @@ export function DocumentsPage({ top, freelancer }: { top: React.ReactNode; freel
         </label>
       </div>
 
-      <motion.ul layout className="mt-4 flex flex-col gap-2.5">
+      <motion.ul className="mt-4 flex flex-col gap-2.5">
         <AnimatePresence initial={false} mode="popLayout">
           {list.map((d, i) => <DocRow key={d.id} d={d} i={i} onOpen={() => setOpen(d)} />)}
         </AnimatePresence>
@@ -128,7 +128,7 @@ function DocRow({ d, i, onOpen }: { d: ClientDoc; i: number; onOpen: () => void 
   const [got, setGot] = useState(false);
   const s = statusChip[d.status];
   return (
-    <motion.li layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.03, duration: 0.35, ease } }} exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.15 } }}
+    <motion.li layout="position" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.03, duration: 0.35, ease } }} exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.15 } }}
       whileHover={{ y: -2 }} className="glass group flex items-center gap-3 rounded-[24px] p-2.5 pr-3 sm:gap-4 sm:rounded-full sm:pr-3">
       <span className="metal grid h-11 w-11 shrink-0 place-items-center rounded-full"><Icon className="h-[18px] w-[18px] text-primary" /></span>
       <button onClick={onOpen} className="min-w-0 flex-1 text-left">

@@ -37,7 +37,7 @@ function PipelineCard({ leads }: { leads: Lead[] }) {
         {stages.map((s, i) => (
           <div key={s.id} className="flex flex-col items-center gap-2">
             <div className="flex h-24 w-full items-end">
-              <motion.div initial={{ height: 0 }} animate={{ height: `${(bars[i]! / max) * 100}%` }} transition={{ delay: 0.1 + i * 0.07, duration: 0.7, ease }}
+              <motion.div initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} style={{ height: `${(bars[i]! / max) * 100}%`, originY: 1 }} transition={{ delay: 0.1 + i * 0.07, duration: 0.7, ease }}
                 className={`w-full min-h-3 rounded-[14px] shadow-[inset_0_1px_0_rgb(255_255_255/0.7),inset_0_-2px_6px_rgb(0_0_0/0.06)] ${i === 3 ? "bg-progress" : "bg-foreground/[0.07]"}`} />
             </div>
             <span className="text-[11px] text-muted-foreground">{s.label} · <b className="text-foreground">{bars[i]}</b></span>
@@ -60,7 +60,7 @@ function SourcesCard({ leads, active, onPick }: { leads: Lead[]; active: LeadSou
           return (
             <motion.button key={s} whileTap={{ scale: 0.97 }} onClick={() => onPick(on ? null : s)}
               className={`relative flex h-10 items-center gap-2.5 overflow-hidden rounded-full pl-1 pr-3 text-left transition-shadow ${on ? "ring-2 ring-primary/40" : ""} capsule`}>
-              <motion.span className="absolute inset-y-0 left-0 rounded-full bg-primary/12" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ delay: 0.15 + i * 0.05, duration: 0.7, ease }} />
+              <motion.span className="absolute inset-y-0 left-0 rounded-full bg-primary/12" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ width: `${pct}%`, originX: 0 }} transition={{ delay: 0.15 + i * 0.05, duration: 0.7, ease }} />
               <span className="gloss-btn relative grid h-8 w-8 place-items-center rounded-full"><Icon className="h-3.5 w-3.5" /></span>
               <span className="relative flex-1 text-[12.5px] font-medium">{s}</span>
               <span className="relative text-[12px] text-muted-foreground">{n} · <b className="text-foreground">{pct}%</b></span>
@@ -102,7 +102,7 @@ function LeadCard({ lead, onMove, onOpen }: { lead: Lead; onMove: (id: string, d
   const Icon = srcIcon[lead.source]; const QI = qIcon[lead.quality];
   const end = (_: unknown, info: PanInfo) => { setHint(0); if (info.offset.x > 80) onMove(lead.id, 1); else if (info.offset.x < -80) onMove(lead.id, -1); };
   return (
-    <motion.div layout layoutId={lead.id} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ type: "spring", stiffness: 380, damping: 32 }} className="relative">
+    <motion.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 32 }} className="relative">
       <div className="absolute inset-0 flex items-center justify-between rounded-[24px] px-4 text-[11px] font-medium">
         <span className={`flex items-center gap-1 transition-opacity ${hint === -1 ? "opacity-100" : "opacity-0"}`}><ArrowLeft className="h-3.5 w-3.5" /> Back</span>
         <span className={`flex items-center gap-1 text-primary transition-opacity ${hint === 1 ? "opacity-100" : "opacity-0"}`}>Next stage <ArrowRight className="h-3.5 w-3.5" /></span>
@@ -114,10 +114,10 @@ function LeadCard({ lead, onMove, onOpen }: { lead: Lead; onMove: (id: string, d
           <Avatar name={lead.name} />
           <span className="min-w-0 flex-1"><b className="block truncate text-[13px] font-semibold">{lead.name}</b><span className="block truncate text-[11.5px] text-muted-foreground">{lead.company} · {lead.need}</span></span>
         </button>
-        <div className="mt-3 flex items-center gap-1.5">
-          <span className={`${qTag[lead.quality]} flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium`}><QI className="h-3 w-3" />{lead.quality}</span>
-          <span className="capsule flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px]"><Icon className="h-3 w-3" />{lead.source}</span>
-          <b className="ml-auto text-[13px] font-semibold">{short(lead.value)}</b>
+        <div className="mt-3 flex min-w-0 items-center gap-1.5">
+          <span className={`${qTag[lead.quality]} flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-medium`}><QI className="h-3 w-3" />{lead.quality}</span>
+          <span className="capsule flex min-w-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px]"><Icon className="h-3 w-3 shrink-0" /><span className="truncate">{lead.source}</span></span>
+          <b className="ml-auto shrink-0 pl-1 text-[13px] font-semibold">{short(lead.value)}</b>
         </div>
         <div className="mt-2.5 flex items-center gap-2">
           <p className="min-w-0 flex-1 truncate text-[11.5px] text-muted-foreground">↳ {lead.next}</p>
@@ -222,7 +222,7 @@ export function LeadsPage({ top }: { top: ReactNode }) {
       <SectionHead eyebrow="Sales" title="Leads" sub={`${leads.filter((l) => l.stage !== "lost" && l.stage !== "won").length} open · every enquiry, from first hello to won deal`} />
 
       <AnimatePresence>{tip && (
-        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0, marginTop: 0 }} className="capsule mb-5 flex items-center gap-3 rounded-full py-1.5 pl-1.5 pr-2">
+        <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="capsule mb-5 flex items-center gap-3 rounded-full py-1.5 pl-1.5 pr-2">
           <span className="anim-nudge gloss-btn grid h-8 w-8 shrink-0 place-items-center rounded-full"><Hand className="h-4 w-4" /></span>
           <p className="min-w-0 flex-1 text-[12px] text-muted-foreground"><b className="text-foreground">Swipe a card right</b> to move it ahead, left to step back. Tap it for details.</p>
           <button onClick={() => setTip(false)} aria-label="Dismiss tip" className="grid h-7 w-7 shrink-0 place-items-center rounded-full hover:bg-muted"><X className="h-3.5 w-3.5" /></button>
@@ -241,12 +241,12 @@ export function LeadsPage({ top }: { top: ReactNode }) {
         <motion.button whileTap={{ scale: 0.95 }} onClick={() => setAdding(true)} className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-ink px-5 text-[13px] font-medium text-ink-foreground md:ml-auto"><Plus className="h-4 w-4" /> Add lead</motion.button>
       </div>
 
-      <div className="-mx-4 mt-5 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0">
-        <div className="grid min-w-[880px] grid-cols-4 gap-3">
+      <div className="-mx-4 mt-5 snap-x snap-mandatory scroll-px-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:snap-none sm:px-0">
+        <div className="grid grid-cols-[repeat(4,minmax(244px,1fr))] gap-3">
           {stages.map((s, i) => {
             const col = shown.filter((l) => l.stage === s.id);
             return (
-              <section key={s.id} className="glass-thin pill-glass flex flex-col gap-2.5 rounded-[28px] p-2.5">
+              <section key={s.id} className="glass-thin pill-glass flex snap-start flex-col gap-2.5 rounded-[28px] p-2.5">
                 <header className="flex items-center gap-2 px-2 pt-1">
                   <span className={`h-2 w-2 rounded-full ${i === 3 ? "bg-primary" : "bg-foreground/30"}`} />
                   <p className="text-[13px] font-semibold">{s.label}</p>

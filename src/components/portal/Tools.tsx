@@ -26,7 +26,7 @@ function Stars() {
 function ToolCard({ t, i, onGenerate }: { t: DocTool; i: number; onGenerate: () => void }) {
   const Icon = icons[t.icon as keyof typeof icons] ?? Sparkles;
   return (
-    <motion.article layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ delay: Math.min(i, 8) * 0.025, duration: 0.25 }}
+    <motion.article layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ delay: Math.min(i, 8) * 0.025, duration: 0.25 }}
       whileHover={{ y: -3 }} className={`tool-card tc-${t.tint} group flex min-h-[176px] flex-col overflow-hidden rounded-[26px] p-5`}>
       <Stars />
       <div className="flex items-start justify-between">
@@ -57,7 +57,7 @@ export function ToolsPage({ top }: { top: React.ReactNode }) {
         </label>
       </div>
 
-      <motion.div layout className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <motion.div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <AnimatePresence initial={false}>
           {list.map((t, i) => <ToolCard key={t.id} t={t} i={i} onGenerate={() => setActive(t)} />)}
         </AnimatePresence>

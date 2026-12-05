@@ -48,7 +48,7 @@ function Steps({ d }: { d: FDoc }) {
 function DocRow({ d, i, onSend, onNudge, nudged, onCopy }: { d: FDoc; i: number; onSend: () => void; onNudge: () => void; nudged: boolean; onCopy: () => void }) {
   const finished = d.stage === "signed" || d.stage === "paid";
   return (
-    <motion.li layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.03 * i } }} exit={{ opacity: 0, scale: 0.97 }}
+    <motion.li layout="position" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.03 * i } }} exit={{ opacity: 0, scale: 0.97 }}
       className="flex items-center gap-3 border-b border-border/60 py-3 last:border-0">
       <Thumb kind={thumbFor(d)} />
       <div className="min-w-0 flex-1">

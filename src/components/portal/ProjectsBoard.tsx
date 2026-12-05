@@ -77,7 +77,7 @@ export function ProjectsPage() {
       <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <AnimatePresence>{shown.map((p, i) => <ProjectCard key={p.id} p={p} i={i} onOpen={() => setOpenId(p.id)} />)}</AnimatePresence>
         {canCreate && (
-          <motion.button layout onClick={() => setWizard(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
+          <motion.button layout="position" onClick={() => setWizard(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
             <span className="ink-ball grid h-12 w-12 place-items-center rounded-full"><Plus className="h-5 w-5" /></span><span className="type-subhead font-medium">Start a new project</span>
             <span className="type-footnote max-w-[24ch] text-center">Client, scope, commitments, quote and team in one flow</span>
           </motion.button>
@@ -97,7 +97,7 @@ export function ProjectsPage() {
 function ProjectCard({ p, i, onOpen }: { p: ProjectFull; i: number; onOpen: () => void }) {
   const left = p.commitments.revisions - p.commitments.revisionsUsed;
   return (
-    <motion.article layout initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ delay: i * 0.04, duration: 0.4, ease }}
+    <motion.article layout="position" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ delay: i * 0.04, duration: 0.4, ease }}
       whileHover={{ y: -4 }} className="nest-card flex flex-col">
       <button onClick={onOpen} className="flex flex-1 flex-col text-left">
         <div className="flex items-start gap-3 px-2 pt-1">
@@ -107,7 +107,7 @@ function ProjectCard({ p, i, onOpen }: { p: ProjectFull; i: number; onOpen: () =
         </div>
         <NestSlot className="mt-3">
           <div className="flex items-baseline justify-between"><span className="type-footnote text-muted-foreground">{p.stage}</span><span className="display-num text-[22px] leading-none">{p.progress}%</span></div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><motion.div className="bg-progress h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${p.progress}%` }} transition={{ delay: 0.2, duration: 0.8, ease }} /></div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><motion.div className="bg-progress h-full rounded-full" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ width: `${p.progress}%`, originX: 0 }} transition={{ delay: 0.2, duration: 0.8, ease }} /></div>
           <div className="type-footnote mt-3 flex items-center justify-between text-muted-foreground"><span className="flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" />Due {p.due}</span><span>{left} revision{left === 1 ? "" : "s"} left</span></div>
         </NestSlot>
       </button>
@@ -417,7 +417,7 @@ function ListInput({ value, onChange, placeholder, suggestions = [] }: { value: 
       {value.length > 0 && (
         <ul className="mt-2.5 flex flex-wrap gap-1.5">
           <AnimatePresence initial={false}>{value.map((x) => (
-            <motion.li key={x} layout initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} className="capsule type-footnote flex items-center gap-1 rounded-full py-1 pl-3 pr-1">
+            <motion.li key={x} layout="position" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} className="capsule type-footnote flex items-center gap-1 rounded-full py-1 pl-3 pr-1">
               {x}<button type="button" onClick={() => onChange(value.filter((y) => y !== x))} aria-label={`Remove ${x}`} className="grid h-6 w-6 place-items-center rounded-full hover:bg-foreground/10"><X className="h-3 w-3" /></button>
             </motion.li>))}</AnimatePresence>
         </ul>

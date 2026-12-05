@@ -94,7 +94,7 @@ function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () =>
       <ul className="mt-4 flex max-h-[260px] flex-col gap-2 overflow-y-auto px-4 pb-1 [scrollbar-width:none]">
         <AnimatePresence initial={false}>
           {list.map((t) => (
-            <motion.li key={t.id} layout initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30, transition: { duration: 0.15 } }} transition={spring}
+            <motion.li key={t.id} layout="position" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30, transition: { duration: 0.15 } }} transition={spring}
               className="capsule group flex items-center gap-3 py-2 pl-2.5 pr-2">
               <button onClick={() => setList((l) => l.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)))} aria-label={t.done ? "Mark not done" : "Mark done"}
                 className={`grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors ${t.done ? "bg-success text-primary-foreground" : "gloss-btn"}`}>

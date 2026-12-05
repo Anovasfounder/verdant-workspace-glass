@@ -44,7 +44,7 @@ function Insight({ clients }: { clients: ClientProfile[] }) {
 
 function ClientCard({ c, i, onOpen }: { c: ClientProfile; i: number; onOpen: (tab?: Tab) => void }) {
   return (
-    <motion.article layout initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ delay: i * 0.04, duration: 0.4, ease }}
+    <motion.article layout="position" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ delay: i * 0.04, duration: 0.4, ease }}
       whileHover={{ y: -4 }} className="glass group relative flex flex-col rounded-[32px] p-2.5">
       <button onClick={() => onOpen()} className={`stat-card stat-${c.tint} relative overflow-hidden rounded-[24px] p-4 text-left`}>
         <div className="flex items-center gap-2.5">
@@ -70,7 +70,7 @@ function ClientCard({ c, i, onOpen }: { c: ClientProfile; i: number; onOpen: (ta
           <p className="min-w-0 flex-1 truncate text-[12.5px] font-medium">{c.project ? `${c.project.name} · ${c.project.stage}` : "No project yet"}</p>
           <span className={`text-[12.5px] font-semibold ${c.outstanding ? "text-foreground" : "text-primary"}`}>{c.outstanding ? `${inr(c.outstanding)} due` : "All paid"}</span>
         </div>
-        {c.project && <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted"><motion.div className="bg-progress h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${c.project.progress}%` }} transition={{ delay: 0.3, duration: 0.8, ease }} /></div>}
+        {c.project && <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted"><motion.div className="bg-progress h-full rounded-full" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ width: `${c.project.progress}%`, originX: 0 }} transition={{ delay: 0.3, duration: 0.8, ease }} /></div>}
         <div className="mt-3 flex items-center gap-2">
           <button onClick={() => onOpen("chat")} aria-label="Chat" className="gloss-btn grid h-10 w-10 place-items-center rounded-full"><MessageCircle className="h-4 w-4" /></button>
           <a href={`mailto:${c.email}`} aria-label="Email" className="gloss-btn grid h-10 w-10 place-items-center rounded-full"><Mail className="h-4 w-4" /></a>
@@ -105,7 +105,7 @@ function Overview({ c }: { c: ClientProfile }) {
             <p className="text-[13px] font-semibold">Project: {c.project.name}</p>
             <p className="text-[11px] text-muted-foreground">{c.project.stage} · due {c.project.due}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">{c.tags.map((t) => <span key={t} className="rounded-full bg-[color-mix(in_oklab,var(--stat-peach)_60%,transparent)] px-2 py-0.5 text-[10.5px]">{t}</span>)}</div>
-            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted"><motion.div className="bg-progress h-full" initial={{ width: 0 }} animate={{ width: `${c.project.progress}%` }} transition={{ duration: 0.8, ease }} /></div>
+            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted"><motion.div className="bg-progress h-full" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ width: `${c.project.progress}%`, originX: 0 }} transition={{ duration: 0.8, ease }} /></div>
           </Node>
         ) : <Node><p className="text-[12.5px] text-muted-foreground">No project yet — send a proposal from Tools.</p></Node>}
         <div className="mx-auto h-5 w-px bg-primary/50" />
@@ -243,7 +243,7 @@ export function ClientsPage({ top }: { top: ReactNode }) {
       </div>
       <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <AnimatePresence>{shown.map((c, i) => <ClientCard key={c.id} c={c} i={i} onOpen={(tab = "overview") => setOpen({ id: c.id, tab })} />)}</AnimatePresence>
-        <motion.button layout onClick={() => setAdding(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
+        <motion.button layout="position" onClick={() => setAdding(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
           <span className="ink-ball grid h-12 w-12 place-items-center rounded-full text-ink-foreground"><Plus className="h-5 w-5" /></span><span className="text-[13px] font-medium">Add a new client</span>
         </motion.button>
       </div>

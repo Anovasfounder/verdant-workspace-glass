@@ -213,7 +213,7 @@ function History({ items }: { items: ClientPayment[] }) {
       <ul>
         <AnimatePresence initial={false}>
           {items.map((p) => (
-            <motion.li key={p.id} layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="border-b border-border/60 last:border-0">
+            <motion.li key={p.id} layout="position" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="border-b border-border/60 last:border-0">
               <motion.button whileTap={{ scale: 0.985 }} onClick={() => setOpen((o) => (o === p.id ? null : p.id))} aria-expanded={open === p.id} className="flex w-full items-center gap-3 py-3 text-left">
                 <span className="grid h-9 w-9 shrink-0 place-items-center text-muted-foreground"><IndianRupee className="h-5 w-5" strokeWidth={1.7} /></span>
                 <span className="min-w-0 flex-1">

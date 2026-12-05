@@ -54,7 +54,7 @@ function Head({ title, sub, right }: { title: string; sub?: string; right?: Reac
 function MethodCard({ m, onDefault }: { m: PayMethod; onDefault: () => void }) {
   const [hide, setHide] = useState(true);
   return (
-    <motion.div layout whileHover={{ y: -4 }} transition={{ type: "spring", stiffness: 300, damping: 24 }} className="group relative h-[200px] w-full min-w-0">
+    <motion.div layout="position" whileHover={{ y: -4 }} transition={{ type: "spring", stiffness: 300, damping: 24 }} className="group relative h-[200px] w-full min-w-0">
       {/* item poking out of the wallet */}
       <motion.div className={`absolute inset-x-4 top-0 h-[120px] rounded-[18px] p-3.5 transition-transform duration-500 group-hover:-translate-y-3 ${m.kind === "card" ? "card-metal text-primary-foreground" : "card-silver text-foreground"}`}>
         <div className="flex items-start justify-between text-[11px] font-medium">
@@ -218,7 +218,7 @@ function Avatar({ name }: { name: string }) {
 }
 function Row({ name, sub, amount, right, i }: { name: string; sub: ReactNode; amount: ReactNode; right?: ReactNode; i: number }) {
   return (
-    <motion.li layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} transition={{ delay: 0.03 * i, duration: 0.35, ease }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[20px] px-2 py-2.5 transition-colors hover:bg-card">
+    <motion.li layout="position" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} transition={{ delay: 0.03 * i, duration: 0.35, ease }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[20px] px-2 py-2.5 transition-colors hover:bg-card">
       <Avatar name={name} />
       <div className="min-w-0"><div className="truncate text-[13px] font-medium">{name}</div><div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">{sub}</div></div>
       <div className="flex flex-col items-end gap-1"><div className="display-num text-[15px]">{amount}</div>{right}</div>
@@ -275,7 +275,7 @@ function WithdrawalHistory({ items }: { items: Withdrawal[] }) {
     <Card i={5}>
       <Head title="Withdrawals" sub="Money moved to your bank or UPI" />
       <ul className="-mx-2"><AnimatePresence initial={false}>{items.map((w, i) => (
-        <motion.li layout key={w.id} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 * i, ease }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[20px] px-2 py-2.5 hover:bg-card">
+        <motion.li layout="position" key={w.id} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 * i, ease }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[20px] px-2 py-2.5 hover:bg-card">
           <span className="metal grid h-9 w-9 place-items-center rounded-full"><ArrowDownToLine className="h-4 w-4" /></span>
           <div className="min-w-0"><div className="truncate text-[13px] font-medium">To {w.to}</div><div className="text-[11.5px] text-muted-foreground">{w.date}</div></div>
           <div className="flex flex-col items-end gap-1"><span className="display-num text-[15px]">−₹{inr(w.amount)}</span>{statusChip(w.status)}</div>

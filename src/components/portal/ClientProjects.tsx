@@ -72,7 +72,7 @@ function TaskList({ phase }: { phase: Phase }) {
             className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${t.done ? "bg-success text-primary-foreground" : "gloss-btn"}`}>{t.done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}</motion.span>
           <span className={`min-w-0 flex-1 truncate text-[13px] ${t.done ? "text-muted-foreground" : "font-medium"}`}>{t.name}</span>
           {!t.done && t.progress !== undefined && (
-            <span className="flex w-24 items-center gap-2"><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><motion.span className="bg-progress block h-full rounded-full" initial={{ width: 0 }} animate={{ width: `${t.progress}%` }} transition={{ duration: 0.8, ease }} /></span><span className="text-[11px] text-muted-foreground">{t.progress}%</span></span>
+            <span className="flex w-24 items-center gap-2"><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"><motion.span className="bg-progress block h-full rounded-full" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ width: `${t.progress}%`, originX: 0 }} transition={{ duration: 0.8, ease }} /></span><span className="text-[11px] text-muted-foreground">{t.progress}%</span></span>
           )}
         </motion.li>
       ))}

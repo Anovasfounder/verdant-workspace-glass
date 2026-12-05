@@ -38,7 +38,7 @@ function ThreadRow({ t, tab, active, onOpen, onPin, onRead }: { t: Thread; tab: 
   const end = (_: unknown, i: PanInfo) => setX(i.offset.x < -50 ? -112 : 0);
   return (
     // Clip sideways only, so the row's shadow and lift are never cut at the top or bottom.
-    <motion.li layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} className="relative overflow-x-clip">
+    <motion.li layout="position" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} className="relative overflow-x-clip">
       <motion.div style={{ opacity: actions }} className="absolute inset-y-0 right-0 flex items-center gap-2 pr-3">
         <button onClick={() => { onPin(); setX(0); }} aria-label={t.pinned ? "Unpin" : "Pin"} className="gloss-btn grid h-10 w-10 place-items-center rounded-full"><Pin className="h-4 w-4" /></button>
         <button onClick={() => { onRead(); setX(0); }} aria-label="Mark read" className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground"><CheckCheck className="h-4 w-4" /></button>
@@ -71,7 +71,7 @@ function Bubble({ m, t, first, last, onToggle }: { m: ChatMsg; t: Thread; first:
   const enter = { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { type: "spring" as const, stiffness: 420, damping: 32 } };
 
   if (m.kind === "update") return (
-    <motion.div layout {...enter} className="my-6 flex justify-center">
+    <motion.div layout="position" {...enter} className="my-6 flex justify-center">
       <div className="type-footnote flex max-w-[min(560px,92%)] items-center gap-2 rounded-full bg-accent/70 px-4 py-2 text-accent-foreground">
         <Flag className="h-3.5 w-3.5 shrink-0" />
         <p className="min-w-0"><b className="font-semibold">Update</b> · {m.text}</p>
@@ -99,7 +99,7 @@ function Bubble({ m, t, first, last, onToggle }: { m: ChatMsg; t: Thread; first:
     </div>);
 
   return (
-    <motion.div layout {...enter} className={first ? "mt-5" : "mt-1"}>
+    <motion.div layout="position" {...enter} className={first ? "mt-5" : "mt-1"}>
       <div className={`flex items-end gap-2 ${me ? "justify-end" : ""}`}>
         {!me && (last ? <Avatar t={t} size={32} /> : <span aria-hidden className="w-8 shrink-0" />)}
         <div className={`flex min-w-0 max-w-[min(620px,75%)] ${me ? "justify-end" : ""}`}>{body}</div>

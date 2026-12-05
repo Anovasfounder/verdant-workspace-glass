@@ -45,7 +45,7 @@ function PublicPage({ onToast }: { onToast: (m: string) => void }) {
       <div className="mt-5 flex items-end justify-between gap-4 rounded-[22px] bg-muted/50 p-4">
         <div><p className="display-num text-[34px] leading-none"><CountUp to={pg.views} /></p><p className="text-[12px] text-muted-foreground">page views this week · {pg.enquiries} enquiries</p></div>
         <div className="flex h-14 items-end gap-1">
-          {pg.viewsTrend.map((v, i) => <motion.span key={i} className={`w-2.5 rounded-full ${i === pg.viewsTrend.length - 1 ? "bg-primary" : "bg-foreground/15"}`} initial={{ height: 0 }} animate={{ height: `${(v / max) * 100}%` }} transition={{ delay: 0.3 + i * 0.05, ...springy }} />)}
+          {pg.viewsTrend.map((v, i) => <motion.span key={i} className={`w-2.5 rounded-full ${i === pg.viewsTrend.length - 1 ? "bg-primary" : "bg-foreground/15"}`} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} style={{ height: `${(v / max) * 100}%`, originY: 1 }} transition={{ delay: 0.3 + i * 0.05, ...springy }} />)}
         </div>
       </div>
       <div className="mt-3 flex gap-2">
@@ -121,7 +121,7 @@ function Sources() {
             <button onClick={() => { haptic(); setSel(x.source); }} className="flex w-full items-center gap-3 text-left">
               <span className={`w-20 shrink-0 text-[13px] ${sel === x.source ? "font-semibold" : "text-muted-foreground"}`}>{x.source}</span>
               <span className="relative h-8 flex-1 overflow-hidden rounded-[10px] bg-muted/60">
-                <motion.span className={`absolute inset-y-0 left-0 rounded-[10px] ${sel === x.source ? "bg-success" : "bg-foreground/15"}`} initial={{ width: 0 }} animate={{ width: `${Math.max(12, (x.value / max) * 100)}%` }} transition={{ delay: 0.2 + i * 0.06, duration: 0.8, ease }} />
+                <motion.span className={`absolute inset-y-0 left-0 rounded-[10px] ${sel === x.source ? "bg-success" : "bg-foreground/15"}`} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ width: `${Math.max(12, (x.value / max) * 100)}%`, originX: 0 }} transition={{ delay: 0.2 + i * 0.06, duration: 0.8, ease }} />
                 <span className={`absolute inset-y-0 left-3 flex items-center text-[12px] font-semibold ${sel === x.source ? "text-primary-foreground" : ""}`}>₹{inr(x.value)}</span>
               </span>
             </button>

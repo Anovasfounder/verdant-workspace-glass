@@ -48,7 +48,7 @@ export function TeamPage() {
                 {members.map((m, i) => {
                   const count = roles[m.role].allProjects ? projects.length : m.projects.length;
                   return (
-                    <motion.li key={m.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.03 } }}>
+                    <motion.li key={m.id} layout="position" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.03 } }}>
                       <button onClick={() => m.role !== "owner" && setEditing(m.id)} disabled={m.role === "owner"} className="widget block w-full text-left transition-transform enabled:hover:-translate-y-0.5">
                         <div className="widget-inner flex items-center gap-3 p-3.5">
                           <MemberAvatar m={m} size={44} />

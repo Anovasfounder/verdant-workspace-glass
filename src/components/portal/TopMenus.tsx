@@ -156,7 +156,7 @@ function Results({ q, items, onPick }: { q: string; items: SearchItem[]; onPick:
     <ul className="mt-3 flex flex-col gap-2">
       <AnimatePresence initial={false} mode="popLayout">
         {list.map((s, i) => { const Icon = kindIcon[s.kind]; return (
-          <motion.li key={s.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.02 * i } }} exit={{ opacity: 0, scale: 0.96 }}>
+          <motion.li key={s.id} layout="position" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.02 * i } }} exit={{ opacity: 0, scale: 0.96 }}>
             <motion.button whileTap={{ scale: 0.97 }} onClick={() => onPick(s)}
               className="flex h-14 w-full items-center gap-3 rounded-full px-4 text-left shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors hover:bg-muted/60">
               <Icon className="h-[18px] w-[18px] shrink-0 text-muted-foreground" strokeWidth={1.8} />

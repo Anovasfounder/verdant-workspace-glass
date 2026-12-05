@@ -54,7 +54,7 @@ function Bubble({ m, last }: { m: CMsg; last: boolean }) {
   else body = <p className={`rounded-[22px] px-4 py-2.5 text-[14px] leading-relaxed ${me ? "bg-success rounded-br-md text-primary-foreground" : "rounded-bl-md bg-surface-2 shadow-soft"}`}>{m.text}</p>;
 
   return (
-    <motion.li layout initial={{ opacity: 0, y: 16, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={springy} className={`${base} flex flex-col ${me ? "items-end" : "items-start"}`} style={{ transformOrigin: me ? "bottom right" : "bottom left" }}>
+    <motion.li layout="position" initial={{ opacity: 0, y: 16, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={springy} className={`${base} flex flex-col ${me ? "items-end" : "items-start"}`} style={{ transformOrigin: me ? "bottom right" : "bottom left" }}>
       {body}
       <span className="mt-1 flex items-center gap-1 px-2 text-[10.5px] text-muted-foreground">{m.time}{me && last && <CheckCheck className="h-3 w-3 text-primary" />}</span>
     </motion.li>

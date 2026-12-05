@@ -42,7 +42,7 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
 
       <div className="relative mt-[clamp(24px,1.6vw+4px,40px)]">
         <div className="absolute left-5 right-5 top-5 h-1 rounded-full bg-muted" />
-        <motion.div className="bg-progress absolute left-5 top-5 h-1 rounded-full" initial={{ width: 0 }} animate={{ width: `calc((100% - 40px) * ${steps.findIndex((s) => s.current) / (steps.length - 1)})` }} transition={{ duration: 1.1, ease, delay: 0.3 }} />
+        <motion.div className="bg-progress absolute left-5 top-5 h-1 rounded-full" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ width: `calc((100% - 40px) * ${steps.findIndex((s) => s.current) / (steps.length - 1)})`, originX: 0 }} transition={{ duration: 1.1, ease, delay: 0.3 }} />
         <ol className="relative grid grid-cols-4">
           {steps.map((s, i) => (
             <motion.li key={s.id} {...rise(5 + i)} className="flex flex-col items-center gap-2 text-center">
