@@ -5,6 +5,7 @@ import { AssistantPanel } from "./AssistantPanel";
 import type { Audience } from "@/data/assistant";
 import { Calculator, Check, CircleCheck, ListTodo, Plus, Trash2, X } from "lucide-react";
 import { Lee } from "@/components/brand/Brand";
+import { glassFade } from "./Pop";
 
 type Tool = "todo" | "calc" | "ai";
 interface Todo { id: string; text: string; done: boolean }
@@ -39,7 +40,7 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
     <div ref={root} className="quick-dock fixed bottom-20 right-3 z-40 flex flex-col items-end gap-3 sm:right-6 md:bottom-8">
       <AnimatePresence mode="wait">
         {open && (
-          <motion.div key={open} initial={{ opacity: 0, y: 14, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.97, transition: { duration: 0.15 } }} transition={spring} className="origin-bottom-right">
+          <motion.div key={open} initial="hidden" animate="shown" exit="hidden" variants={{ hidden: { y: 14, scale: 0.96, transition: { duration: 0.15 } }, shown: { y: 0, scale: 1, transition: spring } }} className="origin-bottom-right">
             {open === "todo" ? <TodoPanel storageKey={storageKey} onClose={() => setOpen(null)} /> : open === "calc" ? <CalcPanel onClose={() => setOpen(null)} /> : <AssistantPanel who={audience} />}
           </motion.div>
         )}
@@ -59,13 +60,13 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
 function Panel({ title, sub, onClose, children }: { title: string; sub: string; onClose: () => void; children: React.ReactNode }) {
   return (
     <div className="relative w-[min(340px,calc(100vw-24px))]">
-      <div className="pop-glass relative max-h-[calc(100dvh-230px)] overflow-y-auto overscroll-contain rounded-[30px] [scrollbar-width:none] md:max-h-[calc(100dvh-200px)]">
+      <motion.div variants={glassFade} className="pop-glass relative max-h-[calc(100dvh-230px)] overflow-y-auto overscroll-contain rounded-[30px] [scrollbar-width:none] md:max-h-[calc(100dvh-200px)]">
         <div className="flex items-start justify-between px-5 pt-5">
           <div><p className="text-[12px] text-muted-foreground">{sub}</p><h3 className="text-[17px]">{title}</h3></div>
           <button onClick={onClose} aria-label="Close" className="capsule grid h-8 w-8 place-items-center text-muted-foreground"><X className="h-3.5 w-3.5" /></button>
         </div>
         {children}
-      </div>
+      </motion.div>
     </div>
   );
 }

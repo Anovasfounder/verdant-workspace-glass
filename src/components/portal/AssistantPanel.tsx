@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Check, ChevronDown, FileText, FolderOpen, Maximize2, Minimize2, PenLine, ReceiptIndianRupee, SquarePen } from "lucide-react";
 import { aiEntities, aiGreeting, aiModels, aiPrompts, aiReply, leeTips, leeVerbs, type AiCard, type AiReply, type Audience } from "@/data/assistant";
 import { Lee, type LeeMood } from "@/components/brand/Brand";
+import { glassFade } from "./Pop";
 
 /**
  * Lee, the AI assistant in the quick dock. A header with Lee and the model picker, new chat
@@ -55,7 +56,7 @@ export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
 
   return (
     <motion.div layout transition={spring} className={`relative ${wide ? "w-[min(460px,calc(100vw-24px))]" : "w-[min(360px,calc(100vw-24px))]"}`}>
-      <div className={`pop-glass flex flex-col overflow-hidden rounded-[30px] ${wide ? "h-[min(640px,calc(100dvh-230px))] md:h-[min(640px,calc(100dvh-200px))]" : "h-[min(520px,calc(100dvh-230px))] md:h-[min(520px,calc(100dvh-200px))]"}`}>
+      <motion.div variants={glassFade} className={`pop-glass flex flex-col overflow-hidden rounded-[30px] ${wide ? "h-[min(640px,calc(100dvh-230px))] md:h-[min(640px,calc(100dvh-200px))]" : "h-[min(520px,calc(100dvh-230px))] md:h-[min(520px,calc(100dvh-200px))]"}`}>
         {/* Header: model picker, new chat, expand */}
         <div className="relative flex items-center gap-2 border-b border-[var(--hairline)] px-3 py-3">
           {msgs.length > 0 && (
@@ -121,7 +122,7 @@ export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
             </motion.button>
           </div>
         </form>
-      </div>
+      </motion.div>
     </motion.div>
   );
 }

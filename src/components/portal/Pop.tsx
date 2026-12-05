@@ -7,6 +7,14 @@ const useIsoLayout = typeof window === "undefined" ? useEffect : useLayoutEffect
 const GAP = 10, EDGE = 12;
 
 /**
+ * Fade for frosted (pop-glass) surfaces. Browsers skip backdrop blur while any ANCESTOR is
+ * partly transparent, so a wrapper that fades makes the glass pop in late. Fade the glass
+ * element itself instead: wrappers use initial="hidden" animate="shown" exit="hidden" and
+ * move only (transform), and the glass child takes these variants.
+ */
+export const glassFade = { hidden: { opacity: 0, transition: { duration: 0.14 } }, shown: { opacity: 1, transition: { duration: 0.18 } } };
+
+/**
  * A popover that is a floating frosted card under its trigger on desktop and a bottom
  * action sheet (drag down to dismiss) on phones. Place it next to its trigger inside a
  * `relative` wrapper: taps inside that wrapper don't count as "outside".
@@ -78,9 +86,9 @@ export function Pop({ open, onClose, children, width = 340, align = "right", lab
   const layer = (
     <AnimatePresence>
       {open && phone && (
-        <motion.div key="pop-phone" className="fixed inset-0 z-[90] flex items-end" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <div className="absolute inset-0 bg-[oklch(0.2_0.004_260/0.28)]" onClick={onClose} />
-          <motion.div role="dialog" aria-label={label} initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 380, damping: 36 }}
+        <motion.div key="pop-phone" className="fixed inset-0 z-[90] flex items-end" initial="hidden" animate="shown" exit="hidden">
+          <motion.div variants={glassFade} className="absolute inset-0 bg-[oklch(0.2_0.004_260/0.28)]" onClick={onClose} />
+          <motion.div role="dialog" aria-label={label} variants={{ hidden: { y: "100%" }, shown: { y: 0 } }} transition={{ type: "spring", stiffness: 380, damping: 36 }}
             drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }} onDragEnd={(_, i) => { if (i.offset.y > 90 || i.velocity.y > 500) onClose(); }}
             className="pop-glass relative m-2 max-h-[85dvh] w-full overflow-y-auto rounded-[34px] p-3 pb-[max(12px,env(safe-area-inset-bottom))]">
             <span aria-hidden className="mx-auto mb-2 block h-[5px] w-10 rounded-full bg-foreground/15" />
