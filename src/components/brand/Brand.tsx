@@ -41,16 +41,16 @@ function GlossDefs({ uid }: { uid: string }) {
     <>
       <filter id={`qk-gl-${uid}`} filterUnits="userSpaceOnUse" x="-20" y="-20" width="230" height="210" colorInterpolationFilters="sRGB">
         {/* round the pixel corners: blur the shape, then re-sharpen its edge */}
-        <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="b" />
-        <feComponentTransfer in="b" result="m"><feFuncA type="linear" slope="4" intercept="-1.4" /></feComponentTransfer>
+        <feGaussianBlur in="SourceAlpha" stdDeviation="2.6" result="b" />
+        <feComponentTransfer in="b" result="m"><feFuncA type="linear" slope="3.2" intercept="-1.1" /></feComponentTransfer>
         <feComposite in="SourceGraphic" in2="m" operator="in" result="s" />
         {/* bevel: light from the top left, a soft shade and a specular highlight */}
-        <feGaussianBlur in="m" stdDeviation="2.6" result="h" />
-        <feDiffuseLighting in="h" surfaceScale="5" diffuseConstant="1.12" lightingColor="#ffffff" result="df"><feDistantLight azimuth="225" elevation="58" /></feDiffuseLighting>
+        <feGaussianBlur in="m" stdDeviation="3" result="h" />
+        <feDiffuseLighting in="h" surfaceScale="3" diffuseConstant="1.06" lightingColor="#ffffff" result="df"><feDistantLight azimuth="225" elevation="62" /></feDiffuseLighting>
         <feComposite in="s" in2="df" operator="arithmetic" k1="1" k2="0" k3="0" k4="0" result="lit" />
-        <feSpecularLighting in="h" surfaceScale="5" specularConstant="1" specularExponent="20" lightingColor="#ffffff" result="sp"><feDistantLight azimuth="225" elevation="48" /></feSpecularLighting>
+        <feSpecularLighting in="h" surfaceScale="3" specularConstant="0.8" specularExponent="28" lightingColor="#ffffff" result="sp"><feDistantLight azimuth="225" elevation="50" /></feSpecularLighting>
         <feComposite in="sp" in2="m" operator="in" result="spi" />
-        <feComposite in="lit" in2="spi" operator="arithmetic" k1="0" k2="1" k3="0.75" k4="0" />
+        <feComposite in="lit" in2="spi" operator="arithmetic" k1="0" k2="1" k3="0.55" k4="0" />
       </filter>
       <filter id={`qk-gw-${uid}`} filterUnits="userSpaceOnUse" x="-50" y="-50" width="290" height="270" colorInterpolationFilters="sRGB">
         <feGaussianBlur in="SourceAlpha" stdDeviation="9" result="b" />
