@@ -350,8 +350,8 @@ Quicklee's mark is **Lee**, a pixel squirrel, and a custom pixel wordmark. The c
 
 Rules:
 - **One moving Lee per view.** Repeated copies (older chat answers) take `still`. The newest answer shows its mood for about 3s and then settles to `idle`.
-- **Sizes:** 24px minimum (BRAND.md). In a control, Lee sits on `lee-tile` (a Forest core in a clear-glass case with a light rim, like the app icon) so his colours work in both themes. Below 24px, use the app icon.
-- **Finish:** Lee is glossy by default (SVG filters in `GlossDefs`: rounded jelly pixels, top-left light, pupil catch-lights, green glow). Don't add other shadows, outlines or blur on top. `flat` gives the crisp original for print or tiny sizes.
+- **Sizes:** 24px minimum (BRAND.md). In a control he uses the normal control style (`gloss-btn`, `ink-ball` when active), like the icons beside him. Below 24px, use the app icon.
+- **Keep him clean.** Below 48px Lee is drawn flat (crisp pixels) automatically; at 48px and up he gets the subtle gloss (`GlossDefs`: rounded pixels, top-left light, pupil catch-lights). `flat` overrides. No glow, outline, shadow or tile behind him: he sits directly on the surface, like a terminal mascot.
 - **Motion stays pixel-true:** every animation is stepped (`steps(1)`), moves by whole or half cells, and uses only transform and opacity. No rotation. Stepping also keeps the gloss filter cheap: it only redraws when a pose changes. Reduced motion and open sheets/layers stop the loops.
 - **Wordmark colour follows the theme:** Forest on light, the Spark → Mint gradient on dark (`--qk-w1..3`). Pass `tone="dark"` on surfaces that are dark in both themes. Never put the gradient on a light surface.
 - **Brand colours are for the mark only.** The app UI keeps its palette (§16): don't recolour buttons, tags or charts in Spark/Mint. The one exception is `--brand-gradient` on loading bars next to Lee.
