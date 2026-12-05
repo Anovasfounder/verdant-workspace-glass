@@ -269,6 +269,9 @@ The thread is the product. It should read like a professional messenger, not a f
 - Animate only `transform` and `opacity` (see the performance rules in `AGENTS.md`).
 - Tap feedback 100–150ms (`whileTap` scale 0.95–0.97). Popovers 180–220ms. Sheets and drawers use a spring (stiffness 300–420, damping 30–36).
 - Items enter with an 8–12px rise and a fade, staggered by at most 50ms. Exit faster than enter.
+- **Card reveal is one animation everywhere:** `reveal(i)` from `portal/reveal.ts` (fade, 12px rise, 0.985→1 scale, 0.5s, ease `[0.22, 1, 0.36, 1]`, 40ms stagger capped at 8 items). `Widget` uses its CSS twin `.rise-in`. Don't write a new `initial`/`animate` for a card or list row.
+- Filtered lists put `key={filter}` on the list so a filter switch re-reveals every item the same way. Never wrap cards in `AnimatePresence mode="popLayout"` or put plain `layout` on the list.
+- `html`/`body` clip sideways (`overflow-x: clip`) and keep a stable scrollbar gutter, so nothing can widen or shift the page.
 - Respect `prefers-reduced-motion`: no loops, no parallax.
 
 ---

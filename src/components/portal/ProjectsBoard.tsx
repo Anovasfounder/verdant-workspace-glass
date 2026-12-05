@@ -11,6 +11,7 @@ import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, Slider, StepBody, StepRai
 import { haptic } from "./Sheet";
 import { NestSlot, SectionHead, Segmented, Switch, Toast } from "./Widgets";
 import { AvatarStack, MemberAvatar, useAccess, useMyProjects } from "./Workspace";
+import { reveal } from "./reveal";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const statusTone: Record<ProjectStatus, string> = { planning: "capsule", active: "capsule-done", review: "capsule", completed: "capsule-done", "on-hold": "capsule" };
@@ -63,7 +64,7 @@ export function ProjectsPage() {
           ["Revisions left", String(list.reduce((s, p) => s + Math.max(0, p.commitments.revisions - p.commitments.revisionsUsed), 0)), "Across all projects"],
           money ? ["Contract value", inr(value), "Incl. GST"] : ["Team", String(new Set(list.flatMap((p) => p.team)).size || 1), "People on these projects"],
         ].map(([k, v, n], i) => (
-          <motion.div key={k} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04, ease }} className="widget">
+          <motion.div key={k} {...reveal(i)} className="widget">
             <div className="widget-inner @container p-4"><p className="type-footnote text-muted-foreground">{k}</p><p className="display-num mt-1 text-[26px] leading-none"><span className="block whitespace-nowrap text-[length:min(1em,20cqi)]">{v}</span></p><p className="type-footnote mt-1.5 text-muted-foreground">{n}</p></div>
           </motion.div>
         ))}
@@ -74,10 +75,10 @@ export function ProjectsPage() {
         <label className="capsule flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-4 sm:max-w-xs"><Search className="h-4 w-4 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search projects" className="type-subhead min-w-0 flex-1 bg-transparent outline-none" /></label>
       </div>
 
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      <div key={filter} className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <AnimatePresence>{shown.map((p, i) => <ProjectCard key={p.id} p={p} i={i} onOpen={() => setOpenId(p.id)} />)}</AnimatePresence>
         {canCreate && (
-          <motion.button layout="position" onClick={() => setWizard(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
+          <motion.button layout="position" {...reveal(shown.length)} onClick={() => setWizard(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
             <span className="ink-ball grid h-12 w-12 place-items-center rounded-full"><Plus className="h-5 w-5" /></span><span className="type-subhead font-medium">Start a new project</span>
             <span className="type-footnote max-w-[24ch] text-center">Client, scope, commitments, quote and team in one flow</span>
           </motion.button>
@@ -97,7 +98,7 @@ export function ProjectsPage() {
 function ProjectCard({ p, i, onOpen }: { p: ProjectFull; i: number; onOpen: () => void }) {
   const left = p.commitments.revisions - p.commitments.revisionsUsed;
   return (
-    <motion.article layout="position" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ delay: i * 0.04, duration: 0.4, ease }}
+    <motion.article layout="position" {...reveal(i)}
       whileHover={{ y: -4 }} className="nest-card flex flex-col">
       <button onClick={onOpen} className="flex flex-1 flex-col text-left">
         <div className="flex items-start gap-3 px-2 pt-1">

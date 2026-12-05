@@ -9,6 +9,7 @@ import { Thumb } from "./TopMenus";
 import { EventRow, SectionHead, SlideToAct, Toast, WeekCalendar, Widget, ease } from "./Widgets";
 import { Celebrate, type Celebration } from "./Gifts";
 import { currentProject } from "@/data/client";
+import { reveal } from "./reveal";
 
 const viaMeta: Record<PayVia, { label: string; tag: string; Icon: typeof CreditCard; saved: string }> = {
   upi: { label: "UPI", tag: "tag-lime", Icon: Smartphone, saved: "asha@okicici" },
@@ -214,8 +215,8 @@ function History({ items }: { items: ClientPayment[] }) {
       </div>
       <ul>
         <AnimatePresence initial={false}>
-          {items.map((p) => (
-            <motion.li key={p.id} layout="position" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="border-b border-border/60 last:border-0">
+          {items.map((p, i) => (
+            <motion.li key={p.id} layout="position" {...reveal(i)} className="border-b border-border/60 last:border-0">
               <motion.button whileTap={{ scale: 0.985 }} onClick={() => setOpen((o) => (o === p.id ? null : p.id))} aria-expanded={open === p.id} className="flex w-full items-center gap-3 py-3 text-left">
                 <span className="grid h-9 w-9 shrink-0 place-items-center text-muted-foreground"><IndianRupee className="h-5 w-5" strokeWidth={1.7} /></span>
                 <span className="min-w-0 flex-1">

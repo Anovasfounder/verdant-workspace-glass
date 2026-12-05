@@ -7,6 +7,7 @@ import { inr } from "./useCountUp";
 import { haptic, useSheet } from "./Sheet";
 import { Thumb } from "./TopMenus";
 import { SectionHead, Segmented, Toast, Widget, springy } from "./Widgets";
+import { reveal } from "./reveal";
 
 const kindTone: Record<FDocKind, string> = { proposal: "tag-sky", contract: "tag-lilac", invoice: "tag-lime", nda: "tag-peach" };
 const thumbFor = (d: FDoc): ActivityThumb => (d.kind === "invoice" ? "receipt" : d.stage === "signed" ? "signed" : "doc");
@@ -42,7 +43,7 @@ function Steps({ d }: { d: FDoc }) {
 function DocRow({ d, i, onSend, onNudge, nudged, onCopy }: { d: FDoc; i: number; onSend: () => void; onNudge: () => void; nudged: boolean; onCopy: () => void }) {
   const finished = d.stage === "signed" || d.stage === "paid";
   return (
-    <motion.li layout="position" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.03 * i } }} exit={{ opacity: 0, scale: 0.97 }}
+    <motion.li layout="position" {...reveal(i)}
       className="flex items-center gap-3 border-b border-border/60 py-3 last:border-0">
       <Thumb kind={thumbFor(d)} />
       <div className="min-w-0 flex-1">
@@ -98,8 +99,8 @@ export function FreelancerDocumentsPage() {
             <p className="text-[13px] text-muted-foreground">{kind === "all" ? "All documents" : kindLabel[kind]} · {list.length}</p>
             {kind !== "all" && <button onClick={() => setKind("all")} className="text-[12.5px] font-medium text-primary">Show all</button>}
           </div>
-          <motion.ul layout>
-            <AnimatePresence initial={false} mode="popLayout">
+          <ul key={kind}>
+            <AnimatePresence>
               {list.map((d, i) => (
                 <DocRow key={d.id} d={d} i={i} nudged={nudged.includes(d.id)}
                   onSend={() => { haptic(14); setDocs((l) => l.map((x) => (x.id === d.id ? { ...x, stage: "sent", date: "Today" } : x))); setToast(`Sent to ${d.client}`); }}
@@ -107,7 +108,7 @@ export function FreelancerDocumentsPage() {
                   onCopy={() => { navigator.clipboard?.writeText(`https://arjun.studio/d/${d.id}`).catch(() => {}); haptic(); setToast("Share link copied"); }} />
               ))}
             </AnimatePresence>
-          </motion.ul>
+          </ul>
         </Widget>
       </div>
       <Toast msg={toast} onDone={() => setToast(null)} />

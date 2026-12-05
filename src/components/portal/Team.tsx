@@ -9,6 +9,7 @@ import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, fieldCls } from "./Forms"
 import { haptic } from "./Sheet";
 import { SectionHead, Segmented, Switch, Toast } from "./Widgets";
 import { AccountSwitcher, MemberAvatar, useAccess } from "./Workspace";
+import { reveal } from "./reveal";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const ownerOnly: SectionId[] = ["team"];
@@ -32,7 +33,7 @@ export function TeamPage() {
         right={<button onClick={() => { haptic(); setInviting(true); }} className="type-subhead flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><UserPlus className="h-4 w-4" /> Invite member</button>} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-12">
-        <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ease }} className="widget lg:col-span-5">
+        <motion.section {...reveal(0)} className="widget lg:col-span-5">
           <div className="widget-inner p-5">
             <div className="flex items-center gap-2"><ArrowLeftRight className="h-4 w-4 text-muted-foreground" /><p className="type-headline">Switch account</p></div>
             <p className="type-footnote mt-1 text-muted-foreground">See the workspace exactly as a teammate does: their sections, their projects. Swipe the cards.</p>
@@ -48,7 +49,7 @@ export function TeamPage() {
                 {members.map((m, i) => {
                   const count = roles[m.role].allProjects ? projects.length : m.projects.length;
                   return (
-                    <motion.li key={m.id} layout="position" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.03 } }}>
+                    <motion.li key={m.id} layout="position" {...reveal(i)}>
                       <button onClick={() => m.role !== "owner" && setEditing(m.id)} disabled={m.role === "owner"} className="widget block w-full text-left transition-transform enabled:hover:-translate-y-0.5">
                         <div className="widget-inner flex items-center gap-3 p-3.5">
                           <MemberAvatar m={m} size={44} />

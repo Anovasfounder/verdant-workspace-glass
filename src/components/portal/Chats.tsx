@@ -4,6 +4,7 @@ import { ArrowLeft, Check, CheckCheck, ChevronDown, Flag, IndianRupee, MessageCi
 import { kindMeta, threadsSeed, type ChatKind, type ChatMsg, type Thread } from "@/data/chats";
 import { SectionHead, Segmented } from "./Widgets";
 import { Composer, ComposerChip } from "./Composer";
+import { reveal } from "./reveal";
 
 type Tab = ChatKind | "all";
 const tabs: Tab[] = ["all", "normal", "revision", "update", "payment"];
@@ -29,7 +30,7 @@ function FolderTabs({ value, onChange, counts }: { value: Tab; onChange: (t: Tab
   );
 }
 
-function ThreadRow({ t, tab, active, onOpen, onPin, onRead }: { t: Thread; tab: Tab; active: boolean; onOpen: () => void; onPin: () => void; onRead: () => void }) {
+function ThreadRow({ t, i = 0, tab, active, onOpen, onPin, onRead }: { t: Thread; i?: number; tab: Tab; active: boolean; onOpen: () => void; onPin: () => void; onRead: () => void }) {
   const x = useMotionValue(0);
   const actions = useTransform(x, [-112, -28, 0], [1, 0, 0]);
   const setX = (v: number) => { animate(x, v, { type: "spring", stiffness: 420, damping: 36 }); };
@@ -38,7 +39,7 @@ function ThreadRow({ t, tab, active, onOpen, onPin, onRead }: { t: Thread; tab: 
   const end = (_: unknown, i: PanInfo) => setX(i.offset.x < -50 ? -112 : 0);
   return (
     // Clip sideways only, so the row's shadow and lift are never cut at the top or bottom.
-    <motion.li layout="position" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} className="relative overflow-x-clip">
+    <motion.li layout="position" initial={reveal(i).initial} animate={reveal(i).animate} exit={{ opacity: 0, height: 0, transition: { type: "spring", stiffness: 380, damping: 34 } }} className="relative overflow-x-clip">
       <motion.div style={{ opacity: actions }} className="absolute inset-y-0 right-0 flex items-center gap-2 pr-3">
         <button onClick={() => { onPin(); setX(0); }} aria-label={t.pinned ? "Unpin" : "Pin"} className="gloss-btn grid h-10 w-10 place-items-center rounded-full"><Pin className="h-4 w-4" /></button>
         <button onClick={() => { onRead(); setX(0); }} aria-label="Mark read" className="grid h-10 w-10 place-items-center rounded-full bg-primary text-primary-foreground"><CheckCheck className="h-4 w-4" /></button>
@@ -192,7 +193,7 @@ export function ChatsPage({ top }: { top: ReactNode }) {
             )}</AnimatePresence>
             <ul className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1 pb-2 pt-0.5">
               <AnimatePresence initial={false}>
-                {list.map((t) => <ThreadRow key={t.id} t={t} tab={tab} active={t.id === openId} onOpen={() => { setOpenId(t.id); setMobileOpen(true); patch(t.id, (x) => ({ ...x, unread: 0 })); }}
+                {list.map((t, n) => <ThreadRow key={t.id} t={t} i={n} tab={tab} active={t.id === openId} onOpen={() => { setOpenId(t.id); setMobileOpen(true); patch(t.id, (x) => ({ ...x, unread: 0 })); }}
                   onPin={() => patch(t.id, (x) => ({ ...x, pinned: !x.pinned }))} onRead={() => patch(t.id, (x) => ({ ...x, unread: 0 }))} />)}
               </AnimatePresence>
               {!list.length && <li className="type-subhead py-12 text-center text-muted-foreground">No chats here.</li>}

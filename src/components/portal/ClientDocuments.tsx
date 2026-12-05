@@ -4,6 +4,7 @@ import { Check, Cloud, Download, Eye, FileSignature, FileText, Image as ImageIco
 import { Layer, SectionHead, Segmented } from "./Widgets";
 import { clientDocs, type ClientDoc, type DocKind } from "@/data/documents";
 import { inr } from "./useCountUp";
+import { reveal } from "./reveal";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const spring = { type: "spring", stiffness: 380, damping: 32 } as const;
@@ -49,12 +50,12 @@ export function DocumentsPage({ top, freelancer }: { top: React.ReactNode; freel
         </label>
       </div>
 
-      <motion.ul className="mt-4 flex flex-col gap-2.5">
-        <AnimatePresence initial={false} mode="popLayout">
+      <ul key={filter} className="mt-4 flex flex-col gap-2.5">
+        <AnimatePresence>
           {list.map((d, i) => <DocRow key={d.id} d={d} i={i} onOpen={() => setOpen(d)} />)}
         </AnimatePresence>
         {list.length === 0 && <li className="glass rounded-[28px] py-12 text-center text-[13px] text-muted-foreground">Nothing here yet.</li>}
-      </motion.ul>
+      </ul>
 
       <AnimatePresence>{open && <ReviewSheet d={docs.find((x) => x.id === open.id) ?? open} onClose={() => setOpen(null)} onAccept={accept} />}</AnimatePresence>
     </>
@@ -78,7 +79,7 @@ function Folder({ i, tone, title, meta, active, onClick, badge, left, center, pa
   badge?: React.ReactNode; left?: React.ReactNode; center?: React.ReactNode; papers?: "docs" | "sheet" | "cards";
 }) {
   return (
-    <motion.button onClick={onClick} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03, duration: 0.3, ease }}
+    <motion.button onClick={onClick} initial={reveal(i).initial} animate={reveal(i).animate}
       whileHover="hover" whileTap={{ scale: 0.97 }}
       className={`group flex flex-col items-center rounded-[28px] p-3 pb-4 text-center transition-colors sm:p-4 ${active ? "bg-foreground/[0.045]" : "hover:bg-foreground/[0.03]"}`}>
       <div className="relative aspect-[1.35] w-full max-w-[260px]">
@@ -128,7 +129,7 @@ function DocRow({ d, i, onOpen }: { d: ClientDoc; i: number; onOpen: () => void 
   const [got, setGot] = useState(false);
   const s = statusChip[d.status];
   return (
-    <motion.li layout="position" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.03, duration: 0.35, ease } }} exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.15 } }}
+    <motion.li layout="position" {...reveal(i)}
       whileHover={{ y: -2 }} className="glass group flex items-center gap-3 rounded-[24px] p-2.5 pr-3 sm:gap-4 sm:rounded-full sm:pr-3">
       <span className="metal grid h-11 w-11 shrink-0 place-items-center rounded-full"><Icon className="h-[18px] w-[18px] text-primary" /></span>
       <button onClick={onOpen} className="min-w-0 flex-1 text-left">

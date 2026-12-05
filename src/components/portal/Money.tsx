@@ -4,9 +4,10 @@ import { ArrowDownToLine, ArrowUpRight, Bell, Building2, Check, CreditCard, Eye,
 import { Layer, SectionHead, Segmented } from "./Widgets";
 import { CountUp, inr } from "./useCountUp";
 import { funds, methods as seedMethods, payments, requests as seedRequests, revenue, sent, withdrawals as seedW, type MethodKind, type PayMethod, type Withdrawal } from "@/data/money";
+import { reveal } from "./reveal";
 
 const ease = [0.22, 1, 0.36, 1] as const;
-const rise = (i = 0) => ({ initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.04 * i, duration: 0.45, ease } });
+const rise = reveal;
 const kindTag: Record<MethodKind, { tag: string; label: string; Icon: typeof CreditCard }> = {
   card: { tag: "tag-lilac", label: "Card", Icon: CreditCard },
   upi: { tag: "tag-lime", label: "UPI", Icon: Smartphone },
@@ -218,7 +219,7 @@ function Avatar({ name }: { name: string }) {
 }
 function Row({ name, sub, amount, right, i }: { name: string; sub: ReactNode; amount: ReactNode; right?: ReactNode; i: number }) {
   return (
-    <motion.li layout="position" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} transition={{ delay: 0.03 * i, duration: 0.35, ease }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[20px] px-2 py-2.5 transition-colors hover:bg-card">
+    <motion.li layout="position" {...reveal(i)} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[20px] px-2 py-2.5 transition-colors hover:bg-card">
       <Avatar name={name} />
       <div className="min-w-0"><div className="truncate text-[13px] font-medium">{name}</div><div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">{sub}</div></div>
       <div className="flex flex-col items-end gap-1"><div className="display-num text-[15px]">{amount}</div>{right}</div>
@@ -275,7 +276,7 @@ function WithdrawalHistory({ items }: { items: Withdrawal[] }) {
     <Card i={5}>
       <Head title="Withdrawals" sub="Money moved to your bank or UPI" />
       <ul className="-mx-2"><AnimatePresence initial={false}>{items.map((w, i) => (
-        <motion.li layout="position" key={w.id} initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 * i, ease }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[20px] px-2 py-2.5 hover:bg-card">
+        <motion.li layout="position" key={w.id} {...reveal(i)} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[20px] px-2 py-2.5 hover:bg-card">
           <span className="metal grid h-9 w-9 place-items-center rounded-full"><ArrowDownToLine className="h-4 w-4" /></span>
           <div className="min-w-0"><div className="truncate text-[13px] font-medium">To {w.to}</div><div className="text-[11.5px] text-muted-foreground">{w.date}</div></div>
           <div className="flex flex-col items-end gap-1"><span className="display-num text-[15px]">−₹{inr(w.amount)}</span>{statusChip(w.status)}</div>

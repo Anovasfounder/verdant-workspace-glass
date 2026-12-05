@@ -6,6 +6,7 @@ import { ClientForm, PortalSettings } from "./ClientForm";
 import { intent } from "./Forms";
 import { clientsStore } from "@/lib/session";
 import { statusLabel, type ClientProfile, type ClientStatus } from "@/data/clients";
+import { reveal } from "./reveal";
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 const initials = (s: string) => s.split(" ").map((w) => w[0]).slice(0, 2).join("");
@@ -44,7 +45,7 @@ function Insight({ clients }: { clients: ClientProfile[] }) {
 
 function ClientCard({ c, i, onOpen }: { c: ClientProfile; i: number; onOpen: (tab?: Tab) => void }) {
   return (
-    <motion.article layout="position" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.97 }} transition={{ delay: i * 0.04, duration: 0.4, ease }}
+    <motion.article layout="position" {...reveal(i)}
       whileHover={{ y: -4 }} className="glass group relative flex flex-col rounded-[32px] p-2.5">
       <button onClick={() => onOpen()} className={`stat-card stat-${c.tint} relative overflow-hidden rounded-[24px] p-4 text-left`}>
         <div className="flex items-center gap-2.5">
@@ -241,9 +242,9 @@ export function ClientsPage({ top }: { top: ReactNode }) {
         <Segmented id="clients" value={filter} onChange={setFilter} items={(["all", "active", "lead", "past"] as const).map((x) => ({ id: x, label: x === "all" ? "All" : statusLabel[x] }))} />
         <label className="capsule flex h-11 min-w-[12rem] flex-1 items-center gap-2 rounded-full px-4 sm:max-w-xs"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" /></label>
       </div>
-      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      <div key={filter} className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <AnimatePresence>{shown.map((c, i) => <ClientCard key={c.id} c={c} i={i} onOpen={(tab = "overview") => setOpen({ id: c.id, tab })} />)}</AnimatePresence>
-        <motion.button layout="position" onClick={() => setAdding(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
+        <motion.button layout="position" {...reveal(shown.length)} onClick={() => setAdding(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
           <span className="ink-ball grid h-12 w-12 place-items-center rounded-full text-ink-foreground"><Plus className="h-5 w-5" /></span><span className="text-[13px] font-medium">Add a new client</span>
         </motion.button>
       </div>

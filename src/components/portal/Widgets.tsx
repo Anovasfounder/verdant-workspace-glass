@@ -11,7 +11,7 @@ export const rise = (i = 0) => ({ initial: { opacity: 0, y: 14 }, animate: { opa
 /** Apple-style widget: soft outer shell + crisp inner card. `footer` sits in the shell under the card. */
 export function Widget({ children, footer, className = "", innerClassName = "p-5", i = 0 }: { children: ReactNode; footer?: ReactNode; className?: string; innerClassName?: string; i?: number }) {
   return (
-    <section className={`rise-in widget ${className}`} style={{ animationDelay: `${0.05 * i}s` }}>
+    <section className={`rise-in widget ${className}`} style={{ animationDelay: `${0.04 * Math.min(i, 8)}s` }}>
       <div className={`widget-inner ${innerClassName}`}>{children}</div>
       {footer}
     </section>

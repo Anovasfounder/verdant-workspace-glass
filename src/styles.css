@@ -274,6 +274,10 @@ h1, h2, h3, h1.font-semibold, h2.font-semibold, h3.font-semibold { font-weight: 
 
 /* No pinch / double-tap zoom, no text copy (inputs stay usable) */
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+/* Width barrier: nothing (an animating card, a wide row) may widen the page, and the scrollbar
+   keeps its gutter so a list that shrinks below one screen does not shift everything sideways. */
+html, body { overflow-x: clip; max-width: 100%; }
+html { scrollbar-gutter: stable; }
 body { user-select: none; }
 input, textarea, [contenteditable] { user-select: text; }
 img { -webkit-user-drag: none; }
@@ -462,13 +466,14 @@ html.sheet-open :is(.sheet-scene, .quick-dock, .notch-bar) :is(*, *::before, *::
 .sheet-panel[data-dragging] { animation: none; transition: none; }
 .sheet-panel[data-closing] { animation: sheet-down 0.3s cubic-bezier(0.4, 0, 1, 1) both; }
 .sheet-content { animation: content-in 0.32s var(--ios-ease) both; }
-.rise-in { animation: content-in 0.45s var(--ios-ease) both; }
+.rise-in { animation: card-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; } /* same as reveal() in portal/reveal.ts */
 /* Skeleton: one light sweep across the whole placeholder (transform only). */
 .skeleton-sweep { position: absolute; inset: 0; width: 50%; pointer-events: none; background: linear-gradient(100deg, transparent 20%, oklch(1 0 0 / 0.65) 50%, transparent 80%); animation: sk-sweep 1.3s ease-in-out infinite; }
 @keyframes sk-sweep { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 @keyframes sheet-up { from { transform: translate3d(0, 104%, 0); } to { transform: translate3d(0, 0, 0); } }
 @keyframes sheet-down { from { transform: translate3d(0, var(--drag, 0px), 0); } to { transform: translate3d(0, 104%, 0); } }
 @keyframes content-in { from { opacity: 0; transform: translate3d(0, 14px, 0); } to { opacity: 1; transform: none; } }
+@keyframes card-in { from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.985); } to { opacity: 1; transform: none; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
 
