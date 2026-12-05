@@ -238,7 +238,7 @@ The thread is the product. It should read like a professional messenger, not a f
 
 - **Desktop: the Dock** (`Dock.tsx`, used by both shells). A vertical macOS-style dock on the left edge:
   - Clear glass body (`dock-glass`: low-opacity white, blur 26px, saturate 185%, bright rim). Corners are concentric with the tiles: radius 24px, or a 32px squircle where `corner-shape` is supported.
-  - Tiles are 48px squircle "app icons" (22.5% radius, true squircle where supported), all the same neutral **water-drop glass** (`dock-face`: clear body, bright specular cap on top, soft glow at the base, thin lit rim) with a plain ink icon. No section colours on the tiles. The open section is an ink drop with a light icon (a pearl drop in dark mode).
+  - Tiles are 48px squircle "app icons" (22.5% radius, true squircle where supported), all the same neutral **flat glass** (`dock-face`: a quiet top-to-bottom sheen and a thin rim, no specular cap or inner glow) with a plain ink icon. No section colours on the tiles. The open section is an ink drop with a light icon (a pearl drop in dark mode).
   - The dock is **static**: no magnification or movement on hover. A section opening hops its tile out once, a 4px dot marks the open section on the screen-edge side, and the name shows in a glass label on hover or keyboard focus. The bounce is off under reduced motion.
   - Tiles shrink (down to 34px) on short windows, so the dock never scrolls. No blur while a sheet animates or is open; it falls back to 78% white.
   - Only working destinations go in the dock. Account settings live in the profile menu.

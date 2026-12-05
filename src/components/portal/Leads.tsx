@@ -102,7 +102,7 @@ function LeadCard({ lead, onMove, onOpen }: { lead: Lead; onMove: (id: string, d
   const Icon = srcIcon[lead.source]; const QI = qIcon[lead.quality];
   const end = (_: unknown, info: PanInfo) => { setHint(0); if (info.offset.x > 80) onMove(lead.id, 1); else if (info.offset.x < -80) onMove(lead.id, -1); };
   return (
-    <motion.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 32 }} className="relative">
+    <motion.div layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 32 }} className="relative shrink-0">
       <div className="absolute inset-0 flex items-center justify-between rounded-[24px] px-4 text-[11px] font-medium">
         <span className={`flex items-center gap-1 transition-opacity ${hint === -1 ? "opacity-100" : "opacity-0"}`}><ArrowLeft className="h-3.5 w-3.5" /> Back</span>
         <span className={`flex items-center gap-1 text-primary transition-opacity ${hint === 1 ? "opacity-100" : "opacity-0"}`}>Next stage <ArrowRight className="h-3.5 w-3.5" /></span>
@@ -246,17 +246,20 @@ export function LeadsPage({ top }: { top: ReactNode }) {
           {stages.map((s, i) => {
             const col = shown.filter((l) => l.stage === s.id);
             return (
-              <section key={s.id} className="glass-thin pill-glass flex snap-start flex-col gap-2.5 rounded-[28px] p-2.5">
-                <header className="flex items-center gap-2 px-2 pt-1">
+              <section key={s.id} className="glass-thin pill-glass flex h-[min(520px,72dvh)] snap-start flex-col gap-2.5 rounded-[28px] p-2.5">
+                <header className="flex shrink-0 items-center gap-2 px-2 pt-1">
                   <span className={`h-2 w-2 rounded-full ${i === 3 ? "bg-primary" : "bg-foreground/30"}`} />
                   <p className="text-[13px] font-semibold">{s.label}</p>
                   <span className="capsule rounded-full px-2 py-0.5 text-[10.5px]">{col.length}</span>
                   <span className="ml-auto text-[11.5px] text-muted-foreground">{short(col.reduce((a, l) => a + l.value, 0))}</span>
                 </header>
-                <AnimatePresence mode="popLayout">
-                  {col.map((l) => <LeadCard key={l.id} lead={l} onMove={move} onOpen={() => setOpenId(l.id)} />)}
-                </AnimatePresence>
-                {!col.length && <p className="rounded-[20px] border border-dashed border-foreground/10 px-3 py-6 text-center text-[11.5px] text-muted-foreground">Nothing here yet</p>}
+                {/* Fixed-height column: cards scroll inside it so a long stage never stretches the page. */}
+                <div className="lead-col -mx-2.5 -mb-2.5 flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto overflow-x-hidden overscroll-contain px-2.5 pb-2.5">
+                  <AnimatePresence mode="popLayout">
+                    {col.map((l) => <LeadCard key={l.id} lead={l} onMove={move} onOpen={() => setOpenId(l.id)} />)}
+                  </AnimatePresence>
+                  {!col.length && <p className="rounded-[20px] border border-dashed border-foreground/10 px-3 py-6 text-center text-[11.5px] text-muted-foreground">Nothing here yet</p>}
+                </div>
               </section>
             );
           })}

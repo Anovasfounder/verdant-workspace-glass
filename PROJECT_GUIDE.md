@@ -45,7 +45,7 @@ Both app pages are wrapped in `Gate`: signed out → `/login`. Who is signed in 
 
 | Sheet (freelancer, on `/`) | Component | What it shows |
 |---|---|---|
-| `leads` | `Leads.tsx` | Pipeline value + chart, sources, quality stack, kanban with swipe-to-move |
+| `leads` | `Leads.tsx` | Pipeline value + chart, sources, quality stack, kanban with swipe-to-move (fixed-height columns, cards scroll inside) |
 | `chats` | `Chats.tsx` | Folder tabs, swipe-to-pin threads, typed bubbles |
 | `marketing` | `Marketing.tsx` | Public page card (copy/share, "available" switch, views), lead sources by value, content calendar (pick a day, plan a post), reviews (testimonial carousel + "ask for review"), referral reward (switch, amount, copyable message) |
 | `projects` | `ProjectsBoard.tsx` | Summary strip, status filter + search, project cards (stage, progress, revisions left, team avatars). **New project wizard**: client (pick or create) → basics (type, brief, dates, priority) → scope (deliverables with suggestions, requirements, links, tags) → commitments (revisions, extra revision rate, reply time, support days, channel, check-ins) → quote (line items, GST, discount, totals, payment milestones with presets) → files & team (attach docs, assign members, lead) → review. Project detail: overview (status, stage, progress, requirements checklist, commitments), scope, money (hidden for roles without Money), files, team |
@@ -77,7 +77,7 @@ The product is **Quicklee**; its mascot is **Lee**, a pixel squirrel (concept: `
 - `Shell.tsx` — freelancer desktop Dock (`Sidebar`), phone tab bar (4 favourites + "More" app grid), TopPill, NotifBell.
 - `ClientShell.tsx` — client desktop Dock (`ClientSidebar`) / tab bar / TopPill.
 - `TopMenus.tsx` — search (⌘K, results jump to sheets), "+ New" menu, notifications "Latest" panel with paper/photo thumbnails, profile menu with big LOG OUT. `Pop.tsx` = dropdown on desktop, bottom action sheet on phones.
-- `Dock.tsx` — the desktop section dock (macOS style, static): glass body, neutral water-drop squircle tiles with ink icons, the open section as an ink drop, launch bounce, open-section dot, hover labels. Used by `Shell.tsx` and `ClientShell.tsx`.
+- `Dock.tsx` — the desktop section dock (macOS style, static): glass body, neutral flat-glass squircle tiles (no inner glow) with ink icons, the open section as an ink drop, launch bounce, open-section dot, hover labels. Used by `Shell.tsx` and `ClientShell.tsx`.
 - `ThemeToggle.tsx` — the light/dark switch fixed in the top-left corner (rendered once in `__root.tsx`); `src/lib/theme.ts` holds the theme state, storage, no-flash boot script and the circular View Transition reveal. Dark palette lives in the `.dark` block at the end of `styles.css`.
 - `Widgets.tsx` — Apple-style widget kit: `Widget`, `SectionHead`, `SlideToAct`, `HoldButton`, `Switch`, `Toast`, `WeekCalendar`, `EventRow`.
 - `HomeSections.tsx` — `Hero` (large off-centre greeting, vertical date on wide screens), `SecLabel` (numbered section label), `StatGrid`, `ActionStack` (a list: each row has Later + one action), `Notifications`, `Projects` (cards with an ensō progress ring). `ClientSections.tsx` — `Hello`, `CurrentProject`, `AmountDue`, `SharedFiles`.

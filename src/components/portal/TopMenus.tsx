@@ -107,7 +107,7 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions }: { n
   return (
     <div className="relative">
       <motion.button whileTap={{ scale: 0.9 }} onClick={() => { haptic(); setOpen((v) => !v); }} aria-label="Profile" aria-expanded={open}
-        className="bg-success grid h-10 w-10 shrink-0 place-items-center rounded-[14px] text-[14px] font-semibold text-primary-foreground ring-2 ring-surface">{letter}</motion.button>
+        className="bg-success grid h-10 w-10 shrink-0 place-items-center rounded-full text-[14px] font-semibold text-primary-foreground">{letter}</motion.button>
       <Pop open={open} onClose={() => { setOpen(false); setBye(false); setSwitching(false); }} width={switching ? 330 : 280} label="Profile">
         {switching ? (
           <div className="p-1">
@@ -186,11 +186,11 @@ export function SearchMenu({ items }: { items: SearchItem[] }) {
   const pick = (s: SearchItem) => { setOpen(false); setQ(""); openSheet(s.sheet); };
   return (
     <div className="relative min-w-0 flex-1">
-      <label className="flex h-10 min-w-0 items-center gap-2 rounded-full px-3 text-muted-foreground">
+      <label className="flex h-10 min-w-0 items-center gap-2.5 rounded-full pl-3.5 pr-2 text-muted-foreground">
         <Search className="h-4 w-4 shrink-0" />
         <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} placeholder="Search"
           className="w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground sm:w-28 lg:w-40" />
-        <kbd className="hidden rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-medium lg:block">⌘K</kbd>
+        <kbd className="hidden h-6 shrink-0 items-center rounded-full bg-muted px-2 text-[10.5px] font-medium lg:flex">⌘K</kbd>
       </label>
       <Pop open={open} onClose={() => setOpen(false)} width={400} align="left" label="Search">
         <div className="p-2">

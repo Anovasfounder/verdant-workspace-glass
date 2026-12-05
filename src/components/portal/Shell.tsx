@@ -96,7 +96,7 @@ export function TopPill() {
   return (
     <motion.div
       initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className="glass glass-thin flex w-full min-w-0 items-center gap-1.5 rounded-full p-1.5 sm:w-auto"
+      className="glass glass-thin flex w-full min-w-0 items-center gap-2 rounded-full p-1.5 sm:w-auto"
     >
       <SearchMenu items={freelancerSearch} />
       <NewMenu />
@@ -114,7 +114,7 @@ export function NotifBell({ count, label = "Notifications", onClick }: { count: 
       </span>
       {count > 0 && (
         <motion.span key={count} initial={{ scale: 0 }} animate={{ scale: [0, 1.2, 1] }} transition={{ duration: 0.45 }}
-          className="notif-badge absolute -right-1.5 -top-1.5 grid h-[19px] min-w-[19px] place-items-center rounded-full px-1 text-[10.5px] font-semibold leading-none">
+          className="notif-badge absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10.5px] font-semibold leading-none">
           {count > 9 ? "9+" : count}
         </motion.span>
       )}
