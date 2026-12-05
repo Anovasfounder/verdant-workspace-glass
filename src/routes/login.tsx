@@ -9,9 +9,9 @@ import { demo, signInClient, signInWorkspace } from "@/lib/session";
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
-      { title: "Sign in · Verdant" },
+      { title: "Sign in · Quicklee" },
       { name: "description", content: "Sign in to your freelancer or agency workspace, or to your client portal." },
-      { property: "og:title", content: "Sign in · Verdant" },
+      { property: "og:title", content: "Sign in · Quicklee" },
       { property: "og:description", content: "Sign in to your freelancer or agency workspace, or to your client portal." },
     ],
   }),

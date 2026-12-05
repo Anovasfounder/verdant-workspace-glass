@@ -3,7 +3,6 @@ import { useState } from "react";
 import { BarChart3, Bell, MessageCircle, Briefcase, FileText, FolderKanban, Megaphone, Wand2, Wallet, LayoutGrid, Users } from "lucide-react";
 import { roles, type SectionId } from "@/data/team";
 import homeIcon from "@/assets/icon-home.png.asset.json";
-import mascot from "@/assets/mascot.png.asset.json";
 import { freelancerActivity, freelancerSearch } from "@/data/activity";
 import { haptic, useSheet } from "./Sheet";
 import { Pop } from "./Pop";
@@ -104,22 +103,6 @@ export function TopPill() {
       <BellMenu items={freelancerActivity} account={session?.email ?? "arjun@arjunstudio.in"} />
       <ProfileMenu name={name} org={org} letter={name[0]?.toUpperCase() ?? "A"} switcher={session?.kind === "agency"} />
     </motion.div>
-  );
-}
-
-export function Mascot() {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="fixed bottom-20 right-3 z-30 flex items-end gap-3 sm:right-6 md:bottom-8">
-      {open && (
-        <motion.div initial={{ opacity: 0, y: 8, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} className="glass glass-thin max-w-56 rounded-3xl px-4 py-3 text-sm leading-snug">
-          Hi! You have <b>3 things</b> waiting. Start with Invoice 014 — it's 5 days late.
-        </motion.div>
-      )}
-      <button onClick={() => setOpen((v) => !v)} aria-label="Assistant" className="glass grid h-20 w-14 place-items-center rounded-full sm:h-32 sm:w-20 transition-transform hover:scale-105">
-        <img src={mascot.url} alt="" className="anim-float h-9 w-9 mix-blend-multiply dark:mix-blend-normal sm:h-12 sm:w-12" />
-      </button>
-    </div>
   );
 }
 

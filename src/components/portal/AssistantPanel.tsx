@@ -1,17 +1,22 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Check, ChevronDown, FileText, FolderOpen, Maximize2, Minimize2, PenLine, ReceiptIndianRupee, SquarePen } from "lucide-react";
-import { aiEntities, aiGreeting, aiModels, aiPrompts, aiReply, type AiCard, type AiReply, type Audience } from "@/data/assistant";
+import { aiEntities, aiGreeting, aiModels, aiPrompts, aiReply, leeTips, leeVerbs, type AiCard, type AiReply, type Audience } from "@/data/assistant";
+import { Lee, type LeeMood } from "@/components/brand/Brand";
 
 /**
- * The AI assistant in the quick dock. Layout follows the glass assistant reference:
- * a header with the model picker, new chat and expand; the thread (your messages as ink
- * pills, answers beside a gradient orb with a timeline down to an attached card); and a
- * compact capsule composer at the bottom. Replies come from sample data (data/assistant.ts).
+ * Lee, the AI assistant in the quick dock. A header with Lee and the model picker, new chat
+ * and expand; the thread (your messages as ink pills, Lee's answers beside him with a
+ * timeline down to an attached card); and a compact capsule composer at the bottom.
+ * Lee acts out what is happening (DESIGN_SYSTEM.md §18): he waves hello, dashes (Quick) or
+ * thinks (Deep) while working with a live status line, shows each answer's mood, cheers
+ * when you act on a card, and naps if the panel sits idle. Replies: data/assistant.ts.
  */
 type Msg = { id: string; from: "me"; text: string } | { id: string; from: "ai"; pending: boolean; ms: number; reply?: AiReply };
 
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
+const NAP_MS = 60_000;
+const workMood = (model: string): LeeMood => (model === "deep" ? "thinking" : "dash");
 const cardIcon: Record<AiCard["kind"], typeof FileText> = { invoice: ReceiptIndianRupee, draft: PenLine, project: FolderOpen, file: FileText };
 
 export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
@@ -24,8 +29,18 @@ export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
   const input = useRef<HTMLInputElement>(null);
   const timers = useRef<number[]>([]);
   const busy = msgs.some((m) => m.from === "ai" && m.pending);
+  const [napping, setNapping] = useState(false);
+  const [tip] = useState(() => leeTips[who][Math.floor(Math.random() * leeTips[who].length)]);
+  const lastId = msgs[msgs.length - 1]?.id;
 
   useEffect(() => { input.current?.focus(); return () => timers.current.forEach(clearTimeout); }, []);
+  // Lee naps after a minute with nothing happening; any typing or message wakes him.
+  useEffect(() => {
+    setNapping(false);
+    if (busy) return;
+    const t = window.setTimeout(() => setNapping(true), NAP_MS);
+    return () => clearTimeout(t);
+  }, [msgs, text, busy]);
   useEffect(() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" }); }, [msgs]);
 
   const ask = (q: string) => {
@@ -43,6 +58,11 @@ export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
       <div className={`pop-glass flex flex-col overflow-hidden rounded-[30px] ${wide ? "h-[min(640px,calc(100dvh-230px))] md:h-[min(640px,calc(100dvh-200px))]" : "h-[min(520px,calc(100dvh-230px))] md:h-[min(520px,calc(100dvh-200px))]"}`}>
         {/* Header: model picker, new chat, expand */}
         <div className="relative flex items-center gap-2 border-b border-[var(--hairline)] px-3 py-3">
+          {msgs.length > 0 && (
+            <span className="lee-tile h-10 w-10 shrink-0 rounded-full" title={napping ? "Lee is napping" : busy ? "Lee is working" : "Lee"}>
+              <Lee mood={busy ? workMood(model.id) : napping ? "snoozing" : "idle"} size={24} still={!busy && !napping} />
+            </span>
+          )}
           <button onClick={() => setPicker((v) => !v)} aria-expanded={picker} aria-haspopup="listbox"
             className="capsule type-callout flex h-10 items-center gap-1.5 pl-4 pr-3 font-medium">
             {model.label}<ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${picker ? "rotate-180" : ""}`} />
@@ -72,9 +92,10 @@ export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
         <div ref={scroller} onPointerDown={() => setPicker(false)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:none]">
           {msgs.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-4 px-2 text-center">
-              <span className="ai-orb h-14 w-14" />
-              <div><p className="type-headline">{aiGreeting[who]}</p><p className="type-footnote mt-1 text-muted-foreground">Answers come from your invoices, clients and projects.</p></div>
+              <Lee mood={napping ? "snoozing" : "hello"} size={76} label={napping ? "Lee is napping" : "Lee waves hello"} />
+              <div><p className="type-headline">{aiGreeting[who]}</p><p className="type-footnote mt-1 text-muted-foreground">I dig through your invoices, clients and projects so you don't have to.</p></div>
               <Prompts list={aiPrompts[who]} onPick={ask} />
+              <p className="type-footnote max-w-[30ch] text-muted-foreground"><span className="font-medium text-foreground/80">Tip:</span> {tip}</p>
             </div>
           ) : (
             <div className="flex flex-col gap-5">
@@ -83,7 +104,7 @@ export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
                   className="type-subhead ml-auto max-w-[85%] rounded-[20px] bg-ink px-4 py-2.5 text-ink-foreground">
                   <Highlighted text={m.text} />
                 </motion.div>
-              ) : <Answer key={m.id} msg={m} model={model.label} onPick={ask} />)}
+              ) : <Answer key={m.id} msg={m} model={model.id} live={m.id === lastId} napping={napping} onPick={ask} />)}
             </div>
           )}
         </div>
@@ -92,7 +113,7 @@ export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
         <form onSubmit={(e) => { e.preventDefault(); ask(text); }} className="p-3 pt-1">
           <div className="capsule flex h-14 items-center gap-2 pl-4 pr-1.5">
             <span className="type-callout shrink-0 text-muted-foreground" aria-hidden>⌥</span>
-            <input ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder={msgs.length ? "Reply…" : "Ask anything…"} aria-label="Ask the assistant"
+            <input ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder={msgs.length ? "Reply to Lee…" : "Ask Lee anything…"} aria-label="Ask Lee"
               className="type-subhead h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
             <motion.button type="submit" aria-label="Send" disabled={!text.trim() || busy} whileTap={{ scale: 0.9 }}
               className="ink-ball grid h-11 w-11 shrink-0 place-items-center rounded-full transition-opacity disabled:opacity-40">
@@ -124,19 +145,25 @@ function Highlighted({ text }: { text: string }) {
   return <>{parts.map((p, i) => (i % 2 ? <span key={i} className="underline decoration-[oklch(0.78_0.16_140)] decoration-2 underline-offset-[5px]">{p}</span> : p))}</>;
 }
 
-function Answer({ msg, model, onPick }: { msg: Extract<Msg, { from: "ai" }>; model: string; onPick: (q: string) => void }) {
+function Answer({ msg, model, live, napping, onPick }: { msg: Extract<Msg, { from: "ai" }>; model: string; live: boolean; napping: boolean; onPick: (q: string) => void }) {
   const r = msg.reply;
   const tail = !!(r?.card || r?.steps);
+  // The newest answer shows its mood for a few seconds, then Lee settles; older answers stay still.
+  const [settled, setSettled] = useState(false);
+  const [cheer, setCheer] = useState(false);
+  useEffect(() => { if (!r) return; const t = window.setTimeout(() => setSettled(true), 3200); return () => clearTimeout(t); }, [r]);
+  useEffect(() => { if (!cheer) return; const t = window.setTimeout(() => setCheer(false), 2400); return () => clearTimeout(t); }, [cheer]);
+  const mood: LeeMood = msg.pending ? workMood(model) : cheer ? "celebrate" : live && napping ? "snoozing" : settled ? "idle" : r?.mood ?? "done";
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring} className="grid grid-cols-[28px_1fr] gap-x-3">
       <div className="flex flex-col items-center">
-        <span className={`ai-orb h-7 w-7 shrink-0 ${msg.pending ? "is-thinking" : ""}`} />
+        <span className="grid h-7 w-7 shrink-0 place-items-center"><Lee mood={mood} size={28} still={!live} /></span>
         {tail && <span className="mt-2 w-px flex-1 bg-foreground/10" />}
-        {r?.card && <span className="mb-9 mt-1 h-2 w-2 shrink-0 rounded-full bg-[oklch(0.86_0.17_110)] shadow-[0_0_8px_oklch(0.86_0.17_110)]" />}
+        {r?.card && <span className="mb-9 mt-1 h-2 w-2 shrink-0 rounded-full bg-[#7FD65C] shadow-[0_0_8px_#E2FF7A]" />}
       </div>
       <div className="min-w-0">
         <p className="type-footnote flex h-7 items-center gap-2 text-muted-foreground">
-          {msg.pending ? <><span>{model}</span><Dots /></> : <><span>{r!.tag}</span><span className="tabular-nums">{(msg.ms / 1000).toFixed(1)}s</span></>}
+          {msg.pending ? <Working model={model} /> : <><span className="font-medium text-foreground/80">{r!.tag}</span><span className="tabular-nums">{(msg.ms / 1000).toFixed(1)}s</span></>}
         </p>
         {r && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
@@ -148,7 +175,7 @@ function Answer({ msg, model, onPick }: { msg: Extract<Msg, { from: "ai" }>; mod
                 ))}
               </ol>
             )}
-            {r.card && <Card card={r.card} />}
+            {r.card && <Card card={r.card} onDone={() => setCheer(true)} />}
             {r.prompts && <div className="mt-3 [&>div]:justify-start"><Prompts list={r.prompts} onPick={onPick} /></div>}
           </motion.div>
         )}
@@ -157,7 +184,7 @@ function Answer({ msg, model, onPick }: { msg: Extract<Msg, { from: "ai" }>; mod
   );
 }
 
-function Card({ card }: { card: AiCard }) {
+function Card({ card, onDone }: { card: AiCard; onDone: () => void }) {
   const Icon = cardIcon[card.kind];
   const [done, setDone] = useState(false);
   return (
@@ -170,7 +197,7 @@ function Card({ card }: { card: AiCard }) {
         </div>
       </div>
       {card.body && <p className="type-footnote mt-3 rounded-[18px] bg-foreground/[0.04] px-3.5 py-2.5 italic text-muted-foreground">“{card.body}”</p>}
-      <button onClick={() => setDone(true)} disabled={done}
+      <button onClick={() => { setDone(true); onDone(); }} disabled={done}
         className={`type-footnote mt-3 flex h-8 items-center gap-1.5 rounded-full px-3 font-medium transition-colors ${done ? "capsule-done" : "gloss-btn"}`}>
         {done ? <><Check className="h-3.5 w-3.5" strokeWidth={2.6} /> Done</> : <>{card.cta}<ArrowRight className="h-3.5 w-3.5" /></>}
       </button>
@@ -178,10 +205,20 @@ function Card({ card }: { card: AiCard }) {
   );
 }
 
-function Dots() {
+/** Lee's live status while he works: a rotating squirrel verb and the elapsed time, like a terminal spinner. */
+function Working({ model }: { model: string }) {
+  const [ms, setMs] = useState(0);
+  useEffect(() => {
+    const start = performance.now();
+    const t = window.setInterval(() => setMs(performance.now() - start), 100);
+    return () => clearInterval(t);
+  }, []);
+  const verbs = leeVerbs[model === "deep" ? "deep" : "quick"];
+  const verb = verbs[Math.floor(ms / 900) % verbs.length];
   return (
-    <span className="flex gap-1" aria-label="Thinking">
-      {[0, 1, 2].map((i) => <motion.span key={i} className="h-1 w-1 rounded-full bg-muted-foreground" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }} />)}
+    <span role="status" aria-label="Lee is working" className="flex items-center gap-2">
+      <span className="font-medium text-foreground/80">{verb}…</span>
+      <span className="tabular-nums">{(ms / 1000).toFixed(1)}s</span>
     </span>
   );
 }

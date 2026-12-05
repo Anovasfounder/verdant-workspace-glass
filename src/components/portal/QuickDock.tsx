@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSheet } from "./Sheet";
 import { AssistantPanel } from "./AssistantPanel";
 import type { Audience } from "@/data/assistant";
-import { Calculator, Check, CircleCheck, ListTodo, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { Calculator, Check, CircleCheck, ListTodo, Plus, Trash2, X } from "lucide-react";
+import { Lee } from "@/components/brand/Brand";
 
 type Tool = "todo" | "calc" | "ai";
 interface Todo { id: string; text: string; done: boolean }
@@ -32,7 +33,7 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
   const tools = [
     { id: "calc" as const, label: "Calculator", Icon: Calculator },
     { id: "todo" as const, label: "To-do", Icon: ListTodo },
-    { id: "ai" as const, label: "AI", Icon: Sparkles },
+    { id: "ai" as const, label: "Ask Lee", Icon: null },
   ];
   return (
     <div ref={root} className="quick-dock fixed bottom-20 right-3 z-40 flex flex-col items-end gap-3 sm:right-6 md:bottom-8">
@@ -46,12 +47,8 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
       <nav className="glass flex flex-col gap-2 rounded-full p-2" aria-label="Quick tools">
         {tools.map((t) => (
           <button key={t.id} onClick={() => setOpen((v) => (v === t.id ? null : t.id))} title={t.label} aria-label={t.label}
-            className={`tool-shine ${t.id === "ai" ? "tool-shine-loop" : ""} ${open && open !== t.id ? "max-md:hidden" : ""} relative grid h-11 w-11 place-items-center overflow-hidden rounded-full transition-transform hover:scale-105 active:scale-95 ${open === t.id ? "ink-ball" : "gloss-btn"}`}>
-            {t.id === "ai" ? (
-              <span className="anim-wiggle relative grid">
-                <t.Icon className="h-[18px] w-[18px] text-primary" strokeWidth={2} />
-              </span>
-            ) : <t.Icon className="relative h-[18px] w-[18px]" strokeWidth={2} />}
+            className={`tool-shine ${open && open !== t.id ? "max-md:hidden" : ""} relative grid h-11 w-11 place-items-center overflow-hidden rounded-full transition-transform hover:scale-105 active:scale-95 ${t.id === "ai" ? "lee-tile" : open === t.id ? "ink-ball" : "gloss-btn"} ${t.id === "ai" && open === "ai" ? "is-open" : ""}`}>
+            {t.Icon ? <t.Icon className="relative h-[18px] w-[18px]" strokeWidth={2} /> : <Lee size={26} still={open === "ai"} className="relative" />}
           </button>
         ))}
       </nav>

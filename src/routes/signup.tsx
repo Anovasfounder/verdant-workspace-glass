@@ -10,9 +10,9 @@ import { createWorkspace } from "@/lib/session";
 export const Route = createFileRoute("/signup")({
   head: () => ({
     meta: [
-      { title: "Create your account · Verdant" },
+      { title: "Create your account · Quicklee" },
       { name: "description", content: "Set up a workspace for yourself as a freelancer, or for your agency and team." },
-      { property: "og:title", content: "Create your account · Verdant" },
+      { property: "og:title", content: "Create your account · Quicklee" },
       { property: "og:description", content: "Set up a workspace for yourself as a freelancer, or for your agency and team." },
     ],
   }),
@@ -44,7 +44,7 @@ function Signup() {
 
   const titles = [
     ["Create your account", "Free while we're in early access. No card needed."],
-    ["How will you use Verdant?", "This sets up the right workspace. You can switch later."],
+    ["How will you use Quicklee?", "This sets up the right workspace. You can switch later."],
     [f.kind === "agency" ? "Set up your agency" : "Set up your studio", "Clients see this name on proposals, invoices and their portal."],
     ["Invite your team", "Pick a role for each person. You can fine-tune what they see later in Team."],
   ] as const;

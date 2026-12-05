@@ -66,12 +66,16 @@ Old URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents
 `__root.tsx` renders the single app loader and the **Notch** (top ticker; it has a feed per page and per sheet).
 `routeTree.gen.ts` is auto-generated — never edit by hand.
 
+## Brand
+
+The product is **Quicklee**; its mascot is **Lee**, a pixel squirrel (concept: `BRAND.md`, product rules: `DESIGN_SYSTEM.md` §18). `src/components/brand/Brand.tsx` has `Lee` (nine moods: idle, hello, dash, thinking, searching, done, celebrate, snoozing, oops), `Wordmark` and `Lockup`. Lee appears in the boot loader (dash), Coming soon, the sign-in lockup, the quick dock and the assistant. Logo files, favicon and app icon are in `public/brand/` and `public/favicon.ico`. The repo, Vercel project and localStorage keys still say "verdant"; keep the keys so saved sessions survive.
+
 ## Components (`src/components/portal/`)
 
 - `Sheet.tsx` — `SheetProvider` (URL-synced), `SheetScene` (page recedes), the sheet panel (CSS slide, drag to dismiss), `useSheet()`, `haptic()`. Sheet content is wrapped in `.ui-scale` (fluid type and spacing for big screens, max width 1760px).
 - `Skeleton.tsx` — a loading skeleton per section + `SectionBoundary` (retry card if a section fails).
-- `Shell.tsx` — freelancer desktop Dock (`Sidebar`), phone tab bar (4 favourites + "More" app grid), TopPill, NotifBell, Mascot.
-- `ClientShell.tsx` — client desktop Dock (`ClientSidebar`) / tab bar / TopPill + `AIAssistant`.
+- `Shell.tsx` — freelancer desktop Dock (`Sidebar`), phone tab bar (4 favourites + "More" app grid), TopPill, NotifBell.
+- `ClientShell.tsx` — client desktop Dock (`ClientSidebar`) / tab bar / TopPill.
 - `TopMenus.tsx` — search (⌘K, results jump to sheets), "+ New" menu, notifications "Latest" panel with paper/photo thumbnails, profile menu with big LOG OUT. `Pop.tsx` = dropdown on desktop, bottom action sheet on phones.
 - `Dock.tsx` — the desktop section dock (macOS style, static): glass body, neutral water-drop squircle tiles with ink icons, the open section as an ink drop, launch bounce, open-section dot, hover labels. Used by `Shell.tsx` and `ClientShell.tsx`.
 - `ThemeToggle.tsx` — the light/dark switch fixed in the top-left corner (rendered once in `__root.tsx`); `src/lib/theme.ts` holds the theme state, storage, no-flash boot script and the circular View Transition reveal. Dark palette lives in the `.dark` block at the end of `styles.css`.
@@ -79,7 +83,7 @@ Old URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents
 - `HomeSections.tsx` — `Hero` (large off-centre greeting, vertical date on wide screens), `SecLabel` (numbered section label), `StatGrid`, `ActionStack` (a list: each row has Later + one action), `Notifications`, `Projects` (cards with an ensō progress ring). `ClientSections.tsx` — `Hello`, `CurrentProject`, `AmountDue`, `SharedFiles`.
 - `Workspace.tsx` — `MemberAvatar`, `AvatarStack`, `useAccess()`, `useMyProjects()`, `SectionGuard`, `ViewingAsBanner`, `AccountSwitcher` (swipeable cover-flow of teammates). `Gate.tsx` — sign-in gate for the two pages. `Forms.tsx` — modal / stepper / field kit for big forms. `components/auth/Auth.tsx` — sign-in screen shell and inputs.
 - `Gifts.tsx` — gift objects for the client portal (wrapped `GiftBox`, `Envelope`, `WaxSeal`, `Confetti`, `Halftone`, `Celebrate` for approvals/payments); spec in DESIGN_SYSTEM.md §17. `WelcomeKit.tsx` — the client's 7-page welcome kit (parcel → letter → at a glance → steps → documents → promises → ready), `ClientWelcome` (mounted lazily on `/client`), and `WelcomeKitPanel` (the freelancer writes the note, signs it, picks the wrap and previews it in Clients → Portal / Add client → Portal access). `Moments.tsx` — the overview's gift shelf. State: `src/lib/welcome.ts` (`welcomeStore` per client: kit page, finished, unwrapped moments; `kitUi` opens the kit from the hero pill or the profile menu). Data and helpers: `src/data/welcome.ts`, tested in `src/test/welcome.test.ts`.
-- `QuickDock.tsx` (to-do, GST calculator, AI assistant; closes on outside tap / Escape), `AssistantPanel.tsx` (the AI assistant: model picker, new chat, expand, thread with orb + timeline + action cards, capsule composer; sample replies from `data/assistant.ts`, freelancer or client via `audience`), `Notch.tsx` (hidden until opened), `useCountUp.ts`.
+- `QuickDock.tsx` (to-do, GST calculator, and **Lee**, the AI assistant; closes on outside tap / Escape), `AssistantPanel.tsx` (Lee: model picker Lee Quick / Lee Deep, new chat, expand; Lee acts out each state: hello when empty, dash or thinking with a rotating status verb and timer while working, the answer's mood when it lands, celebrate when you act on a card, a nap after 60s idle; timeline + action cards, capsule composer; sample replies, moods, verbs and tips from `data/assistant.ts`, freelancer or client via `audience`), `Notch.tsx` (hidden until opened), `useCountUp.ts`.
 
 ## Data (`src/data/`) — all sample data, typed
 

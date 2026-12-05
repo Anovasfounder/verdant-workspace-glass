@@ -18,6 +18,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { siteLocked } from "../lib/site";
 import { ComingSoon } from "../components/ComingSoon";
+import { Lee } from "../components/brand/Brand";
 
 function NotFoundComponent() {
   return (
@@ -87,11 +88,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" },
-      { title: "Freelancer Portal" },
-      { name: "description", content: "Run every client from lead to payment." },
+      { title: "Quicklee" },
+      { name: "description", content: "Quicklee: run every client from first hello to final payment." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Freelancer Portal" },
-      { property: "og:description", content: "Run every client from lead to payment." },
+      { property: "og:title", content: "Quicklee" },
+      { property: "og:description", content: "Run every client from first hello to final payment." },
+      { name: "theme-color", content: "#0B1A12" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
@@ -105,7 +107,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+      { rel: "icon", href: "/brand/quicklee-icon-app.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/brand/quicklee-icon-app.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -146,7 +150,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       {/* One loader for the whole app: shown on first load only, CSS-driven so it appears before JS. */}
-      <div aria-hidden className="boot-loader"><span className="boot-mark"><i /><i /><i /></span><span className="boot-track" /></div>
+      <div aria-hidden className="boot-loader"><span className="boot-lee"><Lee mood="dash" size={72} /><span className="boot-track" /></span></div>
       <ChromeForPath />
       <ThemeToggle />
       <Outlet />

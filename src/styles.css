@@ -198,16 +198,11 @@ body { background: var(--background); font-family: var(--font-sans); -webkit-fon
 
 /* One loader for the whole app (rendered once in __root). CSS-only so it shows before hydration. */
 .boot-loader { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--background); pointer-events: none; animation: boot-out 0.35s 0.85s ease forwards; }
-.boot-loader .boot-mark { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 22px; background: var(--success-gradient); box-shadow: var(--shadow-success), inset 0 1px 0 oklch(1 0 0 / 0.5); animation: boot-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.boot-loader .boot-mark i { position: absolute; bottom: 18px; width: 6px; border-radius: 3px; background: oklch(1 0 0 / 0.92); animation: boot-bar 0.6s ease-in-out 2 alternate; }
-.boot-loader .boot-mark i:nth-child(1) { left: 19px; height: 14px; }
-.boot-loader .boot-mark i:nth-child(2) { left: 29px; height: 22px; animation-delay: 0.12s; }
-.boot-loader .boot-mark i:nth-child(3) { left: 39px; height: 18px; animation-delay: 0.24s; }
-.boot-loader .boot-track { position: absolute; top: calc(50% + 52px); left: 50%; width: 96px; height: 4px; margin-left: -48px; overflow: hidden; border-radius: 4px; background: oklch(0.2 0 0 / 0.07); }
-.boot-loader .boot-track::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--success-gradient); transform-origin: left; animation: boot-fill 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.boot-loader .boot-lee { display: grid; justify-items: center; gap: 14px; animation: boot-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.boot-loader .boot-track { position: relative; width: 96px; height: 5px; overflow: hidden; border-radius: 5px; background: oklch(0.2 0 0 / 0.06); box-shadow: inset 0 1px 1.5px oklch(0.2 0 0 / 0.12), 0 1px 0 oklch(1 0 0 / 0.7); }
+.boot-loader .boot-track::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--brand-jelly); box-shadow: inset 0 0 0 0.5px oklch(0.45 0.12 150 / 0.25); transform-origin: left; animation: boot-fill 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes boot-out { to { opacity: 0; visibility: hidden; } }
 @keyframes boot-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-@keyframes boot-bar { from { transform: scaleY(0.55); } to { transform: scaleY(1); } }
 @keyframes boot-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .boot-loader { display: none; } }
 
@@ -465,15 +460,12 @@ html.sheet-open :is(.sheet-scene, .quick-dock, .notch-bar) :is(*, *::before, *::
   .sheet-scene { transition: none; }
 }
 
-/* Coming soon screen (lib/site.ts). Reuses the loader mark; bars keep moving here. */
-.cs-mark { position: relative; display: grid; width: 64px; height: 64px; border-radius: 22px; background: var(--success-gradient); box-shadow: var(--shadow-success), inset 0 1px 0 oklch(1 0 0 / 0.5); }
-.cs-mark i { position: absolute; bottom: 18px; width: 6px; border-radius: 3px; background: oklch(1 0 0 / 0.92); animation: boot-bar 0.7s ease-in-out infinite alternate; }
-.cs-mark i:nth-child(1) { left: 19px; height: 14px; } .cs-mark i:nth-child(2) { left: 29px; height: 22px; animation-delay: 0.12s; } .cs-mark i:nth-child(3) { left: 39px; height: 18px; animation-delay: 0.24s; }
+/* Coming soon screen (lib/site.ts): Lee dashes in a dark tile. */
 .cs-pop { animation: cs-pop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .cs-bar { animation: cs-bar 1.6s ease-in-out infinite; }
 @keyframes cs-pop { from { opacity: 0; transform: translateY(24px) scale(0.96); } to { opacity: 1; transform: none; } }
 @keyframes cs-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(200%); } }
-@media (prefers-reduced-motion: reduce) { .cs-pop, .cs-bar, .cs-mark i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cs-pop, .cs-bar { animation: none; } }
 
 /* Project timeline flow canvas (ProjectFlow.tsx) */
 .flow-board { background-color: oklch(0.985 0.001 260); background-image: radial-gradient(circle, oklch(0.2 0 0 / 0.2) 1px, transparent 1.3px); background-size: 18px 18px; box-shadow: inset 0 0 0 1px oklch(0.2 0 0 / 0.06); }
@@ -963,7 +955,7 @@ html.layer-open :is(.sheet-scene, .sheet-panel, .quick-dock, .notch-bar) :is(*, 
 .dark .slide-track { background: linear-gradient(180deg, oklch(0.2 0.004 286), oklch(0.24 0.004 286)); box-shadow: inset 0 2px 6px oklch(0 0 0 / 0.45), inset 0 0 0 1px oklch(1 0 0 / 0.06); }
 .dark .shimmer-text { color: oklch(0.62 0.008 286); }
 .dark .skeleton-sweep { background: linear-gradient(100deg, transparent 20%, oklch(1 0 0 / 0.07) 50%, transparent 80%); }
-.dark .boot-loader .boot-track { background: oklch(1 0 0 / 0.1); }
+.dark .boot-loader .boot-track { background: oklch(1 0 0 / 0.08); box-shadow: inset 0 1px 1.5px oklch(0 0 0 / 0.5), 0 1px 0 oklch(1 0 0 / 0.06); }
 .dark .flow-board { background-color: oklch(0.185 0.004 286); background-image: radial-gradient(circle, oklch(1 0 0 / 0.14) 1px, transparent 1.3px); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.06); }
 .dark .sec-label .sec-rule { background: linear-gradient(90deg, oklch(1 0 0 / 0.14), transparent); }
 .dark .enso-track { stroke: oklch(1 0 0 / 0.1); }
@@ -1075,11 +1067,88 @@ html.theme-fade :is(*, *::before, *::after) { transition: background-color 0.45s
 
 /* ---------- AI assistant orb (AssistantPanel) ----------
  * A glowing gradient ring with a soft light core; it spins while an answer is coming. */
-.ai-orb { position: relative; display: inline-block; border-radius: 9999px; background: conic-gradient(from 200deg, oklch(0.82 0.15 75), oklch(0.7 0.2 20), oklch(0.68 0.2 320), oklch(0.75 0.14 230), oklch(0.82 0.15 75)); box-shadow: 0 0 14px -2px oklch(0.7 0.2 330 / 0.55); }
-.ai-orb::after { content: ""; position: absolute; inset: 22%; border-radius: inherit; background: radial-gradient(circle, oklch(1 0 0) 0 30%, oklch(0.96 0.03 80 / 0.9) 55%, transparent 75%); filter: blur(1.5px); }
-.ai-orb.is-thinking { animation: ai-orb-spin 1.1s linear infinite; }
-@keyframes ai-orb-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .ai-orb.is-thinking { animation: none; opacity: 0.7; } }
+/* ---------- Lee, the Quicklee squirrel (components/brand/Brand.tsx, DESIGN_SYSTEM.md §18) ----------
+   Stepped animations (steps(1)) so pixels jump cell to cell like a sprite instead of gliding.
+   transform/opacity only. CSS px inside the SVG are logo units (one pixel cell = 10). */
+.lee { display: inline-block; flex-shrink: 0; overflow: visible; }
+.lee :is(.lee-figure, .lee-tail, .lee-body, .lee-eye, .lee-pupil, .lee-ear, .lee-think rect, .lee-zz, .lee-spark path, .lee-confetti rect, .lee-speed rect, .lee-drop) { transform-box: fill-box; }
+.lee .lee-figure { transform-origin: 50% 100%; }
+.lee .lee-eye { transform-origin: 50% 50%; }
+/* Blink: every awake, open-eyed mood. */
+:is(.lee-idle, .lee-hello, .lee-dash, .lee-thinking, .lee-searching) .lee-eye { animation: lee-blink 4.2s steps(1) infinite; }
+.lee-idle .lee-tail { animation: lee-flick 3.4s steps(1) infinite; }
+.lee-hello .lee-tail { animation: lee-wave 0.9s steps(1) infinite; }
+.lee-hello .lee-ear { animation: lee-ear 1.8s steps(1) infinite; }
+.lee-hello .lee-figure { animation: lee-hop 1.8s steps(1) infinite; }
+.lee-dash .lee-figure { animation: lee-dash 0.34s steps(1) infinite; }
+.lee-dash .lee-speed rect { animation: lee-speed 0.34s steps(1) infinite; }
+.lee-dash .lee-speed rect:nth-child(2) { animation-delay: -0.12s; }
+.lee-dash .lee-speed rect:nth-child(3) { animation-delay: -0.24s; }
+.lee-thinking .lee-pupil { animation: lee-look 2.4s steps(1) infinite; }
+.lee-think rect { opacity: 0.25; animation: lee-dot 1.2s steps(1) infinite; }
+.lee-think rect:nth-child(2) { animation-delay: 0.4s; }
+.lee-think rect:nth-child(3) { animation-delay: 0.8s; }
+.lee-searching .lee-pupil { animation: lee-look 1.4s steps(1) infinite; }
+.lee-searching .lee-figure { animation: lee-sniff 1.4s steps(1) infinite; }
+.lee-done .lee-figure { animation: lee-hop 0.6s steps(1) 1; }
+.lee-spark path { animation: lee-twinkle 1.4s steps(1) infinite; }
+.lee-spark path:nth-child(2) { animation-delay: 0.7s; }
+.lee-celebrate .lee-figure { animation: lee-jump 0.8s steps(1) infinite; }
+.lee-confetti rect { animation: lee-confetti 0.8s steps(1) infinite; }
+.lee-confetti rect:nth-child(even) { animation-delay: 0.4s; }
+.lee-snoozing .lee-body, .lee-snoozing .lee-tail { animation: lee-breathe 3s steps(1) infinite; }
+.lee-zz { animation: lee-zz 3s steps(6) infinite; }
+.lee-oops .lee-figure { animation: lee-shake 0.5s steps(1) 2; }
+.lee-drop { animation: lee-drop 1.6s steps(4) infinite; }
+@keyframes lee-blink { 0%, 95%, 100% { transform: scaleY(1); } 96%, 99% { transform: scaleY(0.1); } }
+@keyframes lee-flick { 0%, 100% { transform: none; } 70% { transform: translateY(-5px); } 76% { transform: none; } 82% { transform: translateY(-5px); } 88% { transform: none; } }
+@keyframes lee-wave { 0%, 50%, 100% { transform: none; } 25% { transform: translate(5px, -5px); } 75% { transform: translate(5px, 0); } }
+@keyframes lee-ear { 0%, 60%, 100% { transform: none; } 65%, 75% { transform: translateY(-5px); } }
+@keyframes lee-hop { 0%, 30%, 100% { transform: none; } 10% { transform: translateY(-10px); } 20% { transform: translateY(-5px); } }
+@keyframes lee-dash { 0%, 100% { transform: skewX(6deg); } 50% { transform: skewX(6deg) translateY(-6px); } }
+@keyframes lee-speed { 0%, 100% { transform: none; opacity: 1; } 50% { transform: translateX(8px); opacity: 0.35; } }
+@keyframes lee-look { 0%, 100% { transform: none; } 50% { transform: translateX(10px); } }
+@keyframes lee-dot { 0% { opacity: 1; } 33%, 100% { opacity: 0.25; } }
+@keyframes lee-sniff { 0%, 100% { transform: none; } 50% { transform: translateX(3px); } }
+@keyframes lee-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes lee-jump { 0%, 60%, 100% { transform: none; } 20% { transform: translateY(-12px); } 40% { transform: translateY(-6px); } }
+@keyframes lee-confetti { 0%, 100% { transform: none; opacity: 1; } 50% { transform: translateY(6px); opacity: 0.35; } }
+@keyframes lee-breathe { 0%, 100% { transform: none; } 50% { transform: translateY(2px); } }
+@keyframes lee-zz { from { transform: none; opacity: 1; } to { transform: translate(6px, -12px); opacity: 0; } }
+@keyframes lee-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@keyframes lee-drop { from { transform: none; opacity: 1; } to { transform: translateY(12px); opacity: 0; } }
+.lee-still, .lee-still * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .lee, .lee * { animation: none !important; } }
+
+/* Wordmark: Forest on light, Spark → Mint → green gradient on dark (BRAND.md §6, §8). */
+:root { --qk-w1: #0B1A12; --qk-w2: #0B1A12; --qk-w3: #0B1A12; }
+:root { --brand-gradient: linear-gradient(90deg, #E2FF7A, #7CF5B0 55%, #3EE08F); }
+.dark, .qk-on-dark { --qk-w1: #E2FF7A; --qk-w2: #7CF5B0; --qk-w3: #3EE08F; }
+.qk-on-light { --qk-w1: #0B1A12; --qk-w2: #0B1A12; --qk-w3: #0B1A12; }
+.qk-word .qk-w1 { stop-color: var(--qk-w1); } .qk-word .qk-w2 { stop-color: var(--qk-w2); } .qk-word .qk-w3 { stop-color: var(--qk-w3); }
+/* Lee's chip in the quick dock and assistant: a dark Forest tile, like the app icon. */
+/* Lee's chip in the quick dock, assistant and auth: a Forest core in a thick clear-glass case,
+   like the app icon. A wet gloss cap on the top half, a lighter glass band at the edge and a
+   gradient rim (::before) that catches light top-left and bottom-right. ::after is left free
+   for tool-shine. */
+.lee-tile { position: relative; isolation: isolate; display: grid; place-items: center;
+  background:
+    radial-gradient(85% 55% at 50% 0%, oklch(1 0 0 / 0.26), oklch(1 0 0 / 0) 70%),
+    radial-gradient(70% 40% at 50% 105%, oklch(0.86 0.15 155 / 0.22), oklch(0.86 0.15 155 / 0) 70%),
+    radial-gradient(120% 100% at 20% 0%, #1A3D29, #0B1A12 70%);
+  box-shadow: inset 0 0 0 3px oklch(1 0 0 / 0.06), inset 0 1px 0 oklch(1 0 0 / 0.35), inset 0 -2px 4px -1px oklch(1 0 0 / 0.1),
+    0 0 0 0.5px oklch(0.15 0.02 150 / 0.5), 0 1px 2px oklch(0.2 0 0 / 0.12), 0 8px 18px -8px oklch(0.3 0.08 150 / 0.6); }
+.lee-tile > * { position: relative; }
+.lee-tile.is-open { box-shadow: inset 0 0 0 3px oklch(1 0 0 / 0.06), inset 0 1px 0 oklch(1 0 0 / 0.35), inset 0 -2px 4px -1px oklch(1 0 0 / 0.1),
+  0 0 0 2px oklch(0.88 0.13 160 / 0.75), 0 8px 20px -6px oklch(0.6 0.16 155 / 0.55); }
+.lee-tile::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: linear-gradient(145deg, oklch(1 0 0 / 0.85), oklch(1 0 0 / 0.18) 28%, oklch(1 0 0 / 0.04) 55%, oklch(1 0 0 / 0.32) 85%, oklch(1 0 0 / 0.6));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+/* Brand-gradient bars (loader, coming soon): a glossy jelly fill in a recessed glass groove. */
+:root { --brand-jelly: linear-gradient(180deg, oklch(1 0 0 / 0.6), oklch(1 0 0 / 0) 55%, oklch(0 0 0 / 0.06)), var(--brand-gradient); }
+.brand-groove { background: oklch(0.2 0 0 / 0.06); box-shadow: inset 0 1px 1.5px oklch(0.2 0 0 / 0.12), 0 1px 0 oklch(1 0 0 / 0.7); }
+.dark .brand-groove { background: oklch(1 0 0 / 0.06); box-shadow: inset 0 1px 1.5px oklch(0 0 0 / 0.5), 0 1px 0 oklch(1 0 0 / 0.06); }
 
 /* ---------- Gifts & moments (Gifts.tsx, WelcomeKit.tsx, Moments.tsx · DESIGN_SYSTEM.md §17) ----------
  * Physical objects the studio hands the client: wrapped boxes, envelopes, a wax seal, the

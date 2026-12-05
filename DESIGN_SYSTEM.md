@@ -1,4 +1,4 @@
-# Verdant design system
+# Quicklee design system
 
 The rules every component follows, existing and future. Read this before building or changing UI.
 The look (palette, glass, gloss, leather, widgets) stays as it is; this file fixes **size, weight,
@@ -329,3 +329,29 @@ Physical, colourful objects the studio hands the client, inspired by wrapped gif
 - **Size** with `size` (sets `--s`); radius, ribbon, bow and pattern scale from it. Use a `min()/clamp()` string for responsive boxes.
 - **Motion:** transform/opacity only; unwrap = ribbons and bow lift off, lid flies, card rises. `anim-breathe` is the only loop (gifts ready to open). Confetti is CSS, one-shot, hidden under reduced motion; framer parts snap to their end state under reduced motion.
 - **No blur** on gifts (they scroll). Frost comes from gradients and inner highlights.
+
+## 18. Brand and Lee
+
+Quicklee's mark is **Lee**, a pixel squirrel, and a custom pixel wordmark. The concept and the logo rules are in `BRAND.md`. Kit: `src/components/brand/Brand.tsx` (`Lee`, `Wordmark`, `Lockup`). Motion is in the "Lee" block of `styles.css`.
+
+**Lee is a character, not a logo stamp.** He acts out what the product is doing, the way a terminal mascot shows a tool's state. Each pose has one meaning. Don't use a pose for anything else:
+
+| Mood | Looks like | Means | Used in |
+|---|---|---|---|
+| `idle` | Gaze up-right (the logo), blinks, tail flicks | Ready | Lockup, quick dock button, settled answers |
+| `hello` | Tail wave, ear twitch, small hop | First contact, "I can help" | Assistant empty state, "try one of these" answers |
+| `dash` | Leans in, bobs, speed lines | Loading, or Lee Quick working | Boot loader, Coming soon, Quick answers in progress, "Plan my day" |
+| `thinking` | Pupils glance left and right, three dots | Lee Deep working | Deep answers in progress |
+| `searching` | Pupils sweep low, sniffs | Looking something up | Reserved for search results (not used yet) |
+| `done` | ^ ^ eyes, one hop, sparkles | Answer ready, task complete | Default mood of a finished answer |
+| `celebrate` | Jumps, confetti pixels | A real win (goal hit, action taken) | Assistant card action pressed, "How's this month?" |
+| `snoozing` | Closed eyes, breathing, Zz | Nothing happening for a while | Assistant idle for 60s (any input wakes him) |
+| `oops` | Pupils down, sweat drop, small shake | Couldn't do it | Answers Lee can't give |
+
+Rules:
+- **One moving Lee per view.** Repeated copies (older chat answers) take `still`. The newest answer shows its mood for about 3s and then settles to `idle`.
+- **Sizes:** 24px minimum (BRAND.md). In a control, Lee sits on `lee-tile` (dark Forest tile, like the app icon) so his colours work in both themes. Below 24px, use the app icon.
+- **Pixels stay square:** every animation is stepped (`steps(1)`), moves by whole or half cells, and uses only transform and opacity. No rotation, blur, outlines or drop shadows on Lee. Reduced motion and open sheets/layers stop the loops.
+- **Wordmark colour follows the theme:** Forest on light, the Spark → Mint gradient on dark (`--qk-w1..3`). Pass `tone="dark"` on surfaces that are dark in both themes. Never put the gradient on a light surface.
+- **Brand colours are for the mark only.** The app UI keeps its palette (§16): don't recolour buttons, tags or charts in Spark/Mint. The one exception is `--brand-gradient` on loading bars next to Lee.
+- **Lee's voice** (assistant copy): short, warm and specific. He talks about foraging, digging and stashing only in the working status line (`leeVerbs` in `data/assistant.ts`), never in answers. Answers stay plain.

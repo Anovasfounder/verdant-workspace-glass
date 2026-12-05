@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
-import { Eye, EyeOff, Sparkles } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
+import { Lee, Lockup } from "@/components/brand/Brand";
 import { useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { CountTile, Groove, NestSlot } from "@/components/portal/Widgets";
 
@@ -24,15 +25,9 @@ export function AuthShell({ children, title, sub, footer }: { children: ReactNod
   );
 }
 
+/** The Quicklee lockup: Lee (alive, blinking) on one ground line with the pixel wordmark. */
 export function Logo({ className = "" }: { className?: string }) {
-  return (
-    <div className={`flex items-center gap-2.5 ${className}`}>
-      <span className="boot-mark-sm bg-success grid h-10 w-10 place-items-center rounded-[13px] text-primary-foreground shadow-[var(--shadow-success)]">
-        <span className="flex items-end gap-[3px]"><i className="block h-2.5 w-1 rounded-full bg-white/90" /><i className="block h-4 w-1 rounded-full bg-white/90" /><i className="block h-3 w-1 rounded-full bg-white/90" /></span>
-      </span>
-      <span className="type-headline">Verdant</span>
-    </div>
-  );
+  return <Lockup height={34} className={`block ${className}`} />;
 }
 
 function BrandPanel() {
@@ -59,7 +54,7 @@ function BrandPanel() {
           </motion.div>
           <motion.div initial={{ opacity: 0, y: 20, rotate: 5 }} animate={{ opacity: 1, y: 0, rotate: 5 }} transition={{ delay: 0.4, type: "spring", stiffness: 120, damping: 18 }}
             className="capsule absolute bottom-[8%] right-[4%] flex items-center gap-3 py-2 pl-2 pr-5">
-            <span className="ink-ball grid h-9 w-9 place-items-center rounded-full"><Sparkles className="h-4 w-4" /></span>
+            <span className="lee-tile h-9 w-9 rounded-full"><Lee mood="done" size={22} /></span>
             <span><span className="type-subhead block font-semibold">Proposal accepted</span><span className="type-footnote block text-muted-foreground">Kunal Fitness · just now</span></span>
           </motion.div>
         </div>

@@ -3,16 +3,42 @@
 import { aiAnswers, aiSuggestions, amountDue, clientUser, currentProject } from "./client";
 import { freelancer, goal, projects } from "./home";
 import { requests } from "./money";
+import type { LeeMood } from "@/components/brand/Brand";
 
 export type Audience = "freelancer" | "client";
 export type AiModel = { id: string; label: string; hint: string };
 export type AiCard = { kind: "invoice" | "draft" | "project" | "file"; title: string; meta: string; cta: string; body?: string };
-export type AiReply = { tag: string; text: string; steps?: string[]; card?: AiCard; prompts?: string[] };
+/** `mood` is how Lee looks once the answer lands (BRAND.md: the mascot always means something). Default "done". */
+export type AiReply = { tag: string; text: string; steps?: string[]; card?: AiCard; prompts?: string[]; mood?: LeeMood };
 
 export const aiModels: AiModel[] = [
-  { id: "quick", label: "Verdant Quick", hint: "Fast answers from your records" },
-  { id: "deep", label: "Verdant Deep", hint: "Reads every file and thread" },
+  { id: "quick", label: "Lee Quick", hint: "Fast answers from your records" },
+  { id: "deep", label: "Lee Deep", hint: "Reads every file and thread" },
 ];
+
+/**
+ * Lee's status line while he works, one verb at a time (like a terminal spinner).
+ * Squirrel things: he forages through your records and stashes what he finds.
+ */
+export const leeVerbs: Record<"quick" | "deep", string[]> = {
+  quick: ["Scurrying", "Fetching", "Darting through invoices", "Grabbing it", "Bounding"],
+  deep: ["Foraging", "Digging through files", "Sniffing out threads", "Cracking it open", "Stashing notes", "Burrowing", "Counting acorns"],
+};
+
+/** One tip under the empty state, picked per session. */
+export const leeTips: Record<Audience, string[]> = {
+  freelancer: [
+    "Ask “who owes me money?” to see the latest invoice first.",
+    "Switch to Lee Deep in the menu above for slower, more thorough answers.",
+    "“Plan my day” puts the urgent things first.",
+    "Leave Lee alone for a minute and he naps. Ask anything to wake him.",
+  ],
+  client: [
+    "Ask “when will my project be done?” for the launch date.",
+    "“Summarise the contract” gives you the key points in plain words.",
+    "Leave Lee alone for a minute and he naps. Ask anything to wake him.",
+  ],
+};
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
@@ -22,8 +48,8 @@ export const aiPrompts: Record<Audience, string[]> = {
 };
 
 export const aiGreeting: Record<Audience, string> = {
-  freelancer: `Hi ${freelancer.name}, what should we look at?`,
-  client: `Hi ${clientUser.name}, ask me about your project.`,
+  freelancer: `Hi ${freelancer.name}, I'm Lee. What should we chase down?`,
+  client: `Hi ${clientUser.name}, I'm Lee. Ask me about your project.`,
 };
 
 /** Words the thread underlines in your messages (clients, invoices, projects). */
@@ -51,6 +77,7 @@ function freelancerReply(q: string): AiReply {
   if (has(q, "plan", "day", "today", "focus", "first")) {
     return {
       tag: "Plan",
+      mood: "dash",
       text: "Four things today, most urgent first:",
       steps: [`Chase ${late.invoice} with ${late.client}`, "Review 2 revision requests on Online store", "Follow up with Ravi", `Launch prep for ${projects[1].name}, due ${projects[1].due}`],
     };
@@ -60,6 +87,7 @@ function freelancerReply(q: string): AiReply {
     const big = [...requests].sort((a, b) => b.amount - a.amount)[0];
     return {
       tag: "Insights",
+      mood: "celebrate",
       text: `You've collected ${inr(goal.collected)} of your ${inr(goal.target)} goal (${pct}%). ${big.client}'s ${big.invoice} (${inr(big.amount)}, due ${big.due}) alone would take you past it.`,
       card: { kind: "invoice", title: `${big.invoice} · ${big.client}`, meta: `${inr(big.amount)} · due ${big.due}`, cta: "Open invoice" },
     };
@@ -72,7 +100,7 @@ function freelancerReply(q: string): AiReply {
       card: { kind: "project", title: p.name, meta: `${p.stage} · ${p.progress}% · due ${p.due}`, cta: "Open project" },
     };
   }
-  return { tag: "Assistant", text: "I can help with invoices, clients, projects and your day. Try one of these:", prompts: aiPrompts.freelancer };
+  return { tag: "Lee", mood: "hello", text: "I can help with invoices, clients, projects and your day. Try one of these:", prompts: aiPrompts.freelancer };
 }
 
 function clientReply(q: string): AiReply {
@@ -94,7 +122,7 @@ function clientReply(q: string): AiReply {
   if (has(q, "contract", "summar", "scope")) {
     return { tag: "Documents", text: aiAnswers["Summarise the contract"], card: { kind: "file", title: "Contract v2", meta: "PDF · signed", cta: "Open" } };
   }
-  return { tag: "Assistant", text: `I'll check that with ${clientUser.freelancer} and get back to you. Meanwhile, try one of these:`, prompts: aiPrompts.client };
+  return { tag: "Lee", mood: "oops", text: `I couldn't find that in your project yet. I'll check with ${clientUser.freelancer} and get back to you. Meanwhile, try one of these:`, prompts: aiPrompts.client };
 }
 
 export function aiReply(question: string, who: Audience): AiReply {

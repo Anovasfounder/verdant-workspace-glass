@@ -16,9 +16,9 @@ export const Route = createFileRoute("/")({
   validateSearch: sheetSearch,
   head: () => ({
     meta: [
-      { title: "Home · Freelancer Portal" },
+      { title: "Home · Quicklee" },
       { name: "description", content: "Your clients, money collected, dues and next actions in one calm view." },
-      { property: "og:title", content: "Home · Freelancer Portal" },
+      { property: "og:title", content: "Home · Quicklee" },
       { property: "og:description", content: "Your clients, money collected, dues and next actions in one calm view." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

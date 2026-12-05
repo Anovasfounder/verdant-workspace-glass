@@ -203,7 +203,7 @@ function InviteModal({ onClose, onDone }: { onClose: () => void; onDone: (name: 
   const [step, setStep] = useState<"form" | "sent">("form");
   const [copied, setCopied] = useState(false);
   const ok = f.name.trim() && /^\S+@\S+\.\S+$/.test(f.email);
-  const link = `https://verdant.app/join/${f.email.split("@")[0] || "invite"}-${f.role}`;
+  const link = `https://quicklee.app/join/${f.email.split("@")[0] || "invite"}-${f.role}`;
   const send = () => {
     const m: Member = { id: uid("m"), name: f.name.trim(), email: f.email.trim(), role: f.role, title: f.title.trim() || roles[f.role].label, sections: f.sections, projects: f.projects, status: "invited", tint: tints[Math.floor(Math.random() * 4)]!, joined: "Invited today" };
     membersStore.set((ms) => [...ms, m]);
