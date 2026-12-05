@@ -78,7 +78,7 @@ Old URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents
 - `Widgets.tsx` — Apple-style widget kit: `Widget`, `SectionHead`, `SlideToAct`, `HoldButton`, `Switch`, `Toast`, `WeekCalendar`, `EventRow`.
 - `HomeSections.tsx` — `Hero` (large off-centre greeting, vertical date on wide screens), `SecLabel` (numbered section label), `StatGrid`, `ActionStack` (a list: each row has Later + one action), `Notifications`, `Projects` (cards with an ensō progress ring). `ClientSections.tsx` — `Hello`, `CurrentProject`, `AmountDue`, `SharedFiles`.
 - `Workspace.tsx` — `MemberAvatar`, `AvatarStack`, `useAccess()`, `useMyProjects()`, `SectionGuard`, `ViewingAsBanner`, `AccountSwitcher` (swipeable cover-flow of teammates). `Gate.tsx` — sign-in gate for the two pages. `Forms.tsx` — modal / stepper / field kit for big forms. `components/auth/Auth.tsx` — sign-in screen shell and inputs.
-- `QuickDock.tsx` (to-do, GST calculator; closes on outside tap / Escape), `Notch.tsx` (hidden until opened), `useCountUp.ts`.
+- `QuickDock.tsx` (to-do, GST calculator, AI assistant; closes on outside tap / Escape), `AssistantPanel.tsx` (the AI assistant: model picker, new chat, expand, thread with orb + timeline + action cards, capsule composer; sample replies from `data/assistant.ts`, freelancer or client via `audience`), `Notch.tsx` (hidden until opened), `useCountUp.ts`.
 
 ## Data (`src/data/`) — all sample data, typed
 

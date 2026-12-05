@@ -34,7 +34,7 @@ function ClientOverview() {
       <div className="client-theme min-h-screen overflow-x-clip">
         <ClientSidebar />
         <ClientMobileBar />
-        <QuickDock storageKey="client-todo" />
+        <QuickDock storageKey="client-todo" audience="client" />
         <SheetScene className="home-frame px-4 pb-32 pt-[80px] sm:px-6 md:pb-[var(--section)] md:pl-[128px] md:pr-[100px] min-[1800px]:pl-[152px] min-[1800px]:pr-[124px]">
           <div className="mx-auto w-full max-w-[1960px]">
           <OverviewBody />

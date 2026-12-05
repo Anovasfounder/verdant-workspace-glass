@@ -1,6 +1,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSheet } from "./Sheet";
+import { AssistantPanel } from "./AssistantPanel";
+import type { Audience } from "@/data/assistant";
 import { Calculator, Check, CircleCheck, ListTodo, Plus, Sparkles, Trash2, X } from "lucide-react";
 
 type Tool = "todo" | "calc" | "ai";
@@ -13,7 +15,7 @@ const seed: Todo[] = [
 ];
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 
-export function QuickDock({ storageKey = "todo" }: { storageKey?: string }) {
+export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { storageKey?: string; audience?: Audience }) {
   const [open, setOpen] = useState<Tool | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const { current } = useSheet();
@@ -37,7 +39,7 @@ export function QuickDock({ storageKey = "todo" }: { storageKey?: string }) {
       <AnimatePresence mode="wait">
         {open && (
           <motion.div key={open} initial={{ opacity: 0, y: 14, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.97, transition: { duration: 0.15 } }} transition={spring} className="origin-bottom-right">
-            {open === "todo" ? <TodoPanel storageKey={storageKey} onClose={() => setOpen(null)} /> : open === "calc" ? <CalcPanel onClose={() => setOpen(null)} /> : <AIPanel onClose={() => setOpen(null)} />}
+            {open === "todo" ? <TodoPanel storageKey={storageKey} onClose={() => setOpen(null)} /> : open === "calc" ? <CalcPanel onClose={() => setOpen(null)} /> : <AssistantPanel who={audience} />}
           </motion.div>
         )}
       </AnimatePresence>
@@ -146,20 +148,6 @@ function CalcPanel({ onClose }: { onClose: () => void }) {
             {k}
           </motion.button>
         ))}
-      </div>
-    </Panel>
-  );
-}
-
-function AIPanel({ onClose }: { onClose: () => void }) {
-  return (
-    <Panel title="AI assistant" sub="Coming soon" onClose={onClose}>
-      <div className="flex items-center gap-3 p-5">
-        <span className="metal grid h-11 w-11 shrink-0 place-items-center rounded-[14px]"><Sparkles className="h-5 w-5 text-primary" /></span>
-        <p className="text-[13px] text-muted-foreground">Ask about invoices, clients and deadlines. We're getting this ready.</p>
-      </div>
-      <div className="flex flex-wrap gap-2 px-5 pb-5">
-        {["Who owes me money?", "Draft a follow-up", "Plan my day"].map((s) => <span key={s} className="capsule px-3 py-1.5 text-[12px] text-muted-foreground">{s}</span>)}
       </div>
     </Panel>
   );
