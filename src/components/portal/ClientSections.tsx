@@ -4,10 +4,13 @@ import { Check, Download, Eye, FileText, Paperclip, PenLine, Sparkles, X } from 
 import { Hero, SecLabel, rise } from "./HomeSections";
 import { useSheet } from "./Sheet";
 import { CountUp, inr } from "./useCountUp";
-import { clientToday, type files as FilesT, type milestones as MilestonesT } from "@/data/client";
+import { clientToday, clientUser, currentProject, type files as FilesT, type milestones as MilestonesT } from "@/data/client";
 import { daysUntil } from "@/lib/dates";
 import { plan } from "@/data/clientPayments";
 import { ActionPill, CountTile, Groove, NestSlot, ThumbStack } from "./Widgets";
+import { Celebrate, MiniGift, type Celebration } from "./Gifts";
+import { kitUi } from "@/lib/welcome";
+import { clientsStore, useSession } from "@/lib/session";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -19,7 +22,21 @@ export function Hello({ name, company }: { name: string; company: string }) {
         <Sparkles className="mt-[0.2em] h-[1em] w-[1em] shrink-0 text-primary" />
         <span>On track for <b className="font-semibold text-primary">20 Dec</b>. Paying the advance and approving the homepage today keeps the backend moving.</span>
       </p>
+      <KitPill />
     </Hero>
+  );
+}
+
+/** Re-opens the welcome kit the studio sent (it opens by itself on the first visit). */
+function KitPill() {
+  const s = useSession();
+  const clients = clientsStore.use();
+  const tone = clients.find((c) => c.id === (s?.kind === "client" ? s.clientId : "asha"))?.portal?.welcome?.wrap ?? "lilac";
+  return (
+    <motion.button type="button" whileTap={{ scale: 0.96 }} onClick={kitUi.open}
+      className="capsule type-subhead mt-[clamp(16px,1.2vw,24px)] inline-flex h-11 items-center gap-2.5 rounded-full pl-1.5 pr-4 font-medium text-foreground">
+      <MiniGift tone={tone} size={32} />Your welcome kit from {clientUser.freelancer}
+    </motion.button>
   );
 }
 
@@ -27,6 +44,8 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
   const [sheet, setSheet] = useState(false);
   const [approved, setApproved] = useState(false);
   const [sent, setSent] = useState(false);
+  const [cele, setCele] = useState<Celebration | null>(null);
+  const approve = () => { if (approved) return; setApproved(true); setCele({ kind: "approve", title: "Sealed · homepage approved", body: "Arjun has your go-ahead. The backend moves forward today." }); };
   const left = p.revisionsIncluded - p.revisionsUsed - (sent ? 1 : 0);
   return (
     <motion.section {...rise(4)} className="nest-card glass relative h-full bg-glass-strong">
@@ -70,7 +89,8 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
           <div className="flex flex-wrap gap-2">
             <ActionPill label="Preview" icon={<Eye className="h-4 w-4" />} />
             <ActionPill label="Request revision" icon={<PenLine className="h-4 w-4" />} onClick={() => setSheet(true)} disabled={left <= 0} />
-            <ActionPill tone="primary" label={approved ? "Approved" : "Approve"} icon={<Check className="h-4 w-4" strokeWidth={3} />} onClick={() => setApproved(true)} />
+            <ActionPill tone="primary" label={approved ? "Approved" : "Approve"} icon={<Check className="h-4 w-4" strokeWidth={3} />} onClick={approve} />
+            <Celebrate c={cele} onDone={() => setCele(null)} />
           </div>
         </div>
         {sent && <p className="type-footnote text-muted-foreground">Revision status: <span className="font-medium text-primary">Requested</span> → Accepted → In progress → Delivered → Approved</p>}
@@ -100,6 +120,7 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
 
 export function AmountDue({ amount, invoice, due, paid }: { amount: number; invoice: string; due: string; paid: number }) {
   const [state, setState] = useState<"due" | "paying" | "paid">("due");
+  const [cele, setCele] = useState<Celebration | null>(null);
   const total = amount + paid;
   const days = daysUntil(due, clientToday) ?? 0;
   return (
@@ -141,22 +162,23 @@ export function AmountDue({ amount, invoice, due, paid }: { amount: number; invo
             })}
           </ul>
         </div>
-        <motion.button whileTap={{ scale: 0.97 }} disabled={state !== "due"} onClick={() => { setState("paying"); setTimeout(() => setState("paid"), 1100); }}
+        <motion.button whileTap={{ scale: 0.97 }} disabled={state !== "due"} onClick={() => { setState("paying"); setTimeout(() => { setState("paid"); setCele({ kind: "paid", title: `All paid up · ₹${inr(total)}`, body: `Thank you, ${clientUser.name}. Launch is locked in for ${currentProject.due}.` }); }, 1100); }}
           className="bg-success t-sm flex h-[clamp(48px,1vw+36px,58px)] items-center justify-center gap-2 rounded-full font-semibold text-primary-foreground">
           {state === "due" && <>Pay ₹{inr(amount)}</>}
           {state === "paying" && <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />}
           {state === "paid" && <><Check className="h-4 w-4" strokeWidth={3} /> Paid · Receipt sent</>}
         </motion.button>
+        <Celebrate c={cele} onDone={() => setCele(null)} />
       </NestSlot>
     </motion.section>
   );
 }
 
-export function SharedFiles({ items }: { items: typeof FilesT }) {
+export function SharedFiles({ items, no = "03" }: { items: typeof FilesT; no?: string }) {
   const { open } = useSheet();
   return (
     <motion.section {...rise(8)} className="flex flex-col gap-g">
-      <SecLabel no="03" title="Shared with you" count={items.length} action="All documents" onAction={() => open("documents")} />
+      <SecLabel no={no} title="Shared with you" count={items.length} action="All documents" onAction={() => open("documents")} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-g sm:grid-cols-3">
         {items.map((f, i) => (
           <motion.div key={f.id} {...rise(9 + i)} whileHover={{ y: -3 }} className="glass glass-thin flex items-center gap-3 rounded-[24px] bg-glass-strong p-[clamp(14px,0.6vw+8px,22px)]">

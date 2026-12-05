@@ -317,3 +317,15 @@ Rules:
 - SVG colours go in `style={{ stroke: "var(--…)" }}`, not as a fixed attribute.
 - Glass in dark mode keeps its rim and sheen with white at low alpha (7–14%), and shadows go deeper (black 40–85%).
 - The switch itself is one View Transition: a circle grows from the toggle knob (0.72s, iOS ease). Browsers without View Transitions ease colours for 0.45s; reduced motion switches instantly.
+
+## 17. Gifts & moments (client portal only)
+
+Physical, colourful objects the studio hands the client, inspired by wrapped gifts and letter folders. They make the portal feel like a relationship, not a dashboard. Kit: `Gifts.tsx` (`GiftBox`, `MiniGift`, `Envelope`, `WaxSeal`, `Confetti`, `Halftone`, `Celebrate`, `useHold`/`HoldRing`), styles in the "Gifts & moments" block of `styles.css`.
+
+- **Only at emotional peaks.** Welcome kit (first visit), Moments (a gift per finished phase), approval (wax seal + "Thanks" envelope), payment ("Thanks" envelope). Never on lists, forms, settings or the freelancer workspace. The only freelancer surface is the kit editor (`WelcomeKitPanel`) in Clients → Portal.
+- **One celebration per action.** A `Celebrate` replaces the toast for that action; don't stack a toast on top. It leaves by itself (~4s) and dismisses on tap.
+- **Wraps:** `gift-lilac` (hearts), `gift-peach` (suns), `gift-lime` (stars), `gift-sky` (dots), `gift-rose` (hearts). Each sets `--g-a/--g-b/--g-c` (light → deep), `--g-rib`, `--g-bow`, `--g-ink` (text on the wrap) and `--g-pat` (SVG mask, tinted with `--g-c`). Use `--g-ink` for text on a wrap; never grey.
+- **Objects keep their colours in both themes** (like the wallet and the notch); only their shadows deepen in dark. The welcome kit stage (`kit-stage`) is a dark room in both themes.
+- **Size** with `size` (sets `--s`); radius, ribbon, bow and pattern scale from it. Use a `min()/clamp()` string for responsive boxes.
+- **Motion:** transform/opacity only; unwrap = ribbons and bow lift off, lid flies, card rises. `anim-breathe` is the only loop (gifts ready to open). Confetti is CSS, one-shot, hidden under reduced motion; framer parts snap to their end state under reduced motion.
+- **No blur** on gifts (they scroll). Frost comes from gradients and inner highlights.

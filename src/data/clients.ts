@@ -1,4 +1,5 @@
 import type { Tint } from "./home";
+import type { WelcomeKit } from "./welcome";
 
 export type ClientStatus = "active" | "lead" | "past";
 export interface ChatMsg { id: string; from: "me" | "them"; text: string; time: string }
@@ -36,6 +37,8 @@ export const portalPermissions: { id: PortalPermission; label: string; hint: str
 export interface PortalAccess {
   enabled: boolean; email: string; password: string; mustChange: boolean; twoFactor: boolean;
   permissions: PortalPermission[]; status: "not-invited" | "invited" | "active"; invitedVia?: "email" | "whatsapp" | "link";
+  /** The welcome kit the client unwraps on first sign-in (note, signature, wrap). Default note when unset. */
+  welcome?: WelcomeKit | undefined;
 }
 
 export const clientProfiles: ClientProfile[] = [

@@ -33,7 +33,7 @@ There are **two app pages** plus the sign-in screens. Everything else opens as a
 | Page | File | What it shows |
 |---|---|---|
 | `/` | `routes/index.tsx` | Freelancer Home: greeting, 4 stat tiles with sparklines, "Needs your action" stack, swipeable notifications, active projects |
-| `/client` | `routes/client.tsx` | Client Overview: stats, AI summary, action stack, updates, current project + revision request, amount due, shared files |
+| `/client` | `routes/client.tsx` | Client Overview: stats, AI summary, action stack, updates, current project + revision request, amount due, **Moments** (a wrapped gift per project phase), shared files. On a client's first visit the **Welcome kit** opens by itself |
 | `/login` | `routes/login.tsx` | Sign in: Workspace / "I'm a client" switch, email + password, Google, and four demo accounts (freelancer, agency owner, team member, client) |
 | `/signup` | `routes/signup.tsx` | Create account: account → freelancer or agency → workspace (name, team size, services) → invite team (agency) → done |
 
@@ -78,6 +78,7 @@ Old URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents
 - `Widgets.tsx` — Apple-style widget kit: `Widget`, `SectionHead`, `SlideToAct`, `HoldButton`, `Switch`, `Toast`, `WeekCalendar`, `EventRow`.
 - `HomeSections.tsx` — `Hero` (large off-centre greeting, vertical date on wide screens), `SecLabel` (numbered section label), `StatGrid`, `ActionStack` (a list: each row has Later + one action), `Notifications`, `Projects` (cards with an ensō progress ring). `ClientSections.tsx` — `Hello`, `CurrentProject`, `AmountDue`, `SharedFiles`.
 - `Workspace.tsx` — `MemberAvatar`, `AvatarStack`, `useAccess()`, `useMyProjects()`, `SectionGuard`, `ViewingAsBanner`, `AccountSwitcher` (swipeable cover-flow of teammates). `Gate.tsx` — sign-in gate for the two pages. `Forms.tsx` — modal / stepper / field kit for big forms. `components/auth/Auth.tsx` — sign-in screen shell and inputs.
+- `Gifts.tsx` — gift objects for the client portal (wrapped `GiftBox`, `Envelope`, `WaxSeal`, `Confetti`, `Halftone`, `Celebrate` for approvals/payments); spec in DESIGN_SYSTEM.md §17. `WelcomeKit.tsx` — the client's 7-page welcome kit (parcel → letter → at a glance → steps → documents → promises → ready), `ClientWelcome` (mounted lazily on `/client`), and `WelcomeKitPanel` (the freelancer writes the note, signs it, picks the wrap and previews it in Clients → Portal / Add client → Portal access). `Moments.tsx` — the overview's gift shelf. State: `src/lib/welcome.ts` (`welcomeStore` per client: kit page, finished, unwrapped moments; `kitUi` opens the kit from the hero pill or the profile menu). Data and helpers: `src/data/welcome.ts`, tested in `src/test/welcome.test.ts`.
 - `QuickDock.tsx` (to-do, GST calculator, AI assistant; closes on outside tap / Escape), `AssistantPanel.tsx` (the AI assistant: model picker, new chat, expand, thread with orb + timeline + action cards, capsule composer; sample replies from `data/assistant.ts`, freelancer or client via `audience`), `Notch.tsx` (hidden until opened), `useCountUp.ts`.
 
 ## Data (`src/data/`) — all sample data, typed

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useRef, useState } from "react";
-import { FolderKanban, FileText, LayoutGrid, MessageCircle, Send, Sparkles, Wallet, X } from "lucide-react";
+import { FolderKanban, FileText, Gift, LayoutGrid, MessageCircle, Send, Sparkles, Wallet, X } from "lucide-react";
 import homeIcon from "@/assets/icon-home.png.asset.json";
 import mascot from "@/assets/mascot.png.asset.json";
 import { aiAnswers, aiSuggestions } from "@/data/client";
@@ -9,6 +9,7 @@ import { haptic, useSheet } from "./Sheet";
 import { BellMenu, ProfileMenu } from "./TopMenus";
 import { useSession } from "@/lib/session";
 import { Dock, type DockItem } from "./Dock";
+import { kitUi } from "@/lib/welcome";
 
 // Overview is the client's one real page; the rest open as sheets over it.
 const nav = [
@@ -125,5 +126,6 @@ function ClientProfileMenu() {
   const s = useSession();
   const name = s?.kind === "client" ? s.name : "Asha Rao";
   const org = `${s?.kind === "client" ? s.workspace : "Asha Foods"} · Client`;
-  return <ProfileMenu name={name} org={org} letter={name[0] ?? "A"} extra={s && s.kind !== "client" ? { label: "Back to my workspace", to: "/" } : undefined} />;
+  return <ProfileMenu name={name} org={org} letter={name[0] ?? "A"} extra={s && s.kind !== "client" ? { label: "Back to my workspace", to: "/" } : undefined}
+    actions={[{ label: "Welcome kit", icon: <Gift strokeWidth={1.8} />, onClick: kitUi.open }]} />;
 }

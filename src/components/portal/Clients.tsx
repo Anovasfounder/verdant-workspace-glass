@@ -184,7 +184,7 @@ function PortalTab({ c }: { c: ClientProfile }) {
     <div className="space-y-3">
       <div className="capsule flex items-center gap-2.5 rounded-full px-3 py-2 text-[12.5px]"><span className={`h-2 w-2 rounded-full ${p.status === "active" ? "bg-primary" : p.status === "invited" ? "bg-[oklch(0.75_0.15_75)]" : "bg-foreground/25"}`} />
         {p.status === "active" ? "Signed in to their portal" : p.status === "invited" ? "Invite sent, not signed in yet" : "No portal access yet"}</div>
-      <PortalSettings value={p.password ? p : { ...p, password: "" }} onChange={save} />
+      <PortalSettings value={p.password ? p : { ...p, password: "" }} onChange={save} who={{ clientId: c.id, name: c.name, company: c.company, city: c.city }} />
     </div>
   );
 }

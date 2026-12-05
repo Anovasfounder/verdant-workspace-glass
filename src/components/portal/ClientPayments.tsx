@@ -7,6 +7,8 @@ import { Pop } from "./Pop";
 import { haptic, useSheet } from "./Sheet";
 import { Thumb } from "./TopMenus";
 import { EventRow, SectionHead, SlideToAct, Toast, WeekCalendar, Widget, ease } from "./Widgets";
+import { Celebrate, type Celebration } from "./Gifts";
+import { currentProject } from "@/data/client";
 
 const viaMeta: Record<PayVia, { label: string; tag: string; Icon: typeof CreditCard; saved: string }> = {
   upi: { label: "UPI", tag: "tag-lime", Icon: Smartphone, saved: "asha@okicici" },
@@ -266,6 +268,7 @@ export function PaymentsPage() {
   const [plan, setPlan] = useState(seedPlan);
   const [items, setItems] = useState(seedHistory);
   const [toast, setToast] = useState<string | null>(null);
+  const [cele, setCele] = useState<Celebration | null>(null);
   const s = planSummary(plan);
 
   const pay = () => {
@@ -275,7 +278,8 @@ export function PaymentsPage() {
       setState("done");
       setPlan((p) => markPaid(p, req.invoice, "Today"));
       setItems((l) => [{ id: "h3", invoice: req.invoice, title: req.title, amount: req.amount, via, viaDetail: viaMeta[via].saved, date: "Today", ref: via === "upi" ? "UPI 433510298841" : "TXN 90417736", receipt: "RCPT-0015" }, ...l]);
-      setToast(`₹${inr(req.amount)} paid to ${project.freelancer}`);
+      const after = planSummary(markPaid(plan, req.invoice, "Today"));
+      setCele({ kind: "paid", title: after.due === 0 ? `${req.milestone} · all paid up` : `${req.milestone} · paid`, body: after.due === 0 ? `Thank you! Your receipt is on its way and launch is locked in for ${currentProject.due}.` : `Thank you! ₹${inr(req.amount)} reached ${project.freelancer}. Receipt on its way.` });
     }, 1300);
   };
 
@@ -296,6 +300,7 @@ export function PaymentsPage() {
         </div>
       </div>
       <Toast msg={toast} onDone={() => setToast(null)} />
+      <Celebrate c={cele} onDone={() => setCele(null)} />
     </>
   );
 }

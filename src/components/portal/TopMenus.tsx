@@ -90,7 +90,7 @@ export function BellMenu({ items, account, label = "Notifications" }: { items: A
 }
 
 /** Profile dropdown: who you are, settings, upgrade, and a big dark sign-out. */
-export function ProfileMenu({ name, org, letter, extra, switcher }: { name: string; org: string; letter: string; extra?: { label: string; to: "/" | "/client" } | undefined; switcher?: boolean }) {
+export function ProfileMenu({ name, org, letter, extra, switcher, actions }: { name: string; org: string; letter: string; extra?: { label: string; to: "/" | "/client" } | undefined; switcher?: boolean; actions?: { label: string; icon: React.ReactNode; onClick: () => void }[] }) {
   const [open, setOpen] = useState(false);
   const [bye, setBye] = useState(false);
   const [switching, setSwitching] = useState(false);
@@ -131,6 +131,9 @@ export function ProfileMenu({ name, org, letter, extra, switcher }: { name: stri
           {canSwitch && (
             <li><button onClick={() => { haptic(); setSwitching(true); }} className="flex h-11 w-full items-center gap-3 rounded-[16px] px-3 text-left text-[14px] transition-colors hover:bg-muted/70"><ArrowLeftRight className="h-[18px] w-[18px]" strokeWidth={1.8} />Switch account<span className="ml-auto text-[12px] text-muted-foreground">Team</span></button></li>
           )}
+          {actions?.map((a) => (
+            <li key={a.label}><button onClick={() => { haptic(); setOpen(false); a.onClick(); }} className="flex h-11 w-full items-center gap-3 rounded-[16px] px-3 text-left text-[14px] transition-colors hover:bg-muted/70 [&_svg]:h-[18px] [&_svg]:w-[18px]">{a.icon}{a.label}</button></li>
+          ))}
           {extra && (
             <li><Link to={extra.to} className="flex h-11 w-full items-center gap-3 rounded-[16px] px-3 text-[14px] transition-colors hover:bg-muted/70"><LayoutGrid className="h-[18px] w-[18px]" strokeWidth={1.8} />{extra.label}</Link></li>
           )}

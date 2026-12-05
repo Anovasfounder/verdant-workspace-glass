@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { WelcomeKitPanel } from "./WelcomeKit";
 import { ArrowLeft, ArrowRight, Check, Copy, Eye, EyeOff, KeyRound, Link2, Mail, MessageCircle, Plus, RefreshCw, ShieldCheck, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 import { portalPermissions, type ClientProfile, type ClientDetails, type ClientStatus, type PortalAccess, type PortalPermission } from "@/data/clients";
@@ -119,7 +120,7 @@ export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c:
             <Label label="Best way to reach them"><Chips items={["WhatsApp", "Email", "Phone", "Client portal"]} value={f.preferredChannel} onChange={(v) => set("preferredChannel", v)} /></Label>
           </div>
         )}
-        {at === 2 && <PortalSettings value={{ ...f.portal, email: portalEmail }} onChange={(p) => set("portal", p)} showInvite />}
+        {at === 2 && <PortalSettings value={{ ...f.portal, email: portalEmail }} onChange={(p) => set("portal", p)} showInvite who={{ name: f.name, company: f.company, city: f.city }} />}
         {at === 3 && (
           <Panel>
             <dl className="divide-y divide-[var(--hairline)]">
@@ -147,7 +148,7 @@ export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c:
  * Client portal login: on/off, login email, a temporary password (show, copy, regenerate),
  * security options and what the client may do. Used in Add client and the client's Portal tab.
  */
-export function PortalSettings({ value: p, onChange, showInvite }: { value: PortalAccess; onChange: (p: PortalAccess) => void; showInvite?: boolean }) {
+export function PortalSettings({ value: p, onChange, showInvite, who }: { value: PortalAccess; onChange: (p: PortalAccess) => void; showInvite?: boolean; who?: { clientId?: string | undefined; name: string; company: string; city?: string | undefined } }) {
   const [show, setShow] = useState(false);
   const [copied, setCopied] = useState(false);
   const set = <K extends keyof PortalAccess>(k: K, v: PortalAccess[K]) => onChange({ ...p, [k]: v });
@@ -187,6 +188,7 @@ export function PortalSettings({ value: p, onChange, showInvite }: { value: Port
               ))}
             </ul>
           </Panel>
+          {who && <WelcomeKitPanel kit={p.welcome} onChange={(k) => set("welcome", k)} who={who} />}
           {showInvite && (
             <Label label="Send the invite by">
               <Chips items={[{ id: "email" as const, label: <><Mail className="h-3.5 w-3.5" />Email</> }, { id: "whatsapp" as const, label: <><MessageCircle className="h-3.5 w-3.5" />WhatsApp</> }, { id: "link" as const, label: <><Link2 className="h-3.5 w-3.5" />Copy link</> }]} value={p.invitedVia ?? "email"} onChange={(v) => set("invitedVia", v)} />

@@ -6,6 +6,7 @@ import { deliverables as seedDeliverables, phaseProgress, phases, project, type 
 import { haptic, useSheet } from "./Sheet";
 import { ProjectFlow } from "./ProjectFlow";
 import { EventRow, HoldButton, SectionHead, Toast, Widget, ease, springy } from "./Widgets";
+import { Celebrate, WaxSeal, type Celebration } from "./Gifts";
 
 function Ring({ value, size = 56, stroke = 6, tone = "oklch(0.68 0.15 150)" }: { value: number; size?: number; stroke?: number; tone?: string }) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r;
@@ -123,7 +124,10 @@ function Lightbox({ d, onClose, onApprove, onChanges }: { d: Deliverable; onClos
     <motion.div className="fixed inset-0 z-[85] flex items-end justify-center p-3 sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <div className="modal-scrim absolute inset-0" onClick={onClose} />
       <motion.div layoutId={`deliv-${d.id}`} transition={springy} className="relative w-full max-w-[640px] rounded-[34px] bg-background p-3">
-        <Screen d={d} big />
+        <div className="relative">
+          <Screen d={d} big />
+          {d.status === "approved" && <span className="absolute bottom-5 right-5"><WaxSeal size={76} tone="green" delay={0.05} /></span>}
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3 p-3">
           <div><p className="text-[16px] font-semibold">{d.name}</p><p className="text-[12.5px] text-muted-foreground">{d.phase} · delivered {d.date}</p></div>
           <div className="flex gap-2">
@@ -221,7 +225,13 @@ export function ProjectsPage() {
   const [asking, setAsking] = useState(false);
   const [reminded, setReminded] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const approve = (id: string) => { setItems((l) => l.map((d) => (d.id === id ? { ...d, status: "approved" } : d))); setToast("Approved · Arjun has been told"); setTimeout(() => setOpen(null), 700); };
+  const [cele, setCele] = useState<Celebration | null>(null);
+  const approve = (id: string) => {
+    const d = items.find((x) => x.id === id);
+    setItems((l) => l.map((x) => (x.id === id ? { ...x, status: "approved" } : x)));
+    setCele({ kind: "approve", title: `Sealed · ${d?.name ?? "delivery"} approved`, body: `${project.lead.split(" ")[0]} has your go-ahead. Thank you for the quick sign-off.` });
+    setTimeout(() => setOpen(null), 1300);
+  };
   return (
     <>
       <SectionHead eyebrow={`Built by ${project.freelancer}`} title={project.name} sub={`${project.progress}% done · started ${project.start} · launch ${project.due}`} />
@@ -235,6 +245,7 @@ export function ProjectsPage() {
       </div>
       <AnimatePresence>{open && <Lightbox d={items.find((x) => x.id === open.id) ?? open} onClose={() => setOpen(null)} onApprove={() => approve(open.id)} onChanges={() => { setOpen(null); setAsking(true); }} />}</AnimatePresence>
       <Toast msg={toast} onDone={() => setToast(null)} />
+      <Celebrate c={cele} onDone={() => setCele(null)} />
     </>
   );
 }
