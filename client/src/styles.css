@@ -945,6 +945,24 @@ html.layer-open :is(.sheet-scene, .sheet-panel, .quick-dock, .notch-bar) :is(*, 
 .dark body::after { background: radial-gradient(130% 100% at 50% 40%, transparent 55%, oklch(0 0 0 / 0.35) 100%); }
 .dark .glyph { filter: invert(1); }
 .dark :is(.on-ink, .dock-tile[aria-current="page"]) .glyph { filter: none; }
+
+/* ---------- Icons (.claude/skills/glossline-icons, DESIGN_SYSTEM.md "Icons") ----------
+   GlossLine glass icons ship a light and a dark rendering; show the one that suits the surface:
+   light UI -> light, dark UI or an ink fill -> dark, and back to light on the light active tile
+   of the dark theme. Never filter or invert them. */
+/* Default size lives in the components layer so Tailwind size utilities (h-12 w-12…) win. */
+@layer components { .gloss-icon { position: relative; display: inline-block; width: 1.5rem; height: 1.5rem; flex-shrink: 0; } }
+.gloss-icon > img { position: absolute; inset: 0; width: 100%; height: 100%; -webkit-user-drag: none; }
+.gloss-icon > .gl-dark { display: none; }
+:is(.dark, .on-ink, .dock-tile[aria-current="page"]) .gloss-icon > .gl-light { display: none; }
+:is(.dark, .on-ink, .dock-tile[aria-current="page"]) .gloss-icon > .gl-dark { display: block; }
+.dark .dock-tile[aria-current="page"] .gloss-icon > .gl-light { display: block; }
+.dark .dock-tile[aria-current="page"] .gloss-icon > .gl-dark { display: none; }
+
+/* Small UI icons (lucide) follow the GlossLine Line spec: one weight, round caps and joins
+   (9 on a 128 grid = 1.75 on lucide's 24 grid). Emphasis ticks keep one heavier weight. */
+svg.lucide { stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+svg.lucide:is([stroke-width="2.5"], [stroke-width="2.6"], [stroke-width="3"], [stroke-width="3.2"], [stroke-width="3.5"]) { stroke-width: 2.6; }
 .dark .bg-wall { box-shadow: inset 0 1px 3px oklch(0 0 0 / 0.45), inset 0 0 0 0.5px oklch(1 0 0 / 0.05); }
 .dark .pill-glass { box-shadow: var(--rim), 0 0 0 0.5px oklch(0 0 0 / 0.6), 0 8px 20px -14px oklch(0 0 0 / 0.8); }
 .dark .gloss-btn { background-image: linear-gradient(180deg, oklch(0.34 0.004 286), oklch(0.265 0.004 286)); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.14), inset 0 -1px 2px oklch(0 0 0 / 0.3), 0 0 0 0.5px oklch(0 0 0 / 0.6), 0 1px 2px oklch(0 0 0 / 0.4), 0 4px 10px -6px oklch(0 0 0 / 0.6); }

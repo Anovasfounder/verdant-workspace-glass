@@ -48,7 +48,7 @@ function DockTile({ item, size, active, onOpen }: { item: DockItem; size: number
       style={{ width: size, height: size, x }}
       className="dock-tile group relative shrink-0 outline-none">
       <span aria-hidden className="dock-face absolute inset-0" />
-      <span className="relative grid h-full w-full place-items-center [&_img]:h-[50%] [&_img]:w-[50%] [&_svg]:h-[40%] [&_svg]:w-[40%] [&_svg]:stroke-[2.2]">{item.icon}</span>
+      <span className="relative grid h-full w-full place-items-center [&_.gloss-icon]:h-[72%] [&_.gloss-icon]:w-[72%] [&>svg]:h-[40%] [&>svg]:w-[40%]">{item.icon}</span>
       <AnimatePresence>{active && (
         <motion.span key="dot" aria-hidden initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0, opacity: 0 }}
           className="absolute -left-[9px] top-1/2 -mt-[2px] h-1 w-1 rounded-full bg-foreground/75" />

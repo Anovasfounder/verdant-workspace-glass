@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Check, ChevronDown, FileText, FolderOpen, Maximize2, Minimize2, PenLine, ReceiptIndianRupee, SquarePen } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Maximize2, Minimize2, SquarePen } from "lucide-react";
+import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { aiEntities, aiGreeting, aiModels, aiPrompts, aiReply, leeTips, leeVerbs, type AiCard, type AiReply, type Audience } from "@/data/assistant";
 import { Lee, type LeeMood } from "@/components/brand/Brand";
 import { glassFade } from "./Pop";
@@ -18,7 +19,7 @@ type Msg = { id: string; from: "me"; text: string } | { id: string; from: "ai"; 
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 const NAP_MS = 60_000;
 const workMood = (model: string): LeeMood => (model === "deep" ? "thinking" : "dash");
-const cardIcon: Record<AiCard["kind"], typeof FileText> = { invoice: ReceiptIndianRupee, draft: PenLine, project: FolderOpen, file: FileText };
+const cardIcon: Record<AiCard["kind"], GlossName> = { invoice: "wallet", draft: "documents", project: "folder", file: "documents" };
 
 export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
   const [model, setModel] = useState(aiModels[0]);
@@ -186,12 +187,11 @@ function Answer({ msg, model, live, napping, onPick }: { msg: Extract<Msg, { fro
 }
 
 function Card({ card, onDone }: { card: AiCard; onDone: () => void }) {
-  const Icon = cardIcon[card.kind];
   const [done, setDone] = useState(false);
   return (
     <div className="mt-4">
       <div className="flex items-center gap-3.5">
-        <span className="metal grid h-14 w-14 shrink-0 place-items-center rounded-[18px]"><Icon className="h-6 w-6 text-primary" strokeWidth={1.8} /></span>
+        <GlossIcon name={cardIcon[card.kind]} className="h-14 w-14" />
         <div className="min-w-0 flex-1">
           <p className="type-callout truncate font-medium">{card.title}</p>
           <p className="type-footnote truncate text-muted-foreground">{card.meta}</p>

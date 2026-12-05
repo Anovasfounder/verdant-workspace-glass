@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
-import { FolderKanban, FileText, Gift, LayoutGrid, MessageCircle, Wallet } from "lucide-react";
-import homeIcon from "@/assets/icon-home.png.asset.json";
+import { Gift } from "lucide-react";
+import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { clientActivity } from "@/data/activity";
 import { haptic, useSheet } from "./Sheet";
 import { BellMenu, ProfileMenu } from "./TopMenus";
@@ -9,16 +9,16 @@ import { Dock, type DockItem } from "./Dock";
 import { kitUi } from "@/lib/welcome";
 
 // Overview is the client's one real page; the rest open as sheets over it.
-const nav = [
-  { id: "overview", label: "Overview", Icon: LayoutGrid },
-  { id: "projects", label: "Projects", Icon: FolderKanban },
-  { id: "documents", label: "Documents", Icon: FileText },
-  { id: "payments", label: "Payments", Icon: Wallet },
-  { id: "messages", label: "Messages", Icon: MessageCircle },
+const nav: { id: string; label: string; gloss: GlossName }[] = [
+  { id: "overview", label: "Overview", gloss: "home" },
+  { id: "projects", label: "Projects", gloss: "folder" },
+  { id: "documents", label: "Documents", gloss: "documents" },
+  { id: "payments", label: "Payments", gloss: "wallet" },
+  { id: "messages", label: "Messages", gloss: "chat" },
 ];
 
-function NavIcon({ id, Icon }: { id: string; Icon: (typeof nav)[number]["Icon"] }) {
-  return id === "overview" ? <img src={homeIcon.url} alt="" className="glyph h-6 w-6" /> : <Icon className="h-[18px] w-[18px] text-ink" strokeWidth={2.2} />;
+function NavIcon({ gloss }: { gloss: GlossName }) {
+  return <GlossIcon name={gloss} className="h-6 w-6" />;
 }
 
 function useNav() {
@@ -29,7 +29,7 @@ function useNav() {
 /** Desktop: the macOS-style section dock on the left edge (Dock.tsx). */
 export function ClientSidebar() {
   const { active, go } = useNav();
-  const items: DockItem[] = nav.map((n) => ({ id: n.id, label: n.label, icon: n.id === "overview" ? <img src={homeIcon.url} alt="" className="glyph" /> : <n.Icon /> }));
+  const items: DockItem[] = nav.map((n) => ({ id: n.id, label: n.label, icon: <GlossIcon name={n.gloss} /> }));
   return <Dock items={items} active={active} onOpen={go} />;
 }
 
@@ -41,8 +41,8 @@ export function ClientMobileBar() {
         const on = active === n.id;
         return (
           <motion.button key={n.id} layout whileTap={{ scale: 0.86 }} onClick={() => go(n.id)} aria-label={n.label} aria-current={on ? "page" : undefined}
-            className={on ? "on-ink flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground [&_img]:h-5 [&_img]:w-5 [&_svg]:text-ink-foreground" : "gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full [&_img]:h-5 [&_img]:w-5"}>
-            <NavIcon id={n.id} Icon={n.Icon} />{on && <motion.span initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: "auto" }}>{n.label}</motion.span>}
+            className={on ? "on-ink flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground [&_svg]:text-ink-foreground" : "gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full"}>
+            <NavIcon gloss={n.gloss} />{on && <motion.span initial={{ opacity: 0, width: 0 }} animate={{ opacity: 1, width: "auto" }}>{n.label}</motion.span>}
           </motion.button>
         );
       })}
