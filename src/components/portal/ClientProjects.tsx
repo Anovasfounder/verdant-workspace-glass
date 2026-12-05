@@ -225,7 +225,7 @@ export function ProjectsPage() {
   return (
     <>
       <SectionHead eyebrow={`Built by ${project.freelancer}`} title={project.name} sub={`${project.progress}% done · started ${project.start} · launch ${project.due}`} />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5"><Journey /></div>
         <div className="flex min-w-0 flex-col gap-5">
           <Countdown reminded={reminded} onRemind={() => { haptic(); setReminded((r) => !r); if (!reminded) setToast("We'll remind you an hour before"); }} />

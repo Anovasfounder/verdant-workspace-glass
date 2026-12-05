@@ -229,7 +229,7 @@ export function LeadsPage({ top }: { top: ReactNode }) {
         </motion.div>
       )}</AnimatePresence>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <PipelineCard leads={leads} />
         <SourcesCard leads={leads} active={src} onPick={setSrc} />
         <QualityStack leads={leads} active={q} onPick={setQ} />

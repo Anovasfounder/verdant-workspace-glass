@@ -318,7 +318,7 @@ export function MoneyPage({ top }: { top: ReactNode }) {
 
       <div className="flex flex-col gap-6">
         <AnimatePresence mode="wait">
-          <motion.div key={mode} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.3, ease }} className="grid gap-6 lg:grid-cols-3">
+          <motion.div key={mode} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.3, ease }} className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-3">
             {mode === "manual" ? (<>
               <RevenueHero />
               <SourceStack />

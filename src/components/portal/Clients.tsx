@@ -110,7 +110,7 @@ function Overview({ c }: { c: ClientProfile }) {
         ) : <Node><p className="text-[12.5px] text-muted-foreground">No project yet — send a proposal from Tools.</p></Node>}
         <div className="mx-auto h-5 w-px bg-primary/50" />
         <p className="mx-auto w-fit rounded-full bg-background px-2.5 py-0.5 text-[10.5px] text-muted-foreground">People</p>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <div className="mt-2 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
           {c.contacts.map((p, k) => (
             <motion.div key={p.name} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + k * 0.06 }}>
               <Node className="flex items-center gap-2.5"><Avatar name={p.name} size={32} /><div><p className="text-[12.5px] font-semibold">{p.name}</p><p className="text-[11px] text-muted-foreground">{p.role}</p></div></Node>
@@ -241,7 +241,7 @@ export function ClientsPage({ top }: { top: ReactNode }) {
         <Segmented id="clients" value={filter} onChange={setFilter} items={(["all", "active", "lead", "past"] as const).map((x) => ({ id: x, label: x === "all" ? "All" : statusLabel[x] }))} />
         <label className="capsule flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-4 sm:max-w-xs"><Search className="h-4 w-4 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" /></label>
       </div>
-      <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <AnimatePresence>{shown.map((c, i) => <ClientCard key={c.id} c={c} i={i} onOpen={(tab = "overview") => setOpen({ id: c.id, tab })} />)}</AnimatePresence>
         <motion.button layout="position" onClick={() => setAdding(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
           <span className="ink-ball grid h-12 w-12 place-items-center rounded-full text-ink-foreground"><Plus className="h-5 w-5" /></span><span className="text-[13px] font-medium">Add a new client</span>

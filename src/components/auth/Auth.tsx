@@ -9,7 +9,7 @@ import { CountTile, Groove, NestSlot } from "@/components/portal/Widgets";
  */
 export function AuthShell({ children, title, sub, footer }: { children: ReactNode; title: string; sub: ReactNode; footer?: ReactNode }) {
   return (
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] min-h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       <BrandPanel />
       <main className="flex min-h-dvh flex-col items-center justify-center px-5 py-20 sm:px-10">
         <div className="w-full max-w-[440px]">

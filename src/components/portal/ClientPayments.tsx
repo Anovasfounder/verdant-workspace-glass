@@ -283,7 +283,7 @@ export function PaymentsPage() {
     <>
       <SectionHead eyebrow={`Paying ${project.freelancer}`} title="Payments"
         sub={state === "done" ? `All paid up · ₹${inr(s.paid)} of ₹${inr(s.total)}` : confirming ? "Bank transfer waiting for confirmation" : `₹${inr(req.amount)} due ${req.due} · ₹${inr(s.paid)} paid so far`} />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <PayWidget via={via} setVia={setVia} state={state} confirming={confirming} onPay={pay} />
           <ReceiptPrinter />

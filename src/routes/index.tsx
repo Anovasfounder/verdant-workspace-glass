@@ -77,7 +77,7 @@ const HomeBody = memo(function HomeBody() {
       </div>
       <div className="gap-s mt-[var(--section)] flex flex-col">
         {myStats.length > 0 && <StatGrid stats={myStats} />}
-        <div className="gap-s grid lg:grid-cols-12 lg:gap-g">
+        <div className="gap-s grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 lg:gap-g">
           {myActions.length > 0 && <div className="flex min-w-0 lg:col-span-7"><ActionStack key={who?.id ?? "me"} items={myActions} /></div>}
           <div className={`flex min-w-0 ${myActions.length ? "lg:col-span-5" : "lg:col-span-12"}`}><Notifications items={notices} /></div>
         </div>

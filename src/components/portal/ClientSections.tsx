@@ -157,7 +157,7 @@ export function SharedFiles({ items }: { items: typeof FilesT }) {
   return (
     <motion.section {...rise(8)} className="flex flex-col gap-g">
       <SecLabel no="03" title="Shared with you" count={items.length} action="All documents" onAction={() => open("documents")} />
-      <div className="grid gap-g sm:grid-cols-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-g sm:grid-cols-3">
         {items.map((f, i) => (
           <motion.div key={f.id} {...rise(9 + i)} whileHover={{ y: -3 }} className="glass glass-thin flex items-center gap-3 rounded-[24px] bg-glass-strong p-[clamp(14px,0.6vw+8px,22px)]">
             <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-[11px]"><FileText className="h-5 w-5 text-primary" /></span>

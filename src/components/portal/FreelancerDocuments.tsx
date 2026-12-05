@@ -87,7 +87,7 @@ export function FreelancerDocumentsPage() {
     <>
       <SectionHead eyebrow="Proposals · contracts · invoices" title="Documents" sub={`${waiting} waiting on clients · ${drafts} draft${drafts === 1 ? "" : "s"}`}
         right={<motion.button whileTap={{ scale: 0.95 }} onClick={() => open("tools")} className="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[13px] font-medium text-ink-foreground"><Wand2 className="h-4 w-4" />Create new</motion.button>} />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <Widget i={1} innerClassName="p-2 sm:p-3">
             <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">

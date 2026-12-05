@@ -74,7 +74,7 @@ export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c:
         {at === 0 && (
           <div className="space-y-4">
             <Label label="This is a"><Chips items={[{ id: "active" as ClientStatus, label: "Client" }, { id: "lead" as ClientStatus, label: "Lead" }]} value={f.status} onChange={(v) => set("status", v)} /></Label>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
               <Label label="Contact name"><input autoFocus value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Asha Rao" className={fieldCls} /></Label>
               <Label label="Their role"><input value={f.contactRole} onChange={(e) => set("contactRole", e.target.value)} placeholder="Owner, Marketing head…" className={fieldCls} /></Label>
               <Label label="Company"><input value={f.company} onChange={(e) => set("company", e.target.value)} placeholder="Asha Foods" className={fieldCls} /></Label>
@@ -100,14 +100,14 @@ export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c:
         )}
         {at === 1 && (
           <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
               <Label label="GSTIN" hint={f.gstin && !gstOk ? <span className="text-destructive">15 characters, e.g. 27ABCDE1234F1Z5</span> : "Optional"}><input value={f.gstin} maxLength={15} onChange={(e) => set("gstin", e.target.value.toUpperCase().replace(/\s/g, ""))} placeholder="27ABCDE1234F1Z5" className={`${fieldCls} font-mono uppercase`} /></Label>
               <Label label="PAN" hint={f.pan && !panOk ? <span className="text-destructive">10 characters, e.g. ABCDE1234F</span> : "Optional"}><input value={f.pan} maxLength={10} onChange={(e) => set("pan", e.target.value.toUpperCase().replace(/\s/g, ""))} placeholder="ABCDE1234F" className={`${fieldCls} font-mono uppercase`} /></Label>
             </div>
             <Panel title="Billing address">
               <div className="space-y-3">
                 <Label label="Street"><input value={f.line} onChange={(e) => set("line", e.target.value)} placeholder="Unit 4, Baner Road" className={fieldCls} /></Label>
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
                   <Label label="City"><input value={f.city} onChange={(e) => set("city", e.target.value)} placeholder="Pune" className={fieldCls} /></Label>
                   <Label label="State"><select value={f.state} onChange={(e) => set("state", e.target.value)} className={fieldCls}>{states.map((s) => <option key={s}>{s}</option>)}</select></Label>
                   <Label label="PIN" hint={f.pin && !pinOk ? <span className="text-destructive">6 digits</span> : undefined}><input inputMode="numeric" maxLength={6} value={f.pin} onChange={(e) => set("pin", e.target.value.replace(/\D/g, ""))} placeholder="411045" className={fieldCls} /></Label>
@@ -163,7 +163,7 @@ export function PortalSettings({ value: p, onChange, showInvite }: { value: Port
       {p.enabled && (
         <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
           <Panel title="Login credentials" right={<button type="button" onClick={copy} className="type-footnote flex items-center gap-1 font-medium">{copied ? <><Check className="h-3.5 w-3.5" />Copied</> : <><Copy className="h-3.5 w-3.5" />Copy both</>}</button>}>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
               <Label label="Login email"><input type="email" value={p.email} onChange={(e) => set("email", e.target.value)} className={fieldCls} /></Label>
               <Label label="Temporary password" hint={p.password.length < 8 ? <span className="text-destructive">8+ characters</span> : undefined}>
                 <span className="relative block">

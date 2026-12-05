@@ -31,30 +31,30 @@ const Grid = ({ n, c, item }: { n: number; c: string; item: string }) => (
 const layouts: Record<string, () => ReactNode> = {
   leads: () => (<>
     <Head button />
-    <div className="grid gap-4 lg:grid-cols-3"><Card c="h-60"><B c="h-3 w-24" /><B c="h-9 w-40" /></Card><Card c="h-60"><Rows n={3} /></Card><Card c="h-60"><Rows n={3} /></Card></div>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3"><Card c="h-60"><B c="h-3 w-24" /><B c="h-9 w-40" /></Card><Card c="h-60"><Rows n={3} /></Card><Card c="h-60"><Rows n={3} /></Card></div>
     <div className="mt-6 flex gap-3"><B c="h-10 w-64" /><B c="h-10 flex-1" /></div>
     <Grid n={4} c="mt-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" item="h-72" />
   </>),
   chats: () => (<>
     <Head />
-    <div className="grid gap-4 lg:grid-cols-[360px_1fr]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[360px_1fr]">
       <Card c="h-[520px]"><B c="h-10 w-full" /><Rows n={6} /></Card>
       <Card c="hidden h-[520px] lg:block"><Rows n={1} /><div className="space-y-3 pt-4">{[60, 45, 70, 40].map((w, i) => <div key={i} style={{ width: `${w}%`, marginLeft: i % 2 ? "auto" : 0 }}><B c="h-10" /></div>)}</div></Card>
     </div>
   </>),
   marketing: () => (<>
     <Head />
-    <div className="grid gap-5 lg:grid-cols-3">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3">
       <Card c="h-80"><div className="flex gap-3"><div className="h-16 w-16 rounded-[22px] bg-skeleton" /><div className="flex-1 space-y-2"><B c="h-4 w-1/2" /><B c="h-3 w-3/4" /></div></div><B c="h-20 w-full" /><B c="h-11 w-full" /></Card>
       <Card c="h-80"><B c="h-4 w-1/2" />{[90, 80, 60, 40, 25].map((w) => <div key={w} style={{ width: `${w}%` }}><B c="h-7" /></div>)}</Card>
       <Card c="h-80"><B c="h-6 w-1/2" /><B c="h-3 w-1/3" /><div className="h-24 rounded-[22px] bg-skeleton-2" /><B c="h-12 w-full" /></Card>
     </div>
-    <div className="mt-5 grid gap-5 lg:grid-cols-3"><Card c="h-64 lg:col-span-2"><Grid n={3} c="grid-cols-3" item="h-32" /></Card><Card c="h-64"><B c="h-10 w-full" /><B c="h-16 w-full" /></Card></div>
+    <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3"><Card c="h-64 lg:col-span-2"><Grid n={3} c="grid-cols-3" item="h-32" /></Card><Card c="h-64"><B c="h-10 w-full" /><B c="h-16 w-full" /></Card></div>
   </>),
   clients: () => (<><Head button /><Card c="h-24" /><Grid n={6} c="mt-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" item="h-56" /></>),
   documents: () => (<>
     <Head button />
-    <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[1.6fr_1fr]">
       <div className="space-y-5"><Card><Grid n={4} c="grid-cols-2 sm:grid-cols-4" item="mx-auto h-28 w-24 rounded-[12px]" /></Card><Card><Rows n={5} /></Card></div>
       <Card c="h-fit"><Rows n={3} /></Card>
     </div>
@@ -63,12 +63,12 @@ const layouts: Record<string, () => ReactNode> = {
     <Head />
     <B c="h-12 w-full md:w-72" />
     <Card c="mt-6"><div className="flex gap-4 overflow-hidden">{[0, 1, 2, 3].map((i) => <div key={i} className="h-48 w-60 shrink-0 rounded-[26px] bg-skeleton" />)}</div></Card>
-    <div className="mt-6 grid gap-6 lg:grid-cols-3"><Card c="h-64 lg:col-span-2" /><Card c="h-64" /></div>
+    <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-3"><Card c="h-64 lg:col-span-2" /><Card c="h-64" /></div>
   </>),
   tools: () => (<><Head /><Grid n={12} c="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" item="h-36" /></>),
   projects: () => (<>
     <Head />
-    <div className="grid gap-5 lg:grid-cols-[1.35fr_1fr]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[1.35fr_1fr]">
       <div className="space-y-5"><Card><Grid n={4} c="grid-cols-2 sm:grid-cols-4" item="h-32 rounded-[24px]" /><Rows n={3} /></Card><Card><Grid n={3} c="grid-cols-3" item="h-40 rounded-[24px]" /></Card></div>
       <div className="space-y-5"><Card c="h-72"><B c="h-16 w-24" /><B c="h-14 w-full" /><B c="h-14 w-full" /></Card><Card c="h-48" /></div>
     </div>
@@ -76,7 +76,7 @@ const layouts: Record<string, () => ReactNode> = {
   "client-documents": () => (<><Head /><Grid n={4} c="grid-cols-2 lg:grid-cols-4" item="h-40" /><div className="mt-8"><B c="h-10 w-full" /></div><div className="mt-4 space-y-2.5"><Rows n={5} /></div></>),
   payments: () => (<>
     <Head />
-    <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[1.25fr_1fr]">
       <div className="space-y-5"><div className="widget"><div className="widget-inner space-y-4 p-6"><B c="h-4 w-1/3" /><B c="h-14 w-1/2" /><B c="h-3 w-full" /><B c="h-6 w-2/3" /></div><div className="mt-2 h-[76px] rounded-[26px] bg-skeleton" /></div><Card c="h-48" /></div>
       <div className="space-y-5"><Card c="h-96"><B c="h-6 w-1/2" /><div className="h-24 rounded-[22px] bg-skeleton-2" /><B c="h-12 w-full" /><B c="h-12 w-full" /></Card><Card c="h-56" /></div>
     </div>

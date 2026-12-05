@@ -54,11 +54,11 @@ const OverviewBody = memo(function OverviewBody() {
       <div className="mt-[clamp(20px,2vw,48px)] xl:mt-0"><Hello name={clientUser.name} company={clientUser.company} /></div>
       <div className="gap-s mt-[var(--section)] flex flex-col">
         <StatGrid stats={clientStats} />
-        <div className="gap-g grid lg:grid-cols-12">
+        <div className="gap-g grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12">
           <div className="min-w-0 lg:col-span-8"><CurrentProject p={currentProject} steps={milestones} /></div>
           <div className="min-w-0 lg:col-span-4"><AmountDue {...amountDue} /></div>
         </div>
-        <div className="gap-s grid lg:grid-cols-12 lg:gap-g">
+        <div className="gap-s grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 lg:gap-g">
           <div className="flex min-w-0 lg:col-span-7"><ActionStack items={clientActions} no="01" title="Waiting on you" /></div>
           <div className="flex min-w-0 lg:col-span-5"><Notifications items={clientUpdates} title="Latest updates" no="02" /></div>
         </div>

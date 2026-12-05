@@ -199,9 +199,9 @@ export function MarketingPage() {
   return (
     <>
       <SectionHead eyebrow="Get your next client" title="Marketing" sub={`${pg.views} people saw your page this week · ${pg.enquiries} asked about work`} />
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
-          <div className="grid gap-5 md:grid-cols-2"><PublicPage onToast={setToast} /><Sources /></div>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2"><PublicPage onToast={setToast} /><Sources /></div>
           <Reviews onToast={setToast} />
         </div>
         <div className="flex min-w-0 flex-col gap-5"><ContentCalendar onToast={setToast} /><Referral onToast={setToast} /></div>

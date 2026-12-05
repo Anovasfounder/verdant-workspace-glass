@@ -31,7 +31,7 @@ export function TeamPage() {
       <SectionHead eyebrow={session?.workspace ?? "Agency"} title="Team" sub={`${active} active · ${members.length - active} invited · ${projects.length} projects`}
         right={<button onClick={() => { haptic(); setInviting(true); }} className="type-subhead flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><UserPlus className="h-4 w-4" /> Invite member</button>} />
 
-      <div className="grid gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-12">
         <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ease }} className="widget lg:col-span-5">
           <div className="widget-inner p-5">
             <div className="flex items-center gap-2"><ArrowLeftRight className="h-4 w-4 text-muted-foreground" /><p className="type-headline">Switch account</p></div>
@@ -44,7 +44,7 @@ export function TeamPage() {
           <Segmented id="team-view" value={view} onChange={setView} className="mb-4" items={[{ id: "people", label: "People" }, { id: "roles", label: "Roles & access" }]} />
           <AnimatePresence mode="wait" initial={false}>
             {view === "people" ? (
-              <motion.ul key="p" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="grid gap-3 sm:grid-cols-2">
+              <motion.ul key="p" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
                 {members.map((m, i) => {
                   const count = roles[m.role].allProjects ? projects.length : m.projects.length;
                   return (
@@ -208,7 +208,7 @@ function InviteModal({ onClose, onDone }: { onClose: () => void; onDone: (name: 
     <Modal label="Invite member" onClose={onClose} icon={<UserPlus className="h-5 w-5" />} title="Invite a team member" sub="Pick a role, then fine-tune what they can open"
       footer={<><GhostBtn onClick={onClose}><X className="h-4 w-4" />Cancel</GhostBtn><span className="mr-auto" /><InkBtn disabled={!ok} onClick={send}><Send className="h-4 w-4" />Send invite</InkBtn></>}>
       <div className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
           <Label label="Name"><input autoFocus value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Priya Nair" className={fieldCls} /></Label>
           <Label label="Work email"><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="priya@studio.in" className={fieldCls} /></Label>
         </div>
