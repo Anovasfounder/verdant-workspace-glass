@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, CheckCircle2, ChevronRight, Crown, FileText, FolderKanban, Link2, Lock, Paperclip, Plus, Search, Sparkles, Trash2, UploadCloud, UserPlus, Users, X } from "lucide-react";
+import { GlossIcon } from "@/components/brand/GlossIcon";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { milestoneAmounts, projectTypes, quoteTotals, statusLabel, type LineItem, type PayMilestone, type Priority, type ProjectFile, type ProjectFull, type ProjectStatus } from "@/data/projects";
 import type { ClientProfile } from "@/data/clients";
@@ -102,7 +103,7 @@ function ProjectCard({ p, i, onOpen }: { p: ProjectFull; i: number; onOpen: () =
       whileHover={{ y: -4 }} className="nest-card flex flex-col">
       <button onClick={onOpen} className="flex flex-1 flex-col text-left">
         <div className="flex items-start gap-3 px-2 pt-1">
-          <span className="metal grid h-11 w-11 shrink-0 place-items-center rounded-[14px]"><FolderKanban className="h-5 w-5" /></span>
+          <GlossIcon name="folder" className="h-11 w-11" />
           <div className="min-w-0 flex-1"><p className="type-headline truncate">{p.name}</p><p className="type-footnote truncate text-muted-foreground">{p.client} · {p.type}</p></div>
           <span className={`type-caption shrink-0 rounded-full px-2.5 py-1 font-medium ${statusTone[p.status]}`}>{statusLabel[p.status]}</span>
         </div>

@@ -1,8 +1,8 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
-import { BarChart3, Bell, MessageCircle, Briefcase, FileText, FolderKanban, Megaphone, Wand2, Wallet, LayoutGrid, Users } from "lucide-react";
+import { Bell, LayoutGrid } from "lucide-react";
+import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { roles, type SectionId } from "@/data/team";
-import homeIcon from "@/assets/icon-home.png.asset.json";
 import { freelancerActivity, freelancerSearch } from "@/data/activity";
 import { haptic, useSheet } from "./Sheet";
 import { Pop } from "./Pop";
@@ -12,17 +12,18 @@ import { useAccess } from "./Workspace";
 import { useSignedInMember } from "@/lib/session";
 
 // Every item except Home opens as a sheet over the Home page (see Sheet.tsx).
-export const nav = [
-  { id: "home", label: "Home", img: homeIcon.url },
-  { id: "projects", label: "Projects", Icon: FolderKanban, tint: "tag-mint" },
-  { id: "leads", label: "Leads", Icon: BarChart3, tint: "tag-sky" },
-  { id: "chats", label: "Chats", Icon: MessageCircle, tint: "tag-mint" },
-  { id: "marketing", label: "Marketing", Icon: Megaphone, tint: "tag-peach" },
-  { id: "clients", label: "Clients", Icon: Briefcase, tint: "tag-lilac" },
-  { id: "documents", label: "Documents", Icon: FileText, tint: "tag-sky" },
-  { id: "money", label: "Money", Icon: Wallet, tint: "tag-lime" },
-  { id: "tools", label: "Tools", Icon: Wand2, tint: "tag-peach" },
-  { id: "team", label: "Team", Icon: Users, tint: "tag-lilac" },
+// Section icons are GlossLine glass icons (GlossIcon, .claude/skills/glossline-icons).
+export const nav: { id: string; label: string; gloss: GlossName }[] = [
+  { id: "home", label: "Home", gloss: "home" },
+  { id: "projects", label: "Projects", gloss: "folder" },
+  { id: "leads", label: "Leads", gloss: "analytics" },
+  { id: "chats", label: "Chats", gloss: "chat" },
+  { id: "marketing", label: "Marketing", gloss: "megaphone" },
+  { id: "clients", label: "Clients", gloss: "briefcase" },
+  { id: "documents", label: "Documents", gloss: "documents" },
+  { id: "money", label: "Money", gloss: "wallet" },
+  { id: "tools", label: "Tools", gloss: "wand" },
+  { id: "team", label: "Team", gloss: "users" },
 ];
 
 /** The sections this viewer may open (agency members see only what their role allows). */
@@ -42,7 +43,7 @@ export function Sidebar() {
   const { active, go } = useNav();
   const items: DockItem[] = useVisibleNav().map((n) => ({
     id: n.id, label: n.label,
-    icon: "img" in n && n.img ? <img src={n.img} alt="" className="glyph" /> : "Icon" in n ? <n.Icon /> : null,
+    icon: <GlossIcon name={n.gloss} />,
   }));
   return <Dock items={items} active={active} onOpen={go} />;
 }
@@ -60,7 +61,7 @@ export function MobileBar() {
     <nav className="glass glass-thin fixed bottom-4 left-1/2 z-[65] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 rounded-full p-1.5 md:hidden">
       {items.map((n) => {
         const on = n.id === active;
-        const icon = "img" in n && n.img ? <img src={n.img} alt="" className="glyph h-5 w-5" /> : "Icon" in n ? <n.Icon className="h-[18px] w-[18px]" /> : null;
+        const icon = <GlossIcon name={n.gloss} className="h-6 w-6" />;
         return (
           <motion.button key={n.id} whileTap={{ scale: 0.86 }} onClick={() => go(n.id)} aria-label={n.label} aria-current={on ? "page" : undefined} layout
             className={on ? "on-ink flex h-10 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground" : "gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full"}>
@@ -77,7 +78,7 @@ export function MobileBar() {
             {[...extra, ...items.filter((n) => n.id !== "home")].map((n, i) => (
               <motion.button key={n.id} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1, transition: { delay: 0.03 * i, type: "spring", stiffness: 420, damping: 22 } }} whileTap={{ scale: 0.85 }}
                 onClick={() => { setMore(false); go(n.id); }} className="flex flex-col items-center gap-1.5">
-                <span className={`tag ${"tint" in n ? n.tint : ""} grid h-14 w-14 place-items-center rounded-[18px]`}>{"Icon" in n && <n.Icon className="h-6 w-6" strokeWidth={2} />}</span>
+                <span className="grid h-14 w-14 place-items-center"><GlossIcon name={n.gloss} className="h-12 w-12" /></span>
                 <span className="text-[11.5px] font-medium">{n.label}</span>
               </motion.button>
             ))}

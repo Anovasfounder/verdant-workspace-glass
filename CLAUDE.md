@@ -12,6 +12,9 @@ Read `AGENTS.md` (Lovable rules + project conventions), `PROJECT_GUIDE.md` (what
 - `vite.config.ts` switches nitro to the `vercel` preset only when `VERCEL` is set; Lovable builds keep the Cloudflare target. Don't remove this.
 - Images in `src/assets/*.asset.json` are hosted by Lovable under `/__l5e/...`. On Vercel they are proxied to `https://verdant-workspace-glass.lovable.app`, so the Lovable site must stay published. New images: prefer putting files in `public/` so both hosts serve them.
 
+## Icons
+- All icons follow the GlossLine system: `.claude/skills/glossline-icons/SKILL.md` (use it for any "icon: <keyword>" request). How icons are used in the app: `DESIGN_SYSTEM.md` §19.
+
 ## Coming soon switch
 - `src/lib/site.ts` → `COMING_SOON`. While `true`, the live site (Vercel + published Lovable site) shows only the "Coming soon" screen and none of the app is rendered or loaded; `bun run dev` still shows the full app. Set it to `false` and push to go live again.
 

@@ -238,7 +238,7 @@ The thread is the product. It should read like a professional messenger, not a f
 
 - **Desktop: the Dock** (`Dock.tsx`, used by both shells). A vertical macOS-style dock on the left edge:
   - Clear glass body (`dock-glass`: low-opacity white, blur 26px, saturate 185%, bright rim). Corners are concentric with the tiles: radius 24px, or a 32px squircle where `corner-shape` is supported.
-  - Tiles are 48px squircle "app icons" (22.5% radius, true squircle where supported), all the same neutral **flat glass** (`dock-face`: a quiet top-to-bottom sheen and a thin rim, no specular cap or inner glow) with a plain ink icon. No section colours on the tiles. The open section is an ink drop with a light icon (a pearl drop in dark mode).
+  - Tiles are 48px squircle "app icons" (22.5% radius, true squircle where supported), all the same neutral **flat glass** (`dock-face`: a quiet top-to-bottom sheen and a thin rim, no specular cap or inner glow) with a GlossLine glass icon (§19) at 72% of the tile. No section colours on the tiles. The open section is an ink drop (a pearl drop in dark mode); the icon switches to its matching theme rendering.
   - The dock is **static**: no magnification or movement on hover. A section opening hops its tile out once, a 4px dot marks the open section on the screen-edge side, and the name shows in a glass label on hover or keyboard focus. The bounce is off under reduced motion.
   - Tiles shrink (down to 34px) on short windows, so the dock never scrolls. No blur while a sheet animates or is open; it falls back to 78% white.
   - Only working destinations go in the dock. Account settings live in the profile menu.
@@ -362,3 +362,15 @@ Rules:
 - **Wordmark colour follows the theme:** Forest on light, the Spark → Mint gradient on dark (`--qk-w1..3`). Pass `tone="dark"` on surfaces that are dark in both themes. Never put the gradient on a light surface.
 - **Brand colours are for the mark only.** The app UI keeps its palette (§16): don't recolour buttons, tags or charts in Spark/Mint. The one exception is `--brand-gradient` on loading bars next to Lee.
 - **Lee's voice** (assistant copy): short, warm and specific. He talks about foraging, digging and stashing only in the working status line (`leeVerbs` in `data/assistant.ts`), never in answers. Answers stay plain.
+
+---
+
+## 19. Icons (GlossLine)
+
+Every icon follows the **GlossLine** system: `.claude/skills/glossline-icons/SKILL.md` (the full spec and renderer rules). A dark glossy solid behind, a frosted glass pane in front, a few fat round ink strokes on top.
+
+- **Glass icons** for section icons and anything shown at about 24px and up: the dock, phone tab bars, the All sections grid, project cards, Ask Lee result cards. Use `<GlossIcon name="…" />` (`src/components/brand/GlossIcon.tsx`). It ships a light and a dark rendering and CSS picks the one that suits the surface (light UI, dark UI, ink fill). Never invert, tint or filter them, and never put them on a coloured tag tile.
+- **Section map:** Home `home`, Projects `folder`, Leads `analytics`, Chats/Messages `chat`, Marketing `megaphone`, Clients `briefcase`, Documents `documents`, Money/Payments `wallet`, Tools `wand`, Team `users`.
+- **New glass icon:** write a JSON spec in `scripts/glossline/specs/<name>.json` (the source of truth, per the skill), render with `python3 scripts/glossline/glyph.py scripts/glossline/specs/<name>.json --out <tmp>` once per theme (`--themes light`, `--themes dark`), copy the two SVGs to `public/icons/glossline/`, and add the name to `glossIcons`. Never edit `glyph.py`.
+- **Small UI icons** (buttons, inputs, rows) stay lucide, drawn to the GlossLine Line spec: one weight (1.75), round caps and joins, set once in `styles.css` (`svg.lucide`). Don't pass `strokeWidth`; only emphasis ticks are heavier (any `strokeWidth` ≥ 2.5 renders at 2.6).
+
