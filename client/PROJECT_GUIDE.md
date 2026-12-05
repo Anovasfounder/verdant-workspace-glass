@@ -1,0 +1,120 @@
+# Verdant Workspace Glass — Project Guide
+
+Lovable project: **Verdant Workspace Glass** (Delta's Lovable workspace)
+- Editor: https://lovable.dev/projects/589c943c-5ce4-4b47-a1ea-54d7a60ca069
+- Preview: https://id-preview--589c943c-5ce4-4b47-a1ea-54d7a60ca069.lovable.app
+- Originally pulled from Lovable at commit `a78b64e` (30 Nov 2026)
+
+## What it is
+
+A **Freelancer Portal** (plus a client-facing portal at `/client`) for Indian freelancers:
+manage leads → clients → documents → money, from first hello to getting paid.
+
+North star: *Freelancers get paid in full for the client work they deliver.*
+Metric: client invoices marked paid each week.
+
+**Current state: frontend only.** Every page runs on typed sample data in `src/data/`.
+No backend, no auth, no database yet. Buttons like "Send reminder", "Pay", "Send to client"
+only change local React state.
+
+## Stack
+
+- Next.js App Router with React 19. Application paths below are relative to `client/`.
+- Tailwind CSS v4 (config lives in `src/styles.css`, no tailwind.config.js)
+- framer-motion for all animation, lucide-react for icons
+- shadcn/ui components exist in `src/components/ui/` but **none are used** — the app uses its own glass design system
+- Bun test + jsdom for tests
+- Package manager: bun (`bun.lock`), npm also works
+
+## Pages and sheets
+
+There are **two app pages** plus the sign-in screens. Everything else opens as a **sheet**: it slides up from the bottom over the home page with rounded corners and a gap at the top, the page behind recedes, and you close it by dragging the handle down, tapping outside, pressing Esc or Back. The open sheet is in the URL (`/?sheet=leads`, `/client?sheet=payments`). Registry: `src/components/portal/sheets.tsx`.
+
+| Page | File | What it shows |
+|---|---|---|
+| `/` | `app/page.tsx` | Freelancer Home: greeting, 4 stat tiles with sparklines, "Needs your action" stack, swipeable notifications, active projects |
+| `/client` | `app/client/page.tsx` | Client Overview: stats, AI summary, action stack, updates, current project + revision request, amount due, **Moments** (a wrapped gift per project phase), shared files. On a client's first visit the **Welcome kit** opens by itself |
+| `/login` | `app/login/page.tsx` | Sign in: Workspace / "I'm a client" switch, email + password, Google, and four demo accounts (freelancer, agency owner, team member, client) |
+| `/signup` | `app/signup/page.tsx` | Create account: account → freelancer or agency → workspace (name, team size, services) → invite team (agency) → done |
+
+Both app pages are wrapped in `Gate`: signed out → `/login`. Who is signed in decides what you see:
+- **Freelancer** — every section except Team.
+- **Agency owner / admin** — everything, plus **Team** and the **account switcher** (profile menu → Switch account, or the Team page) to view the workspace as any teammate; a "Viewing as … · Back to me" pill shows while doing so.
+- **Agency member** — only the sections their role (or the owner's overrides) allows, and only projects assigned to them (managers and finance see all projects). Opening a locked section shows a "No access" card.
+- **Client** — the client portal, signed in with the login the freelancer set up in Clients → Add client → Portal access (demo: asha@ashafoods.in / asha2026).
+
+| Sheet (freelancer, on `/`) | Component | What it shows |
+|---|---|---|
+| `leads` | `Leads.tsx` | Pipeline value + chart, sources, quality stack, kanban with swipe-to-move (fixed-height columns, cards scroll inside) |
+| `chats` | `Chats.tsx` | Folder tabs, swipe-to-pin threads, typed bubbles |
+| `marketing` | `Marketing.tsx` | Public page card (copy/share, "available" switch, views), lead sources by value, content calendar (pick a day, plan a post), reviews (testimonial carousel + "ask for review"), referral reward (switch, amount, copyable message) |
+| `projects` | `ProjectsBoard.tsx` | Summary strip, status filter + search, project cards (stage, progress, revisions left, team avatars). **New project wizard**: client (pick or create) → basics (type, brief, dates, priority) → scope (deliverables with suggestions, requirements, links, tags) → commitments (revisions, extra revision rate, reply time, support days, channel, check-ins) → quote (line items, GST, discount, totals, payment milestones with presets) → files & team (attach docs, assign members, lead) → review. Project detail: overview (status, stage, progress, requirements checklist, commitments), scope, money (hidden for roles without Money), files, team |
+| `clients` | `Clients.tsx` + `ClientForm.tsx` | Client cards (portal badge), profile drawer with Overview / Chat / Updates / **Portal** tabs. **Add client**: contact (people, industry, source, notes) → business & billing (GSTIN, PAN, address, currency, terms, channel) → portal access (login email, temporary password with show/copy/regenerate, must-change, two-step, permissions, invite by email/WhatsApp/link) → review |
+| `team` | `Team.tsx` | Agency owner/admin only. Account switcher, people (edit role, section toggles, project assignment, profile, remove, view as), roles × sections matrix, invite member (role defaults, sections, projects, invite link) |
+| `documents` | `FreelancerDocuments.tsx` | Paper-stack filters by type, every doc with its draft→sent→viewed→signed/paid steps, Send / Nudge / copy link, "Latest" activity |
+| `money` | `Money.tsx` | Manual vs Automatic, wallet methods, revenue, requests, funds + withdraw |
+| `tools` | `Tools.tsx` | 12 document generators with a 5-step wizard |
+
+| Sheet (client, on `/client`) | Component | What it shows |
+|---|---|---|
+| `projects` | `ClientProjects.tsx` + `ProjectFlow.tsx` | **Timeline flow canvas** (dotted board, phase cards joined by curved connectors, Done / In progress / Up next tags, "Working" and "You approve" avatars, toolbar: Ask Arjun, zoom, list view, focus; drag to pan) with a list-view fallback of phase cards and task progress, launch countdown + reminder, deliveries gallery → lightbox with **hold to approve**, revision tokens + change request with status steps |
+| `documents` | `ClientDocuments.tsx` | 3D folders, document list, review + e-sign flow |
+| `payments` | `ClientPayments.tsx` | From/To pay card with method picker and **slide to pay** (bank transfer shows copyable details), receipt "printer", due-date calendar, payment-plan ring, history with receipt thumbnails, quick questions |
+| `messages` | `ClientMessages.tsx` | Chat with Arjun: filter tabs, payment / delivery / revision / file cards that open the matching sheet, quick replies, typing + auto reply |
+
+Old URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents`, `/client/payments`) redirect to the matching sheet.
+`app/layout.tsx` renders the single app loader. Both portal pages render the **Notch** (top ticker; it has a feed per page and per sheet).
+`routeTree.gen.ts` is auto-generated — never edit by hand.
+
+## Brand
+
+The product is **Quicklee**; its mascot is **Lee**, a pixel squirrel (concept: `BRAND.md`, product rules: `DESIGN_SYSTEM.md` §18). `src/components/brand/Brand.tsx` has `Lee` (nine moods: idle, hello, dash, thinking, searching, done, celebrate, snoozing, oops), `Wordmark` and `Lockup`. Lee appears in the boot loader (dash), Coming soon, the sign-in lockup, the quick dock and the assistant. Logo files, favicon and app icon are in `public/brand/` and `public/favicon.ico`. The repo, Vercel project and localStorage keys still say "verdant"; keep the keys so saved sessions survive.
+
+## Components (`src/components/portal/`)
+
+- `Sheet.tsx` — `SheetProvider` (URL-synced), `SheetScene` (page recedes), the sheet panel (CSS slide, drag to dismiss), `useSheet()`, `haptic()`. Sheet content is wrapped in `.ui-scale` (fluid type and spacing for big screens, max width 1760px).
+- `Skeleton.tsx` — a loading skeleton per section + `SectionBoundary` (retry card if a section fails).
+- `Shell.tsx` — freelancer desktop Dock (`Sidebar`), phone tab bar (4 favourites + "More" app grid), TopPill, NotifBell.
+- `ClientShell.tsx` — client desktop Dock (`ClientSidebar`) / tab bar / TopPill.
+- `TopMenus.tsx` — search (⌘K, results jump to sheets), "+ New" menu, notifications "Latest" panel with paper/photo thumbnails, profile menu with big LOG OUT. `Pop.tsx` = dropdown on desktop, bottom action sheet on phones.
+- `Dock.tsx` — the desktop section dock (macOS style, static): glass body, neutral flat-glass squircle tiles (no inner glow) with ink icons, the open section as an ink drop, launch bounce, open-section dot, hover labels. Used by `Shell.tsx` and `ClientShell.tsx`.
+- `ThemeToggle.tsx` — the light/dark switch fixed in the top-left corner (rendered once in `app/layout.tsx`); `src/lib/theme.ts` holds the theme state, storage, no-flash boot script and the circular View Transition reveal. Dark palette lives in the `.dark` block at the end of `styles.css`.
+- `Widgets.tsx` — Apple-style widget kit: `Widget`, `SectionHead`, `SlideToAct`, `HoldButton`, `Switch`, `Toast`, `WeekCalendar`, `EventRow`.
+- `HomeSections.tsx` — `Hero` (large off-centre greeting, vertical date on wide screens), `SecLabel` (numbered section label), `StatGrid`, `ActionStack` (a list: each row has Later + one action), `Notifications`, `Projects` (cards with an ensō progress ring). `ClientSections.tsx` — `Hello`, `CurrentProject`, `AmountDue`, `SharedFiles`.
+- `Workspace.tsx` — `MemberAvatar`, `AvatarStack`, `useAccess()`, `useMyProjects()`, `SectionGuard`, `ViewingAsBanner`, `AccountSwitcher` (swipeable cover-flow of teammates). `Gate.tsx` — sign-in gate for the two pages. `Forms.tsx` — modal / stepper / field kit for big forms. `components/auth/Auth.tsx` — sign-in screen shell and inputs.
+- `Gifts.tsx` — gift objects for the client portal (wrapped `GiftBox`, `Envelope`, `WaxSeal`, `Confetti`, `Halftone`, `Celebrate` for approvals/payments); spec in DESIGN_SYSTEM.md §17. `WelcomeKit.tsx` — the client's 7-page welcome kit (parcel → letter → at a glance → steps → documents → promises → ready), `ClientWelcome` (mounted lazily on `/client`), and `WelcomeKitPanel` (the freelancer writes the note, signs it, picks the wrap and previews it in Clients → Portal / Add client → Portal access). `Moments.tsx` — the overview's gift shelf. State: `src/lib/welcome.ts` (`welcomeStore` per client: kit page, finished, unwrapped moments; `kitUi` opens the kit from the hero pill or the profile menu). Data and helpers: `src/data/welcome.ts`, tested in `src/test/welcome.test.ts`.
+- `QuickDock.tsx` (to-do, GST calculator, and **Lee**, the AI assistant; closes on outside tap / Escape), `AssistantPanel.tsx` (Lee: model picker Lee Quick / Lee Deep, new chat, expand; Lee acts out each state: hello when empty, dash or thinking with a rotating status verb and timer while working, the answer's mood when it lands, celebrate when you act on a card, a nap after 60s idle; timeline + action cards, capsule composer; sample replies, moods, verbs and tips from `data/assistant.ts`, freelancer or client via `audience`), `Notch.tsx` (hidden until opened), `useCountUp.ts`.
+
+## Data (`src/data/`) — all sample data, typed
+
+`team.ts` (roles, sections, members), `projects.ts` (full project records + `quoteTotals`, `milestoneAmounts`, `toCard`), `home.ts`, `leads.ts` (+ `nextStage`, `prevStage`, `pipelineValue`), `chats.ts`, `clients.ts`, `client.ts`, `documents.ts`, `money.ts`, `tools.ts`,
+`clientPayments.ts` (+ `gstSplit`, `planSummary`, `markPaid`), `clientProjects.ts` (+ `phaseProgress`; phases carry `headline` and `owner`), `src/lib/flow.ts` (timeline layout + pan clamp, tested), `clientMessages.ts`, `marketing.ts` (+ `sourceStats`), `freelancerDocs.ts` (+ `docSteps`, `stageIndex`, `waitingOnClient`), `activity.ts` (bell feeds, search index + `searchItems`).
+Pure helpers are tested in `src/test/`. These shapes are meant to become the database schema later.
+
+## Design system (`src/styles.css`)
+
+White/soft-grey glass with green primary (oklch). Key custom utilities:
+`glass`, `glass-thin`, `gloss-btn`, `capsule`, `capsule-done`, `ink-ball`, `metal`, `stat-card` + `stat-{mint,lime,peach,rose}`,
+`tool-card` + `tc-{green,sky,peach,lilac,rose,lime}`, `leather`, `money-tile`, `tag-*`, `folder-back-*`/`folder-front-*`, `notif-badge`, `notch`, `bg-success`, `bg-progress`, `input-capsule`,
+and for the widget look: `widget` / `widget-inner` (double-rim cards), `paper-thumb`, `receipt-edge` (torn paper), `slide-track`, `shimmer-text`.
+Fluid scale for home pages: `t-xs` … `t-hero`, `gap-g`, `gap-s`, `p-pad` (sizes grow from 1440px to 2560px wide). `pop-glass` = frosted popover surface; `sec-label`, `tategaki`, `enso-*` = the Japanese-inspired touches.
+Font: SF Pro Display stack with Geist fallback. Text selection and pinch-zoom are disabled globally.
+
+## Project rules (from AGENTS.md)
+
+- Only `/` and `/client` are pages; new sections are sheets in `sheets.tsx`.
+- Fixed-position UI inside a sheet or the top pill must be portalled to `document.body`.
+- Page wrappers use `overflow-x-clip` (not hidden) so the sticky top bar works.
+- Don't force-push or rewrite history on the Lovable-connected branch.
+- Don't hand-edit generated files, `supabase/migrations/`, or secrets.
+
+## Known gaps / next steps
+
+1. No backend: sign-in, roles, members, projects and clients are front-end only (localStorage via `src/lib/session.ts`). Enable Lovable Cloud (Supabase) and turn these stores into tables + real auth; keep `src/lib/access.ts` as the rules.
+2. Payments, e-sign codes, reminders, review requests, invites, "send to client" and downloads are simulated in local state. The client portal still shows Asha's sample data for any client login.
+3. Profile rows (My profile, Account settings, Go Pro) and the Settings button don't open anything yet.
+4. Some Notch numbers are still hardcoded and can drift from page data.
+
+## About this guide
+
+Snapshot pulled from Lovable on 30 Nov 2026; Vercel hosting added the same day (see CLAUDE.md). Updated 30 Nov 2026 for the two-page + sheets layout.

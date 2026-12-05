@@ -1,0 +1,36 @@
+import type { ReactNode } from "react";
+import { ComingSoon } from "@/components/ComingSoon";
+import { Lee } from "@/components/brand/Brand";
+import { ThemeToggle } from "@/components/portal/ThemeToggle";
+import { siteLocked } from "@/lib/site";
+import { THEME_BOOT } from "@/lib/theme-boot";
+import "../styles.css";
+
+export const metadata = {
+  title: "Quicklee",
+  description: "Run every client from first hello to final payment.",
+  icons: { icon: "/brand/quicklee-icon-app.svg", apple: "/brand/quicklee-icon-app.png" },
+  robots: siteLocked ? { index: false, follow: false } : undefined,
+};
+
+export const viewport = { themeColor: "#0B1A12" };
+
+export default function Layout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" />
+      </head>
+      <body>
+        {siteLocked ? <ComingSoon /> : <>
+          <div aria-hidden className="boot-loader"><span className="boot-lee"><Lee mood="dash" size={72} /><span className="boot-track" /></span></div>
+          <ThemeToggle />
+          {children}
+        </>}
+      </body>
+    </html>
+  );
+}

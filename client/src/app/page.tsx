@@ -1,0 +1,18 @@
+import { Suspense } from "react";
+import { Notch } from "@/components/portal/Notch";
+import { Gate } from "@/components/portal/Gate";
+import { requirePortalSession } from "@/lib/auth-server";
+import type { PortalSearch } from "@/lib/identity";
+import { siteLocked } from "@/lib/site";
+import Home from "./Home";
+
+export const metadata = {
+  title: "Home · Quicklee",
+  description: "Your clients, money collected, dues and next actions in one calm view.",
+};
+
+export default async function Page({ searchParams }: { searchParams: Promise<PortalSearch> }) {
+  if (siteLocked) return null;
+  const session = await requirePortalSession("/", await searchParams);
+  return <Gate key={session.accountId} session={session}><Suspense><Notch /><Home /></Suspense></Gate>;
+}
