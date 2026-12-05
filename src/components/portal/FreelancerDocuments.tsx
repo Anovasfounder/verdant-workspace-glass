@@ -6,29 +6,23 @@ import { freelancerActivity, type ActivityThumb } from "@/data/activity";
 import { inr } from "./useCountUp";
 import { haptic, useSheet } from "./Sheet";
 import { Thumb } from "./TopMenus";
-import { SectionHead, Toast, Widget, springy } from "./Widgets";
+import { SectionHead, Segmented, Toast, Widget, springy } from "./Widgets";
 
 const kindTone: Record<FDocKind, string> = { proposal: "tag-sky", contract: "tag-lilac", invoice: "tag-lime", nda: "tag-peach" };
 const thumbFor = (d: FDoc): ActivityThumb => (d.kind === "invoice" ? "receipt" : d.stage === "signed" ? "signed" : "doc");
 
-/* Paper stack that fans out on hover / tap; tapping filters the list. */
-function Stack({ kind, count, active, onClick, i }: { kind: FDocKind; count: number; active: boolean; onClick: () => void; i: number }) {
+/* Tiny paper pair for the filter capsule: it fans open when its filter is picked. */
+function MiniPaper({ kind, on }: { kind: FDocKind; on: boolean }) {
   return (
-    <motion.button onClick={onClick} initial="rest" animate={active ? "open" : "rest"} whileHover="open" whileTap={{ scale: 0.95 }}
-      variants={{ rest: { y: 0 }, open: { y: -4 } }} transition={{ ...springy, delay: 0.04 * i }}
-      className={`flex flex-col items-center gap-2 rounded-[26px] p-3 pb-3.5 transition-colors ${active ? "bg-foreground/[0.05]" : "hover:bg-foreground/[0.03]"}`}>
-      <div className="relative h-24 w-20">
-        {[2, 1, 0].map((k) => (
-          <motion.div key={k} variants={{ rest: { rotate: k * 4 - 4, x: 0 }, open: { rotate: (k - 1) * 12, x: (k - 1) * 14, y: k === 1 ? -6 : 0 } }} transition={springy}
-            className="paper-thumb absolute inset-0 flex flex-col gap-1.5 rounded-[8px] p-2.5" style={{ zIndex: 3 - k }}>
-            <span className={`tag ${kindTone[kind]} h-2.5 w-8 rounded-full`} />
-            {[80, 100, 70, 90].map((w, j) => <span key={j} className="h-[3px] rounded-full bg-muted-foreground/20" style={{ width: `${w}%` }} />)}
-          </motion.div>
-        ))}
-        <span className="notif-badge absolute -right-2 -top-2 z-10 grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[11px] font-semibold">{count}</span>
-      </div>
-      <span className={`text-[13px] ${active ? "font-semibold" : "font-medium"}`}>{kindLabel[kind]}</span>
-    </motion.button>
+    <span className="relative mr-0.5 inline-block h-[15px] w-[12px]" aria-hidden>
+      {[1, 0].map((k) => (
+        <motion.span key={k} initial={false} animate={on ? { rotate: k ? 16 : -8, x: k ? 4 : -1, y: k ? -1 : 0 } : { rotate: k ? 6 : 0, x: k ? 1.5 : 0, y: 0 }}
+          transition={{ type: "spring", stiffness: 520, damping: 22 }}
+          className="paper-thumb absolute inset-0 flex flex-col gap-[2px] rounded-[2.5px] p-[2px] pt-[2.5px]" style={{ zIndex: 2 - k }}>
+          {k === 0 && <><span className={`tag ${kindTone[kind]} h-[3px] w-[6px] rounded-full p-0`} />{[100, 75, 90].map((w, j) => <span key={j} className="h-px rounded-full bg-muted-foreground/40" style={{ width: `${w}%` }} />)}</>}
+        </motion.span>
+      ))}
+    </span>
   );
 }
 
@@ -87,38 +81,33 @@ export function FreelancerDocumentsPage() {
     <>
       <SectionHead eyebrow="Proposals · contracts · invoices" title="Documents" sub={`${waiting} waiting on clients · ${drafts} draft${drafts === 1 ? "" : "s"}`}
         right={<motion.button whileTap={{ scale: 0.95 }} onClick={() => open("tools")} className="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[13px] font-medium text-ink-foreground"><Wand2 className="h-4 w-4" />Create new</motion.button>} />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <Widget i={1} innerClassName="p-2 sm:p-3">
-            <div className="grid grid-cols-2 gap-1 sm:grid-cols-4">
-              {(Object.keys(kindLabel) as FDocKind[]).map((k, i) => <Stack key={k} i={i} kind={k} count={docs.filter((d) => d.kind === k).length} active={kind === k} onClick={() => { haptic(); setKind((c) => (c === k ? "all" : k)); }} />)}
-            </div>
-          </Widget>
-          <Widget i={2} className="p-2" innerClassName="px-4 pb-1">
-            <div className="flex items-center justify-between border-b border-border/70 py-3">
-              <p className="text-[13px] text-muted-foreground">{kind === "all" ? "All documents" : kindLabel[kind]} · {list.length}</p>
-              {kind !== "all" && <button onClick={() => setKind("all")} className="text-[12.5px] font-medium text-primary">Show all</button>}
-            </div>
-            <motion.ul layout>
-              <AnimatePresence initial={false} mode="popLayout">
-                {list.map((d, i) => (
-                  <DocRow key={d.id} d={d} i={i} nudged={nudged.includes(d.id)}
-                    onSend={() => { haptic(14); setDocs((l) => l.map((x) => (x.id === d.id ? { ...x, stage: "sent", date: "Today" } : x))); setToast(`Sent to ${d.client}`); }}
-                    onNudge={() => { haptic(); setNudged((n) => [...n, d.id]); setToast(`Friendly reminder sent to ${d.client}`); }}
-                    onCopy={() => { navigator.clipboard?.writeText(`https://arjun.studio/d/${d.id}`).catch(() => {}); haptic(); setToast("Share link copied"); }} />
-                ))}
-              </AnimatePresence>
-            </motion.ul>
-          </Widget>
-        </div>
-        <Widget i={3} className="h-fit p-2" innerClassName="px-3 pb-1">
+      <div className="flex min-w-0 flex-col gap-5">
+        <Widget i={1} className="p-2" innerClassName="px-3 pb-1">
           <p className="border-b border-border/70 px-1 py-3 text-[13px] text-muted-foreground">Latest</p>
-          <ul>{docActivity.map((a) => (
-            <li key={a.id} className="flex items-center gap-3 border-b border-border/60 px-1 py-3 last:border-0">
+          <ul className="grid grid-cols-1 divide-y divide-border/60 md:grid-cols-3 md:divide-x md:divide-y-0">{docActivity.map((a) => (
+            <li key={a.id} className="flex items-center gap-3 px-1 py-3 md:px-4 md:first:pl-1 md:last:pr-1">
               <div className="min-w-0 flex-1"><p className="truncate text-[14px]"><span className="font-medium">{a.subject}</span> <span className="text-muted-foreground">{a.verb}</span></p><p className="text-[12px] text-muted-foreground">{a.time}</p></div>
               <Thumb kind={a.thumb} />
             </li>))}
           </ul>
+        </Widget>
+        <Segmented id="doc-kind" value={kind} onChange={setKind} className="w-fit"
+          items={[{ id: "all", label: `All · ${docs.length}` }, ...(Object.keys(kindLabel) as FDocKind[]).map((k) => ({ id: k, label: <><MiniPaper kind={k} on={kind === k} />{kindLabel[k]}<span className="opacity-60">{docs.filter((d) => d.kind === k).length}</span></> }))]} />
+        <Widget i={2} className="p-2" innerClassName="px-4 pb-1">
+          <div className="flex items-center justify-between border-b border-border/70 py-3">
+            <p className="text-[13px] text-muted-foreground">{kind === "all" ? "All documents" : kindLabel[kind]} · {list.length}</p>
+            {kind !== "all" && <button onClick={() => setKind("all")} className="text-[12.5px] font-medium text-primary">Show all</button>}
+          </div>
+          <motion.ul layout>
+            <AnimatePresence initial={false} mode="popLayout">
+              {list.map((d, i) => (
+                <DocRow key={d.id} d={d} i={i} nudged={nudged.includes(d.id)}
+                  onSend={() => { haptic(14); setDocs((l) => l.map((x) => (x.id === d.id ? { ...x, stage: "sent", date: "Today" } : x))); setToast(`Sent to ${d.client}`); }}
+                  onNudge={() => { haptic(); setNudged((n) => [...n, d.id]); setToast(`Friendly reminder sent to ${d.client}`); }}
+                  onCopy={() => { navigator.clipboard?.writeText(`https://arjun.studio/d/${d.id}`).catch(() => {}); haptic(); setToast("Share link copied"); }} />
+              ))}
+            </AnimatePresence>
+          </motion.ul>
         </Widget>
       </div>
       <Toast msg={toast} onDone={() => setToast(null)} />
