@@ -9,7 +9,7 @@ import { useId } from "react";
  * 2×2 eye) plus a few extra pixels (thinking dots, Zz, sparkles, speed lines), so the
  * silhouette always reads as the logo. All motion is CSS in the "Lee" block of
  * styles.css: transform/opacity only, stepped so the pixels stay square, and off under
- * reduced motion.
+ * reduced motion. The default finish is glossy (GlossDefs); `flat` gives the crisp original.
  */
 
 export type LeeMood = "idle" | "hello" | "dash" | "thinking" | "searching" | "done" | "celebrate" | "snoozing" | "oops";
@@ -30,41 +30,82 @@ const EYES = [20, 70] as const; // x of the left and right eye; both at y 70
 
 const safe = (id: string) => id.replace(/[^a-zA-Z0-9_-]/g, "");
 
+/**
+ * The glossy finish (the current logo): each part is its own soft, rounded "jelly" tile
+ * with a top-left highlight, pupils get a catch-light, and the whole figure sits in a
+ * green glow. Pure SVG filters on the same pixel grid, so every mood still works.
+ * `flat` drops the finish (the original crisp pixel version, e.g. for print or 16px).
+ */
+function GlossDefs({ uid }: { uid: string }) {
+  return (
+    <>
+      <filter id={`qk-gl-${uid}`} filterUnits="userSpaceOnUse" x="-20" y="-20" width="230" height="210" colorInterpolationFilters="sRGB">
+        {/* round the pixel corners: blur the shape, then re-sharpen its edge */}
+        <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="b" />
+        <feComponentTransfer in="b" result="m"><feFuncA type="linear" slope="4" intercept="-1.4" /></feComponentTransfer>
+        <feComposite in="SourceGraphic" in2="m" operator="in" result="s" />
+        {/* bevel: light from the top left, a soft shade and a specular highlight */}
+        <feGaussianBlur in="m" stdDeviation="2.6" result="h" />
+        <feDiffuseLighting in="h" surfaceScale="5" diffuseConstant="1.12" lightingColor="#ffffff" result="df"><feDistantLight azimuth="225" elevation="58" /></feDiffuseLighting>
+        <feComposite in="s" in2="df" operator="arithmetic" k1="1" k2="0" k3="0" k4="0" result="lit" />
+        <feSpecularLighting in="h" surfaceScale="5" specularConstant="1" specularExponent="20" lightingColor="#ffffff" result="sp"><feDistantLight azimuth="225" elevation="48" /></feSpecularLighting>
+        <feComposite in="sp" in2="m" operator="in" result="spi" />
+        <feComposite in="lit" in2="spi" operator="arithmetic" k1="0" k2="1" k3="0.75" k4="0" />
+      </filter>
+      <filter id={`qk-gw-${uid}`} filterUnits="userSpaceOnUse" x="-50" y="-50" width="290" height="270" colorInterpolationFilters="sRGB">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="9" result="b" />
+        <feFlood floodColor="#3EE08F" floodOpacity="0.5" />
+        <feComposite in2="b" operator="in" result="g" />
+        <feMerge><feMergeNode in="g" /><feMergeNode in="SourceGraphic" /></feMerge>
+      </filter>
+    </>
+  );
+}
+
 /** Lee as an SVG group, for use inside another SVG (the lockup). */
-export function LeeArt({ mood = "idle", uid }: { mood?: LeeMood; uid: string }) {
+export function LeeArt({ mood = "idle", uid, flat = false }: { mood?: LeeMood; uid: string; flat?: boolean }) {
   const tail = `qk-t-${uid}`, body = `qk-b-${uid}`;
+  const G = flat ? undefined : `url(#qk-gl-${uid})`;
   const p = PUPILS[mood];
   return (
     <g className="lee-figure">
       <defs>
         <linearGradient id={tail} gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="180" y2="160"><stop offset="0" stopColor={BRAND.spark} /><stop offset="1" stopColor={BRAND.lime} /></linearGradient>
         <linearGradient id={body} gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="180" y2="160"><stop offset="0" stopColor={BRAND.mint} /><stop offset="1" stopColor={BRAND.emerald} /></linearGradient>
+        {!flat && <GlossDefs uid={uid} />}
       </defs>
-      <path className="lee-tail" d={TAIL} fill={`url(#${tail})`} />
-      <g className="lee-body">
-        <path d={BODY} fill={`url(#${body})`} />
-        <path className="lee-ear" d={EARS} fill={`url(#${body})`} />
-        <path d={BELLY} fill={BRAND.belly} />
-        {/* nose and the one buck tooth */}
-        <rect x="50" y="90" width="10" height="10" fill={BRAND.ink} />
-        <rect x="50" y="100" width="10" height="10" fill="#FFFFFF" />
-        {EYES.map((x) => (
-          <g key={x} className="lee-eye">
-            {p === "happy" || p === "closed" ? (
-              <>
-                <rect x={x} y="70" width="20" height="20" fill={`url(#${body})`} />
-                {p === "happy"
-                  ? <path d={`M${x + 5} 75h10v5h-10zM${x} 80h5v5h-5zM${x + 15} 80h5v5h-5z`} fill={BRAND.ink} /> /* ^ ^ smiling eyes, on half cells */
-                  : <rect x={x} y="82" width="20" height="5" fill={BRAND.ink} />}
-              </>
-            ) : (
-              <>
-                <rect x={x} y="70" width="20" height="20" fill="#FFFFFF" />
-                <rect className="lee-pupil" x={x + p[0]} y={70 + p[1]} width="10" height="10" fill={BRAND.ink} />
-              </>
-            )}
+      <g filter={flat ? undefined : `url(#qk-gw-${uid})`}>
+        <path className="lee-tail" d={TAIL} fill={`url(#${tail})`} filter={G} />
+        <g className="lee-body">
+          <g filter={G}>
+            <path d={BODY} fill={`url(#${body})`} />
+            <path className="lee-ear" d={EARS} fill={`url(#${body})`} />
           </g>
-        ))}
+          <path d={BELLY} fill={BRAND.belly} filter={G} />
+          {/* nose and the one buck tooth */}
+          <rect x="50" y="90" width="10" height="10" fill={BRAND.ink} filter={G} />
+          <rect x="50" y="100" width="10" height="10" fill="#FFFFFF" filter={G} />
+          {EYES.map((x) => (
+            <g key={x} className="lee-eye">
+              {p === "happy" || p === "closed" ? (
+                <>
+                  <rect x={x} y="70" width="20" height="20" fill={`url(#${body})`} />
+                  {p === "happy"
+                    ? <path d={`M${x + 5} 75h10v5h-10zM${x} 80h5v5h-5zM${x + 15} 80h5v5h-5z`} fill={BRAND.ink} /> /* ^ ^ smiling eyes, on half cells */
+                    : <rect x={x} y="82" width="20" height="5" fill={BRAND.ink} />}
+                </>
+              ) : (
+                <>
+                  <rect x={x} y="70" width="20" height="20" fill="#FFFFFF" filter={G} />
+                  <g className="lee-pupil">
+                    <rect x={x + p[0]} y={70 + p[1]} width="10" height="10" fill={BRAND.ink} filter={G} />
+                    {!flat && <circle cx={x + p[0] + 4} cy={70 + p[1] + 4} r="1.6" fill="#FFFFFF" opacity="0.9" shapeRendering="geometricPrecision" />}
+                  </g>
+                </>
+              )}
+            </g>
+          ))}
+        </g>
       </g>
       <Extras mood={mood} />
     </g>
@@ -107,13 +148,13 @@ function Extras({ mood }: { mood: LeeMood }) {
  * repeated copies, e.g. older chat answers, so only one Lee on screen moves).
  * Decorative by default; pass `label` when Lee is the only thing that names a control.
  */
-export function Lee({ mood = "idle", size = 40, still = false, label, className = "" }: { mood?: LeeMood; size?: number | string; still?: boolean; label?: string; className?: string }) {
+export function Lee({ mood = "idle", size = 40, still = false, flat = false, label, className = "" }: { mood?: LeeMood; size?: number | string; still?: boolean; flat?: boolean; label?: string; className?: string }) {
   const uid = safe(useId());
   return (
     <svg viewBox="0 0 190 170" width={size} height={typeof size === "number" ? (size * 170) / 190 : undefined} shapeRendering="crispEdges"
       className={`lee lee-${mood} ${still ? "lee-still" : ""} ${className}`} overflow="visible"
       role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      <LeeArt mood={mood} uid={uid} />
+      <LeeArt mood={mood} uid={uid} flat={flat} />
     </svg>
   );
 }
@@ -157,13 +198,13 @@ export function Wordmark({ height = 22, tone = "auto", className = "" }: { heigh
  * line) and the q descender drops below it, as in the logo lockup. Lee stays alive in the
  * lockup: he blinks and sways unless `still`.
  */
-export function Lockup({ height = 36, mood = "idle", still = false, tone = "auto", className = "" }: { height?: number; mood?: LeeMood; still?: boolean; tone?: Tone; className?: string }) {
+export function Lockup({ height = 36, mood = "idle", still = false, flat = false, tone = "auto", className = "" }: { height?: number; mood?: LeeMood; still?: boolean; flat?: boolean; tone?: Tone; className?: string }) {
   const uid = safe(useId());
   // Wordmark at 1.4× so its x-height matches the lockup artwork; baseline 80×1.4 = 112 → feet at 160.
   return (
     <svg viewBox="5 5 700 190" height={height} width={(height * 700) / 190} shapeRendering="crispEdges" overflow="visible"
       className={`lee lee-${mood} ${still ? "lee-still" : ""} qk-word ${toneCls(tone)} ${className}`} role="img" aria-label="Quicklee">
-      <LeeArt mood={mood} uid={uid} />
+      <LeeArt mood={mood} uid={uid} flat={flat} />
       <WordPath uid={uid} x={205} y={48} scale={1.4} />
     </svg>
   );
