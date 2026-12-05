@@ -1126,25 +1126,6 @@ html.theme-fade :is(*, *::before, *::after) { transition: background-color 0.45s
 .dark, .qk-on-dark { --qk-w1: #E2FF7A; --qk-w2: #7CF5B0; --qk-w3: #3EE08F; }
 .qk-on-light { --qk-w1: #0B1A12; --qk-w2: #0B1A12; --qk-w3: #0B1A12; }
 .qk-word .qk-w1 { stop-color: var(--qk-w1); } .qk-word .qk-w2 { stop-color: var(--qk-w2); } .qk-word .qk-w3 { stop-color: var(--qk-w3); }
-/* Lee's chip in the quick dock and assistant: a dark Forest tile, like the app icon. */
-/* Lee's chip in the quick dock, assistant and auth: a Forest core in a thick clear-glass case,
-   like the app icon. A wet gloss cap on the top half, a lighter glass band at the edge and a
-   gradient rim (::before) that catches light top-left and bottom-right. ::after is left free
-   for tool-shine. */
-.lee-tile { position: relative; isolation: isolate; display: grid; place-items: center;
-  background:
-    radial-gradient(85% 55% at 50% 0%, oklch(1 0 0 / 0.26), oklch(1 0 0 / 0) 70%),
-    radial-gradient(70% 40% at 50% 105%, oklch(0.86 0.15 155 / 0.22), oklch(0.86 0.15 155 / 0) 70%),
-    radial-gradient(120% 100% at 20% 0%, #1A3D29, #0B1A12 70%);
-  box-shadow: inset 0 0 0 3px oklch(1 0 0 / 0.06), inset 0 1px 0 oklch(1 0 0 / 0.35), inset 0 -2px 4px -1px oklch(1 0 0 / 0.1),
-    0 0 0 0.5px oklch(0.15 0.02 150 / 0.5), 0 1px 2px oklch(0.2 0 0 / 0.12), 0 8px 18px -8px oklch(0.3 0.08 150 / 0.6); }
-.lee-tile > * { position: relative; }
-.lee-tile.is-open { box-shadow: inset 0 0 0 3px oklch(1 0 0 / 0.06), inset 0 1px 0 oklch(1 0 0 / 0.35), inset 0 -2px 4px -1px oklch(1 0 0 / 0.1),
-  0 0 0 2px oklch(0.88 0.13 160 / 0.75), 0 8px 20px -6px oklch(0.6 0.16 155 / 0.55); }
-.lee-tile::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; padding: 1.5px; pointer-events: none;
-  background: linear-gradient(145deg, oklch(1 0 0 / 0.85), oklch(1 0 0 / 0.18) 28%, oklch(1 0 0 / 0.04) 55%, oklch(1 0 0 / 0.32) 85%, oklch(1 0 0 / 0.6));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 /* Brand-gradient bars (loader, coming soon): a glossy jelly fill in a recessed glass groove. */
 :root { --brand-jelly: linear-gradient(180deg, oklch(1 0 0 / 0.6), oklch(1 0 0 / 0) 55%, oklch(0 0 0 / 0.06)), var(--brand-gradient); }
 .brand-groove { background: oklch(0.2 0 0 / 0.06); box-shadow: inset 0 1px 1.5px oklch(0.2 0 0 / 0.12), 0 1px 0 oklch(1 0 0 / 0.7); }

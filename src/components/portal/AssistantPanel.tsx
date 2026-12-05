@@ -59,8 +59,8 @@ export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
         {/* Header: model picker, new chat, expand */}
         <div className="relative flex items-center gap-2 border-b border-[var(--hairline)] px-3 py-3">
           {msgs.length > 0 && (
-            <span className="lee-tile h-10 w-10 shrink-0 rounded-full" title={napping ? "Lee is napping" : busy ? "Lee is working" : "Lee"}>
-              <Lee mood={busy ? workMood(model.id) : napping ? "snoozing" : "idle"} size={24} still={!busy && !napping} />
+            <span className="grid h-10 w-10 shrink-0 place-items-center" title={napping ? "Lee is napping" : busy ? "Lee is working" : "Lee"}>
+              <Lee mood={busy ? workMood(model.id) : napping ? "snoozing" : "idle"} size={30} still={!busy && !napping} />
             </span>
           )}
           <button onClick={() => setPicker((v) => !v)} aria-expanded={picker} aria-haspopup="listbox"

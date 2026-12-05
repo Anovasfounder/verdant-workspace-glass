@@ -9,7 +9,7 @@ export function ComingSoon() {
       </div>
       <div role="dialog" aria-modal="true" aria-labelledby="cs-title" className="cs-pop widget relative w-full max-w-[420px]">
         <div className="widget-inner px-7 pb-8 pt-9 text-center">
-          <span className="lee-tile mx-auto h-20 w-20 rounded-[24px]"><Lee mood="dash" size={50} /></span>
+          <Lee mood="dash" size={72} className="mx-auto block" />
           <Wordmark height={20} className="mx-auto mt-6 block" />
           <h1 id="cs-title" className="mt-3 text-[34px] font-semibold leading-tight tracking-[-0.03em]">Coming soon</h1>
           <p className="mx-auto mt-3 max-w-[300px] text-[14px] leading-relaxed text-muted-foreground">

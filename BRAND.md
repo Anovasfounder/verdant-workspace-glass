@@ -29,7 +29,7 @@ Lee is drawn on a **17 × 15 pixel grid**. Every part has a job:
 
 ## 3b. Finish: glossy
 
-The current logo is the **glossy** version: the same pixel grid, with every part a soft, rounded "jelly" tile lit from the top left, a catch-light in each pupil, and a soft green glow around the figure. The app icon puts Lee on a near-black tile with a light glass rim. The crisp flat version is still available (`flat` on the components) for print, embroidery and sizes under 24 px.
+Keep it clean. Lee is drawn **flat** (crisp pixels, no effects) everywhere he is small: the favicon, the app icon, the lockup, buttons and chat. At large sizes (48 px and up, e.g. the loader or a hero) he may use the **glossy** finish: rounded pixels lit from the top left with a catch-light in each pupil. Never a glow, outline or drop shadow. The app icon is flat Lee on a plain Forest tile.
 
 ## 4. Why pixels
 
@@ -79,7 +79,7 @@ In the app, use the React components instead of the files: `<Lee>`, `<Wordmark>`
 - **Clear space:** keep at least the width of Lee's ear (2 pixel-cells) clear on every side.
 - **Minimum size:** icon at 24 px or larger, lockup at 120 px wide or larger. Below that, use the icon alone.
 - **Scale in whole steps** (1×, 2×, 3×…) when you can, so pixels stay square and even.
-- **Don't** stretch it, rotate it, add outlines or extra shadows (the gloss and glow are the finish; don't add more), recolour it outside the palette, or put the gradient wordmark on light backgrounds (the contrast is too low; use the dark version).
+- **Don't** stretch it, rotate it, add glows, outlines or drop shadows, recolour it outside the palette, or put the gradient wordmark on light backgrounds (the contrast is too low; use the dark version).
 - **Do** use Lee's poses for product states (loading = dash, AI working = thinking, success = done) so the mascot always means something.
 
 ## 9. Originality note

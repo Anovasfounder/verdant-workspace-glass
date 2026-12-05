@@ -47,8 +47,8 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
       <nav className="glass flex flex-col gap-2 rounded-full p-2" aria-label="Quick tools">
         {tools.map((t) => (
           <button key={t.id} onClick={() => setOpen((v) => (v === t.id ? null : t.id))} title={t.label} aria-label={t.label}
-            className={`tool-shine ${open && open !== t.id ? "max-md:hidden" : ""} relative grid h-11 w-11 place-items-center overflow-hidden rounded-full transition-transform hover:scale-105 active:scale-95 ${t.id === "ai" ? "lee-tile" : open === t.id ? "ink-ball" : "gloss-btn"} ${t.id === "ai" && open === "ai" ? "is-open" : ""}`}>
-            {t.Icon ? <t.Icon className="relative h-[18px] w-[18px]" strokeWidth={2} /> : <Lee size={26} still={open === "ai"} className="relative" />}
+            className={`tool-shine ${open && open !== t.id ? "max-md:hidden" : ""} relative grid h-11 w-11 place-items-center overflow-hidden rounded-full transition-transform hover:scale-105 active:scale-95 ${open === t.id ? "ink-ball" : "gloss-btn"}`}>
+            {t.Icon ? <t.Icon className="relative h-[18px] w-[18px]" strokeWidth={2} /> : <Lee size={28} still={open === "ai"} className="relative" />}
           </button>
         ))}
       </nav>

@@ -31,10 +31,10 @@ const EYES = [20, 70] as const; // x of the left and right eye; both at y 70
 const safe = (id: string) => id.replace(/[^a-zA-Z0-9_-]/g, "");
 
 /**
- * The glossy finish (the current logo): each part is its own soft, rounded "jelly" tile
- * with a top-left highlight, pupils get a catch-light, and the whole figure sits in a
- * green glow. Pure SVG filters on the same pixel grid, so every mood still works.
- * `flat` drops the finish (the original crisp pixel version, e.g. for print or 16px).
+ * The glossy finish for large sizes: each part is its own soft, rounded tile with a
+ * top-left highlight and the pupils get a catch-light. No glow. Pure SVG filters on the
+ * same pixel grid, so every mood still works. Below 48px Lee is drawn flat (crisp pixels),
+ * which reads far better small; `flat` forces either way.
  */
 function GlossDefs({ uid }: { uid: string }) {
   return (
@@ -52,12 +52,6 @@ function GlossDefs({ uid }: { uid: string }) {
         <feComposite in="sp" in2="m" operator="in" result="spi" />
         <feComposite in="lit" in2="spi" operator="arithmetic" k1="0" k2="1" k3="0.55" k4="0" />
       </filter>
-      <filter id={`qk-gw-${uid}`} filterUnits="userSpaceOnUse" x="-50" y="-50" width="290" height="270" colorInterpolationFilters="sRGB">
-        <feGaussianBlur in="SourceAlpha" stdDeviation="9" result="b" />
-        <feFlood floodColor="#3EE08F" floodOpacity="0.5" />
-        <feComposite in2="b" operator="in" result="g" />
-        <feMerge><feMergeNode in="g" /><feMergeNode in="SourceGraphic" /></feMerge>
-      </filter>
     </>
   );
 }
@@ -74,7 +68,7 @@ export function LeeArt({ mood = "idle", uid, flat = false }: { mood?: LeeMood; u
         <linearGradient id={body} gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="180" y2="160"><stop offset="0" stopColor={BRAND.mint} /><stop offset="1" stopColor={BRAND.emerald} /></linearGradient>
         {!flat && <GlossDefs uid={uid} />}
       </defs>
-      <g filter={flat ? undefined : `url(#qk-gw-${uid})`}>
+      <g>
         <path className="lee-tail" d={TAIL} fill={`url(#${tail})`} filter={G} />
         <g className="lee-body">
           <g filter={G}>
@@ -148,13 +142,13 @@ function Extras({ mood }: { mood: LeeMood }) {
  * repeated copies, e.g. older chat answers, so only one Lee on screen moves).
  * Decorative by default; pass `label` when Lee is the only thing that names a control.
  */
-export function Lee({ mood = "idle", size = 40, still = false, flat = false, label, className = "" }: { mood?: LeeMood; size?: number | string; still?: boolean; flat?: boolean; label?: string; className?: string }) {
+export function Lee({ mood = "idle", size = 40, still = false, flat, label, className = "" }: { mood?: LeeMood; size?: number | string; still?: boolean; flat?: boolean; label?: string; className?: string }) {
   const uid = safe(useId());
   return (
     <svg viewBox="0 0 190 170" width={size} height={typeof size === "number" ? (size * 170) / 190 : undefined} shapeRendering="crispEdges"
       className={`lee lee-${mood} ${still ? "lee-still" : ""} ${className}`} overflow="visible"
       role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      <LeeArt mood={mood} uid={uid} flat={flat} />
+      <LeeArt mood={mood} uid={uid} flat={flat ?? (typeof size !== "number" || size < 48)} />
     </svg>
   );
 }
@@ -198,13 +192,13 @@ export function Wordmark({ height = 22, tone = "auto", className = "" }: { heigh
  * line) and the q descender drops below it, as in the logo lockup. Lee stays alive in the
  * lockup: he blinks and sways unless `still`.
  */
-export function Lockup({ height = 36, mood = "idle", still = false, flat = false, tone = "auto", className = "" }: { height?: number; mood?: LeeMood; still?: boolean; flat?: boolean; tone?: Tone; className?: string }) {
+export function Lockup({ height = 36, mood = "idle", still = false, flat, tone = "auto", className = "" }: { height?: number; mood?: LeeMood; still?: boolean; flat?: boolean; tone?: Tone; className?: string }) {
   const uid = safe(useId());
   // Wordmark at 1.4× so its x-height matches the lockup artwork; baseline 80×1.4 = 112 → feet at 160.
   return (
     <svg viewBox="5 5 700 190" height={height} width={(height * 700) / 190} shapeRendering="crispEdges" overflow="visible"
       className={`lee lee-${mood} ${still ? "lee-still" : ""} qk-word ${toneCls(tone)} ${className}`} role="img" aria-label="Quicklee">
-      <LeeArt mood={mood} uid={uid} flat={flat} />
+      <LeeArt mood={mood} uid={uid} flat={flat ?? height < 48} />
       <WordPath uid={uid} x={205} y={48} scale={1.4} />
     </svg>
   );

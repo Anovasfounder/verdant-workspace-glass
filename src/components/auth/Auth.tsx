@@ -54,7 +54,7 @@ function BrandPanel() {
           </motion.div>
           <motion.div initial={{ opacity: 0, y: 20, rotate: 5 }} animate={{ opacity: 1, y: 0, rotate: 5 }} transition={{ delay: 0.4, type: "spring", stiffness: 120, damping: 18 }}
             className="capsule absolute bottom-[8%] right-[4%] flex items-center gap-3 py-2 pl-2 pr-5">
-            <span className="lee-tile h-9 w-9 rounded-full"><Lee mood="done" size={22} /></span>
+            <span className="grid h-9 w-9 place-items-center"><Lee mood="done" size={32} still /></span>
             <span><span className="type-subhead block font-semibold">Proposal accepted</span><span className="type-footnote block text-muted-foreground">Kunal Fitness · just now</span></span>
           </motion.div>
         </div>
