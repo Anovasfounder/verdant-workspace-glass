@@ -91,6 +91,7 @@ Content that bleeds to a card edge (`-mx-5 px-5`) keeps the card's padding as it
 | Radius | Use |
 |---|---|
 | 8 | Tiny inner bits: skeleton bars, mini thumbnails |
+| 10 | Form fields, form buttons and choice chips (`Forms.tsx`) |
 | 12 | Inputs and thumbs nested with a 12–16px gap |
 | 16 | Inner tiles, menu rows |
 | 20 | List rows, small cards |
@@ -247,7 +248,7 @@ The thread is the product. It should read like a professional messenger, not a f
 
 - **Modal** (`Layer` + `modal-scrim` + `modal-card`): radius 34, padding 24 (`p-6`). Title in `type-title-2`, body subhead, footer actions L. Widths 440 / 560 / 720 / 880. On phones, a bottom sheet with 8px side margins.
 - **Popover** (`Pop`): `pop-glass`, radius 28, padding 10. Rows are 44 tall with radius 18 (concentric), label callout and hint footnote.
-- **Form modal / wizard** (`Forms.tsx`): use `Modal` (520 wide, `wide` = 760) with an ink icon ball in the header, `StepRail` for multi-step flows (done steps = green check, current = ink pill, future = muted), `StepBody` cross-fades steps, a hairline-topped footer with `GhostBtn` Back on the left, the step's blocking hint in footnote, and `InkBtn` Next/Create on the right. Group fields in `Panel` (radius 24, `foreground/3.5%` fill, hairline ring). Inputs are `fieldCls` (M, 44 tall capsule), text areas `areaCls` (radius 20). Choices are `Chips` (selected = ink); on/off rows are a label + hint with a `Switch` on the right, separated by hairlines.
+- **Form modal / wizard** (`Forms.tsx`), Tally-style and solid: `Modal` is a solid `form-card` (radius 20, sizes `sm` 520 / `md` 620 / `lg` 760) with a hairline header (ink 36px tile with radius 10, title in callout 600) and a hairline footer. Each step shows **one or two questions**: open it with `Question` (title-2 heading + one subhead line), then the fields, 24px apart (`space-y-6`). `StepRail` is a thin segmented progress bar with "2 / 7 · Step" under it. Inputs are `fieldCls` (`form-field`: 48 tall, radius 10, 1px border, solid surface, ink border and ring on focus, body text); text areas `areaCls`. Labels are callout 500 in foreground with an optional footnote hint on the right. Choices are `Chips` (44 tall rectangles, radius 10, selected = ink), the main choice of a step is `Options` (cards with title, hint and a radio dot), suggestions under a field are `QuickPicks` (32 tall), numbers with a range are `Slider` (big value, ink-filled track, quick picks; `TermsSlider` for payment terms), on/off is `ToggleRow`. Buttons in forms are `InkBtn`/`GhostBtn` (44 tall, radius 10). Enter in a one-line field goes to the next step, shown by `EnterHint` beside Next. No pill-shaped inputs or capsule chips in forms.
 - **Locked section:** `SectionGuard` shows a centred `metal` lock tile, `type-title-2` heading, one callout line and a gloss "Back to home" button. Never hide a section silently when someone deep-links to it.
 - **Toast:** bottom centre above the dock, `capsule`, M height, one line plus an optional action. Auto-dismiss after 3–4s.
 

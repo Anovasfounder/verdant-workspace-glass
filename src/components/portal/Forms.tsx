@@ -1,27 +1,41 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, X } from "lucide-react";
-import { useSyncExternalStore, type ReactNode } from "react";
-import { Layer } from "./Widgets";
+import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { Layer, Switch } from "./Widgets";
 
 /**
  * Shared kit for big forms in modals (New project, Add client, Invite member).
- * Same look everywhere: modal-card, a header with an ink icon ball, a step rail,
- * capsule inputs (input-capsule from the auth screens), and a sticky footer.
+ * Tally-style and solid: a white card, one or two questions per screen with a big
+ * question title, bordered 10px fields, rectangular choice buttons, sliders with
+ * quick picks, a thin progress bar and a footer with Back / Next.
  */
 
-export const fieldCls = "input-capsule type-callout h-11 w-full px-4";
-export const areaCls = "input-capsule type-callout w-full resize-none !rounded-[20px] px-4 py-3";
+export const fieldCls = "form-field type-body h-12 w-full px-3.5";
+export const areaCls = "form-field type-body w-full resize-none px-3.5 py-3";
 
 export function Label({ label, hint, children, className = "" }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <label className={`block min-w-0 ${className}`}>
-      <span className="type-footnote flex items-baseline justify-between gap-3 font-medium text-foreground/80"><span>{label}</span>{hint && <span className="font-normal text-muted-foreground">{hint}</span>}</span>
-      <span className="mt-1.5 block">{children}</span>
+      <span className="type-callout flex items-baseline justify-between gap-3 font-medium text-foreground"><span>{label}</span>{hint && <span className="type-footnote font-normal text-muted-foreground">{hint}</span>}</span>
+      <span className="mt-2 block">{children}</span>
     </label>
   );
 }
 
-/** Pill choice chips (single or multi). */
+/** The big question at the top of a step: what this screen asks, in plain words. */
+export function Question({ title, sub }: { title: ReactNode; sub?: ReactNode }) {
+  return (
+    <header className="mb-6">
+      <h3 className="type-title-2 text-balance">{title}</h3>
+      {sub && <p className="type-subhead mt-1.5 text-muted-foreground">{sub}</p>}
+    </header>
+  );
+}
+
+const choiceCls = (on: boolean) =>
+  `rounded-[10px] border transition-[background-color,border-color,color] duration-150 ${on ? "border-ink bg-ink text-ink-foreground" : "border-foreground/15 bg-surface shadow-[0_1px_2px_oklch(0.2_0_0/0.04)] hover:border-foreground/35 dark:bg-foreground/[0.04]"}`;
+
+/** Choice buttons (single or multi): solid rectangles, selected = ink. */
 export function Chips<T extends string>({ items, value, onChange, multi }: { items: readonly T[] | { id: T; label: ReactNode }[]; value: T | T[]; onChange: (v: T) => void; multi?: boolean }) {
   const list = (items as (T | { id: T; label: ReactNode })[]).map((x) => (typeof x === "string" ? { id: x, label: x } : x));
   const on = (id: T) => (multi ? (value as T[]).includes(id) : value === id);
@@ -29,48 +43,114 @@ export function Chips<T extends string>({ items, value, onChange, multi }: { ite
     <div className="flex flex-wrap gap-2">
       {list.map((x) => (
         <button key={x.id} type="button" onClick={() => onChange(x.id)} aria-pressed={on(x.id)}
-          className={`type-footnote flex h-9 items-center gap-1.5 rounded-full px-3.5 font-medium transition-colors ${on(x.id) ? "bg-ink text-ink-foreground" : "gloss-btn"}`}>
-          {multi && on(x.id) && <Check className="h-3.5 w-3.5" strokeWidth={3} />}{x.label}
+          className={`type-callout flex h-11 items-center gap-2 px-4 font-medium ${choiceCls(on(x.id))}`}>
+          {multi && on(x.id) && <Check className="h-4 w-4" strokeWidth={3} />}{x.label}
         </button>
       ))}
     </div>
   );
 }
 
+/** Big option cards with a title and a hint, for the main choice of a step. */
+export function Options<T extends string>({ items, value, onChange, cols = 2 }: { items: { id: T; label: ReactNode; hint?: ReactNode; icon?: ReactNode }[]; value: T; onChange: (v: T) => void; cols?: 2 | 3 }) {
+  return (
+    <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 ${cols === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+      {items.map((x) => {
+        const on = value === x.id;
+        return (
+          <button key={x.id} type="button" onClick={() => onChange(x.id)} aria-pressed={on}
+            className={`flex items-start gap-3 rounded-[12px] border p-4 text-left transition-[border-color,box-shadow] duration-150 ${on ? "border-foreground shadow-[0_0_0_1px_var(--foreground)]" : "border-foreground/15 bg-surface shadow-[0_1px_2px_oklch(0.2_0_0/0.04)] hover:border-foreground/35 dark:bg-foreground/[0.04]"}`}>
+            {x.icon && <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-[8px] [&_svg]:h-4 [&_svg]:w-4 ${on ? "bg-ink text-ink-foreground" : "bg-foreground/[0.06]"}`}>{x.icon}</span>}
+            <span className="min-w-0 flex-1"><span className="type-callout block font-semibold">{x.label}</span>{x.hint && <span className="type-footnote mt-0.5 block text-muted-foreground">{x.hint}</span>}</span>
+            <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${on ? "border-foreground bg-foreground text-background" : "border-foreground/25"}`}>{on && <Check className="h-3 w-3" strokeWidth={3.5} />}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Small one-tap suggestions under a field (fills the field, doesn't replace typing). */
+export function QuickPicks<T extends string | number>({ items, value, onPick, format = String }: { items: readonly T[]; value?: T; onPick: (v: T) => void; format?: (v: T) => ReactNode }) {
+  return (
+    <div className="mt-2.5 flex flex-wrap gap-1.5">
+      {items.map((x) => (
+        <button key={String(x)} type="button" onClick={() => onPick(x)} aria-pressed={value === x}
+          className={`type-footnote h-8 px-3 font-medium ${choiceCls(value === x)}`}>{format(x)}</button>
+      ))}
+    </div>
+  );
+}
+
+/** A range slider with the value shown big and quick picks underneath. */
+export function Slider({ value, onChange, min, max, step = 1, format = String, marks, label }: { value: number; onChange: (v: number) => void; min: number; max: number; step?: number; format?: (v: number) => ReactNode; marks?: number[]; label: string }) {
+  const pct = Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100));
+  return (
+    <div className="form-field px-4 pb-4 pt-3">
+      <p className="type-title-2 tabular-nums">{format(value)}</p>
+      <input type="range" min={min} max={max} step={step} value={value} aria-label={label} aria-valuetext={String(format(value))} onChange={(e) => onChange(+e.target.value)}
+        className="form-range mt-2" style={{ "--pct": `${pct}%` } as CSSProperties} />
+      <div className="type-footnote mt-1 flex justify-between text-muted-foreground"><span>{format(min)}</span><span>{format(max)}</span></div>
+      {marks && <QuickPicks items={marks} value={value} onPick={onChange} format={format} />}
+    </div>
+  );
+}
+
+/** Payment terms are stored as text ("Due on receipt", "Net 15"); the slider works in days. */
+export const termsToDays = (t: string) => (/receipt/i.test(t) ? 0 : Number(t.replace(/\D/g, "")) || 0);
+export const daysToTerms = (d: number) => (d <= 0 ? "Due on receipt" : `Net ${d}`);
+export function TermsSlider({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return <Slider label="Payment terms" min={0} max={90} value={termsToDays(value)} onChange={(d) => onChange(daysToTerms(d))} marks={[0, 7, 15, 30, 45, 60]}
+    format={(d) => (d === 0 ? "On receipt" : `${d} days`)} />;
+}
+
+/** A row with a label, an optional hint and a switch on the right. */
+export function ToggleRow({ label, hint, on, onChange }: { label: string; hint?: ReactNode; on: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="form-field flex items-center justify-between gap-3 px-4 py-3">
+      <span className="min-w-0"><span className="type-callout block font-medium">{label}</span>{hint && <span className="type-footnote block text-muted-foreground">{hint}</span>}</span>
+      <Switch on={on} onChange={onChange} label={label} />
+    </div>
+  );
+}
+
 /** Centered (desktop) / bottom (phone) modal with a header and a scrollable body. */
-export function Modal({ title, sub, icon, onClose, children, footer, wide, label }: { title: ReactNode; sub?: ReactNode; icon?: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean; label: string }) {
+export function Modal({ title, sub, icon, onClose, children, footer, wide, size, label }: { title: ReactNode; sub?: ReactNode; icon?: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean; size?: "sm" | "md" | "lg"; label: string }) {
+  const w = { sm: "max-w-[520px]", md: "max-w-[620px]", lg: "max-w-[760px]" }[size ?? (wide ? "lg" : "sm")];
   return (
     <Layer onClose={onClose}>
       <motion.div className="modal-scrim fixed inset-0 z-[85] grid place-items-end p-2 sm:place-items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
         <motion.div role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}
           initial={{ y: 24, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 16, opacity: 0, scale: 0.98 }} transition={{ type: "spring", stiffness: 380, damping: 34 }}
-          className={`modal-card flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-[32px] ${wide ? "max-w-[760px]" : "max-w-[520px]"}`}>
-          <div className="flex items-center gap-3 px-5 pb-3 pt-5">
-            {icon && <span className="ink-ball grid h-11 w-11 shrink-0 place-items-center rounded-full">{icon}</span>}
-            <div className="min-w-0 flex-1"><p className="type-headline truncate">{title}</p>{sub && <p className="type-footnote truncate text-muted-foreground">{sub}</p>}</div>
-            <button type="button" onClick={onClose} aria-label="Close" className="gloss-btn grid h-9 w-9 shrink-0 place-items-center rounded-full"><X className="h-4 w-4" /></button>
+          className={`form-card flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-[20px] ${w}`}>
+          <div className="flex items-center gap-3 border-b border-[var(--hairline)] px-6 py-4">
+            {icon && <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-ink text-ink-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</span>}
+            <div className="min-w-0 flex-1"><p className="type-callout truncate font-semibold">{title}</p>{sub && <p className="type-footnote truncate text-muted-foreground">{sub}</p>}</div>
+            <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"><X className="h-4 w-4" /></button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-5 [scrollbar-width:thin]">{children}</div>
-          {footer && <div className="flex items-center gap-2 border-t border-[var(--hairline)] px-5 py-4">{footer}</div>}
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-7 pt-5 [scrollbar-width:thin]">{children}</div>
+          {footer && <div className="flex items-center gap-2 border-t border-[var(--hairline)] px-6 py-4">{footer}</div>}
         </motion.div>
       </motion.div>
     </Layer>
   );
 }
 
-/** Numbered step rail at the top of a wizard. Past steps are tappable. */
+/** Progress bar at the top of a wizard: one segment per step; done steps are tappable. */
 export function StepRail({ steps, at, onPick }: { steps: string[]; at: number; onPick: (i: number) => void }) {
   return (
-    <ol className="-mx-1 mb-5 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
-      {steps.map((s, i) => (
-        <li key={s} className="shrink-0">
-          <button type="button" disabled={i > at} onClick={() => onPick(i)}
-            className={`type-footnote flex h-9 items-center gap-2 rounded-full pl-1.5 pr-3 font-medium transition-colors ${i === at ? "bg-ink text-ink-foreground" : i < at ? "gloss-btn" : "text-muted-foreground"}`}>
-            <span className={`grid h-6 w-6 place-items-center rounded-full text-[11px] ${i === at ? "bg-ink-foreground/15" : i < at ? "bg-success text-primary-foreground" : "bg-foreground/[0.06]"}`}>{i < at ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}</span>{s}
-          </button>
-        </li>
-      ))}
-    </ol>
+    <nav aria-label="Steps" className="mb-6">
+      <ol className="flex gap-1">
+        {steps.map((s, i) => (
+          <li key={s} className="flex-1">
+            <button type="button" disabled={i > at} onClick={() => onPick(i)} aria-label={`${i + 1}. ${s}`} aria-current={i === at ? "step" : undefined} className="block w-full py-2 disabled:cursor-default">
+              <span className={`block h-1 rounded-full transition-colors duration-300 ${i <= at ? "bg-ink" : "bg-foreground/10"}`} />
+            </button>
+          </li>
+        ))}
+      </ol>
+      <p className="type-footnote text-muted-foreground"><span className="font-semibold text-foreground tabular-nums">{at + 1} / {steps.length}</span> · {steps[at]}</p>
+    </nav>
   );
 }
 
@@ -78,26 +158,31 @@ export function StepRail({ steps, at, onPick }: { steps: string[]; at: number; o
 export function StepBody({ k, children }: { k: string | number; children: ReactNode }) {
   return (
     <AnimatePresence mode="wait" initial={false}>
-      <motion.div key={k} initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -14 }} transition={{ duration: 0.18 }}>{children}</motion.div>
+      <motion.div key={k} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>{children}</motion.div>
     </AnimatePresence>
   );
 }
 
-/** A soft grouped panel inside a form. */
+/** A grouped panel inside a form. */
 export function Panel({ title, right, children, className = "" }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-[24px] bg-foreground/[0.035] p-4 shadow-[inset_0_0_0_1px_var(--hairline)] ${className}`}>
-      {(title || right) && <div className="mb-3 flex items-center justify-between gap-3"><p className="type-subhead font-semibold">{title}</p>{right}</div>}
+    <section className={`rounded-[14px] border border-[var(--hairline)] bg-foreground/[0.025] p-4 ${className}`}>
+      {(title || right) && <div className="mb-3 flex items-center justify-between gap-3"><p className="type-callout font-semibold">{title}</p>{right}</div>}
       {children}
     </section>
   );
 }
 
 export function GhostBtn({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
-  return <button type="button" onClick={onClick} disabled={disabled} className="gloss-btn type-subhead flex h-11 items-center gap-1.5 rounded-full px-5 font-medium disabled:opacity-40">{children}</button>;
+  return <button type="button" onClick={onClick} disabled={disabled} className="type-callout flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] border border-foreground/15 bg-surface px-4 font-medium transition-colors hover:border-foreground/35 disabled:opacity-40 dark:bg-foreground/[0.04]">{children}</button>;
 }
 export function InkBtn({ children, onClick, disabled, type = "button" }: { children: ReactNode; onClick?: () => void; disabled?: boolean; type?: "button" | "submit" }) {
-  return <motion.button type={type} whileTap={{ scale: 0.97 }} onClick={onClick} disabled={disabled} className="type-subhead flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-semibold text-ink-foreground disabled:opacity-40">{children}</motion.button>;
+  return <motion.button type={type} whileTap={{ scale: 0.97 }} onClick={onClick} disabled={disabled} className="type-callout flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] bg-ink px-5 font-semibold text-ink-foreground disabled:opacity-40">{children}</motion.button>;
+}
+
+/** "press Enter ↵" next to the Next button. */
+export function EnterHint() {
+  return <span className="type-footnote hidden items-center gap-1.5 text-muted-foreground sm:flex">press <kbd className="rounded-[5px] border border-foreground/15 px-1.5 py-0.5 font-sans text-[11px] font-semibold text-foreground">Enter ↵</kbd></span>;
 }
 
 /* ---------- one-shot intents (e.g. "New project" in the + menu opens the wizard) ---------- */

@@ -7,7 +7,7 @@ import { roles } from "@/data/team";
 import { canSee } from "@/lib/access";
 import { clientsStore, membersStore, projectsStore } from "@/lib/session";
 import { uid } from "@/lib/store";
-import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, StepBody, StepRail, areaCls, fieldCls, inr, intent } from "./Forms";
+import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, Slider, StepBody, StepRail, TermsSlider, areaCls, fieldCls, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
 import { NestSlot, SectionHead, Segmented, Switch, Toast } from "./Widgets";
 import { AvatarStack, MemberAvatar, useAccess, useMyProjects } from "./Workspace";
@@ -353,10 +353,10 @@ function StepClient({ d, set, clients }: StepProps & { clients: ClientProfile[] 
     const nc = d.newClient;
     const f = (k: keyof typeof nc, label: string, type = "text", ph = "") => <Label label={label}><input type={type} value={nc[k]} placeholder={ph} onChange={(e) => set("newClient", { ...nc, [k]: e.target.value })} className={fieldCls} /></Label>;
     return (
-      <div className="space-y-4">
+      <div className="space-y-6">
         <button type="button" onClick={() => set("newClient", null)} className="type-footnote flex items-center gap-1 font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5" />Pick an existing client</button>
         <Panel title="New client">
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">{f("name", "Contact name", "text", "Asha Rao")}{f("company", "Company", "text", "Asha Foods")}{f("email", "Email", "email", "asha@company.in")}{f("phone", "Phone", "tel", "+91 98200 11223")}</div>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-6 sm:grid-cols-2">{f("name", "Contact name", "text", "Asha Rao")}{f("company", "Company", "text", "Asha Foods")}{f("email", "Email", "email", "asha@company.in")}{f("phone", "Phone", "tel", "+91 98200 11223")}</div>
           <p className="type-footnote mt-3 text-muted-foreground">Billing details and portal login can be added later in Clients.</p>
         </Panel>
       </div>
@@ -365,7 +365,7 @@ function StepClient({ d, set, clients }: StepProps & { clients: ClientProfile[] 
   return (
     <div className="space-y-3">
       <div className="flex gap-2">
-        <label className="capsule flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-4"><Search className="h-4 w-4 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" className="type-subhead min-w-0 flex-1 bg-transparent outline-none" /></label>
+        <label className="form-field flex h-12 min-w-0 flex-1 items-center gap-2 px-3.5"><Search className="h-4 w-4 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" className="type-body min-w-0 flex-1 bg-transparent outline-none" /></label>
         <GhostBtn onClick={() => { set("clientId", ""); set("newClient", { name: "", company: "", email: "", phone: "" }); }}><UserPlus className="h-4 w-4" />New client</GhostBtn>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
@@ -373,8 +373,8 @@ function StepClient({ d, set, clients }: StepProps & { clients: ClientProfile[] 
           const on = d.clientId === c.id;
           return (
             <button key={c.id} type="button" onClick={() => set("clientId", c.id)} aria-pressed={on}
-              className={`flex items-center gap-3 rounded-[20px] px-3 py-3 text-left transition-shadow ${on ? "bg-foreground/[0.06] shadow-[inset_0_0_0_2px_var(--foreground)]" : "capsule"}`}>
-              <span className="metal grid h-10 w-10 shrink-0 place-items-center rounded-full"><Briefcase className="h-4 w-4" /></span>
+              className={`flex items-center gap-3 rounded-[12px] border px-3 py-3 text-left transition-[border-color,box-shadow] ${on ? "border-foreground shadow-[0_0_0_1px_var(--foreground)]" : "border-foreground/15 bg-surface hover:border-foreground/35 dark:bg-foreground/[0.04]"}`}>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[8px] bg-foreground/[0.06]"><Briefcase className="h-4 w-4" /></span>
               <span className="min-w-0 flex-1"><span className="type-subhead block truncate font-semibold">{c.company}</span><span className="type-footnote block truncate text-muted-foreground">{c.name} · {c.status === "lead" ? "Lead" : c.project ? `Working on ${c.project.name}` : "No project"}</span></span>
               {on && <span className="bg-success grid h-6 w-6 place-items-center rounded-full text-primary-foreground"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>}
             </button>
@@ -387,11 +387,11 @@ function StepClient({ d, set, clients }: StepProps & { clients: ClientProfile[] 
 
 function StepBasics({ d, set }: StepProps) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <Label label="Project name"><input autoFocus value={d.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Online store" className={fieldCls} /></Label>
       <Label label="Type"><Chips items={projectTypes} value={d.type} onChange={(v) => set("type", v)} /></Label>
       <Label label="Brief" hint="What are we making, and why?"><textarea rows={3} value={d.brief} onChange={(e) => set("brief", e.target.value)} placeholder="A fast online store with UPI checkout and order tracking…" className={areaCls} /></Label>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-6 sm:grid-cols-2">
         <Label label="Start date"><input type="date" value={d.start} onChange={(e) => set("start", e.target.value)} className={fieldCls} /></Label>
         <Label label="Due date"><input type="date" value={d.due} min={d.start || undefined} onChange={(e) => set("due", e.target.value)} className={fieldCls} /></Label>
       </div>
@@ -412,7 +412,7 @@ function ListInput({ value, onChange, placeholder, suggestions = [] }: { value: 
     <div>
       <div className="flex gap-2">
         <input value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(v); } }} placeholder={placeholder} className={fieldCls} />
-        <button type="button" onClick={() => add(v)} disabled={!v.trim()} aria-label="Add" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-ink-foreground disabled:opacity-30"><Plus className="h-4 w-4" /></button>
+        <button type="button" onClick={() => add(v)} disabled={!v.trim()} aria-label="Add" className="grid h-12 w-12 shrink-0 place-items-center rounded-[10px] bg-ink text-ink-foreground disabled:opacity-30"><Plus className="h-4 w-4" /></button>
       </div>
       {value.length > 0 && (
         <ul className="mt-2.5 flex flex-wrap gap-1.5">
@@ -441,7 +441,7 @@ const deliverableIdeas: Record<string, string[]> = {
 function StepScope({ d, set }: StepProps) {
   const [ll, setLl] = useState({ label: "", url: "" });
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <Label label="Deliverables" hint="What the client gets"><ListInput value={d.deliverables} onChange={(v) => set("deliverables", v)} placeholder="Add a deliverable" suggestions={deliverableIdeas[d.type] ?? []} /></Label>
       <Label label="Requirements" hint="Must-haves to tick off"><ListInput value={d.requirements} onChange={(v) => set("requirements", v)} placeholder="e.g. Razorpay checkout with UPI" /></Label>
       <Label label="Links" hint="Figma, references, drive">
@@ -459,26 +459,26 @@ function StepScope({ d, set }: StepProps) {
 
 function Stepper({ value, onChange, min = 0, max = 999, step = 1, suffix = "" }: { value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; suffix?: string }) {
   return (
-    <div className="capsule flex h-11 items-center justify-between rounded-full p-1">
-      <button type="button" aria-label="Less" onClick={() => onChange(Math.max(min, value - step))} className="gloss-btn grid h-9 w-9 place-items-center rounded-full text-lg leading-none">−</button>
-      <span className="type-subhead font-semibold tabular-nums">{value}{suffix}</span>
-      <button type="button" aria-label="More" onClick={() => onChange(Math.min(max, value + step))} className="gloss-btn grid h-9 w-9 place-items-center rounded-full text-lg leading-none">+</button>
+    <div className="form-field flex h-12 items-center justify-between p-[5px]">
+      <button type="button" aria-label="Less" onClick={() => onChange(Math.max(min, value - step))} className="grid h-9 w-9 place-items-center rounded-[5px] bg-foreground/[0.06] text-lg leading-none hover:bg-foreground/[0.1]">−</button>
+      <span className="type-callout font-semibold tabular-nums">{value}{suffix}</span>
+      <button type="button" aria-label="More" onClick={() => onChange(Math.min(max, value + step))} className="grid h-9 w-9 place-items-center rounded-[5px] bg-foreground/[0.06] text-lg leading-none hover:bg-foreground/[0.1]">+</button>
     </div>
   );
 }
 
 function StepCommit({ d, set }: StepProps) {
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
+    <div className="space-y-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-6 sm:grid-cols-2">
         <Label label="Revisions included"><Stepper value={d.revisions} onChange={(v) => set("revisions", v)} max={20} /></Label>
         <Label label="Each extra revision" hint="₹"><input type="number" min={0} step={500} value={d.extraRevisionRate} onChange={(e) => set("extraRevisionRate", Math.max(0, +e.target.value))} className={fieldCls} /></Label>
-        <Label label="Reply within"><Stepper value={d.responseHours} onChange={(v) => set("responseHours", v)} min={1} max={96} step={12} suffix=" h" /></Label>
-        <Label label="Free support after launch"><Stepper value={d.supportDays} onChange={(v) => set("supportDays", v)} max={180} step={7} suffix=" days" /></Label>
       </div>
+      <Label label="Reply within" hint="How fast you answer messages"><Slider label="Reply within" value={d.responseHours} onChange={(v) => set("responseHours", v)} min={1} max={96} marks={[4, 12, 24, 48]} format={(h) => `${h} hours`} /></Label>
+      <Label label="Free support after launch"><Slider label="Free support after launch" value={d.supportDays} onChange={(v) => set("supportDays", v)} min={0} max={180} marks={[0, 15, 30, 60, 90]} format={(n) => (n ? `${n} days` : "None")} /></Label>
       <Label label="Main channel"><Chips items={["WhatsApp + email", "Email only", "Slack", "Client portal"]} value={d.channel} onChange={(v) => set("channel", v)} /></Label>
       <Label label="Check-ins"><Chips items={["Weekly call", "Every 2 weeks", "At each milestone", "On request"]} value={d.meetings} onChange={(v) => set("meetings", v)} /></Label>
-      <p className="type-footnote rounded-[16px] bg-foreground/[0.035] px-4 py-3 text-muted-foreground">These go into the proposal and the client portal, so everyone agrees on revisions and response times up front.</p>
+      <p className="type-footnote rounded-[10px] bg-foreground/[0.035] px-4 py-3 text-muted-foreground">These go into the proposal and the client portal, so everyone agrees on revisions and response times up front.</p>
     </div>
   );
 }
@@ -490,7 +490,7 @@ function StepQuote({ d, set }: StepProps) {
   const item = (id: string, patch: Partial<LineItem>) => set("items", d.items.map((i) => (i.id === id ? { ...i, ...patch } : i)));
   const ms = (id: string, patch: Partial<PayMilestone>) => set("milestones", d.milestones.map((m) => (m.id === id ? { ...m, ...patch } : m)));
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <Panel title="Quotation" right={<button type="button" onClick={() => set("items", [...d.items, { id: uid("q"), label: "", qty: 1, rate: 0 }])} className="type-footnote flex items-center gap-1 font-medium"><Plus className="h-3.5 w-3.5" />Add line</button>}>
         <div className="space-y-2">
           <div className="type-caption hidden grid-cols-[1fr_64px_120px_100px_36px] gap-2 px-1 text-muted-foreground sm:grid"><span>Item</span><span>Qty</span><span>Rate ₹</span><span className="text-right">Amount</span><span /></div>
@@ -530,7 +530,7 @@ function StepQuote({ d, set }: StepProps) {
           <button type="button" onClick={() => set("milestones", [...d.milestones, { id: uid("ms"), label: "Milestone", share: Math.max(0, 100 - sum), due: "", status: "upcoming" }])} className="type-footnote flex items-center gap-1 px-1 pt-1 font-medium"><Plus className="h-3.5 w-3.5" />Add milestone</button>
         </div>
       </Panel>
-      <Label label="Payment terms"><Chips items={["Due on receipt", "Net 7", "Net 15", "Net 30"]} value={d.paymentTerms} onChange={(v) => set("paymentTerms", v)} /></Label>
+      <Label label="Payment terms" hint="Days the client gets to pay an invoice"><TermsSlider value={d.paymentTerms} onChange={(v) => set("paymentTerms", v)} /></Label>
     </div>
   );
 }
@@ -545,10 +545,10 @@ function StepFiles({ d, set, agency }: StepProps & { agency: boolean }) {
   const add = (files: FileList | null) => files && set("files", [...d.files, ...[...files].map((f) => ({ id: uid("f"), name: f.name, kind: guessKind(f.name), size: size(f.size) }))]);
   const toggle = (id: string) => set("team", d.team.includes(id) ? d.team.filter((x) => x !== id) : [...d.team, id]);
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <Panel title="Attach documents" right={<span className="type-footnote text-muted-foreground">Proposal, contract, NDA, brief…</span>}>
         <button type="button" onClick={() => input.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add(e.dataTransfer.files); }}
-          className="flex w-full flex-col items-center gap-2 rounded-[20px] border-2 border-dashed border-foreground/15 py-7 text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground">
+          className="flex w-full flex-col items-center gap-2 rounded-[10px] border-2 border-dashed border-foreground/15 py-7 text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground">
           <UploadCloud className="h-6 w-6" /><span className="type-subhead font-medium">Drop files or browse</span><span className="type-footnote">Stays on this device in the demo</span>
         </button>
         <input ref={input} type="file" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
@@ -602,7 +602,7 @@ function StepReview({ d, client, agency, goTo, set }: { d: Draft; client: string
     </button>
   );
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <Panel>
         <div className="divide-y divide-[var(--hairline)]">
           <Row step={0} k="Client" v={client} />

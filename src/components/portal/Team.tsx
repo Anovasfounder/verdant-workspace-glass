@@ -174,7 +174,7 @@ function MemberEditor({ m, onClose, onToast }: { m: Member; onClose: () => void;
   return (
     <Modal label={`Edit ${m.name}`} onClose={onClose} icon={<ShieldCheck className="h-5 w-5" />} title={m.name} sub={`${m.email} · ${m.status === "invited" ? "Invite pending" : `Joined ${m.joined}`}`}
       footer={<>
-        {confirm ? <><span className="type-footnote mr-auto text-destructive">Remove {m.name.split(" ")[0]} from the workspace?</span><GhostBtn onClick={() => setConfirm(false)}>Keep</GhostBtn><button type="button" onClick={remove} className="type-subhead h-11 rounded-full bg-destructive px-5 font-semibold text-white">Remove</button></>
+        {confirm ? <><span className="type-footnote mr-auto text-destructive">Remove {m.name.split(" ")[0]} from the workspace?</span><GhostBtn onClick={() => setConfirm(false)}>Keep</GhostBtn><button type="button" onClick={remove} className="type-callout h-11 rounded-[10px] bg-destructive px-5 font-semibold text-white">Remove</button></>
           : <><button type="button" onClick={() => setConfirm(true)} className="type-footnote mr-auto flex items-center gap-1.5 font-medium text-destructive"><Trash2 className="h-4 w-4" />Remove</button>
             {m.status === "active" && <GhostBtn onClick={() => { viewAs(m.id); onClose(); }}><ArrowLeftRight className="h-4 w-4" />View as</GhostBtn>}
             <InkBtn onClick={save}><Check className="h-4 w-4" />Save</InkBtn></>}
@@ -218,7 +218,7 @@ function InviteModal({ onClose, onDone }: { onClose: () => void; onDone: (name: 
       </motion.div>
       <Panel title="Or share the invite link">
         <div className="flex gap-2"><input readOnly value={link} className={fieldCls} aria-label="Invite link" />
-          <button type="button" onClick={() => { navigator.clipboard?.writeText(link).catch(() => {}); setCopied(true); }} className="gloss-btn grid h-11 w-11 shrink-0 place-items-center rounded-full" aria-label="Copy link">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</button></div>
+          <button type="button" onClick={() => { navigator.clipboard?.writeText(link).catch(() => {}); setCopied(true); }} className="grid h-12 w-12 shrink-0 place-items-center rounded-[10px] border border-foreground/15 hover:border-foreground/35" aria-label="Copy link">{copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</button></div>
       </Panel>
     </Modal>
   );
