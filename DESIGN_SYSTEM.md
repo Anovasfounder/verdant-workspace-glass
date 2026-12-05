@@ -350,8 +350,9 @@ Quicklee's mark is **Lee**, a pixel squirrel, and a custom pixel wordmark. The c
 
 Rules:
 - **One moving Lee per view.** Repeated copies (older chat answers) take `still`. The newest answer shows its mood for about 3s and then settles to `idle`.
-- **Sizes:** 24px minimum (BRAND.md). In a control, Lee sits on `lee-tile` (dark Forest tile, like the app icon) so his colours work in both themes. Below 24px, use the app icon.
-- **Pixels stay square:** every animation is stepped (`steps(1)`), moves by whole or half cells, and uses only transform and opacity. No rotation, blur, outlines or drop shadows on Lee. Reduced motion and open sheets/layers stop the loops.
+- **Sizes:** 24px minimum (BRAND.md). In a control, Lee sits on `lee-tile` (a Forest core in a clear-glass case with a light rim, like the app icon) so his colours work in both themes. Below 24px, use the app icon.
+- **Finish:** Lee is glossy by default (SVG filters in `GlossDefs`: rounded jelly pixels, top-left light, pupil catch-lights, green glow). Don't add other shadows, outlines or blur on top. `flat` gives the crisp original for print or tiny sizes.
+- **Motion stays pixel-true:** every animation is stepped (`steps(1)`), moves by whole or half cells, and uses only transform and opacity. No rotation. Stepping also keeps the gloss filter cheap: it only redraws when a pose changes. Reduced motion and open sheets/layers stop the loops.
 - **Wordmark colour follows the theme:** Forest on light, the Spark → Mint gradient on dark (`--qk-w1..3`). Pass `tone="dark"` on surfaces that are dark in both themes. Never put the gradient on a light surface.
 - **Brand colours are for the mark only.** The app UI keeps its palette (§16): don't recolour buttons, tags or charts in Spark/Mint. The one exception is `--brand-gradient` on loading bars next to Lee.
 - **Lee's voice** (assistant copy): short, warm and specific. He talks about foraging, digging and stashing only in the working status line (`leeVerbs` in `data/assistant.ts`), never in answers. Answers stay plain.
