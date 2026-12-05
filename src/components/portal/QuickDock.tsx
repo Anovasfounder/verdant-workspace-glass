@@ -46,7 +46,7 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
       <nav className="glass flex flex-col gap-2 rounded-full p-2" aria-label="Quick tools">
         {tools.map((t) => (
           <button key={t.id} onClick={() => setOpen((v) => (v === t.id ? null : t.id))} title={t.label} aria-label={t.label}
-            className={`tool-shine ${t.id === "ai" ? "tool-shine-loop" : ""} relative grid h-11 w-11 place-items-center overflow-hidden rounded-full transition-transform hover:scale-105 active:scale-95 ${open === t.id ? "ink-ball" : "gloss-btn"}`}>
+            className={`tool-shine ${t.id === "ai" ? "tool-shine-loop" : ""} ${open && open !== t.id ? "max-md:hidden" : ""} relative grid h-11 w-11 place-items-center overflow-hidden rounded-full transition-transform hover:scale-105 active:scale-95 ${open === t.id ? "ink-ball" : "gloss-btn"}`}>
             {t.id === "ai" ? (
               <span className="anim-wiggle relative grid">
                 <t.Icon className="h-[18px] w-[18px] text-primary" strokeWidth={2} />

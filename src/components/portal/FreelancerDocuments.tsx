@@ -40,7 +40,7 @@ function Steps({ d }: { d: FDoc }) {
         <motion.span key={s} layout className={`h-1.5 rounded-full ${i <= at ? (d.overdue && i === at ? "bg-[oklch(0.66_0.2_25)]" : "bg-[oklch(0.68_0.15_150)]") : "bg-muted"}`}
           animate={{ width: i === at ? 22 : 8 }} transition={springy} />
       ))}
-      <span className={`ml-1.5 text-[11px] font-medium capitalize ${d.overdue ? "text-destructive" : "text-muted-foreground"}`}>{d.overdue ? "Overdue" : d.stage}{d.views ? ` · ${d.views}×` : ""}</span>
+      <span className={`ml-1.5 whitespace-nowrap text-[11px] font-medium capitalize ${d.overdue ? "text-destructive" : "text-muted-foreground"}`}>{d.overdue ? "Overdue" : d.stage}{d.views ? ` · ${d.views}×` : ""}</span>
     </div>
   );
 }
@@ -59,12 +59,12 @@ function DocRow({ d, i, onSend, onNudge, nudged, onCopy }: { d: FDoc; i: number;
       <div className="flex shrink-0 items-center gap-1.5">
         <motion.button whileTap={{ scale: 0.88 }} onClick={onCopy} aria-label="Copy share link" className="gloss-btn hidden h-9 w-9 place-items-center rounded-full sm:grid"><Link2 className="h-4 w-4" /></motion.button>
         {d.stage === "draft" ? (
-          <motion.button whileTap={{ scale: 0.92 }} onClick={onSend} className="bg-success flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-medium text-primary-foreground"><Send className="h-3.5 w-3.5" />Send</motion.button>
+          <motion.button whileTap={{ scale: 0.92 }} onClick={onSend} aria-label="Send" className="bg-success flex h-10 w-10 items-center justify-center gap-1.5 rounded-full text-[12.5px] font-medium text-primary-foreground sm:h-9 sm:w-auto sm:px-3.5"><Send className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden sm:inline">Send</span></motion.button>
         ) : finished ? (
-          <motion.button whileTap={{ scale: 0.88 }} aria-label="Download" className="gloss-btn grid h-9 w-9 place-items-center rounded-full"><Download className="h-4 w-4" /></motion.button>
+          <motion.button whileTap={{ scale: 0.88 }} aria-label="Download" className="gloss-btn grid h-10 w-10 sm:h-9 sm:w-9 place-items-center rounded-full"><Download className="h-4 w-4" /></motion.button>
         ) : (
-          <motion.button whileTap={{ scale: 0.92 }} disabled={nudged} onClick={onNudge} className={`flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-medium ${nudged ? "bg-accent text-accent-foreground" : "bg-ink text-ink-foreground"}`}>
-            {nudged ? <><Check className="h-3.5 w-3.5" strokeWidth={3} />Nudged</> : <><span className="anim-bell grid"><Bell className="h-3.5 w-3.5" /></span>Nudge</>}
+          <motion.button whileTap={{ scale: 0.92 }} disabled={nudged} onClick={onNudge} aria-label={nudged ? "Nudged" : "Nudge"} className={`flex h-10 w-10 items-center justify-center gap-1.5 rounded-full text-[12.5px] font-medium sm:h-9 sm:w-auto sm:px-3.5 ${nudged ? "bg-accent text-accent-foreground" : "bg-ink text-ink-foreground"}`}>
+            {nudged ? <><Check className="h-4 w-4 sm:h-3.5 sm:w-3.5" strokeWidth={3} /><span className="hidden sm:inline">Nudged</span></> : <><span className="anim-bell grid"><Bell className="h-4 w-4 sm:h-3.5 sm:w-3.5" /></span><span className="hidden sm:inline">Nudge</span></>}
           </motion.button>
         )}
       </div>

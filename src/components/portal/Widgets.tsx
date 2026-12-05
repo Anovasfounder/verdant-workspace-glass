@@ -87,7 +87,7 @@ export function Segmented<T extends string | number>({ value, onChange, items, i
         const on = value === it.id;
         return (
           <button key={String(it.id)} type="button" role="tab" aria-selected={on} onClick={() => { if (!on) { haptic(); onChange(it.id); } }}
-            className={`relative shrink-0 rounded-full font-medium transition-colors ${size === "sm" ? "h-8 px-3 text-[12px]" : "h-9 px-4 text-[12.5px]"} ${fill ? "flex-1" : ""} ${on ? "text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+            className={`relative rounded-full font-medium transition-colors ${size === "sm" ? "h-8 text-[12px]" : "h-9 text-[12.5px]"} ${fill ? "min-w-fit flex-1 px-2.5" : size === "sm" ? "shrink-0 px-3" : "shrink-0 px-4"} ${on ? "text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>
             {on && <motion.span layoutId={`segmented-${id}`} className="ink-ball absolute inset-0 rounded-full" transition={segSpring} />}
             <span className="relative flex items-center justify-center gap-1.5 whitespace-nowrap">{it.label}</span>
           </button>

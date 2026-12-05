@@ -122,7 +122,7 @@ export function ProjectFlow({ phases, selected, onSelect, onAsk, onList }: {
               </g>
             );
           })}
-          {phases.map((p, i) => p.owner && (
+          {!L.compact && phases.map((p, i) => p.owner && (
             <g key={p.id} className="flow-fade" style={{ animationDelay: `${0.4 + i * 0.1}s` }}>
               <line x1={L.nodes[i]!.x + L.nodeW} y1={L.nodes[i]!.y + L.nodeH / 2} x2={L.nodes[i]!.x + L.nodeW + 18} y2={L.nodes[i]!.y + L.nodeH / 2} stroke={GREY} strokeWidth={2} />
               <circle cx={L.nodes[i]!.x + L.nodeW} cy={L.nodes[i]!.y + L.nodeH / 2} r={5} fill="white" stroke={GREY} strokeWidth={2} />
@@ -149,10 +149,16 @@ export function ProjectFlow({ phases, selected, onSelect, onAsk, onList }: {
               </button>
               <span className="pointer-events-none absolute -left-2.5 -top-4"><Tag p={p} /></span>
               {p.owner && (
-                <span className="pointer-events-none absolute flex flex-col items-center gap-1" style={{ left: L.nodeW + 20, top: L.nodeH / 2 - 24 }}>
-                  <Avatar who={p.owner} />
-                  <span className="whitespace-nowrap rounded-full bg-background/90 px-1.5 text-[10.5px] font-medium text-muted-foreground">{p.owner === "arjun" ? "Working" : "You approve"}</span>
-                </span>
+                L.compact ? (
+                  <span className="pointer-events-none absolute -top-5 right-2 origin-center scale-[0.8]" title={p.owner === "arjun" ? "Working" : "You approve"}>
+                    <Avatar who={p.owner} />
+                  </span>
+                ) : (
+                  <span className="pointer-events-none absolute flex flex-col items-center gap-1" style={{ left: L.nodeW + 20, top: L.nodeH / 2 - 24 }}>
+                    <Avatar who={p.owner} />
+                    <span className="whitespace-nowrap rounded-full bg-background/90 px-1.5 text-[10.5px] font-medium text-muted-foreground">{p.owner === "arjun" ? "Working" : "You approve"}</span>
+                  </span>
+                )
               )}
             </div>
           );
@@ -161,7 +167,7 @@ export function ProjectFlow({ phases, selected, onSelect, onAsk, onList }: {
 
       <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center rounded-[18px] border border-foreground/10 bg-background/95 p-1 shadow-[0_12px_28px_-14px_oklch(0.2_0_0/0.16)]">
         <button onClick={() => { haptic(); onAsk(); }} className="flex h-10 items-center gap-1.5 rounded-[14px] border border-foreground/10 px-3 text-[13.5px] font-medium text-[oklch(0.6_0.24_345)] transition-colors hover:bg-muted/60">
-          <Sparkles className="h-4 w-4" />Ask Arjun
+          <Sparkles className="h-4 w-4" /><span className={`whitespace-nowrap ${L.compact ? "sr-only" : ""}`}>Ask Arjun</span>
         </button>
         <span className="mx-1 h-7 w-px bg-border" />
         <button onClick={() => zoom(1.2)} aria-label="Zoom in" className="grid h-10 w-10 place-items-center rounded-[14px] transition-colors hover:bg-muted/60"><ZoomIn className="h-[18px] w-[18px]" /></button>

@@ -84,9 +84,27 @@ export function TeamPage() {
 /** Which sections each role opens by default. Reference only; per-person overrides live on the member. */
 function RoleMatrix() {
   const cols = ["admin", "manager", "designer", "developer", "sales", "finance"] as Role[];
+  const [pick, setPick] = useState<Role>("manager");
+  const has = (sid: SectionId, r: Role) => (sid === "team" ? r === "admin" : roles[r].sections.includes(sid));
   return (
     <div className="widget"><div className="widget-inner overflow-x-auto p-2">
-      <table className="w-full min-w-[520px] border-separate border-spacing-0">
+      {/* Phones: one role at a time, so the section names never scroll away. */}
+      <div className="sm:hidden">
+        <Segmented id="role-matrix" size="sm" value={pick} onChange={setPick} className="mx-1 mt-1" items={cols.map((r) => ({ id: r, label: roles[r].label }))} />
+        <ul className="mt-2">
+          {sectionList.filter((s) => s.id !== "home").map((s) => (
+            <li key={s.id} className="flex items-center gap-3 border-t border-[var(--hairline)] px-3 py-2.5 first:border-t-0">
+              <span className="min-w-0 flex-1"><span className="type-subhead block font-medium">{s.label}</span><span className="type-footnote block text-muted-foreground">{s.hint}</span></span>
+              {has(s.id, pick) ? <span className="bg-success grid h-6 w-6 shrink-0 place-items-center rounded-full text-primary-foreground" aria-label="Allowed"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span> : <span className="type-footnote shrink-0 text-muted-foreground">No access</span>}
+            </li>
+          ))}
+          <li className="flex items-center gap-3 border-t border-[var(--hairline)] px-3 py-2.5">
+            <span className="min-w-0 flex-1"><span className="type-subhead block font-medium">Projects scope</span><span className="type-footnote block text-muted-foreground">All, or only assigned</span></span>
+            <span className="type-footnote shrink-0 font-medium">{roles[pick].allProjects ? "All" : "Assigned"}</span>
+          </li>
+        </ul>
+      </div>
+      <table className="hidden w-full min-w-[520px] border-separate border-spacing-0 sm:table">
         <thead><tr><th className="type-caption px-3 py-2.5 text-left font-medium text-muted-foreground">Section</th>{cols.map((r) => <th key={r} className="type-caption px-1 py-2.5 font-medium text-muted-foreground">{roles[r].label}</th>)}</tr></thead>
         <tbody>
           {sectionList.filter((s) => s.id !== "home").map((s) => (

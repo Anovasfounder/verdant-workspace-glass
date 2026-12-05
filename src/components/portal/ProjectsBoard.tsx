@@ -64,7 +64,7 @@ export function ProjectsPage() {
           money ? ["Contract value", inr(value), "Incl. GST"] : ["Team", String(new Set(list.flatMap((p) => p.team)).size || 1), "People on these projects"],
         ].map(([k, v, n], i) => (
           <motion.div key={k} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04, ease }} className="widget">
-            <div className="widget-inner p-4"><p className="type-footnote text-muted-foreground">{k}</p><p className="display-num mt-1 text-[26px] leading-none">{v}</p><p className="type-footnote mt-1.5 text-muted-foreground">{n}</p></div>
+            <div className="widget-inner @container p-4"><p className="type-footnote text-muted-foreground">{k}</p><p className="display-num mt-1 text-[26px] leading-none"><span className="block whitespace-nowrap text-[length:min(1em,20cqi)]">{v}</span></p><p className="type-footnote mt-1.5 text-muted-foreground">{n}</p></div>
           </motion.div>
         ))}
       </div>

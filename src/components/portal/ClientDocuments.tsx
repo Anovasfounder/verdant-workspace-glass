@@ -138,7 +138,7 @@ function DocRow({ d, i, onOpen }: { d: ClientDoc; i: number; onOpen: () => void 
       <span className={`${s.cls} hidden shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium sm:inline`}>{s.label}</span>
       <div className="flex shrink-0 items-center gap-1.5">
         {d.status === "waiting" ? (
-          <motion.button whileTap={{ scale: 0.94 }} onClick={onOpen} className="bg-success flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-medium text-primary-foreground"><PenLine className="h-3.5 w-3.5" /> {d.kind === "invoice" ? "View" : "Review"}</motion.button>
+          <motion.button whileTap={{ scale: 0.94 }} onClick={onOpen} aria-label={d.kind === "invoice" ? "View" : "Review"} className="bg-success flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-full text-[12.5px] font-medium text-primary-foreground sm:h-9 sm:w-auto sm:px-3.5"><PenLine className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden sm:inline">{d.kind === "invoice" ? "View" : "Review"}</span></motion.button>
         ) : (
           <button onClick={onOpen} aria-label="Preview" className="gloss-btn grid h-9 w-9 place-items-center rounded-full"><Eye className="h-4 w-4" /></button>
         )}

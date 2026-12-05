@@ -22,11 +22,11 @@ function Insight({ clients }: { clients: ClientProfile[] }) {
   const due = clients.reduce((s, c) => s + c.outstanding, 0);
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease }} className="relative pt-7">
-      <div aria-hidden className="absolute inset-x-10 top-0 flex justify-center gap-3">
+      <div aria-hidden className="absolute inset-x-4 top-0 flex justify-center gap-2 sm:inset-x-10 sm:gap-3">
         {clients.slice(0, 4).map((c, i) => (
           <motion.div key={c.id} initial={{ y: 20, rotate: 0 }} animate={{ y: 0, rotate: (i - 1.5) * 5 }} transition={{ delay: 0.15 + i * 0.05, ease }}
-            className="capsule h-16 w-28 rounded-[16px] px-3 py-2 text-[10px] text-muted-foreground sm:w-36">
-            <b className="block text-[12px] text-foreground">{inr(c.billed)}</b>{c.company}
+            className={`capsule h-16 w-24 shrink-0 rounded-[16px] px-3 py-2 text-[10px] text-muted-foreground sm:w-36 ${i === 3 ? "hidden sm:block" : ""}`}>
+            <b className="block truncate text-[12px] text-foreground">{inr(c.billed)}</b><span className="block truncate">{c.company}</span>
           </motion.div>
         ))}
       </div>
@@ -93,7 +93,7 @@ function Overview({ c }: { c: ClientProfile }) {
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-2">
         {[["Billed", inr(c.billed)], ["Due", inr(c.outstanding)], ["Since", c.since]].map(([k, v]) => (
-          <div key={k} className="capsule rounded-[18px] px-3 py-2.5"><p className="text-[10.5px] text-muted-foreground">{k}</p><p className="display-num text-[16px]">{v}</p></div>
+          <div key={k} className="capsule @container min-w-0 rounded-[18px] px-3 py-2.5"><p className="text-[10.5px] text-muted-foreground">{k}</p><p className="display-num text-[16px]"><span className="block whitespace-nowrap text-[length:min(1em,19cqi)]">{v}</span></p></div>
         ))}
       </div>
       {/* flow map */}
@@ -239,7 +239,7 @@ export function ClientsPage({ top }: { top: ReactNode }) {
       <Insight clients={list} />
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <Segmented id="clients" value={filter} onChange={setFilter} items={(["all", "active", "lead", "past"] as const).map((x) => ({ id: x, label: x === "all" ? "All" : statusLabel[x] }))} />
-        <label className="capsule flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-4 sm:max-w-xs"><Search className="h-4 w-4 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" /></label>
+        <label className="capsule flex h-11 min-w-[12rem] flex-1 items-center gap-2 rounded-full px-4 sm:max-w-xs"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" /></label>
       </div>
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <AnimatePresence>{shown.map((c, i) => <ClientCard key={c.id} c={c} i={i} onOpen={(tab = "overview") => setOpen({ id: c.id, tab })} />)}</AnimatePresence>

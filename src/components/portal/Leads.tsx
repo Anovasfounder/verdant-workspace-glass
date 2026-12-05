@@ -35,12 +35,12 @@ function PipelineCard({ leads }: { leads: Lead[] }) {
       </div>
       <div className="mt-6 grid grid-cols-4 items-end gap-2.5">
         {stages.map((s, i) => (
-          <div key={s.id} className="flex flex-col items-center gap-2">
+          <div key={s.id} className="flex min-w-0 flex-col items-center gap-2">
             <div className="flex h-24 w-full items-end">
               <motion.div initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} style={{ height: `${(bars[i]! / max) * 100}%`, originY: 1 }} transition={{ delay: 0.1 + i * 0.07, duration: 0.7, ease }}
                 className={`w-full min-h-3 rounded-[14px] shadow-[inset_0_1px_0_rgb(255_255_255/0.7),inset_0_-2px_6px_rgb(0_0_0/0.06)] ${i === 3 ? "bg-progress" : "bg-foreground/[0.07]"}`} />
             </div>
-            <span className="text-[11px] text-muted-foreground">{s.label} · <b className="text-foreground">{bars[i]}</b></span>
+            <span className="flex w-full min-w-0 flex-col items-center text-center leading-tight"><span className="w-full truncate text-[11px] text-muted-foreground">{s.label}</span><b className="text-[13px] font-semibold tabular-nums text-foreground">{bars[i]}</b></span>
           </div>
         ))}
       </div>
@@ -236,7 +236,7 @@ export function LeadsPage({ top }: { top: ReactNode }) {
       </div>
 
       <div className="mt-8 flex flex-col gap-3 md:flex-row md:items-center">
-        <Segmented id="q" value={q} onChange={setQ} items={[{ id: "all", label: `All · ${leads.length}` }, ...qualities.map((x) => { const I = qIcon[x.id]; return { id: x.id, label: <><I className="h-3.5 w-3.5" />{x.label}</> }; })]} />
+        <Segmented id="q" value={q} onChange={setQ} fill className="w-full md:w-auto" items={[{ id: "all", label: `All · ${leads.length}` }, ...qualities.map((x) => { const I = qIcon[x.id]; return { id: x.id, label: <><I className="h-3.5 w-3.5" />{x.label}</> }; })]} />
         <label className="input-capsule flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-4 md:max-w-xs"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search leads" className="w-full min-w-0 bg-transparent text-[13px] outline-hidden" /></label>
         <motion.button whileTap={{ scale: 0.95 }} onClick={() => setAdding(true)} className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-ink px-5 text-[13px] font-medium text-ink-foreground md:ml-auto"><Plus className="h-4 w-4" /> Add lead</motion.button>
       </div>

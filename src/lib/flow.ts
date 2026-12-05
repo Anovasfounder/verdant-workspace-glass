@@ -1,12 +1,14 @@
 // Layout maths for the project-timeline flow canvas (pure, tested in src/test/flow.test.ts).
 
 export interface FlowNodePos { x: number; y: number }
-export interface FlowLayout { nodeW: number; nodeH: number; width: number; height: number; nodes: FlowNodePos[]; paths: string[]; starts: FlowNodePos[]; ends: FlowNodePos[] }
+export interface FlowLayout { compact: boolean; nodeW: number; nodeH: number; width: number; height: number; nodes: FlowNodePos[]; paths: string[]; starts: FlowNodePos[]; ends: FlowNodePos[] }
 
 export const NODE_H = 112;
 const PAD = 18;
 const AVATAR_ROOM = 92; // space on the right for an attached avatar + its label
-const TOOLBAR_ROOM = 84; // floating toolbar at the bottom of the canvas
+const TOOLBAR_ROOM = 84;
+const COMPACT_BELOW = 400;
+const ZIG = 24; // sideways shift between cards in compact mode // floating toolbar at the bottom of the canvas
 
 /**
  * Zig-zag layout: nodes alternate left / right going down, joined by curved connectors.
@@ -14,10 +16,13 @@ const TOOLBAR_ROOM = 84; // floating toolbar at the bottom of the canvas
  * on the next node's top-left (like a flow chart); going left it drops into the top-right.
  */
 export function flowLayout(count: number, width: number): FlowLayout {
-  const nodeW = Math.round(Math.min(300, Math.max(180, width - PAD - AVATAR_ROOM)));
+  // Narrow canvases (phones): cards take the full width with a small zig-zag and the
+  // avatar sits on the card's corner instead of in a column beside it.
+  const compact = width < COMPACT_BELOW;
+  const nodeW = compact ? Math.max(140, width - PAD * 2 - ZIG) : Math.round(Math.min(300, Math.max(180, width - PAD - AVATAR_ROOM)));
   const step = width < 480 ? 158 : 172;
   const leftX = PAD;
-  const rightX = Math.max(leftX, width - nodeW - AVATAR_ROOM);
+  const rightX = compact ? PAD + ZIG : Math.max(leftX, width - nodeW - AVATAR_ROOM);
   const nodes = Array.from({ length: count }, (_, i) => ({ x: i % 2 ? rightX : leftX, y: 40 + i * step }));
   const paths: string[] = []; const starts: FlowNodePos[] = []; const ends: FlowNodePos[] = [];
   for (let i = 0; i < count - 1; i++) {
@@ -34,7 +39,7 @@ export function flowLayout(count: number, width: number): FlowLayout {
     paths.push(d); starts.push(s); ends.push(e);
   }
   const height = (nodes.at(-1)?.y ?? 0) + NODE_H + TOOLBAR_ROOM;
-  return { nodeW, nodeH: NODE_H, width, height, nodes, paths, starts, ends };
+  return { compact, nodeW, nodeH: NODE_H, width, height, nodes, paths, starts, ends };
 }
 
 /** Keeps a zoomed canvas from being dragged completely out of view. */

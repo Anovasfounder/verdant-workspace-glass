@@ -71,8 +71,8 @@ function PayWidget({ via, setVia, state, confirming, onPay }: { via: PayVia; set
         </div>
       </div>
       <div className="mt-3 flex items-end justify-between gap-3">
-        <p className="leading-none"><span className="align-top text-[22px] text-foreground/45">₹</span><Amount n={req.amount} className="text-[52px] leading-none sm:text-[64px]" /></p>
-        <p className="pb-2 text-right text-[12px] text-muted-foreground">Incl. ₹{inr(gst)} GST<br />No extra fees</p>
+        <p className="leading-none"><span className="align-top text-[22px] text-foreground/45">₹</span><Amount n={req.amount} className="text-[44px] leading-none sm:text-[64px]" /></p>
+        <p className="shrink-0 whitespace-nowrap pb-2 text-right text-[12px] text-muted-foreground">Incl. ₹{inr(gst)} GST<br />No extra fees</p>
       </div>
       <div className="relative my-5 flex items-center">
         <span className="h-px flex-1 bg-border" />
@@ -128,7 +128,7 @@ function PlanRing({ items }: { items: Instalment[] }) {
   return (
     <Widget i={3} innerClassName="p-5">
       <div className="flex items-center justify-between"><p className="text-[15px] font-semibold">Payment plan</p><span className="text-[12px] text-muted-foreground">Contract ₹{inr(s.total)}</span></div>
-      <div className="mt-3 flex items-center gap-5">
+      <div className="mt-3 flex flex-col items-center gap-4 min-[400px]:flex-row min-[400px]:gap-5">
         <div className="relative h-[140px] w-[140px] shrink-0">
           <svg viewBox="0 0 140 140" className="h-full w-full -rotate-90">
             <circle cx="70" cy="70" r={r} fill="none" style={{ stroke: "var(--skeleton-2)" }} strokeWidth="16" />
@@ -142,14 +142,14 @@ function PlanRing({ items }: { items: Instalment[] }) {
           </svg>
           <div className="absolute inset-0 grid place-items-center text-center"><div><p className="display-num text-[22px] leading-none">{s.pct}%</p><p className="text-[11px] text-muted-foreground">paid</p></div></div>
         </div>
-        <ul className="min-w-0 flex-1 space-y-1">
+        <ul className="w-full min-w-0 flex-1 space-y-1">
           {items.map((it) => (
             <li key={it.id}>
               <button onMouseEnter={() => setHover(it.id)} onMouseLeave={() => setHover(null)} onClick={() => setHover((h) => (h === it.id ? null : it.id))}
                 className={`flex w-full items-center gap-2.5 rounded-[14px] px-2 py-1.5 text-left transition-colors ${hover === it.id ? "bg-muted/70" : ""}`}>
                 <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${it.status === "paid" ? "bg-[oklch(0.68_0.15_150)]" : "bg-[oklch(0.8_0.13_65)]"}`} />
                 <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{it.label}</span><span className="block text-[11px] text-muted-foreground">{it.status === "paid" ? `Paid ${it.date}` : `Due ${it.date}`}</span></span>
-                <span className="display-num text-[13px]">₹{inr(it.amount)}</span>
+                <span className="display-num shrink-0 text-[13px]">₹{inr(it.amount)}</span>
               </button>
             </li>
           ))}
