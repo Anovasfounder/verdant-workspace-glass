@@ -1,0 +1,115 @@
+/*
+ * Founder console (/admin). Chart colours follow the dataviz method: three validated
+ * categorical slots (light / dark steps), a one-hue sequential ramp for heatmaps and fixed
+ * status colours that always ship with an icon and a label. Everything else uses the app's
+ * tokens (DESIGN_SYSTEM.md §16), so light and dark both work.
+ */
+.admin-viz {
+  --s1: #257de0;
+  --s2: #f47230;
+  --s3: #00b894;
+  --good: #0aac23;
+  --warn: #fbb315;
+  --serious: #f18a59;
+  --crit: #dc3c3d;
+  --seq-0: #e7f1fd;
+  --seq-1: #b6d5f8;
+  --seq-2: #84b9f3;
+  --seq-3: #519ced;
+  --seq-4: #257de0;
+  --seq-5: #1b64be;
+  --seq-6: #0f4a96;
+  --grid: var(--hairline);
+  --mark-ring: var(--surface);
+}
+.dark .admin-viz {
+  --s1: #338ced;
+  --s2: #e76624;
+  --s3: #00a888;
+  --seq-0: #1c2633;
+  --seq-1: #0e3d7e;
+  --seq-2: #1757ac;
+  --seq-3: #2370cd;
+  --seq-4: #338ced;
+  --seq-5: #6aabf1;
+  --seq-6: #9dc8f7;
+}
+
+/* Chart tooltip: a solid popover surface that follows the pointer. */
+.viz-tip {
+  background: var(--surface);
+  color: var(--foreground);
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--hairline), 0 12px 28px -12px oklch(0.2 0 0 / 0.25);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.dark .viz-tip { background: var(--surface-2); box-shadow: 0 0 0 1px oklch(1 0 0 / 0.1), 0 16px 32px -12px oklch(0 0 0 / 0.7); }
+
+/* ---------- ARR odometer: mechanical counter, dark in both themes ---------- */
+.odo {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 3px;
+  padding: 6px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, oklch(0.24 0.004 260), oklch(0.15 0.004 260));
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.08), inset 0 1px 0 oklch(1 0 0 / 0.12), 0 14px 30px -16px oklch(0 0 0 / 0.5);
+}
+.odo-cell {
+  position: relative;
+  width: 0.72em;
+  height: 1.18em;
+  overflow: hidden;
+  border-radius: 9px;
+  background: linear-gradient(180deg, oklch(0.31 0.004 260), oklch(0.2 0.004 260) 48%, oklch(0.17 0.004 260) 52%, oklch(0.25 0.004 260));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.1), inset 0 -1px 0 oklch(0 0 0 / 0.4);
+  color: oklch(0.97 0 0);
+}
+.odo-cell::after {
+  /* the hinge line across the middle of each drum */
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: oklch(0 0 0 / 0.45);
+}
+.odo-sep { width: 0.3em; display: grid; place-items: end center; padding-bottom: 0.08em; color: oklch(1 0 0 / 0.5); }
+.odo-drum { display: flex; flex-direction: column; transition: transform 1.6s cubic-bezier(0.22, 1, 0.36, 1); }
+.odo-drum > span { height: 1.18em; display: grid; place-items: center; font-weight: 600; font-feature-settings: "tnum"; }
+.odo-unit { color: oklch(1 0 0 / 0.55); font-weight: 500; display: grid; place-items: center; padding: 0 0.25em 0 0.15em; font-size: 0.5em; letter-spacing: 0.08em; text-transform: uppercase; }
+@media (prefers-reduced-motion: reduce) { .odo-drum { transition: none; } }
+
+/* ---------- Road to ₹1 Cr: track with milestone flags ---------- */
+.road-track { position: relative; height: 10px; border-radius: 999px; background: var(--seq-0); box-shadow: inset 0 0 0 1px var(--hairline); }
+.road-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--progress-gradient); transform-origin: left; animation: road-grow 1.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.road-ghost { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: repeating-linear-gradient(135deg, var(--primary) 0 2px, transparent 2px 7px); opacity: 0.35; }
+@keyframes road-grow { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .road-fill { animation: none; } }
+
+/* ---------- Live dot ---------- */
+.live-dot { position: relative; width: 8px; height: 8px; border-radius: 999px; background: var(--good); }
+.live-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--good); animation: live-ping 1.8s ease-out infinite; }
+@keyframes live-ping { from { transform: scale(1); opacity: 0.6; } to { transform: scale(3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .live-dot::after { animation: none; display: none; } }
+
+/* ---------- Till roll (today's charges as a receipt) ---------- */
+.till {
+  background: var(--surface);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  box-shadow: 0 0 0 1px var(--hairline), 0 18px 40px -24px oklch(0.2 0 0 / 0.35);
+}
+.dark .till { background: oklch(0.93 0.004 90); color: oklch(0.2 0.004 260); }
+.dark .till .text-muted-foreground { color: oklch(0.45 0.004 260); }
+.till-dash { border-top: 1.5px dashed oklch(0.2 0 0 / 0.18); }
+.till-slot {
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, oklch(0.16 0.004 260), oklch(0.27 0.004 260));
+  box-shadow: inset 0 2px 4px oklch(0 0 0 / 0.6), 0 1px 0 oklch(1 0 0 / 0.6);
+}
+
+/* Status chip (icon + label; colour never alone) */
+.status-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--muted); font-weight: 500; }
+.dark .status-chip { background: oklch(1 0 0 / 0.07); }
+.status-chip > i { width: 7px; height: 7px; border-radius: 999px; flex-shrink: 0; }

@@ -1,0 +1,31 @@
+import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
+import type { SheetDef } from "@/components/portal/Sheet";
+import { Skeleton } from "@/components/portal/Skeleton";
+
+// Founder console sections. Each opens as a sheet over Pulse (/admin?sheet=revenue) and is
+// its own code chunk, fetched while the browser is idle.
+function lazyNamed(load: () => Promise<Record<string, unknown>>, name: string) {
+  let p: Promise<Record<string, unknown>> | null = null;
+  const preload = () => (p ??= load().catch((e: unknown) => { p = null; throw e; }));
+  const C = lazy(() => preload().then((m) => ({ default: m[name] as ComponentType })));
+  return { C, preload };
+}
+const wrap = (skeleton: string, node: ReactNode) => <div className="admin-viz"><Suspense fallback={<Skeleton id={skeleton} />}>{node}</Suspense></div>;
+
+const Revenue = lazyNamed(() => import("./Revenue"), "RevenuePage");
+const Payments = lazyNamed(() => import("./Payments"), "PaymentsPage");
+const Workspaces = lazyNamed(() => import("./Workspaces"), "WorkspacesPage");
+const Growth = lazyNamed(() => import("./Growth"), "GrowthPage");
+const Requests = lazyNamed(() => import("./Requests"), "RequestsPage");
+const Queries = lazyNamed(() => import("./Queries"), "QueriesPage");
+const System = lazyNamed(() => import("./System"), "SystemPage");
+
+export const adminSheets: SheetDef[] = [
+  { id: "revenue", title: "Revenue", eyebrow: "Founder", skeleton: "money", preload: Revenue.preload, render: () => wrap("money", <Revenue.C />) },
+  { id: "payments", title: "Payments", eyebrow: "Founder", skeleton: "money", preload: Payments.preload, render: () => wrap("money", <Payments.C />) },
+  { id: "workspaces", title: "Workspaces", eyebrow: "Founder", skeleton: "clients", preload: Workspaces.preload, render: () => wrap("clients", <Workspaces.C />) },
+  { id: "growth", title: "Growth", eyebrow: "Founder", skeleton: "leads", preload: Growth.preload, render: () => wrap("leads", <Growth.C />) },
+  { id: "requests", title: "Requests", eyebrow: "Founder", skeleton: "documents", preload: Requests.preload, render: () => wrap("documents", <Requests.C />) },
+  { id: "queries", title: "Queries", eyebrow: "Founder", skeleton: "chats", preload: Queries.preload, render: () => wrap("chats", <Queries.C />) },
+  { id: "system", title: "System", eyebrow: "Founder", skeleton: "tools", preload: System.preload, render: () => wrap("tools", <System.C />) },
+];

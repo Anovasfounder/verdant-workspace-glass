@@ -51,7 +51,21 @@ export function sessionFromUser(user: User): Session {
 
 export type PortalSearch = Record<string, string | string[] | undefined>;
 
-export function portalDestination(path: "/" | "/client", search: PortalSearch) {
+/**
+ * The founder console (/admin) is for Quicklee's own team. Access comes from server-only
+ * app metadata (`quicklee_role: "founder"`, settable with the service key) or from the
+ * QUICKLEE_FOUNDER_EMAILS allow-list (comma separated). Client accounts never qualify.
+ */
+export function isFounder(user: Pick<User, "email" | "app_metadata">, allowList = ""): boolean {
+  if (nonEmpty(user.app_metadata["quicklee_client_id"])) return false;
+  if (user.app_metadata["quicklee_role"] === "founder") return true;
+  const email = (user.email ?? "").trim().toLowerCase();
+  return !!email && allowList.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean).includes(email);
+}
+
+export type PortalPath = "/" | "/client" | "/admin";
+
+export function portalDestination(path: PortalPath, search: PortalSearch) {
   const sheet = search["sheet"];
   return typeof sheet === "string" && /^[a-z-]{1,40}$/.test(sheet) ? `${path}?sheet=${sheet}` : path;
 }
@@ -59,9 +73,9 @@ export function portalDestination(path: "/" | "/client", search: PortalSearch) {
 export function afterLogin(kind: AccountKind, next: string) {
   const home = kind === "client" ? "/client" : "/";
   if (typeof next !== "string") return home;
-  const match = /^(\/client|\/)(?:\?sheet=([a-z-]{1,40}))?$/.exec(next);
+  const match = /^(\/client|\/admin|\/)(?:\?sheet=([a-z-]{1,40}))?$/.exec(next);
   if (!match || (kind === "client" && match[1] !== "/client")) return home;
-  return portalDestination(match[1] === "/client" ? "/client" : "/", { sheet: match[2] });
+  return portalDestination(match[1] as PortalPath, { sheet: match[2] });
 }
 
 export function googleWorkspaceSetupPath(next: string) {

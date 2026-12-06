@@ -20,5 +20,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/client", "/reset-password", "/signup/workspace"],
+  matcher: ["/", "/client", "/admin", "/reset-password", "/signup/workspace"],
 };
