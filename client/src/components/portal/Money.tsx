@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowDownToLine, ArrowUpRight, Bell, Building2, Check, CreditCard, Eye, EyeOff, Plus, QrCode, Smartphone, Sparkles, X, Zap, Hand } from "lucide-react";
-import { Layer, SectionHead, Segmented } from "./Widgets";
+import { ArrowDownToLine, ArrowUpRight, Bell, Building2, Check, CreditCard, Eye, EyeOff, Plus, QrCode, Smartphone, Sparkles, Zap, Hand } from "lucide-react";
+import { SectionHead, Segmented } from "./Widgets";
+import { Chips, GhostBtn, InkBtn, Label, Modal, Options, QuickPicks, fieldCls } from "./Forms";
 import { CountUp, inr } from "./useCountUp";
 import { funds, methods as seedMethods, payments, requests as seedRequests, revenue, sent, withdrawals as seedW, type MethodKind, type PayMethod, type Withdrawal } from "@/data/money";
 import { reveal } from "./reveal";
@@ -97,24 +98,19 @@ function AddMethodSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (m: Pa
   const [label, setLabel] = useState("");
   const [detail, setDetail] = useState("");
   const ph: Record<MethodKind, [string, string]> = { card: ["Card name, e.g. Axis Ace", "Last 4 digits"], upi: ["UPI app, e.g. GPay", "yourname@okaxis"], bank: ["Bank name", "Account no. · IFSC"], qr: ["QR name", "PhonePe / Paytm / GPay"] };
+  const lbl: Record<MethodKind, [string, string]> = { card: ["Card name", "Last 4 digits"], upi: ["UPI app", "UPI ID"], bank: ["Bank name", "Account no. · IFSC"], qr: ["QR name", "Works with"] };
+  const ok = !!(label.trim() && detail.trim());
+  const save = () => { if (!ok) return; onAdd({ id: `m${Date.now()}`, kind, label: label.trim(), detail: detail.trim(), holder: "Arjun Mehta" }); onClose(); };
   return (
-    <Layer onClose={onClose}>
-    <motion.div className="modal-scrim fixed inset-0 z-[85] grid place-items-end p-3 sm:place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ type: "spring", stiffness: 320, damping: 30 }} className="modal-card max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[30px] p-5 [scrollbar-width:none]">
-        <div className="mb-4 flex items-center justify-between"><h3 className="text-[15px]">Add payment method</h3><button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full gloss-btn"><X className="h-4 w-4" /></button></div>
-        <div className="mb-4 grid grid-cols-4 gap-2">
-          {(Object.keys(kindTag) as MethodKind[]).map((k) => { const t = kindTag[k]; return (
-            <button key={k} onClick={() => setKind(k)} className={`tag ${t.tag} flex flex-col items-center gap-1 py-3 text-[11.5px] font-semibold transition-transform ${kind === k ? "scale-105 ring-2 ring-ring" : "opacity-70 hover:opacity-100"}`}><t.Icon className="h-4 w-4" />{t.label}</button>); })}
-        </div>
-        <div className="space-y-2">
-          <input aria-label="Name" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={ph[kind][0]} className="input-capsule" />
-          <input aria-label="Details" value={detail} onChange={(e) => setDetail(e.target.value)} placeholder={ph[kind][1]} className="input-capsule" />
-        </div>
-        <p className="mt-3 text-[11.5px] text-muted-foreground">Clients see this on invoices when you use manual payments.</p>
-        <button disabled={!label || !detail} onClick={() => { onAdd({ id: `m${Date.now()}`, kind, label, detail, holder: "Arjun Mehta" }); onClose(); }} className="mt-4 h-11 w-full rounded-full bg-success text-sm font-medium text-primary-foreground disabled:opacity-40">Save method</button>
-      </motion.div>
-    </motion.div>
-    </Layer>
+    <Modal label="Add payment method" title="Add payment method" sub="Clients see this on invoices when you use manual payments" icon={<Plus />} onClose={onClose}
+      footer={<><GhostBtn onClick={onClose}>Cancel</GhostBtn><span className="flex-1" /><InkBtn type="submit" form="add-method" disabled={!ok}>Save method</InkBtn></>}>
+      <form id="add-method" className="space-y-6" onSubmit={(e) => { e.preventDefault(); save(); }}>
+        <Label group label="Type"><Chips items={(Object.keys(kindTag) as MethodKind[]).map((k) => { const t = kindTag[k]; return { id: k, label: <><t.Icon className="h-4 w-4" />{t.label}</> }; })} value={kind} onChange={setKind} /></Label>
+        <Label label={lbl[kind][0]}><input autoFocus value={label} onChange={(e) => setLabel(e.target.value)} placeholder={ph[kind][0]} className={fieldCls} /></Label>
+        <Label label={lbl[kind][1]}><input value={detail} onChange={(e) => setDetail(e.target.value)} placeholder={ph[kind][1]} className={fieldCls} /></Label>
+        <button type="submit" hidden />
+      </form>
+    </Modal>
   );
 }
 
@@ -181,35 +177,32 @@ function WithdrawSheet({ max, onClose, onDone }: { max: number; onClose: () => v
   const n = Number(amt) || 0;
   const target = seedMethods.find((m) => m.id === to);
   const go = () => { setStage("sending"); setTimeout(() => { setStage("done"); onDone({ id: `w${Date.now()}`, amount: n, to: target ? `${target.label} ${target.detail.slice(0, 9)}` : "Bank", date: "Today", status: "processing" }); }, 1100); };
+  const ok = n > 0 && n <= max && stage === "form";
+  const dests = seedMethods.filter((m) => m.kind === "bank" || m.kind === "upi");
   return (
-    <Layer onClose={onClose}>
-    <motion.div className="modal-scrim fixed inset-0 z-[85] grid place-items-end p-3 sm:place-items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ type: "spring", stiffness: 320, damping: 30 }} className="modal-card max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[30px] p-5 [scrollbar-width:none]">
-        {stage === "done" ? (
-          <div className="py-6 text-center">
-            <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 16 }} className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-success"><Check className="h-8 w-8 text-primary-foreground" strokeWidth={3} /></motion.div>
-            <h3 className="mt-4 text-[17px]">₹{inr(n)} is on its way</h3>
-            <p className="mt-1 text-[12.5px] text-muted-foreground">Usually reaches {target?.label ?? "your bank"} within a few hours.</p>
-            <button onClick={onClose} className="mt-5 h-11 w-full rounded-full bg-ink text-sm font-medium text-ink-foreground">Done</button>
-          </div>
-        ) : (<>
-          <div className="mb-3 flex items-center justify-between"><h3 className="text-[15px]">Request withdrawal</h3><button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full gloss-btn"><X className="h-4 w-4" /></button></div>
-          <div className="rounded-[22px] bg-wall p-4 text-center">
-            <div className="flex items-baseline justify-center text-[40px] display-num"><span className="mr-1 text-[0.55em] text-foreground/45">₹</span><input aria-label="Amount" inputMode="numeric" value={amt} onChange={(e) => setAmt(e.target.value.replace(/\D/g, ""))} style={{ width: `${Math.max(amt.length, 1) + 0.4}ch` }} className="bg-transparent text-left outline-none" /></div>
-            <p className={`text-[11.5px] ${n > max ? "text-destructive" : "text-muted-foreground"}`}>Available ₹{inr(max)}</p>
-            <div className="mt-3 flex justify-center gap-1.5">{[0.25, 0.5, 1].map((f) => <button key={f} onClick={() => setAmt(String(Math.floor(max * f)))} className="capsule px-3 py-1 text-[12px] font-medium">{f === 1 ? "All" : `${f * 100}%`}</button>)}</div>
-          </div>
-          <p className="mb-2 mt-4 text-[12px] font-medium text-muted-foreground">Send to</p>
-          <div className="space-y-2">{seedMethods.filter((m) => m.kind === "bank" || m.kind === "upi").map((m) => (
-            <button key={m.id} onClick={() => setTo(m.id)} className={`capsule flex w-full items-center gap-3 px-3 py-2.5 text-left ${to === m.id ? "ring-2 ring-ring" : ""}`}>
-              <Tag kind={m.kind} /><span className="min-w-0 flex-1 truncate text-[13px]">{m.label} · <span className="text-muted-foreground">{m.detail}</span></span>
-              {to === m.id && <Check className="h-4 w-4 text-primary" />}
-            </button>))}</div>
-          <button disabled={!n || n > max || stage === "sending"} onClick={go} className="mt-5 h-11 w-full rounded-full bg-success text-sm font-medium text-primary-foreground disabled:opacity-40">{stage === "sending" ? "Sending…" : `Withdraw ₹${inr(n)}`}</button>
-        </>)}
-      </motion.div>
-    </motion.div>
-    </Layer>
+    <Modal label="Request withdrawal" title="Request withdrawal" sub={`Available ₹${inr(max)}`} icon={<ArrowDownToLine />} onClose={onClose}
+      footer={stage === "done"
+        ? <InkBtn full onClick={onClose}>Done</InkBtn>
+        : <><GhostBtn onClick={onClose}>Cancel</GhostBtn><span className="flex-1" /><InkBtn onClick={go} disabled={!ok}>{stage === "sending" ? "Sending…" : `Withdraw ₹${inr(n)}`}</InkBtn></>}>
+      {stage === "done" ? (
+        <div className="py-6 text-center">
+          <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 16 }} className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-success"><Check className="h-8 w-8 text-primary-foreground" strokeWidth={3} /></motion.div>
+          <h3 className="type-title-2 mt-4">₹{inr(n)} is on its way</h3>
+          <p className="type-subhead mt-1.5 text-muted-foreground">Usually reaches {target?.label ?? "your bank"} within a few hours.</p>
+        </div>
+      ) : (
+        <div className="space-y-6">
+          <Label label="Amount" hint={n > max ? <span className="text-destructive">More than available</span> : `Up to ₹${inr(max)}`}>
+            <span className="form-field flex h-16 items-center gap-1 px-4">
+              <span className="type-title-2 text-muted-foreground">₹</span>
+              <input autoFocus inputMode="numeric" value={amt} onChange={(e) => setAmt(e.target.value.replace(/\D/g, ""))} onKeyDown={(e) => e.key === "Enter" && ok && go()} className="display-num min-w-0 flex-1 bg-transparent text-[30px] outline-none" />
+            </span>
+          </Label>
+          <QuickPicks<number> items={[0.25, 0.5, 1]} value={[0.25, 0.5, 1].find((f) => Math.floor(max * f) === n)} onPick={(f) => setAmt(String(Math.floor(max * f)))} format={(f) => (f === 1 ? "All" : `${f * 100}%`)} />
+          <Label group label="Send to"><Options items={dests.map((m) => ({ id: m.id, label: m.label, hint: m.detail, icon: (() => { const I = kindTag[m.kind].Icon; return <I />; })() }))} value={to} onChange={setTo} /></Label>
+        </div>
+      )}
+    </Modal>
   );
 }
 

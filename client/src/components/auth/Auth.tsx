@@ -3,6 +3,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { Lee, Lockup } from "@/components/brand/Brand";
 import { useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { CountTile, Groove, NestSlot } from "@/components/portal/Widgets";
+import { Label, fieldCls } from "@/components/portal/Forms";
 
 /**
  * Sign-in / sign-up layout: a calm brand panel on the left (wide screens) that previews the
@@ -67,17 +68,12 @@ function BrandPanel() {
   );
 }
 
-export function Field({ label, hint, error, children }: { label: string; hint?: ReactNode; error?: string | false | undefined; children: ReactNode }) {
-  return (
-    <label className="block">
-      <span className="type-subhead flex items-baseline justify-between gap-3 font-medium"><span>{label}</span>{hint && <span className="type-footnote font-normal text-muted-foreground">{hint}</span>}</span>
-      <span className="mt-1.5 block">{children}</span>
-      {error && <span className="type-footnote mt-1.5 block text-destructive">{error}</span>}
-    </label>
-  );
+/** Auth forms use the same field kit as every form in the app (`Forms.tsx`). */
+export function Field({ label, hint, error, group, children }: { label: string; hint?: ReactNode; error?: string | false | undefined; group?: boolean; children: ReactNode }) {
+  return <Label label={label} hint={hint} error={error || null} group={!!group}>{children}</Label>;
 }
 
-export const inputCls = "input-capsule type-callout h-12 px-5";
+export const inputCls = fieldCls;
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${inputCls} ${props.className ?? ""}`} />;
@@ -88,7 +84,7 @@ export function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
   return (
     <span className="relative block">
       <Input {...props} type={show ? "text" : "password"} className="pr-14" />
-      <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? "Hide password" : "Show password"} className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-muted-foreground hover:text-foreground">
+      <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? "Hide password" : "Show password"} className="absolute right-1.5 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-[8px] text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground">
         {show ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
       </button>
     </span>
@@ -108,7 +104,7 @@ export function passwordScore(p: string) {
 export function PrimaryButton({ children, disabled, onClick, type = "submit" }: { children: ReactNode; disabled?: boolean; onClick?: (() => void) | undefined; type?: "submit" | "button" }) {
   return (
     <motion.button type={type} whileTap={{ scale: 0.98 }} disabled={disabled} onClick={onClick}
-      className="type-callout flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink font-semibold text-ink-foreground transition-opacity disabled:opacity-40">{children}</motion.button>
+      className="type-callout flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-ink font-semibold text-ink-foreground transition-opacity disabled:opacity-40">{children}</motion.button>
   );
 }
 
@@ -118,7 +114,7 @@ export function OrLine({ text = "or" }: { text?: string }) {
 
 export function GoogleButton({ onClick, disabled }: { onClick: () => void; disabled: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className="gloss-btn type-callout flex h-12 w-full items-center justify-center gap-3 rounded-full font-medium disabled:opacity-40">
+    <button type="button" onClick={onClick} disabled={disabled} className="type-callout flex h-12 w-full items-center justify-center gap-3 rounded-[10px] border border-foreground/15 bg-surface font-medium transition-colors hover:border-foreground/35 disabled:opacity-40 dark:bg-foreground/[0.04]">
       <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden><path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z" /><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z" /><path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7H2.1a11 11 0 0 0 0 10l3.7-2.8z" /><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2A11 11 0 0 0 2.1 7l3.7 2.9C6.7 7.3 9.1 5.4 12 5.4z" /></svg>
       Continue with Google
     </button>

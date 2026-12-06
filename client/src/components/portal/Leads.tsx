@@ -1,7 +1,8 @@
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Flame, Globe, Hand, Instagram, Linkedin, Plus, Search, Snowflake, Sun, Users, X, Briefcase } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Flame, Globe, Hand, Instagram, Linkedin, Plus, Search, Snowflake, Sun, UserPlus, Users, X, Briefcase } from "lucide-react";
 import { Layer, SectionHead, Segmented } from "./Widgets";
+import { Chips, GhostBtn, InkBtn, Label, Modal, areaCls, fieldCls } from "./Forms";
 import { leadsSeed, nextStage, pipelineValue, prevStage, qualities, sources, stages, type Lead, type LeadQuality, type LeadSource } from "@/data/leads";
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
@@ -143,29 +144,29 @@ function Sheet({ onClose, children, title }: { onClose: () => void; children: Re
   );
 }
 
-function Chips<T extends string>({ items, value, onChange, render }: { items: T[]; value: T; onChange: (v: T) => void; render?: (v: T) => ReactNode }) {
-  return <div className="flex flex-wrap gap-1.5">{items.map((v) => (
-    <button type="button" key={v} onClick={() => onChange(v)} className={`h-8 rounded-full px-3 text-[12px] font-medium capitalize transition-all ${value === v ? "bg-ink text-ink-foreground" : "capsule"}`}>{render ? render(v) : v}</button>
-  ))}</div>;
-}
+const qualityItems = [{ id: "hot" as LeadQuality, label: "Hot" }, { id: "warm" as LeadQuality, label: "Warm" }, { id: "cold" as LeadQuality, label: "Cold" }];
 
 function AddLead({ onAdd, onClose }: { onAdd: (l: Lead) => void; onClose: () => void }) {
   const [f, setF] = useState({ name: "", company: "", need: "", value: "", source: "LinkedIn" as LeadSource, quality: "warm" as LeadQuality, next: "" });
-  const ok = f.name.trim() && f.value;
-  const field = (k: "name" | "company" | "need" | "value" | "next", label: string, ph: string) => (
-    <label className="flex flex-col gap-1.5"><span className="text-[11.5px] text-muted-foreground">{label}</span>
-      <input value={f[k]} inputMode={k === "value" ? "numeric" : undefined} onChange={(e) => setF({ ...f, [k]: k === "value" ? e.target.value.replace(/\D/g, "") : e.target.value })} placeholder={ph} className="input-capsule h-11 rounded-full px-4 text-[13px] outline-hidden" /></label>
+  const ok = !!(f.name.trim() && f.value);
+  const submit = () => { if (!ok) return; onAdd({ id: `l${Date.now()}`, name: f.name.trim(), company: f.company.trim() || "—", need: f.need.trim() || "New enquiry", value: Number(f.value), source: f.source, quality: f.quality, stage: "new", next: f.next.trim() || "First reply", added: "Just now" }); };
+  const field = (k: "name" | "company" | "need" | "value" | "next", label: string, ph: string, hint?: string) => (
+    <Label label={label} hint={hint}>
+      <input autoFocus={k === "name"} value={f[k]} inputMode={k === "value" ? "numeric" : undefined} onChange={(e) => setF({ ...f, [k]: k === "value" ? e.target.value.replace(/\D/g, "") : e.target.value })} placeholder={ph} className={fieldCls} />
+    </Label>
   );
   return (
-    <Sheet title="Add a lead" onClose={onClose}>
-      <form className="mt-5 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (!ok) return; onAdd({ id: `l${Date.now()}`, name: f.name.trim(), company: f.company.trim() || "—", need: f.need.trim() || "New enquiry", value: Number(f.value), source: f.source, quality: f.quality, stage: "new", next: f.next.trim() || "First reply", added: "Just now" }); }}>
-        {field("name", "Name", "Ravi Menon")}{field("company", "Company", "Menon Realty")}{field("need", "What they need", "Website redesign")}{field("value", "Expected value (₹)", "50000")}
-        <div className="flex flex-col gap-1.5"><span className="text-[11.5px] text-muted-foreground">Where did they come from?</span><Chips items={sources} value={f.source} onChange={(v) => setF({ ...f, source: v })} /></div>
-        <div className="flex flex-col gap-1.5"><span className="text-[11.5px] text-muted-foreground">How likely to buy?</span><Chips items={["hot", "warm", "cold"] as LeadQuality[]} value={f.quality} onChange={(v) => setF({ ...f, quality: v })} /></div>
-        {field("next", "Next step", "Discovery call Friday")}
-        <button disabled={!ok} className="mt-2 h-12 rounded-full bg-ink text-[13.5px] font-medium text-ink-foreground transition-opacity disabled:opacity-40">Add to pipeline</button>
+    <Modal label="Add a lead" title="Add a lead" sub="Someone who might hire you" icon={<UserPlus />} onClose={onClose}
+      footer={<><GhostBtn onClick={onClose}>Cancel</GhostBtn><span className="flex-1" /><InkBtn type="submit" form="add-lead" disabled={!ok}>Add to pipeline</InkBtn></>}>
+      <form id="add-lead" className="space-y-6" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">{field("name", "Name", "Ravi Menon")}{field("company", "Company", "Menon Realty", "Optional")}</div>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">{field("need", "What they need", "Website redesign")}{field("value", "Expected value", "50000", "₹")}</div>
+        <Label group label="Where did they come from?"><Chips items={sources} value={f.source} onChange={(v) => setF({ ...f, source: v })} /></Label>
+        <Label group label="How likely to buy?"><Chips items={qualityItems} value={f.quality} onChange={(v) => setF({ ...f, quality: v })} /></Label>
+        {field("next", "Next step", "Discovery call Friday", "Optional")}
+        <button type="submit" hidden />
       </form>
-    </Sheet>
+    </Modal>
   );
 }
 
@@ -187,12 +188,11 @@ function LeadDetail({ lead, onClose, onChange }: { lead: Lead; onClose: () => vo
           </button>
         ))}
       </div>
-      <p className="mt-5 text-[12px] font-medium">Quality</p>
-      <div className="mt-2"><Chips items={["hot", "warm", "cold"] as LeadQuality[]} value={lead.quality} onChange={(q) => onChange({ ...lead, quality: q })} /></div>
-      <p className="mt-5 text-[12px] font-medium">Source</p>
-      <div className="mt-2"><Chips items={sources} value={lead.source} onChange={(s) => onChange({ ...lead, source: s })} /></div>
-      <p className="mt-5 text-[12px] font-medium">Notes</p>
-      <textarea value={lead.note ?? ""} onChange={(e) => onChange({ ...lead, note: e.target.value })} placeholder="Budget, timeline, what they liked…" className="input-capsule mt-2 min-h-24 rounded-[20px] p-3.5 text-[13px] outline-hidden" />
+      <div className="mt-6 space-y-6">
+        <Label group label="Quality"><Chips items={qualityItems} value={lead.quality} onChange={(q) => onChange({ ...lead, quality: q })} /></Label>
+        <Label group label="Source"><Chips items={sources} value={lead.source} onChange={(s) => onChange({ ...lead, source: s })} /></Label>
+        <Label label="Notes"><textarea rows={4} value={lead.note ?? ""} onChange={(e) => onChange({ ...lead, note: e.target.value })} placeholder="Budget, timeline, what they liked…" className={areaCls} /></Label>
+      </div>
       <div className="mt-auto flex gap-2 pt-5">
         <button onClick={() => onChange({ ...lead, stage: lead.stage === "lost" ? "new" : "lost" })} className="gloss-btn h-11 flex-1 rounded-full text-[12.5px] font-medium">{lead.stage === "lost" ? "Restore" : "Archive"}</button>
         <button onClick={() => onChange({ ...lead, stage: nextStage(lead.stage) })} disabled={lead.stage === "won" || lead.stage === "lost"} className="h-11 flex-1 rounded-full bg-ink text-[12.5px] font-medium text-ink-foreground disabled:opacity-40">Move ahead</button>

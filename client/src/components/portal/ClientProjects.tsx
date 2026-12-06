@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { BellRing, Check, MessageCircle, PenLine, Send, X } from "lucide-react";
 import { deliverables as seedDeliverables, phaseProgress, phases, project, type Deliverable, type Phase } from "@/data/clientProjects";
 import { haptic, useSheet } from "./Sheet";
+import { Chips, GhostBtn, InkBtn, Label, areaCls } from "./Forms";
 import { ProjectFlow } from "./ProjectFlow";
 import { EventRow, HoldButton, SectionHead, Toast, Widget, ease, springy } from "./Widgets";
 import { Celebrate, WaxSeal, type Celebration } from "./Gifts";
@@ -203,11 +204,10 @@ function Revisions({ asking, setAsking, onSent }: { asking: boolean; setAsking: 
       <AnimatePresence initial={false} mode="wait">
         {asking ? (
           <motion.div key="form" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-            <div className="mt-4 flex flex-wrap gap-1.5">{["Design", "Text", "Feature", "Bug"].map((k) => (
-              <button key={k} onClick={() => setKind(k)} className={`h-8 rounded-full px-3.5 text-[12.5px] font-medium transition-colors ${kind === k ? "bg-ink text-ink-foreground" : "bg-muted/70"}`}>{k}</button>))}</div>
-            <div className="mt-2 flex items-end gap-2">
-              <textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder={`What ${kind.toLowerCase()} change do you need?`} className="min-w-0 flex-1 resize-none rounded-[18px] bg-muted/60 p-3 text-[13px] outline-none" />
-              <motion.button whileTap={{ scale: 0.9 }} onClick={send} disabled={text.trim().length < 3} aria-label="Send request" className="bg-success grid h-11 w-11 shrink-0 place-items-center rounded-full text-primary-foreground disabled:opacity-50"><Send className="h-4 w-4" /></motion.button>
+            <div className="mt-4 space-y-4 px-px pb-px">
+              <Label group label="What kind of change?"><Chips items={["Design", "Text", "Feature", "Bug"]} value={kind} onChange={setKind} /></Label>
+              <Label label="Describe it"><textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder={`What ${kind.toLowerCase()} change do you need?`} className={areaCls} /></Label>
+              <div className="flex gap-2"><GhostBtn onClick={() => setAsking(false)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn onClick={send} disabled={text.trim().length < 3}><Send className="h-4 w-4" /> Send request</InkBtn></div>
             </div>
           </motion.div>
         ) : (

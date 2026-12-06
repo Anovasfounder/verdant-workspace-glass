@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import { Check, Cloud, Download, Eye, FileSignature, FileText, Image as ImageIcon, PenLine, Receipt, Search, X } from "lucide-react";
 import { Layer, SectionHead, Segmented } from "./Widgets";
+import { GhostBtn, InkBtn, Label, fieldCls } from "./Forms";
 import { clientDocs, type ClientDoc, type DocKind } from "@/data/documents";
 import { inr } from "./useCountUp";
 import { reveal } from "./reveal";
@@ -190,24 +191,22 @@ function ReviewSheet({ d, onClose, onAccept }: { d: ClientDoc; onClose: () => vo
               </motion.div>
             ) : waiting && canSign && step === "code" ? (
               <motion.form key="code" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} onSubmit={(e) => { e.preventDefault(); if (code.length === 6) { onAccept(d.id); setStep("done"); } }} className="flex flex-col gap-3">
-                <p className="text-[13px] text-muted-foreground">We sent a 6-digit code to asha@ashafoods.in. Enter it to accept.</p>
-                <div className="flex gap-2">
-                  <input autoFocus inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="••••••" className="capsule h-11 min-w-0 flex-1 px-4 text-center text-[16px] tracking-[0.5em] outline-none" />
-                  <button disabled={code.length !== 6} className="bg-success h-11 rounded-full px-5 text-[13px] font-medium text-primary-foreground disabled:opacity-50">Accept</button>
-                </div>
+                <Label label="6-digit code" hint="Sent to asha@ashafoods.in">
+                  <input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="••••••" className={`${fieldCls} text-center tracking-[0.5em]`} />
+                </Label>
+                <div className="flex justify-end gap-2"><GhostBtn onClick={() => setStep("read")}>Back</GhostBtn><InkBtn type="submit" disabled={code.length !== 6}>Accept</InkBtn></div>
               </motion.form>
             ) : waiting && canSign ? (
               <motion.div key="read" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: -20 }} className="flex flex-col gap-3">
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <button onClick={() => setAgree((v) => !v)} className="capsule flex h-11 flex-1 items-center gap-2.5 px-3 text-left text-[13px]">
-                    <span className={`grid h-5 w-5 place-items-center rounded-full transition-colors ${agree ? "bg-success text-primary-foreground" : "gloss-btn"}`}>{agree && <Check className="h-3 w-3" strokeWidth={3} />}</span>
-                    I have read and agree
-                  </button>
-                  <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" className="capsule h-11 flex-1 px-4 text-[13px] outline-none placeholder:text-muted-foreground" />
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex gap-2"><button className="gloss-btn h-10 rounded-full px-4 text-[13px]">Ask for changes</button><button className="gloss-btn h-10 rounded-full px-4 text-[13px] text-muted-foreground">Decline</button></div>
-                  <motion.button whileTap={{ scale: 0.95 }} disabled={!agree || name.trim().length < 2} onClick={() => setStep("code")} className="bg-success h-10 rounded-full px-5 text-[13px] font-medium text-primary-foreground disabled:opacity-50">Send code and accept</motion.button>
+                <Label label="Type your full name to sign"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Asha Rao" autoComplete="name" className={fieldCls} /></Label>
+                <button type="button" role="checkbox" aria-checked={agree} onClick={() => setAgree((v) => !v)} className="form-field type-callout flex h-12 w-full items-center gap-3 px-3.5 text-left">
+                  <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-[6px] transition-colors ${agree ? "bg-ink text-ink-foreground" : "shadow-[inset_0_0_0_1.5px_var(--border)]"}`}>{agree && <Check className="h-3 w-3" strokeWidth={3} />}</span>
+                  I have read and agree
+                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <GhostBtn>Ask for changes</GhostBtn><GhostBtn>Decline</GhostBtn>
+                  <span className="flex-1" />
+                  <InkBtn disabled={!agree || name.trim().length < 2} onClick={() => setStep("code")}>Send code and accept</InkBtn>
                 </div>
               </motion.div>
             ) : (
