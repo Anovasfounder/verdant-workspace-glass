@@ -57,6 +57,8 @@ export function VerifyCode({ email, next = "", justSent = true }: { email: strin
           aria-labelledby="verify-code-label"
           maxLength={6}
           pattern={REGEXP_ONLY_DIGITS}
+          // Codes copied from the email's tiles arrive as "4 8 2 9 1 3" or one digit per line.
+          pasteTransformer={(pasted) => pasted.replace(/\D/g, "").slice(0, 6)}
           inputMode="numeric"
           autoComplete="one-time-code"
           autoFocus

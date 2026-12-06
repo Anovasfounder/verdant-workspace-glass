@@ -102,9 +102,10 @@ export async function signUp(input: unknown) {
       data: workspaceMetadata(profile),
     },
   });
-  // Give explicit duplicate responses the same result as Supabase's obfuscated responses.
-  if (error?.code === "user_already_exists" || error?.code === "email_exists") {
-    return { error: null };
+  // Supabase reports an existing confirmed account either as an error or, with email
+  // confirmation on, as a fake user with no identities. Treat both as "already exists".
+  if (error?.code === "user_already_exists" || error?.code === "email_exists" || (!error && data.user?.identities?.length === 0)) {
+    return { error: "An account with this email already exists. Sign in instead, or reset your password.", exists: true };
   }
   if (error) {
     if (error.code === "over_email_send_rate_limit" || error.status === 429) return { error: "Too many sign-up emails were sent. Please wait a few minutes and try again." };
@@ -130,6 +131,7 @@ export async function verifySignupCode(email: string, code: string, next: string
   if (!client) return configurationError;
   const { data, error } = await client.auth.verifyOtp({ email, token: code, type: "email" });
   if (error || !data.user) {
+    console.warn("[auth] verifyOtp failed", { code: error?.code, status: error?.status, message: error?.message });
     return {
       error: error?.code === "otp_expired"
         ? "That code is wrong or has expired. Check the latest email, or send a new code."
