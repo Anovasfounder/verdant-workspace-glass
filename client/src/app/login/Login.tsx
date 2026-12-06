@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { useState, useTransition } from "react";
 import { requestPasswordReset, signIn, signInWithGoogle } from "@/app/auth/actions";
 import { AuthShell, Field, GoogleButton, Input, OrLine, PasswordInput, PrimaryButton } from "@/components/auth/Auth";
+import { VerifyCode } from "@/components/auth/VerifyCode";
 
 export default function Login({ next, invalidLink, google }: { next: string; invalidLink: boolean; google: boolean }) {
   const [reset, setReset] = useState(false);
@@ -12,6 +13,7 @@ export default function Login({ next, invalidLink, google }: { next: string; inv
   const [password, setPassword] = useState("");
   const [error, setError] = useState(invalidLink ? "This sign-in link is invalid or expired. You can sign in or request a new password reset link below." : "");
   const [sent, setSent] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [busy, start] = useTransition();
 
   function submit() {
@@ -21,6 +23,10 @@ export default function Login({ next, invalidLink, google }: { next: string; inv
       const result = reset ? await requestPasswordReset(email) : await signIn(email, password, next);
       if (result.error) setError(result.error);
       else setSent(true);
+      if ("unconfirmed" in result && result.unconfirmed) {
+        setPassword("");
+        setConfirming(true);
+      }
     });
   }
 
@@ -29,6 +35,15 @@ export default function Login({ next, invalidLink, google }: { next: string; inv
     setSent(false);
     setError("");
     setPassword("");
+  }
+
+  if (confirming) {
+    return (
+      <AuthShell title="Confirm your email" sub={<>Enter the 6-digit code we emailed to {email.trim()}. Codes expire, so send a new one if yours is old.</>}>
+        <VerifyCode email={email.trim()} next={next} justSent={false} />
+        <button type="button" onClick={() => { setConfirming(false); setError(""); }} className="type-subhead mt-4 block w-full text-center text-muted-foreground hover:text-foreground">Back to sign in</button>
+      </AuthShell>
+    );
   }
 
   return (

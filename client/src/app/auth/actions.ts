@@ -1,14 +1,27 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { afterLogin, needsGoogleWorkspaceSetup, sessionFromUser } from "@/lib/identity";
 import { authCallbackUrl, serverAuth } from "@/lib/auth-server";
+import { authLimits, clear, hitAll, retryMessage, type Rule } from "@/lib/rate-limit";
 
 const configurationError = { error: "Sign-in is unavailable until Supabase is configured." };
 const emailSchema = z.email().max(254);
 const newPassword = z.string().min(8).max(256);
+const codeSchema = z.string().regex(/^\d{6}$/);
+
+async function clientIp() {
+  const list = await headers();
+  return list.get("x-forwarded-for")?.split(",")[0]?.trim() || list.get("x-real-ip")?.trim() || "unknown";
+}
+
+/** Returns an error result when any limit is exceeded; otherwise records the attempt. */
+function limited(checks: [key: string, rule: Rule][]) {
+  const verdict = hitAll(checks.map(([key, rule]) => ({ key, rule })));
+  return verdict.ok ? null : { error: retryMessage(verdict.retryAfterMs) };
+}
 
 export async function signIn(email: string, password: string, next: string) {
   if (typeof email !== "string" || typeof password !== "string") return { error: "Enter your email address and password." };
@@ -16,18 +29,30 @@ export async function signIn(email: string, password: string, next: string) {
   if (!emailSchema.safeParse(email).success || !password || password.length > 256) {
     return { error: "Enter your email address and password." };
   }
+  const ip = await clientIp();
+  const account = email.toLowerCase();
+  const blocked = limited([
+    [`signin:ip:${ip}`, authLimits.signInPerIp],
+    [`signin:account:${ip}:${account}`, authLimits.signInPerAccount],
+    [`signin:email:${account}`, authLimits.signInPerEmail],
+  ]);
+  if (blocked) return blocked;
   const client = await serverAuth(true);
   if (!client) return configurationError;
   const { data, error } = await client.auth.signInWithPassword({ email, password });
   if (error || !data.user) {
+    if (error?.code === "email_not_confirmed") {
+      return { error: "Confirm your email address before signing in. Enter the code we emailed you, or send a new one.", unconfirmed: true };
+    }
     return {
-      error: error?.code === "email_not_confirmed"
-        ? "Confirm your email address before signing in."
-        : error?.code === "invalid_credentials"
-          ? "That email and password don’t match."
+      error: error?.code === "invalid_credentials"
+        ? "That email and password don’t match."
+        : error?.status === 429
+          ? "Too many attempts. Please wait a few minutes and try again."
           : "We couldn’t sign you in. Please try again.",
     };
   }
+  clear(`signin:account:${ip}:${account}`);
   redirect(afterLogin(sessionFromUser(data.user).kind, next));
 }
 
@@ -58,6 +83,12 @@ function workspaceMetadata(profile: z.infer<typeof workspaceProfileSchema>) {
 export async function signUp(input: unknown) {
   const parsed = signupSchema.safeParse(input);
   if (!parsed.success) return { error: "Check your account and workspace details. Use at least 8 characters for your password." };
+  const ip = await clientIp();
+  const blocked = limited([
+    [`signup:ip:${ip}`, authLimits.signUpPerIp],
+    [`signup:email:${parsed.data.email.toLowerCase()}`, authLimits.signUpPerEmail],
+  ]);
+  if (blocked) return blocked;
   const client = await serverAuth(true);
   if (!client) return configurationError;
   const callback = await authCallbackUrl("confirm");
@@ -76,9 +107,62 @@ export async function signUp(input: unknown) {
     return { error: null };
   }
   if (error) {
+    if (error.code === "over_email_send_rate_limit" || error.status === 429) return { error: "Too many sign-up emails were sent. Please wait a few minutes and try again." };
     return { error: error.code === "weak_password" ? error.message : "We couldn’t create your account. If you already have one, sign in or reset your password." };
   }
   if (data.session) redirect(afterLogin(sessionFromUser(data.session.user).kind, ""));
+  return { error: null };
+}
+
+/** Confirms a new email account with the 6-digit code from the confirmation email, then signs it in. */
+export async function verifySignupCode(email: string, code: string, next: string) {
+  if (typeof email !== "string" || typeof code !== "string" || typeof next !== "string") return { error: "Enter the 6-digit code from your email." };
+  email = email.trim();
+  code = code.trim();
+  if (!emailSchema.safeParse(email).success || !codeSchema.safeParse(code).success) return { error: "Enter the 6-digit code from your email." };
+  const ip = await clientIp();
+  const blocked = limited([
+    [`verify:ip:${ip}`, authLimits.verifyPerIp],
+    [`verify:email:${email.toLowerCase()}`, authLimits.verifyPerEmail],
+  ]);
+  if (blocked) return blocked;
+  const client = await serverAuth(true);
+  if (!client) return configurationError;
+  const { data, error } = await client.auth.verifyOtp({ email, token: code, type: "email" });
+  if (error || !data.user) {
+    return {
+      error: error?.code === "otp_expired"
+        ? "That code is wrong or has expired. Check the latest email, or send a new code."
+        : error?.status === 429
+          ? "Too many attempts. Please wait a few minutes and try again."
+          : "We couldn’t verify that code. Please try again.",
+    };
+  }
+  clear(`verify:email:${email.toLowerCase()}`);
+  redirect(afterLogin(sessionFromUser(data.user).kind, next));
+}
+
+/** Sends a fresh confirmation code. Responds the same whether or not the account exists. */
+export async function resendSignupCode(email: string) {
+  if (typeof email !== "string") return { error: "Enter a valid email address." };
+  email = email.trim();
+  if (!emailSchema.safeParse(email).success) return { error: "Enter a valid email address." };
+  const ip = await clientIp();
+  const account = email.toLowerCase();
+  const blocked = limited([
+    [`resend:cooldown:${account}`, authLimits.resendCooldown],
+    [`resend:email:${account}`, authLimits.resendPerEmail],
+    [`resend:ip:${ip}`, authLimits.resendPerIp],
+  ]);
+  if (blocked) return blocked;
+  const client = await serverAuth(true);
+  if (!client) return configurationError;
+  const callback = await authCallbackUrl("confirm");
+  if (!callback) return configurationError;
+  const { error } = await client.auth.resend({ type: "signup", email, options: { emailRedirectTo: callback.href } });
+  if (error?.code === "over_email_send_rate_limit" || error?.status === 429) {
+    return { error: "Too many emails were sent. Please wait a few minutes and try again." };
+  }
   return { error: null };
 }
 
@@ -102,6 +186,11 @@ export async function requestPasswordReset(email: string) {
   if (typeof email !== "string") return { error: "Enter a valid email address." };
   email = email.trim();
   if (!emailSchema.safeParse(email).success) return { error: "Enter a valid email address." };
+  const blocked = limited([
+    [`reset:ip:${await clientIp()}`, authLimits.resetPerIp],
+    [`reset:email:${email.toLowerCase()}`, authLimits.resetPerEmail],
+  ]);
+  if (blocked) return blocked;
   const client = await serverAuth(true);
   if (!client) return configurationError;
   const callback = await authCallbackUrl("recovery");
@@ -126,6 +215,8 @@ export async function updatePassword(password: string) {
 
 export async function signInWithGoogle(next: string) {
   if (process.env["QUICKLEE_GOOGLE_AUTH"] !== "true") return { error: "Google sign-in is unavailable." };
+  const blocked = limited([[`google:ip:${await clientIp()}`, authLimits.googlePerIp]]);
+  if (blocked) return blocked;
   const client = await serverAuth(true);
   if (!client) return configurationError;
   const callback = await authCallbackUrl("oauth");
