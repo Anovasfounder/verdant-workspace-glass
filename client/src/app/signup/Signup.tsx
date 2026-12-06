@@ -9,6 +9,7 @@ import { completeGoogleSignup, signInWithGoogle, signUp } from "@/app/auth/actio
 import { AuthShell, Field, GoogleButton, Input, OrLine, PasswordInput, PrimaryButton, passwordScore } from "@/components/auth/Auth";
 import { VerifyCode } from "@/components/auth/VerifyCode";
 import { Segmented } from "@/components/portal/Widgets";
+import { Chips, Options } from "@/components/portal/Forms";
 
 
 type Kind = "freelancer" | "agency";
@@ -112,20 +113,10 @@ export default function Signup({ googleEnabled, googleAccount }: SignupProps) {
 
           {step === 1 && (
             <div className="flex flex-col gap-3">
-              {([
-                ["freelancer", User, "I'm a freelancer", "Just me. Leads, clients, projects, documents and payments in one place."],
-                ["agency", Building2, "I run an agency", "A team. Everything a freelancer gets, plus members, roles, section access and project assignment."],
-              ] as const).map(([k, Icon, label, hint]) => {
-                const on = f.kind === k;
-                return (
-                  <motion.button key={k} type="button" whileTap={{ scale: 0.98 }} onClick={() => set({ kind: k })} aria-pressed={on}
-                    className={`flex items-start gap-4 rounded-[26px] p-4 text-left transition-shadow ${on ? "bg-surface shadow-[0_0_0_2px_var(--primary),0_10px_30px_-18px_oklch(0.5_0.13_150/0.5)]" : "gloss-btn"}`}>
-                    <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-[16px] ${on ? "bg-success text-primary-foreground" : "metal"}`}><Icon className="h-5 w-5" /></span>
-                    <span className="min-w-0 flex-1"><span className="type-headline block">{label}</span><span className="type-subhead mt-1 block text-muted-foreground">{hint}</span></span>
-                    <span className={`mt-1 grid h-6 w-6 shrink-0 place-items-center rounded-full ${on ? "bg-primary text-primary-foreground" : "shadow-[inset_0_0_0_1.5px_var(--border)]"}`}>{on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}</span>
-                  </motion.button>
-                );
-              })}
+              <Options<Kind> cols={1} value={f.kind as Kind} onChange={(k) => set({ kind: k })} items={[
+                { id: "freelancer", icon: <User />, label: "I'm a freelancer", hint: "Just me. Leads, clients, projects, documents and payments in one place." },
+                { id: "agency", icon: <Building2 />, label: "I run an agency", hint: "A team. Everything a freelancer gets, plus members, roles, section access and project assignment." },
+              ]} />
               <Nav onBack={() => go(0)} onNext={next} ok={!!f.kind} />
             </div>
           )}
@@ -133,17 +124,11 @@ export default function Signup({ googleEnabled, googleAccount }: SignupProps) {
           {step === 2 && (
             <form onSubmit={(e) => { e.preventDefault(); if (okWorkspace && !busy) next(); }} className="flex flex-col gap-5">
               <Field label={f.kind === "agency" ? "Agency name" : "Studio or business name"}><Input value={f.workspace} onChange={(e) => set({ workspace: e.target.value })} placeholder={f.kind === "agency" ? "Pixel & Co." : `${f.name.split(" ")[0] || "Your"} Studio`} /></Field>
-              {f.kind === "agency" && <Field label="Team size"><Segmented id="signup-size" fill value={f.size} onChange={(v) => set({ size: v })} items={sizes.map((s) => ({ id: s, label: s }))} /></Field>}
-              <div>
-                <p className="type-subhead font-medium">What do you offer?</p>
-                <p className="type-footnote text-muted-foreground">Pick any. Used for project types and templates.</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {services.map((s) => { const on = f.services.includes(s); return (
-                    <button key={s} type="button" onClick={() => set({ services: on ? f.services.filter((x) => x !== s) : [...f.services, s] })} aria-pressed={on}
-                      className={`type-subhead flex h-9 items-center gap-1.5 rounded-full px-3.5 font-medium transition-colors ${on ? "bg-ink text-ink-foreground" : "capsule"}`}>{on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}{s}</button>); })}
-                </div>
-              </div>
-              {error && <p role="alert" className="type-subhead text-destructive">{error}</p>}
+              {f.kind === "agency" && <Field group label="Team size"><Segmented id="signup-size" fill value={f.size} onChange={(v) => set({ size: v })} items={sizes.map((s) => ({ id: s, label: s }))} /></Field>}
+              <Field group label="What do you offer?" hint="Pick any">
+                <Chips multi items={services} value={f.services} onChange={(s) => set({ services: f.services.includes(s) ? f.services.filter((x) => x !== s) : [...f.services, s] })} />
+              </Field>
+              {error && <p role="alert" className="type-footnote rounded-[10px] bg-destructive/10 px-4 py-3 text-destructive">{error}</p>}
               <Nav onBack={() => go(1)} onNext={next} ok={okWorkspace} submit last busy={busy} />
             </form>
           )}
@@ -163,7 +148,7 @@ export default function Signup({ googleEnabled, googleAccount }: SignupProps) {
 function Nav({ onBack, onNext, ok, submit, last, busy = false }: { onBack: () => void; onNext: () => void; ok: boolean; submit?: boolean; last?: boolean; busy?: boolean }) {
   return (
     <div className="mt-3 flex gap-2">
-      <button type="button" disabled={busy} onClick={onBack} aria-label="Back" className="gloss-btn grid h-12 w-12 shrink-0 place-items-center rounded-full disabled:opacity-40"><ArrowLeft className="h-4 w-4" /></button>
+      <button type="button" disabled={busy} onClick={onBack} aria-label="Back" className="grid h-12 w-12 shrink-0 place-items-center rounded-[10px] border border-foreground/15 bg-surface transition-colors hover:border-foreground/35 disabled:opacity-40 dark:bg-foreground/[0.04]"><ArrowLeft className="h-4 w-4" /></button>
       <PrimaryButton type={submit ? "submit" : "button"} disabled={!ok || busy} onClick={submit ? undefined : onNext}>{busy ? "Creating account…" : <>{last ? "Create workspace" : "Continue"} <ArrowRight className="h-4 w-4" /></>}</PrimaryButton>
     </div>
   );

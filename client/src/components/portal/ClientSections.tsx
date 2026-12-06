@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
-import { Check, Download, Eye, FileText, Paperclip, PenLine, Sparkles, X } from "lucide-react";
+import { Check, Download, Eye, FileText, Paperclip, PenLine, Sparkles } from "lucide-react";
 import { Hero, SecLabel, rise } from "./HomeSections";
 import { useSheet } from "./Sheet";
+import { GhostBtn, InkBtn, Label, areaCls } from "./Forms";
 import { CountUp, inr } from "./useCountUp";
 import { clientToday, clientUser, currentProject, type files as FilesT, type milestones as MilestonesT } from "@/data/client";
 import { daysUntil } from "@/lib/dates";
@@ -100,15 +101,13 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
         {sheet && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-10 flex items-end bg-background/40 p-3 backdrop-blur-sm sm:p-4">
             <motion.form initial={{ y: 40 }} animate={{ y: 0 }} exit={{ y: 40 }} transition={{ type: "spring", stiffness: 380, damping: 32 }}
-              onSubmit={(e) => { e.preventDefault(); setSent(true); setSheet(false); }} className="glass w-full rounded-[28px] bg-glass-strong p-5">
-              <div className="flex items-center justify-between"><p className="font-semibold">Request revision</p><span className="text-[13px] text-muted-foreground">{left} included left</span></div>
-              <textarea required rows={3} placeholder="What should change?" className="gloss-btn mt-3 w-full resize-none rounded-[18px] p-3 text-[13px] outline-none" />
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <button type="button" className="gloss-btn flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px]"><Paperclip className="h-4 w-4" /> Attach</button>
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => setSheet(false)} className="gloss-btn grid h-10 w-10 place-items-center rounded-full"><X className="h-4 w-4" /></button>
-                  <button className="bg-success h-10 rounded-full px-5 text-[13px] font-medium text-primary-foreground">Send request</button>
-                </div>
+              onSubmit={(e) => { e.preventDefault(); setSent(true); setSheet(false); }} className="form-card w-full rounded-[20px] p-5">
+              <Label label="Request revision" hint={`${left} included left`}><textarea autoFocus required rows={3} placeholder="What should change?" className={areaCls} /></Label>
+              <div className="mt-4 flex items-center gap-2">
+                <GhostBtn><Paperclip className="h-4 w-4" /> Attach</GhostBtn>
+                <span className="flex-1" />
+                <GhostBtn onClick={() => setSheet(false)}>Cancel</GhostBtn>
+                <InkBtn type="submit">Send request</InkBtn>
               </div>
             </motion.form>
           </motion.div>

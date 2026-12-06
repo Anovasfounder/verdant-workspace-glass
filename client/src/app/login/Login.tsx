@@ -55,7 +55,7 @@ export default function Login({ next, invalidLink, google }: { next: string; inv
         {!reset && <Field label="Password">
           <PasswordInput required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
         </Field>}
-        {error && <p role="alert" className="type-footnote rounded-[16px] bg-destructive/10 px-4 py-3 text-destructive">{error}</p>}
+        {error && <p role="alert" className="type-footnote rounded-[10px] bg-destructive/10 px-4 py-3 text-destructive">{error}</p>}
         {sent && <p role="status" className="type-subhead text-muted-foreground">If an account exists for this email, we’ll send it a password reset link.</p>}
         <PrimaryButton disabled={busy}>{busy ? "Please wait…" : <>{reset ? "Send reset link" : "Sign in"} <ArrowRight className="h-4 w-4" /></>}</PrimaryButton>
         <button type="button" disabled={busy} onClick={toggleReset} className="type-subhead self-center text-muted-foreground hover:text-foreground">{reset ? "Back to sign in" : "Forgot password?"}</button>

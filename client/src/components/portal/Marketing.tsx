@@ -5,6 +5,7 @@ import { leadsSeed } from "@/data/leads";
 import { platformColor, postsSeed, publicPage as pg, reviewAsks, sourceStats, testimonials, type Platform, type Post } from "@/data/marketing";
 import { CountUp, inr } from "./useCountUp";
 import { haptic } from "./Sheet";
+import { Chips, GhostBtn, InkBtn, Label, fieldCls } from "./Forms";
 import { EventRow, SectionHead, Segmented, Switch, Toast, WeekCalendar, Widget, ease, springy } from "./Widgets";
 
 /* ---------- Public page card ---------- */
@@ -90,12 +91,10 @@ function ContentCalendar({ onToast }: { onToast: (m: string) => void }) {
       <AnimatePresence initial={false} mode="wait">
         {adding ? (
           <motion.div key="f" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-            <div className="mt-3 flex gap-1.5">{(Object.keys(platformColor) as Platform[]).map((pl) => (
-              <button key={pl} onClick={() => setPlatform(pl)} className={`flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium ${platform === pl ? "bg-ink text-ink-foreground" : "bg-muted/70"}`}>
-                <span className="h-2 w-2 rounded-full" style={{ background: platformColor[pl] }} />{pl}</button>))}</div>
-            <div className="mt-2 flex gap-2">
-              <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="What will you post?" className="h-11 min-w-0 flex-1 rounded-full bg-muted/60 px-4 text-[13px] outline-none" />
-              <motion.button whileTap={{ scale: 0.9 }} onClick={add} disabled={title.trim().length < 3} aria-label="Schedule" className="bg-success grid h-11 w-11 place-items-center rounded-full text-primary-foreground disabled:opacity-50"><Check className="h-4 w-4" strokeWidth={3} /></motion.button>
+            <div className="mt-4 space-y-4 px-px pb-px">
+              <Label group label="Where"><Chips items={(Object.keys(platformColor) as Platform[]).map((pl) => ({ id: pl, label: <><span className="h-2 w-2 rounded-full" style={{ background: platformColor[pl] }} />{pl}</> }))} value={platform} onChange={setPlatform} /></Label>
+              <Label label="What will you post?"><input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="Before/after of the Asha Foods site" className={fieldCls} /></Label>
+              <div className="flex gap-2"><GhostBtn onClick={() => setAdding(false)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn onClick={add} disabled={title.trim().length < 3}><Check className="h-4 w-4" strokeWidth={3} /> Schedule</InkBtn></div>
             </div>
           </motion.div>
         ) : (

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, CheckCircle2, ChevronRight, Crown, FileText, FolderKanban, Link2, Lock, Paperclip, Plus, Search, Sparkles, Trash2, UploadCloud, UserPlus, Users, X } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { milestoneAmounts, projectTypes, quoteTotals, statusLabel, type LineItem, type PayMilestone, type Priority, type ProjectFile, type ProjectFull, type ProjectStatus } from "@/data/projects";
 import type { ClientProfile } from "@/data/clients";
 import { roles } from "@/data/team";
@@ -153,7 +153,7 @@ function ProjectDetail({ p, onClose }: { p: ProjectFull; onClose: () => void }) 
                 </select>
               </Panel>
               <Panel title="Progress" right={<span className="display-num text-[20px]">{p.progress}%</span>}>
-                <input type="range" min={0} max={100} step={5} disabled={!canEdit} value={p.progress} onChange={(e) => update(p.id, (x) => ({ ...x, progress: +e.target.value }))} className="w-full accent-[oklch(0.62_0.16_150)]" aria-label="Progress" />
+                <input type="range" min={0} max={100} step={5} disabled={!canEdit} value={p.progress} onChange={(e) => update(p.id, (x) => ({ ...x, progress: +e.target.value }))} className="form-range" style={{ "--pct": `${p.progress}%` } as CSSProperties} aria-label="Progress" />
               </Panel>
             </div>
             <Panel title="Brief"><p className="type-callout text-foreground/80">{p.brief || "No brief yet."}</p></Panel>
@@ -391,7 +391,7 @@ function StepBasics({ d, set }: StepProps) {
   return (
     <div className="space-y-6">
       <Label label="Project name"><input autoFocus value={d.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Online store" className={fieldCls} /></Label>
-      <Label label="Type"><Chips items={projectTypes} value={d.type} onChange={(v) => set("type", v)} /></Label>
+      <Label group label="Type"><Chips items={projectTypes} value={d.type} onChange={(v) => set("type", v)} /></Label>
       <Label label="Brief" hint="What are we making, and why?"><textarea rows={3} value={d.brief} onChange={(e) => set("brief", e.target.value)} placeholder="A fast online store with UPI checkout and order tracking…" className={areaCls} /></Label>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-6 sm:grid-cols-2">
         <Label label="Start date"><input type="date" value={d.start} onChange={(e) => set("start", e.target.value)} className={fieldCls} /></Label>
@@ -478,8 +478,8 @@ function StepCommit({ d, set }: StepProps) {
       </div>
       <Label label="Reply within" hint="How fast you answer messages"><Slider label="Reply within" value={d.responseHours} onChange={(v) => set("responseHours", v)} min={1} max={96} marks={[4, 12, 24, 48]} format={(h) => `${h} hours`} /></Label>
       <Label label="Free support after launch"><Slider label="Free support after launch" value={d.supportDays} onChange={(v) => set("supportDays", v)} min={0} max={180} marks={[0, 15, 30, 60, 90]} format={(n) => (n ? `${n} days` : "None")} /></Label>
-      <Label label="Main channel"><Chips items={["WhatsApp + email", "Email only", "Slack", "Client portal"]} value={d.channel} onChange={(v) => set("channel", v)} /></Label>
-      <Label label="Check-ins"><Chips items={["Weekly call", "Every 2 weeks", "At each milestone", "On request"]} value={d.meetings} onChange={(v) => set("meetings", v)} /></Label>
+      <Label group label="Main channel"><Chips items={["WhatsApp + email", "Email only", "Slack", "Client portal"]} value={d.channel} onChange={(v) => set("channel", v)} /></Label>
+      <Label group label="Check-ins"><Chips items={["Weekly call", "Every 2 weeks", "At each milestone", "On request"]} value={d.meetings} onChange={(v) => set("meetings", v)} /></Label>
       <p className="type-footnote rounded-[10px] bg-foreground/[0.035] px-4 py-3 text-muted-foreground">These go into the proposal and the client portal, so everyone agrees on revisions and response times up front.</p>
     </div>
   );

@@ -2,9 +2,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft, ArrowRight, BadgeCheck, Bell, Calculator, Check, ClipboardList, Download, FileSignature, GitPullRequest,
-  ListChecks, Lock, Package, Presentation, Receipt, RefreshCw, Repeat, Search, Send, Sparkles, Wand2, X,
+  ListChecks, Lock, Package, Presentation, Receipt, RefreshCw, Repeat, Search, Send, Sparkles, Wand2,
 } from "lucide-react";
-import { Layer, SectionHead, Segmented } from "./Widgets";
+import { SectionHead, Segmented } from "./Widgets";
+import { GhostBtn, InkBtn, Label, Modal, Options, Question, StepBody, StepRail, ToggleRow, areaCls, fieldCls } from "./Forms";
 import { designOptions, docTools, recentDocs, toolClients, toolProjects, type DesignOption, type DocTool, type ToolGroup } from "@/data/tools";
 import { inr } from "./useCountUp";
 
@@ -104,7 +105,6 @@ function Wizard({ tool, onClose }: { tool: DocTool; onClose: () => void }) {
   const project = toolProjects.find((p) => p.id === projectId) ?? projects[0];
 
   useEffect(() => { if (!projects.some((p) => p.id === projectId) && projects[0]) { setProjectId(projects[0].id); setAmount(String(projects[0].budget)); } }, [clientId]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
 
   const generate = () => { setPhase("gen"); setSent(false); setTimeout(() => setPhase("done"), 2600); };
   const aiWrite = () => { setWriting(true); setTimeout(() => { setOverview(`We will ${tool.id === "invoice" ? "bill" : "deliver"} the ${project?.name.toLowerCase() ?? "project"} for ${client.company} in clear milestones, with two rounds of revisions included and weekly updates in the client portal.`); setWriting(false); }, 1100); };
@@ -117,130 +117,98 @@ function Wizard({ tool, onClose }: { tool: DocTool; onClose: () => void }) {
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   };
 
+  const Icon = icons[tool.icon as keyof typeof icons] ?? Sparkles;
+  const question = [
+    { title: "Pick a look", sub: "You can switch it after the first draft." },
+    { title: `What is this ${tool.name.toLowerCase()} about?`, sub: "A title and a line or two. Lee can write it for you." },
+    { title: "Who is it for?", sub: "We fill in their name, company and email." },
+    { title: "Which project?", sub: `Showing projects for ${client.company}.` },
+    { title: "Amount and due date", sub: "Add GST and any notes for the client." },
+  ][step]!;
+  const heading = phase === "done" ? (sent ? "Sent" : "Ready to send") : phase === "gen" ? "Writing your document" : `${tool.name} generator`;
+
   return (
-    <Layer onClose={onClose}>
-    <motion.div className="modal-scrim fixed inset-0 z-[85] flex items-end justify-center p-0 sm:items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-      <motion.div role="dialog" aria-modal="true" aria-label={`${tool.name} generator`} onClick={(e) => e.stopPropagation()} initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={{ duration: 0.28, ease }}
-        className={`modal-card tc-${tool.tint} relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[32px] sm:max-h-[min(88dvh,860px)] sm:max-w-[640px] sm:rounded-[34px]`}>
-        <div aria-hidden className="tool-card pointer-events-none absolute inset-x-0 top-0 h-44 rounded-none opacity-90 [box-shadow:none] [mask-image:linear-gradient(to_bottom,#000_35%,transparent)]" />
-        <div className="relative flex items-start justify-between gap-3 px-5 pt-5 sm:px-7 sm:pt-6">
-          <div className="min-w-0">
-            <p className="text-ti text-[11.5px] font-medium uppercase tracking-[0.06em]">{tool.name} generator</p>
-            <h2 className="mt-0.5 truncate text-[18px] tracking-[-0.02em]">{phase === "done" ? (sent ? "Sent" : "Ready to send") : phase === "gen" ? "Writing your document" : steps[step]}</h2>
-          </div>
-          <button onClick={onClose} aria-label="Close" className="capsule grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted-foreground"><X className="h-4 w-4" /></button>
-        </div>
-
-        {phase === "form" && (
-          <div className="relative mt-4 flex gap-1.5 px-5 sm:px-7">
-            {steps.map((s, i) => (
-              <button key={s} onClick={() => setStep(i)} className="flex-1 text-left">
-                <span className="capsule block h-1.5 overflow-hidden rounded-full"><motion.span className="bg-success block h-full rounded-full" animate={{ width: i <= step ? "100%" : "0%" }} transition={{ duration: 0.35, ease }} /></span>
-                <span className={`mt-1.5 hidden text-[11px] sm:block ${i === step ? "text-foreground" : "text-muted-foreground"}`}>{i + 1}. {s}</span>
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="relative min-h-0 flex-1 overflow-y-auto px-5 pb-5 pt-5 [scrollbar-width:none] sm:px-7">
-          <AnimatePresence mode="wait" initial={false}>
-            {phase === "form" && (
-              <motion.div key={step} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.2, ease }}>
-                {step === 0 && (
-                  <div className="grid grid-cols-3 gap-3">
-                    {designOptions.map((d) => (
-                      <button key={d.id} onClick={() => setDesign(d.id)} className={`group rounded-[22px] p-2 text-left transition-transform hover:-translate-y-0.5 ${design === d.id ? "glass ring-2 ring-primary/50" : "capsule"}`}>
-                        <DesignThumb id={d.id} />
-                        <p className="mt-2 px-1 text-[13px] font-medium">{d.name}</p>
-                        <p className="px-1 pb-1 text-[11px] leading-snug text-muted-foreground">{d.note}</p>
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {step === 1 && (
-                  <div className="flex flex-col gap-3">
-                    <Field label="Title"><input value={title} onChange={(e) => setTitle(e.target.value)} className="input-capsule" /></Field>
-                    <Field label="Overview" action={<button onClick={aiWrite} className="tool-shine capsule text-ti relative inline-flex items-center gap-1 overflow-hidden rounded-full px-2.5 py-1 text-[11.5px] font-medium"><Sparkles className="h-3 w-3" /> {writing ? <span className="dot-typing"><span /><span /><span /></span> : "Write for me"}</button>}>
-                      <textarea value={overview} onChange={(e) => setOverview(e.target.value)} rows={4} placeholder="What is this document about? A line or two is enough." className="input-capsule resize-none rounded-[20px] py-3" />
-                    </Field>
-                  </div>
-                )}
-                {step === 2 && (
-                  <div className="flex flex-col gap-2">
-                    {toolClients.map((c) => (
-                      <button key={c.id} onClick={() => setClientId(c.id)} className={`flex items-center gap-3 rounded-full p-2 pr-4 text-left transition-colors ${clientId === c.id ? "glass" : "capsule"}`}>
-                        <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-full text-[13px] font-semibold">{c.name[0]}</span>
-                        <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{c.name} · {c.company}</span><span className="block truncate text-[12px] text-muted-foreground">{c.email}</span></span>
-                        <Tick on={clientId === c.id} />
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {step === 3 && (
-                  <div className="flex flex-col gap-2">
-                    {projects.map((p) => (
-                      <button key={p.id} onClick={() => { setProjectId(p.id); setAmount(String(p.budget)); }} className={`flex items-center gap-3 rounded-full p-2 pr-4 text-left ${projectId === p.id ? "glass" : "capsule"}`}>
-                        <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-full"><Package className="h-4 w-4 text-primary" /></span>
-                        <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{p.name}</span><span className="block text-[12px] text-muted-foreground">₹{inr(p.budget)} · due {p.due}</span></span>
-                        <Tick on={projectId === p.id} />
-                      </button>
-                    ))}
-                    <p className="px-2 pt-1 text-[12px] text-muted-foreground">Showing projects for {client.company}.</p>
-                  </div>
-                )}
-                {step === 4 && (
-                  <div className="grid grid-cols-2 gap-3">
-                    <Field label="Amount (₹)"><input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} className="input-capsule" /></Field>
-                    <Field label="Due date"><input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="input-capsule" /></Field>
-                    <button onClick={() => setGst((v) => !v)} className="capsule col-span-2 flex items-center justify-between rounded-full px-4 py-2.5 text-[13px]">
-                      Add 18% GST <span className={`relative h-6 w-10 rounded-full transition-colors ${gst ? "bg-success" : "bg-muted"}`}><motion.span layout className={`absolute top-0.5 h-5 w-5 rounded-full bg-background shadow-soft ${gst ? "right-0.5" : "left-0.5"}`} /></span>
-                    </button>
-                    <div className="col-span-2"><Field label="Anything else?"><textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="Payment terms, revisions, special notes…" className="input-capsule resize-none rounded-[20px] py-3" /></Field></div>
-                  </div>
-                )}
-              </motion.div>
-            )}
-
-            {phase === "gen" && (
-              <motion.div key="gen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col items-center py-8 text-center">
-                <div className="gen-dots">{Array.from({ length: 60 }).map((_, i) => <span key={i} style={{ animationDelay: `${((i % 12) + Math.floor(i / 12)) * 0.07}s` }} />)}</div>
-                <GenSteps />
-              </motion.div>
-            )}
-
-            {phase === "done" && (
-              <motion.div key={`done-${version}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease }}>
-                <Preview design={design} tool={tool} title={title} client={client.name} company={client.company} project={project?.name ?? ""} overview={overview} amount={Number(amount || 0)} total={total} gst={gst} due={due} version={version} />
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        <div className="relative flex items-center gap-2 px-5 pb-5 sm:px-7 sm:pb-6">
-          {phase === "form" && (
-            <>
-              <button onClick={() => (step ? setStep(step - 1) : onClose())} className="capsule flex h-11 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium"><ArrowLeft className="h-4 w-4" /> {step ? "Back" : "Cancel"}</button>
-              <span className="flex-1" />
-              {step < steps.length - 1
-                ? <button onClick={() => setStep(step + 1)} className="ink-ball flex h-11 items-center gap-1.5 rounded-full px-5 text-[13px] font-medium text-ink-foreground">Next <ArrowRight className="h-4 w-4" /></button>
-                : <button onClick={generate} className="tool-shine tool-shine-loop bg-success relative flex h-11 items-center gap-1.5 overflow-hidden rounded-full px-5 text-[13px] font-medium text-primary-foreground"><Sparkles className="h-4 w-4" /> Generate</button>}
-            </>
+    <Modal label={`${tool.name} generator`} title={heading} sub={phase === "form" ? tool.name : `${client.company} · ${project?.name ?? ""}`} icon={<Icon />} onClose={onClose} size="md"
+      footer={
+        phase === "form" ? (
+          <>
+            <GhostBtn onClick={() => (step ? setStep(step - 1) : onClose())}>{step ? <><ArrowLeft className="h-4 w-4" /> Back</> : "Cancel"}</GhostBtn>
+            <span className="flex-1" />
+            {step < steps.length - 1
+              ? <InkBtn onClick={() => setStep(step + 1)}>Next <ArrowRight className="h-4 w-4" /></InkBtn>
+              : <InkBtn onClick={generate}><Sparkles className="h-4 w-4" /> Generate</InkBtn>}
+          </>
+        ) : phase === "gen" ? (
+          <p className="type-footnote w-full text-center text-muted-foreground">This takes a few seconds</p>
+        ) : (
+          <>
+            <GhostBtn label="Regenerate" onClick={() => { setVersion((v) => v + 1); generate(); }}><RefreshCw className="h-4 w-4" /> <span className="hidden min-[400px]:inline">Regenerate</span></GhostBtn>
+            <GhostBtn label="Download" onClick={download}><Download className="h-4 w-4" /> <span className="hidden min-[400px]:inline">Download</span></GhostBtn>
+            <span className="flex-1" />
+            <InkBtn onClick={() => setSent(true)} disabled={sent}>{sent ? <><Check className="h-4 w-4" strokeWidth={3} /> Sent to {client.name.split(" ")[0]}</> : <><Send className="h-4 w-4" /> Send to client</>}</InkBtn>
+          </>
+        )
+      }>
+      {phase === "form" && <StepRail steps={[...steps]} at={step} onPick={setStep} />}
+      {phase === "form" && (
+        <StepBody k={step}>
+          <Question title={question.title} sub={question.sub} />
+          {step === 0 && (
+            <div role="group" aria-label="Design" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+              {designOptions.map((d) => {
+                const on = design === d.id;
+                return (
+                  <button key={d.id} type="button" onClick={() => setDesign(d.id)} aria-pressed={on}
+                    className={`rounded-[12px] border p-2 text-left transition-[border-color,box-shadow] duration-150 ${on ? "border-foreground shadow-[0_0_0_1px_var(--foreground)]" : "border-foreground/15 bg-surface shadow-[0_1px_2px_oklch(0.2_0_0/0.04)] hover:border-foreground/35 dark:bg-foreground/[0.04]"}`}>
+                    <DesignThumb id={d.id} />
+                    <span className="type-callout mt-2 block px-1 font-semibold">{d.name}</span>
+                    <span className="type-footnote block px-1 pb-1 text-muted-foreground">{d.note}</span>
+                  </button>
+                );
+              })}
+            </div>
           )}
-          {phase === "gen" && <p className="w-full text-center text-[12px] text-muted-foreground">This takes a few seconds</p>}
-          {phase === "done" && (
-            <>
-              <button onClick={() => { setVersion((v) => v + 1); generate(); }} className="capsule flex h-11 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium"><RefreshCw className="h-4 w-4" /> <span className="hidden min-[400px]:inline">Regenerate</span></button>
-              <button onClick={download} className="capsule flex h-11 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium"><Download className="h-4 w-4" /> <span className="hidden min-[400px]:inline">Download</span></button>
-              <span className="flex-1" />
-              <button onClick={() => setSent(true)} disabled={sent} className={`relative flex h-11 items-center gap-1.5 overflow-hidden rounded-full px-5 text-[13px] font-medium ${sent ? "bg-success text-primary-foreground" : "tool-shine ink-ball text-ink-foreground"}`}>
-                {sent ? <><Check className="h-4 w-4" strokeWidth={3} /> Sent to {client.name.split(" ")[0]}</> : <><Send className="h-4 w-4" /> Send to client</>}
-              </button>
-            </>
+          {step === 1 && (
+            <div className="space-y-6">
+              <Label label="Title"><input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && setStep(2)} className={fieldCls} /></Label>
+              <div>
+                <Label label="Overview" hint="Optional"><textarea value={overview} onChange={(e) => setOverview(e.target.value)} rows={4} placeholder="What is this document about? A line or two is enough." className={areaCls} /></Label>
+                <div className="mt-2.5"><GhostBtn onClick={aiWrite}><Sparkles className="h-4 w-4" /> {writing ? <span className="dot-typing"><span /><span /><span /></span> : "Write it for me"}</GhostBtn></div>
+              </div>
+            </div>
           )}
-        </div>
-      </motion.div>
-    </motion.div>
-    </Layer>
+          {step === 2 && (
+            <Options cols={2} value={clientId} onChange={setClientId}
+              items={toolClients.map((c) => ({ id: c.id, label: c.name, hint: `${c.company} · ${c.email}`, icon: <span className="type-callout font-semibold">{c.name[0]}</span> }))} />
+          )}
+          {step === 3 && (
+            <Options cols={2} value={projectId} onChange={(id) => { setProjectId(id); const p = projects.find((x) => x.id === id); if (p) setAmount(String(p.budget)); }}
+              items={projects.map((p) => ({ id: p.id, label: p.name, hint: `₹${inr(p.budget)} · due ${p.due}`, icon: <Package /> }))} />
+          )}
+          {step === 4 && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
+                <Label label="Amount" hint="₹"><input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} className={fieldCls} /></Label>
+                <Label label="Due date"><input type="date" value={due} onChange={(e) => setDue(e.target.value)} className={fieldCls} /></Label>
+              </div>
+              <ToggleRow label="Add 18% GST" hint={gst ? `Total ₹${inr(Math.round(total))}` : "Amount is final"} on={gst} onChange={setGst} />
+              <Label label="Anything else?" hint="Optional"><textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} placeholder="Payment terms, revisions, special notes…" className={areaCls} /></Label>
+            </div>
+          )}
+        </StepBody>
+      )}
+      {phase === "gen" && (
+        <motion.div key="gen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center py-8 text-center">
+          <div className="gen-dots">{Array.from({ length: 60 }).map((_, i) => <span key={i} style={{ animationDelay: `${((i % 12) + Math.floor(i / 12)) * 0.07}s` }} />)}</div>
+          <GenSteps />
+        </motion.div>
+      )}
+      {phase === "done" && (
+        <motion.div key={`done-${version}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease }}>
+          <Preview design={design} tool={tool} title={title} client={client.name} company={client.company} project={project?.name ?? ""} overview={overview} amount={Number(amount || 0)} total={total} gst={gst} due={due} version={version} />
+        </motion.div>
+      )}
+    </Modal>
   );
 }
 
@@ -259,12 +227,6 @@ function GenSteps() {
   );
 }
 
-function Field({ label, action, children }: { label: string; action?: React.ReactNode; children: React.ReactNode }) {
-  return <label className="flex flex-col gap-1.5"><span className="flex items-center justify-between px-1 text-[12px] text-muted-foreground">{label}{action}</span>{children}</label>;
-}
-function Tick({ on }: { on: boolean }) {
-  return <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors ${on ? "bg-success text-primary-foreground" : "capsule"}`}>{on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}</span>;
-}
 
 function DesignThumb({ id }: { id: DesignOption["id"] }) {
   return (

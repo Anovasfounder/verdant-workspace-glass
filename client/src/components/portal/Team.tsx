@@ -181,7 +181,7 @@ function MemberEditor({ m, onClose, onToast }: { m: Member; onClose: () => void;
             {m.status === "active" && <GhostBtn onClick={() => { viewAs(m.id); onClose(); }}><ArrowLeftRight className="h-4 w-4" />View as</GhostBtn>}
             <InkBtn onClick={save}><Check className="h-4 w-4" />Save</InkBtn></>}
       </>}>
-      <Label label="Role" className="mb-4">
+      <Label group label="Role" className="mb-4">
         <Chips items={roleOrder.map((r) => ({ id: r, label: roles[r].label }))} value={f.role} onChange={(r) => setF({ ...f, role: r, title: f.title === roles[f.role].label ? roles[r].label : f.title, sections: defaultSections(r) })} />
         <p className="type-footnote mt-2 text-muted-foreground">{roles[f.role].hint}. Changing the role resets sections to its defaults.</p>
       </Label>
@@ -216,7 +216,7 @@ function MemberDraftModal({ onClose, onDone }: { onClose: () => void; onDone: (n
           <Label label="Name"><input autoFocus value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Priya Nair" className={fieldCls} /></Label>
           <Label label="Work email"><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="priya@studio.in" className={fieldCls} /></Label>
         </div>
-        <Label label="Role"><Chips items={roleOrder.map((r) => ({ id: r, label: roles[r].label }))} value={f.role} onChange={(r) => setF({ ...f, role: r, sections: defaultSections(r) })} /><p className="type-footnote mt-2 text-muted-foreground">{roles[f.role].hint}</p></Label>
+        <Label group label="Role"><Chips items={roleOrder.map((r) => ({ id: r, label: roles[r].label }))} value={f.role} onChange={(r) => setF({ ...f, role: r, sections: defaultSections(r) })} /><p className="type-footnote mt-2 text-muted-foreground">{roles[f.role].hint}</p></Label>
         <Label label="Job title" hint="Optional"><input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder={roles[f.role].label} className={fieldCls} /></Label>
         <Panel title="Sections they can open"><SectionToggles role={f.role} value={f.sections} onChange={(s) => setF({ ...f, sections: s })} /></Panel>
         <Panel title="Assign projects"><ProjectPicker role={f.role} value={f.projects} onChange={(p) => setF({ ...f, projects: p })} /></Panel>

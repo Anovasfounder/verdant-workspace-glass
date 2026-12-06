@@ -98,7 +98,7 @@ export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c:
             <Label label="Phone" hint="Optional"><input type="tel" value={f.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+91 98200 11223" className={fieldCls} /></Label>
             <ToggleRow label="WhatsApp is on the same number" on={f.sameWa} onChange={(v) => set("sameWa", v)} />
             {!f.sameWa && <Label label="WhatsApp number"><input type="tel" value={f.whatsapp} onChange={(e) => set("whatsapp", e.target.value)} placeholder="+91 …" className={fieldCls} /></Label>}
-            <Label label="Best way to reach them"><Chips items={["WhatsApp", "Email", "Phone", "Client portal"]} value={f.preferredChannel} onChange={(v) => set("preferredChannel", v)} /></Label>
+            <Label group label="Best way to reach them"><Chips items={["WhatsApp", "Email", "Phone", "Client portal"]} value={f.preferredChannel} onChange={(v) => set("preferredChannel", v)} /></Label>
           </div>
         )}
         {at === 2 && (
@@ -106,14 +106,14 @@ export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c:
             <Question title="Tell us about the business" sub={`Where ${first} works and how they found you.`} />
             <Label label="Company"><input autoFocus value={f.company} onChange={(e) => set("company", e.target.value)} placeholder="Asha Foods" className={fieldCls} /></Label>
             <Label label="Website" hint="Optional"><input value={f.website} onChange={(e) => set("website", e.target.value)} placeholder="ashafoods.in" className={fieldCls} /></Label>
-            <Label label="Industry"><Chips items={industries} value={f.industry} onChange={(v) => set("industry", f.industry === v ? "" : v)} /></Label>
-            <Label label="How they found you"><Chips items={sources} value={f.source} onChange={(v) => set("source", v)} /></Label>
+            <Label group label="Industry"><Chips items={industries} value={f.industry} onChange={(v) => set("industry", f.industry === v ? "" : v)} /></Label>
+            <Label group label="How they found you"><Chips items={sources} value={f.source} onChange={(v) => set("source", v)} /></Label>
           </div>
         )}
         {at === 3 && (
           <div className="space-y-6">
             <Question title="How do you bill them?" sub="Tax details and address are optional. Add them later if you don't have them yet." />
-            <Label label="Currency"><Chips items={["INR", "USD", "EUR", "GBP"] as const} value={f.currency} onChange={(v) => set("currency", v)} /></Label>
+            <Label group label="Currency"><Chips items={["INR", "USD", "EUR", "GBP"] as const} value={f.currency} onChange={(v) => set("currency", v)} /></Label>
             <Label label="Payment terms" hint="Days they get to pay an invoice"><TermsSlider value={f.paymentTerms} onChange={(v) => set("paymentTerms", v)} /></Label>
             <div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-6 sm:grid-cols-2">
               <Label label="GSTIN" hint={f.gstin && !gstOk ? <span className="text-destructive">15 characters</span> : "Optional"}><input value={f.gstin} maxLength={15} onChange={(e) => set("gstin", e.target.value.toUpperCase().replace(/\s/g, ""))} placeholder="27ABCDE1234F1Z5" className={`${fieldCls} font-mono uppercase`} /></Label>

@@ -7,6 +7,7 @@ import type { Audience } from "@/data/assistant";
 import { Calculator, Check, CircleCheck, ListTodo, Plus, Trash2, X } from "lucide-react";
 import { Lee } from "@/components/brand/Brand";
 import { glassFade } from "./Pop";
+import { fieldCls } from "./Forms";
 
 type Tool = "todo" | "calc" | "ai";
 interface Todo { id: string; text: string; done: boolean }
@@ -112,8 +113,8 @@ function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () =>
         {list.length === 0 && <li className="py-6 text-center text-[13px] text-muted-foreground">All clear. Add your first task.</li>}
       </ul>
       <form onSubmit={(e) => { e.preventDefault(); add(); }} className="m-4 mt-3 flex items-center gap-2">
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a task…" className="capsule h-11 min-w-0 flex-1 px-4 text-[13px] outline-none placeholder:text-muted-foreground" />
-        <button aria-label="Add task" className="ink-ball grid h-11 w-11 shrink-0 place-items-center rounded-full transition-transform active:scale-90"><Plus className="h-5 w-5" /></button>
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a task…" aria-label="New task" className={`${fieldCls} min-w-0 flex-1`} />
+        <button aria-label="Add task" className="grid h-12 w-12 shrink-0 place-items-center rounded-[10px] bg-ink text-ink-foreground transition-transform active:scale-95"><Plus className="h-5 w-5" /></button>
       </form>
     </Panel>
   );

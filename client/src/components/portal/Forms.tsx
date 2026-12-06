@@ -13,11 +13,18 @@ import { Layer, Switch } from "./Widgets";
 export const fieldCls = "form-field type-body h-12 w-full px-3.5";
 export const areaCls = "form-field type-body w-full resize-none px-3.5 py-3";
 
-export function Label({ label, hint, children, className = "" }: { label: string; hint?: ReactNode; children: ReactNode; className?: string }) {
+/** Field label: callout 500 above, optional footnote hint on the right, error below.
+ *  Use `group` when the child is a set of buttons (Chips, Options), so a click on the
+ *  label text doesn't press the first button. */
+export function Label({ label, hint, error, group, children, className = "" }: { label: string; hint?: ReactNode; error?: ReactNode; group?: boolean; children: ReactNode; className?: string }) {
+  const head = <span className="type-callout flex items-baseline justify-between gap-3 font-medium text-foreground"><span>{label}</span>{hint && <span className="type-footnote font-normal text-muted-foreground">{hint}</span>}</span>;
+  const tail = error ? <span className="type-footnote mt-1.5 block text-destructive">{error}</span> : null;
+  if (group) return <div role="group" aria-label={label} className={`block min-w-0 ${className}`}>{head}<div className="mt-2">{children}</div>{tail}</div>;
   return (
     <label className={`block min-w-0 ${className}`}>
-      <span className="type-callout flex items-baseline justify-between gap-3 font-medium text-foreground"><span>{label}</span>{hint && <span className="type-footnote font-normal text-muted-foreground">{hint}</span>}</span>
+      {head}
       <span className="mt-2 block">{children}</span>
+      {tail}
     </label>
   );
 }
@@ -52,9 +59,9 @@ export function Chips<T extends string>({ items, value, onChange, multi }: { ite
 }
 
 /** Big option cards with a title and a hint, for the main choice of a step. */
-export function Options<T extends string>({ items, value, onChange, cols = 2 }: { items: { id: T; label: ReactNode; hint?: ReactNode; icon?: ReactNode }[]; value: T; onChange: (v: T) => void; cols?: 2 | 3 }) {
+export function Options<T extends string>({ items, value, onChange, cols = 2 }: { items: { id: T; label: ReactNode; hint?: ReactNode; icon?: ReactNode }[]; value: T; onChange: (v: T) => void; cols?: 1 | 2 | 3 }) {
   return (
-    <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 ${cols === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+    <div className={`grid grid-cols-[minmax(0,1fr)] gap-2.5 ${cols === 3 ? "sm:grid-cols-3" : cols === 2 ? "sm:grid-cols-2" : ""}`}>
       {items.map((x) => {
         const on = value === x.id;
         return (
@@ -71,7 +78,7 @@ export function Options<T extends string>({ items, value, onChange, cols = 2 }: 
 }
 
 /** Small one-tap suggestions under a field (fills the field, doesn't replace typing). */
-export function QuickPicks<T extends string | number>({ items, value, onPick, format = String }: { items: readonly T[]; value?: T; onPick: (v: T) => void; format?: (v: T) => ReactNode }) {
+export function QuickPicks<T extends string | number>({ items, value, onPick, format = String }: { items: readonly T[]; value?: T | undefined; onPick: (v: T) => void; format?: (v: T) => ReactNode }) {
   return (
     <div className="mt-2.5 flex flex-wrap gap-1.5">
       {items.map((x) => (
@@ -173,11 +180,11 @@ export function Panel({ title, right, children, className = "" }: { title?: Reac
   );
 }
 
-export function GhostBtn({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
-  return <button type="button" onClick={onClick} disabled={disabled} className="type-callout flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] border border-foreground/15 bg-surface px-4 font-medium transition-colors hover:border-foreground/35 disabled:opacity-40 dark:bg-foreground/[0.04]">{children}</button>;
+export function GhostBtn({ children, onClick, disabled, label }: { children: ReactNode; onClick?: () => void; disabled?: boolean; label?: string }) {
+  return <button type="button" onClick={onClick} disabled={disabled} aria-label={label} className="type-callout flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-foreground/15 bg-surface px-4 font-medium transition-colors hover:border-foreground/35 disabled:opacity-40 dark:bg-foreground/[0.04]">{children}</button>;
 }
-export function InkBtn({ children, onClick, disabled, type = "button" }: { children: ReactNode; onClick?: () => void; disabled?: boolean; type?: "button" | "submit" }) {
-  return <motion.button type={type} whileTap={{ scale: 0.97 }} onClick={onClick} disabled={disabled} className="type-callout flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] bg-ink px-5 font-semibold text-ink-foreground disabled:opacity-40">{children}</motion.button>;
+export function InkBtn({ children, onClick, disabled, type = "button", form, full }: { children: ReactNode; onClick?: () => void; disabled?: boolean; type?: "button" | "submit"; form?: string; full?: boolean }) {
+  return <motion.button type={type} form={form} whileTap={{ scale: 0.97 }} onClick={onClick} disabled={disabled} className={`type-callout flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-ink px-5 font-semibold text-ink-foreground disabled:opacity-40 ${full ? "w-full" : ""}`}>{children}</motion.button>;
 }
 
 /** "press Enter ↵" next to the Next button. */
