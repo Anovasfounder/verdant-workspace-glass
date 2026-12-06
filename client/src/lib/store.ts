@@ -2,8 +2,11 @@ import { useSyncExternalStore } from "react";
 
 let accountScope = "";
 const scopeSubscribers = new Set<() => void>();
+/** Starting values that replace a store's own seed in one account scope (the /demo routes use these). */
+const scopeSeeds = new Map<string, Record<string, unknown>>();
 
-export function setAccountScope(accountId: string) {
+export function setAccountScope(accountId: string, seeds?: Record<string, unknown>) {
+  if (seeds) scopeSeeds.set(accountId, seeds);
   if (accountId === accountScope) return;
   accountScope = accountId;
   scopeSubscribers.forEach((fn) => fn());
@@ -13,6 +16,7 @@ export function setAccountScope(accountId: string) {
  * A tiny app-wide store saved in localStorage (front-end only; stands in for the backend).
  * Server render and the first client render use `seed`, so hydration matches; the saved
  * value takes over right after. Bump the key's version when the shape changes.
+ * An account scope can bring its own seed (see setAccountScope), keyed by `key`.
  */
 export function persisted<T>(key: string, seed: T) {
   let value = seed;
@@ -23,7 +27,7 @@ export function persisted<T>(key: string, seed: T) {
     const currentKey = storageKey();
     if (loadedKey === currentKey || typeof window === "undefined") return;
     loadedKey = currentKey;
-    value = seed;
+    value = (scopeSeeds.get(accountScope)?.[key] as T | undefined) ?? seed;
     try { const raw = localStorage.getItem(currentKey); if (raw) value = JSON.parse(raw) as T; } catch { /* keep seed */ }
   };
   const get = () => { load(); return value; };
@@ -39,7 +43,7 @@ export function persisted<T>(key: string, seed: T) {
     return () => { subs.delete(f); scopeSubscribers.delete(f); };
   };
   const use = () => useSyncExternalStore(subscribe, get, () => seed);
-  return { get, set, use, reset: () => set(seed) };
+  return { get, set, use, reset: () => set((scopeSeeds.get(accountScope)?.[key] as T | undefined) ?? seed) };
 }
 
 /** True once the app has hydrated in the browser (false during the server render). */

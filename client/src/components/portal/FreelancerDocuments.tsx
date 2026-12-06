@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import { Bell, Check, Download, Link2, Send, Wand2 } from "lucide-react";
-import { docSteps, fdocsSeed, kindLabel, stageIndex, waitingOnClient, type FDoc, type FDocKind } from "@/data/freelancerDocs";
-import { freelancerActivity, type ActivityThumb } from "@/data/activity";
+import { useWorkspaceData } from "@/data/workspace";
+import { docSteps, kindLabel, stageIndex, waitingOnClient, type FDoc, type FDocKind } from "@/data/freelancerDocs";
+import type { ActivityThumb } from "@/data/activity";
 import { inr } from "./useCountUp";
 import { haptic, useSheet } from "./Sheet";
 import { Thumb } from "./TopMenus";
@@ -68,7 +69,8 @@ function DocRow({ d, i, onSend, onNudge, nudged, onCopy }: { d: FDoc; i: number;
 }
 
 export function FreelancerDocumentsPage() {
-  const [docs, setDocs] = useState(fdocsSeed);
+  const data = useWorkspaceData();
+  const [docs, setDocs] = useState(data.documents);
   const [kind, setKind] = useState<FDocKind | "all">("all");
   const [nudged, setNudged] = useState<string[]>([]);
   const [toast, setToast] = useState<string | null>(null);
@@ -76,7 +78,7 @@ export function FreelancerDocumentsPage() {
   const list = useMemo(() => docs.filter((d) => kind === "all" || d.kind === kind), [docs, kind]);
   const waiting = waitingOnClient(docs).length;
   const drafts = docs.filter((d) => d.stage === "draft").length;
-  const docActivity = freelancerActivity.filter((a) => a.sheet === "documents" || a.icon === "paid");
+  const docActivity = data.activity.freelancer.filter((a) => a.sheet === "documents" || a.icon === "paid");
 
   return (
     <>

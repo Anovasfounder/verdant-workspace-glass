@@ -6,7 +6,9 @@ import {
 } from "lucide-react";
 import { SectionHead, Segmented } from "./Widgets";
 import { GhostBtn, InkBtn, Label, Modal, Options, Question, StepBody, StepRail, ToggleRow, areaCls, fieldCls } from "./Forms";
-import { designOptions, docTools, recentDocs, toolClients, toolProjects, type DesignOption, type DocTool, type ToolGroup } from "@/data/tools";
+import { useWorkspaceData } from "@/data/workspace";
+import { useSession } from "@/lib/session";
+import { designOptions, docTools, type DesignOption, type DocTool, type ToolGroup } from "@/data/tools";
 import { inr } from "./useCountUp";
 
 const icons = { presentation: Presentation, signature: FileSignature, receipt: Receipt, calculator: Calculator, list: ListChecks, lock: Lock, git: GitPullRequest, badge: BadgeCheck, bell: Bell, clipboard: ClipboardList, package: Package, repeat: Repeat } as const;
@@ -44,6 +46,7 @@ export function ToolsPage({ top }: { top: React.ReactNode }) {
   const [group, setGroup] = useState<(typeof groups)[number]>("All");
   const [q, setQ] = useState("");
   const [active, setActive] = useState<DocTool | null>(null);
+  const recentDocs = useWorkspaceData().tools.recent;
   const list = useMemo(() => docTools.filter((t) => (group === "All" || t.group === group) && (t.name + t.desc).toLowerCase().includes(q.toLowerCase())), [group, q]);
   return (
     <>
@@ -65,7 +68,7 @@ export function ToolsPage({ top }: { top: React.ReactNode }) {
       </motion.div>
       {list.length === 0 && <p className="mt-10 text-center text-[13px] text-muted-foreground">No tool matches "{q}".</p>}
 
-      <section className="mt-10">
+      {recentDocs.length > 0 && <section className="mt-10">
         <h2 className="px-1 text-[15px]">Recently generated</h2>
         <ul className="mt-3 flex flex-col gap-2">
           {recentDocs.map((d) => (
@@ -76,7 +79,7 @@ export function ToolsPage({ top }: { top: React.ReactNode }) {
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
 
       <AnimatePresence>{active && <Wizard key={active.id} tool={active} onClose={() => setActive(null)} />}</AnimatePresence>
     </>
@@ -88,19 +91,22 @@ const steps = ["Design", "Overview", "Client", "Project", "Details"] as const;
 function Wizard({ tool, onClose }: { tool: DocTool; onClose: () => void }) {
   const [step, setStep] = useState(0);
   const [design, setDesign] = useState<DesignOption["id"]>("studio");
-  const [title, setTitle] = useState(`${tool.name} for website redesign`);
+  const { clients: toolClients, projects: toolProjects } = useWorkspaceData().tools;
+  const studio = useSession()?.workspace ?? "";
+  const firstProject = toolProjects.find((p) => p.clientId === toolClients[0]?.id);
+  const [title, setTitle] = useState(firstProject ? `${tool.name} for ${firstProject.name.toLowerCase()}` : tool.name);
   const [overview, setOverview] = useState("");
-  const [clientId, setClientId] = useState("c1");
-  const [projectId, setProjectId] = useState("p1");
-  const [amount, setAmount] = useState("60000");
-  const [due, setDue] = useState("2026-12-20");
+  const [clientId, setClientId] = useState(toolClients[0]?.id ?? "");
+  const [projectId, setProjectId] = useState(firstProject?.id ?? "");
+  const [amount, setAmount] = useState(firstProject ? String(firstProject.budget) : "");
+  const [due, setDue] = useState("");
   const [notes, setNotes] = useState("");
   const [gst, setGst] = useState(true);
   const [phase, setPhase] = useState<"form" | "gen" | "done">("form");
   const [version, setVersion] = useState(1);
   const [sent, setSent] = useState(false);
   const [writing, setWriting] = useState(false);
-  const client = toolClients.find((c) => c.id === clientId)!;
+  const client = toolClients.find((c) => c.id === clientId) ?? { id: "", name: "", company: "", email: "" };
   const projects = toolProjects.filter((p) => p.clientId === clientId);
   const project = toolProjects.find((p) => p.id === projectId) ?? projects[0];
 
@@ -111,7 +117,7 @@ function Wizard({ tool, onClose }: { tool: DocTool; onClose: () => void }) {
   const total = Number(amount || 0) * (gst ? 1.18 : 1);
 
   const download = () => {
-    const html = `<!doctype html><meta charset="utf-8"><title>${title}</title><body style="font-family:-apple-system,Helvetica,sans-serif;max-width:640px;margin:48px auto;color:#222"><p style="color:#888;font-size:12px">${tool.name.toUpperCase()} · v${version}</p><h1>${title}</h1><p>For <b>${client.name}</b>, ${client.company}<br>Project: ${project?.name}</p><p>${overview || "Overview to be added."}</p><p>Amount: ₹${inr(Number(amount || 0))}${gst ? ` + 18% GST = <b>₹${inr(Math.round(total))}</b>` : ""}<br>Due: ${due}</p><p>${notes}</p><p style="color:#888;font-size:12px">From Arjun Studio</p></body>`;
+    const html = `<!doctype html><meta charset="utf-8"><title>${title}</title><body style="font-family:-apple-system,Helvetica,sans-serif;max-width:640px;margin:48px auto;color:#222"><p style="color:#888;font-size:12px">${tool.name.toUpperCase()} · v${version}</p><h1>${title}</h1><p>For <b>${client.name}</b>, ${client.company}<br>Project: ${project?.name}</p><p>${overview || "Overview to be added."}</p><p>Amount: ₹${inr(Number(amount || 0))}${gst ? ` + 18% GST = <b>₹${inr(Math.round(total))}</b>` : ""}<br>Due: ${due}</p><p>${notes}</p>${studio ? `<p style="color:#888;font-size:12px">From ${studio}</p>` : ""}</body>`;
     const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
     const a = document.createElement("a"); a.href = url; a.download = `${tool.name} - ${client.company}.html`; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
@@ -205,7 +211,7 @@ function Wizard({ tool, onClose }: { tool: DocTool; onClose: () => void }) {
       )}
       {phase === "done" && (
         <motion.div key={`done-${version}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease }}>
-          <Preview design={design} tool={tool} title={title} client={client.name} company={client.company} project={project?.name ?? ""} overview={overview} amount={Number(amount || 0)} total={total} gst={gst} due={due} version={version} />
+          <Preview design={design} studio={studio} tool={tool} title={title} client={client.name} company={client.company} project={project?.name ?? ""} overview={overview} amount={Number(amount || 0)} total={total} gst={gst} due={due} version={version} />
         </motion.div>
       )}
     </Modal>
@@ -243,7 +249,7 @@ function DesignThumb({ id }: { id: DesignOption["id"] }) {
   );
 }
 
-function Preview(p: { design: DesignOption["id"]; tool: DocTool; title: string; client: string; company: string; project: string; overview: string; amount: number; total: number; gst: boolean; due: string; version: number }) {
+function Preview(p: { design: DesignOption["id"]; tool: DocTool; title: string; client: string; company: string; project: string; studio: string; overview: string; amount: number; total: number; gst: boolean; due: string; version: number }) {
   const dueTxt = new Date(p.due).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   return (
     <div className="overflow-hidden rounded-[22px] bg-background shadow-soft select-text">
@@ -253,7 +259,7 @@ function Preview(p: { design: DesignOption["id"]; tool: DocTool; title: string; 
         {p.design !== "bold" && <><p className="text-ti text-[11px] font-medium uppercase tracking-[0.08em]">{p.tool.name} · v{p.version}</p><h3 className="mt-1 text-[18px]">{p.title}</h3></>}
         <div className="mt-4 grid grid-cols-2 gap-3 text-[12.5px]">
           <div><p className="text-muted-foreground">Prepared for</p><p className="font-medium">{p.client}</p><p className="text-muted-foreground">{p.company}</p></div>
-          <div className="text-right"><p className="text-muted-foreground">From</p><p className="font-medium">Arjun Studio</p><p className="text-muted-foreground">Due {dueTxt}</p></div>
+          <div className="text-right"><p className="text-muted-foreground">From</p><p className="font-medium">{p.studio || "Your studio"}</p><p className="text-muted-foreground">Due {dueTxt}</p></div>
         </div>
         <p className="mt-4 text-[13px] leading-relaxed text-foreground/80">{p.overview || `This ${p.tool.name.toLowerCase()} covers the ${p.project.toLowerCase()} for ${p.company}, with milestones, two revision rounds and weekly updates in your client portal.`}</p>
         <div className="mt-4 rounded-[16px] bg-muted/60 p-3 text-[12.5px]">

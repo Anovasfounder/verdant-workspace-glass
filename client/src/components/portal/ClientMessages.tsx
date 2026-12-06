@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, CheckCheck, Download, Eye, FileText, Mail, Phone, PenLine, Wallet } from "lucide-react";
-import { autoReplies, chatWith, cMessages, fallbackReply, quickReplies, type CMsg } from "@/data/clientMessages";
+import { quickReplies, type CMsg } from "@/data/clientMessages";
+import { useWorkspaceData } from "@/data/workspace";
 import { inr } from "./useCountUp";
 import { haptic, useSheet } from "./Sheet";
 import { Thumb } from "./TopMenus";
@@ -62,7 +63,14 @@ function Bubble({ m, last }: { m: CMsg; last: boolean }) {
 }
 
 export function MessagesPage() {
-  const [msgs, setMsgs] = useState(cMessages);
+  const chatWith = useWorkspaceData().clientMessages.with;
+  if (!chatWith) return <SectionHead eyebrow="Messages" title="No conversation yet" sub="Once your studio connects your portal, you can message them here." />;
+  return <Conversation chatWith={chatWith} />;
+}
+
+function Conversation({ chatWith }: { chatWith: { name: string; studio: string; online: boolean; replies: string } }) {
+  const { messages, autoReplies, fallbackReply } = useWorkspaceData().clientMessages;
+  const [msgs, setMsgs] = useState(messages);
   const [filter, setFilter] = useState<Filter>("all");
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
@@ -76,8 +84,11 @@ export function MessagesPage() {
     setFilter("all");
     setMsgs((l) => [...l, { id: `x${Date.now()}`, from: "me", kind: "text", text: t.trim(), time: "Now", day: "Today" }]);
     setText("");
+    // Sample replies (demo only) until messages come from the backend.
+    const reply = autoReplies[t] ?? fallbackReply;
+    if (!reply) return;
     setTimeout(() => setTyping(true), 600);
-    setTimeout(() => { setTyping(false); setMsgs((l) => [...l, { id: `y${Date.now()}`, from: "them", kind: "text", text: autoReplies[t] ?? fallbackReply, time: "Now", day: "Today" }]); }, 2000);
+    setTimeout(() => { setTyping(false); setMsgs((l) => [...l, { id: `y${Date.now()}`, from: "them", kind: "text", text: reply, time: "Now", day: "Today" }]); }, 2000);
   };
 
   let lastDay = "";
@@ -116,7 +127,7 @@ export function MessagesPage() {
 
       <aside className="hidden min-h-0 flex-col gap-4 lg:flex">
         <Widget i={0} innerClassName="p-5 text-center">
-          <div className="relative mx-auto w-fit"><span className="bg-success grid h-20 w-20 place-items-center rounded-[26px] text-[30px] font-semibold text-primary-foreground">A</span>
+          <div className="relative mx-auto w-fit"><span className="bg-success grid h-20 w-20 place-items-center rounded-[26px] text-[30px] font-semibold text-primary-foreground">{chatWith.name[0]?.toUpperCase()}</span>
             <span className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full border-[3px] border-surface bg-[oklch(0.72_0.18_150)]" /></div>
           <p className="type-headline mt-3">{chatWith.name}</p>
           <p className="type-footnote text-muted-foreground">{chatWith.studio} · {chatWith.replies}</p>

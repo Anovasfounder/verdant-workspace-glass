@@ -1,8 +1,12 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Check, ChevronDown, Maximize2, Minimize2, SquarePen } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
-import { aiEntities, aiGreeting, aiModels, aiPrompts, aiReply, leeTips, leeVerbs, type AiCard, type AiReply, type Audience } from "@/data/assistant";
+import { aiEntities, aiGreeting, aiModels, aiPrompts, aiReply, leeTips, leeVerbs, type AiCard, type AiContext, type AiReply, type Audience } from "@/data/assistant";
+import { toCard } from "@/data/projects";
+import { useWorkspaceData } from "@/data/workspace";
+import { useSession } from "@/lib/session";
+import { useMyProjects } from "./Workspace";
 import { Lee, type LeeMood } from "@/components/brand/Brand";
 import { glassFade } from "./Pop";
 
@@ -34,6 +38,15 @@ export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
   const [napping, setNapping] = useState(false);
   const [tip] = useState(() => leeTips[who][Math.floor(Math.random() * leeTips[who].length)]);
   const lastId = msgs[msgs.length - 1]?.id;
+  const data = useWorkspaceData();
+  const session = useSession();
+  const mine = useMyProjects();
+  const ctx: AiContext = useMemo(() => ({
+    name: who === "client" ? (session?.kind === "client" ? session.name : data.client.user.name) : session?.name ?? "",
+    data,
+    projects: who === "client" ? [] : mine.map(toCard),
+  }), [who, session, data, mine]);
+  const entities = useMemo(() => aiEntities(data), [data]);
 
   useEffect(() => { input.current?.focus(); return () => timers.current.forEach(clearTimeout); }, []);
   // Lee naps after a minute with nothing happening; any typing or message wakes him.
@@ -51,7 +64,7 @@ export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
     const ms = model.id === "deep" ? 1800 : 900;
     setMsgs((m) => [...m, { id: `${id}-q`, from: "me", text: t }, { id, from: "ai", pending: true, ms }]);
     setText("");
-    timers.current.push(window.setTimeout(() => setMsgs((m) => m.map((x): Msg => (x.id === id ? { id, from: "ai", pending: false, ms, reply: aiReply(t, who) } : x))), ms));
+    timers.current.push(window.setTimeout(() => setMsgs((m) => m.map((x): Msg => (x.id === id ? { id, from: "ai", pending: false, ms, reply: aiReply(t, who, ctx) } : x))), ms));
   };
   const reset = () => { timers.current.forEach(clearTimeout); setMsgs([]); setText(""); input.current?.focus(); };
 
@@ -95,8 +108,8 @@ export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
           {msgs.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-4 px-2 text-center">
               <Lee mood={napping ? "snoozing" : "hello"} size={76} label={napping ? "Lee is napping" : "Lee waves hello"} />
-              <div><p className="type-headline">{aiGreeting[who]}</p><p className="type-footnote mt-1 text-muted-foreground">I dig through your invoices, clients and projects so you don't have to.</p></div>
-              <Prompts list={aiPrompts[who]} onPick={ask} />
+              <div><p className="type-headline">{aiGreeting(who, ctx.name)}</p><p className="type-footnote mt-1 text-muted-foreground">I dig through your invoices, clients and projects so you don't have to.</p></div>
+              <Prompts list={aiPrompts(who, data)} onPick={ask} />
               <p className="type-footnote max-w-[30ch] text-muted-foreground"><span className="font-medium text-foreground/80">Tip:</span> {tip}</p>
             </div>
           ) : (
@@ -104,7 +117,7 @@ export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
               {msgs.map((m) => m.from === "me" ? (
                 <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring}
                   className="type-subhead ml-auto max-w-[85%] rounded-[20px] bg-ink px-4 py-2.5 text-ink-foreground">
-                  <Highlighted text={m.text} />
+                  <Highlighted text={m.text} entities={entities} />
                 </motion.div>
               ) : <Answer key={m.id} msg={m} model={model.id} live={m.id === lastId} napping={napping} onPick={ask} />)}
             </div>
@@ -141,8 +154,8 @@ function Prompts({ list, onPick }: { list: string[]; onPick: (q: string) => void
 }
 
 /** Your message with known names and topics underlined, like the tokens in the reference. */
-function Highlighted({ text }: { text: string }) {
-  const re = new RegExp(`\\b(${aiEntities.map((e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`, "gi");
+function Highlighted({ text, entities }: { text: string; entities: string[] }) {
+  const re = new RegExp(`\\b(${entities.map((e) => e.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`, "gi");
   const parts = text.split(re);
   return <>{parts.map((p, i) => (i % 2 ? <span key={i} className="underline decoration-[oklch(0.78_0.16_140)] decoration-2 underline-offset-[5px]">{p}</span> : p))}</>;
 }

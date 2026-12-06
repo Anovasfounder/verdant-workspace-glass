@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import { Check, Copy, Globe, Plus, Send, Share2, Star } from "lucide-react";
-import { leadsSeed } from "@/data/leads";
-import { platformColor, postsSeed, publicPage as pg, reviewAsks, sourceStats, testimonials, type Platform, type Post } from "@/data/marketing";
+import { platformColor, sourceStats, type Platform, type Post } from "@/data/marketing";
+import { useWorkspaceData } from "@/data/workspace";
 import { CountUp, inr } from "./useCountUp";
 import { haptic } from "./Sheet";
 import { Chips, GhostBtn, InkBtn, Label, fieldCls } from "./Forms";
@@ -11,7 +11,8 @@ import { EventRow, SectionHead, Segmented, Switch, Toast, WeekCalendar, Widget, 
 /* ---------- Public page card ---------- */
 function PublicPage({ onToast }: { onToast: (m: string) => void }) {
   const [available, setAvailable] = useState(true);
-  const max = Math.max(...pg.viewsTrend);
+  const pg = useWorkspaceData().marketing.page;
+  const max = Math.max(1, ...pg.viewsTrend);
   const share = async () => {
     haptic();
     const url = `https://${pg.url}`;
@@ -27,7 +28,7 @@ function PublicPage({ onToast }: { onToast: (m: string) => void }) {
         </div>
       }>
       <div className="flex items-start gap-4">
-        <motion.div whileHover={{ rotate: -3, scale: 1.04 }} className="bg-success grid h-16 w-16 shrink-0 place-items-center rounded-[22px] text-[26px] font-semibold text-primary-foreground">A</motion.div>
+        <motion.div whileHover={{ rotate: -3, scale: 1.04 }} className="bg-success grid h-16 w-16 shrink-0 place-items-center rounded-[22px] text-[26px] font-semibold text-primary-foreground">{(pg.name[0] ?? "Q").toUpperCase()}</motion.div>
         <div className="min-w-0 flex-1">
           <p className="text-[18px] font-semibold tracking-[-0.02em]">{pg.name}</p>
           <p className="text-[13px] text-muted-foreground">{pg.tagline}</p>
@@ -61,7 +62,7 @@ function PublicPage({ onToast }: { onToast: (m: string) => void }) {
 /* ---------- Content calendar ---------- */
 const TODAY = 1030;
 function ContentCalendar({ onToast }: { onToast: (m: string) => void }) {
-  const [posts, setPosts] = useState(postsSeed);
+  const [posts, setPosts] = useState(useWorkspaceData().marketing.posts);
   const [day, setDay] = useState(TODAY);
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState("");
@@ -107,10 +108,17 @@ function ContentCalendar({ onToast }: { onToast: (m: string) => void }) {
 
 /* ---------- Lead sources ---------- */
 function Sources() {
-  const stats = useMemo(() => sourceStats(leadsSeed), []);
-  const [sel, setSel] = useState(stats[0]!.source);
-  const max = Math.max(...stats.map((s) => s.value));
-  const s = stats.find((x) => x.source === sel)!;
+  const leads = useWorkspaceData().leads;
+  const stats = useMemo(() => sourceStats(leads), [leads]);
+  const [sel, setSel] = useState(stats[0]?.source);
+  const max = Math.max(1, ...stats.map((s) => s.value));
+  const s = stats.find((x) => x.source === sel);
+  if (!s) return (
+    <Widget i={3} innerClassName="p-5">
+      <p className="text-[15px] font-semibold">Where clients find you</p>
+      <p className="mt-3 text-[13px] text-muted-foreground">Once you add leads, you'll see which sources bring the most work.</p>
+    </Widget>
+  );
   return (
     <Widget i={3} innerClassName="p-5">
       <div className="flex items-center justify-between"><p className="text-[15px] font-semibold">Where clients find you</p><p className="text-[12px] text-muted-foreground">Tap a source</p></div>
@@ -140,6 +148,7 @@ function Sources() {
 /* ---------- Reviews ---------- */
 function Reviews({ onToast }: { onToast: (m: string) => void }) {
   const [asked, setAsked] = useState<string[]>([]);
+  const { testimonials, reviewAsks } = useWorkspaceData().marketing;
   return (
     <Widget i={4} innerClassName="p-5">
       <div className="flex items-center justify-between"><p className="text-[15px] font-semibold">Reviews</p><p className="text-[12px] text-muted-foreground">Happy clients bring new ones</p></div>
@@ -152,7 +161,8 @@ function Reviews({ onToast }: { onToast: (m: string) => void }) {
           </motion.figure>
         ))}
       </div>
-      <p className="mb-1 mt-4 text-[12px] font-medium text-muted-foreground">Good moments to ask</p>
+      {!testimonials.length && <p className="text-[13px] text-muted-foreground">No reviews yet. Ask a happy client when a project wraps up.</p>}
+      {reviewAsks.length > 0 && <p className="mb-1 mt-4 text-[12px] font-medium text-muted-foreground">Good moments to ask</p>}
       <ul>
         {reviewAsks.map((a) => {
           const done = asked.includes(a.id);
@@ -177,6 +187,7 @@ function Reviews({ onToast }: { onToast: (m: string) => void }) {
 
 /* ---------- Referrals ---------- */
 function Referral({ onToast }: { onToast: (m: string) => void }) {
+  const pg = useWorkspaceData().marketing.page;
   const [on, setOn] = useState(true);
   const [reward, setReward] = useState(1000);
   const msg = `Hi! If you know someone who needs a website or online store, send them to ${pg.url}. They get ₹${inr(reward)} off and you get ₹${inr(reward)} too 🙏`;
@@ -194,6 +205,7 @@ function Referral({ onToast }: { onToast: (m: string) => void }) {
 }
 
 export function MarketingPage() {
+  const pg = useWorkspaceData().marketing.page;
   const [toast, setToast] = useState<string | null>(null);
   return (
     <>

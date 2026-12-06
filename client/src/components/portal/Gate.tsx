@@ -6,13 +6,14 @@ import { membersStore, SessionContext } from "@/lib/session";
 import { setAccountScope } from "@/lib/store";
 
 /** Initializes browser data after the server has verified access to the portal. */
-export function Gate({ session, children }: { session: Session; children: ReactNode }) {
+/** `seeds` replace the stores' empty starting values for this account (used by /demo). */
+export function Gate({ session, seeds, children }: { session: Session; seeds?: Record<string, unknown>; children: ReactNode }) {
   const { accountId, kind, name, email } = session;
   const [readyAccount, setReadyAccount] = useState("");
   const [actingAs, setActingAs] = useState<string | null>(null);
 
   useEffect(() => {
-    setAccountScope(accountId);
+    setAccountScope(accountId, seeds);
     if (kind === "agency") {
       const members = membersStore.get();
       const owner = members.find((member) => member.id === "owner");
@@ -21,7 +22,7 @@ export function Gate({ session, children }: { session: Session; children: ReactN
       }
     }
     setReadyAccount(accountId);
-  }, [accountId, kind, name, email]);
+  }, [accountId, kind, name, email, seeds]);
 
   if (readyAccount !== accountId) return null;
   return (

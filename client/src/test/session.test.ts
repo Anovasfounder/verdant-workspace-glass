@@ -4,7 +4,7 @@ import { actorOf } from "@/lib/session";
 import { afterLogin, googleWorkspaceSetupPath, needsGoogleWorkspaceSetup, portalDestination, sessionFromUser } from "@/lib/identity";
 import { persisted, setAccountScope } from "@/lib/store";
 import { GSTIN_RE, PAN_RE } from "@/components/portal/ClientForm";
-import { seedMembers } from "@/data/team";
+import { seedMembers } from "@/data/demo/records";
 
 const user: User = {
   id: "auth-id",

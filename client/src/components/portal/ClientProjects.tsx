@@ -2,7 +2,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { BellRing, Check, MessageCircle, PenLine, Send, X } from "lucide-react";
-import { deliverables as seedDeliverables, phaseProgress, phases, project, type Deliverable, type Phase } from "@/data/clientProjects";
+import { phaseProgress, type Deliverable, type Phase } from "@/data/clientProjects";
+import { useWorkspaceData } from "@/data/workspace";
+import { daysUntil } from "@/lib/dates";
 import { haptic, useSheet } from "./Sheet";
 import { Chips, GhostBtn, InkBtn, Label, areaCls } from "./Forms";
 import { ProjectFlow } from "./ProjectFlow";
@@ -23,11 +25,19 @@ function Ring({ value, size = 56, stroke = 6, tone = "oklch(0.68 0.15 150)" }: {
 const phaseChip = { done: "capsule-done", current: "tag tag-peach", next: "capsule text-muted-foreground" } as const;
 
 /* ---------- Journey: swipeable phase cards + task detail ---------- */
+/** The client's project. Only used under ProjectView, which renders when there is one. */
+function useClientProject() {
+  const d = useWorkspaceData();
+  return { ...d.clientProjects, project: d.clientProjects.project!, today: d.client.today };
+}
+
 function Journey() {
-  const [sel, setSel] = useState(phases.find((p) => p.status === "current")!.id);
+  const { phases, project } = useClientProject();
+  const [sel, setSel] = useState((phases.find((p) => p.status === "current") ?? phases[0])?.id ?? "");
   const [mode, setMode] = useState<"flow" | "list">("flow");
   const { open } = useSheet();
-  const phase = phases.find((p) => p.id === sel)!;
+  const phase = phases.find((p) => p.id === sel);
+  if (!phase) return null;
   return (
     <Widget i={1} innerClassName="p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3 px-1">
@@ -36,7 +46,7 @@ function Journey() {
           : <button onClick={() => { haptic(); setMode("flow"); }} className="gloss-btn rounded-full px-3 py-1.5 text-[12px] font-medium">Flow view</button>}
       </div>
       {mode === "flow" ? (
-        <div className="mt-4"><ProjectFlow phases={phases} selected={sel} onSelect={setSel} onAsk={() => open("messages")} onList={() => setMode("list")} /></div>
+        <div className="mt-4"><ProjectFlow phases={phases} askLabel={project.lead ? `Ask ${project.lead.split(" ")[0]}` : "Ask your studio"} selected={sel} onSelect={setSel} onAsk={() => open("messages")} onList={() => setMode("list")} /></div>
       ) : (
       <div className="-mx-4 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:-mx-5 sm:px-5 lg:grid lg:grid-cols-4 lg:overflow-visible">
         {phases.map((p, i) => {
@@ -85,19 +95,21 @@ function TaskList({ phase }: { phase: Phase }) {
 /* ---------- Countdown ---------- */
 function Countdown({ onRemind, reminded }: { onRemind: () => void; reminded: boolean }) {
   const { open } = useSheet();
+  const { project, today } = useClientProject();
+  const days = Math.max(0, daysUntil(project.due, today) ?? 0);
   return (
     <Widget i={2} innerClassName="p-5">
       <div className="flex items-start justify-between gap-3">
         <div><p className="text-[13px] text-muted-foreground">Launch in</p>
-          <p className="display-num text-[64px] leading-[0.9]">20<span className="ml-1 text-[18px] font-semibold tracking-normal text-muted-foreground">days</span></p>
-          <p className="mt-1 text-[13px] text-muted-foreground">Sunday, {project.due}</p></div>
+          <p className="display-num text-[64px] leading-[0.9]">{days}<span className="ml-1 text-[18px] font-semibold tracking-normal text-muted-foreground">day{days === 1 ? "" : "s"}</span></p>
+          <p className="mt-1 text-[13px] text-muted-foreground">{project.due}</p></div>
         <div className="relative"><Ring value={project.progress} size={92} stroke={10} /><span className="absolute inset-0 grid place-items-center text-[17px] font-bold">{project.progress}%</span></div>
       </div>
       <div className="mt-4 flex flex-col gap-2">
-        <EventRow color="oklch(0.78 0.15 70)" title="Backend review call" sub={project.nextCall}
+        {project.nextCall && <EventRow color="oklch(0.78 0.15 70)" title="Next call" sub={project.nextCall}
           right={<motion.button whileTap={{ scale: 0.85 }} onClick={onRemind} aria-label="Remind me" className={`grid h-9 w-9 place-items-center rounded-full ${reminded ? "bg-success text-primary-foreground" : "gloss-btn"}`}>
-            <motion.span animate={reminded ? { rotate: [0, 18, -14, 8, 0] } : {}} transition={{ duration: 0.6 }}><BellRing className="h-4 w-4" /></motion.span></motion.button>} />
-        <EventRow color="oklch(0.62 0.13 150)" title="Store goes live" sub="Sunday, 20 Dec" />
+            <motion.span animate={reminded ? { rotate: [0, 18, -14, 8, 0] } : {}} transition={{ duration: 0.6 }}><BellRing className="h-4 w-4" /></motion.span></motion.button>} />}
+        <EventRow color="oklch(0.62 0.13 150)" title="Goes live" sub={project.due} />
       </div>
       <button onClick={() => open("messages")} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-medium text-ink-foreground"><MessageCircle className="h-4 w-4" />Message {project.lead.split(" ")[0]}</button>
     </Widget>
@@ -171,6 +183,7 @@ function Deliverables({ items, onOpen }: { items: Deliverable[]; onOpen: (d: Del
 /* ---------- Revisions: tokens you spend ---------- */
 const steps = ["Requested", "Accepted", "In progress", "Delivered"];
 function Revisions({ asking, setAsking, onSent }: { asking: boolean; setAsking: (v: boolean) => void; onSent: () => void }) {
+  const { project } = useClientProject();
   const [used, setUsed] = useState(project.revisionsUsed);
   const [kind, setKind] = useState("Design");
   const [text, setText] = useState("");
@@ -220,7 +233,15 @@ function Revisions({ asking, setAsking, onSent }: { asking: boolean; setAsking: 
 }
 
 export function ProjectsPage() {
-  const [items, setItems] = useState(seedDeliverables);
+  const { project } = useWorkspaceData().clientProjects;
+  if (!project) return <SectionHead eyebrow="Projects" title="No project yet" sub="Your studio hasn't shared a project with you yet. It will show up here once they do." />;
+  return <ProjectView />;
+}
+
+function ProjectView() {
+  const { project, phases, deliverables } = useClientProject();
+  const lead = project.lead.split(" ")[0] || "your studio";
+  const [items, setItems] = useState(deliverables);
   const [open, setOpen] = useState<Deliverable | null>(null);
   const [asking, setAsking] = useState(false);
   const [reminded, setReminded] = useState(false);
@@ -229,17 +250,17 @@ export function ProjectsPage() {
   const approve = (id: string) => {
     const d = items.find((x) => x.id === id);
     setItems((l) => l.map((x) => (x.id === id ? { ...x, status: "approved" } : x)));
-    setCele({ kind: "approve", title: `Sealed · ${d?.name ?? "delivery"} approved`, body: `${project.lead.split(" ")[0]} has your go-ahead. Thank you for the quick sign-off.` });
+    setCele({ kind: "approve", title: `Sealed · ${d?.name ?? "delivery"} approved`, body: `${lead} has your go-ahead. Thank you for the quick sign-off.` });
     setTimeout(() => setOpen(null), 1300);
   };
   return (
     <>
       <SectionHead eyebrow={`Built by ${project.freelancer}`} title={project.name} sub={`${project.progress}% done · started ${project.start} · launch ${project.due}`} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-5"><Journey /></div>
+        {phases.length > 0 && <div className="flex min-w-0 flex-col gap-5"><Journey /></div>}
         <div className="flex min-w-0 flex-col gap-5">
           <Countdown reminded={reminded} onRemind={() => { haptic(); setReminded((r) => !r); if (!reminded) setToast("We'll remind you an hour before"); }} />
-          <Revisions asking={asking} setAsking={setAsking} onSent={() => setToast("Change request sent to Arjun")} />
+          <Revisions asking={asking} setAsking={setAsking} onSent={() => setToast(`Change request sent to ${lead}`)} />
           <Deliverables items={items} onOpen={setOpen} />
         </div>
       </div>

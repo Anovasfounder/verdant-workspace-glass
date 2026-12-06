@@ -42,17 +42,6 @@ export interface Moment {
   title: string; stat: string; thanks: string; deliverables: string[];
 }
 
-export const moments: Moment[] = [
-  { phaseId: "p1", wrap: "lilac", title: "Your brand found its look", stat: "3 designs · approved in 2 days", deliverables: ["d4"],
-    thanks: "Your quick feedback on the moodboard saved us a whole week. Thank you, Asha." },
-  { phaseId: "p2", wrap: "peach", title: "Your store came to life", stat: "6 pages · phone and desktop", deliverables: ["d2", "d3"],
-    thanks: "The product pages are some of our favourite work this year. Your photos made them sing." },
-  { phaseId: "p3", wrap: "lime", title: "Cart, checkout and payments", stat: "Products, cart and UPI checkout", deliverables: ["d1"],
-    thanks: "The engine room. Once this is in, your store can take real orders." },
-  { phaseId: "p4", wrap: "sky", title: "Launch day", stat: "Go live + 2 weeks of support", deliverables: [],
-    thanks: "The big one. We'll be right there with you when the first order comes in." },
-];
-
 export type MomentState = "unwrap" | "open" | "progress" | "sealed";
 
 /** A finished phase is ready to unwrap (or already open); the current one shows progress; later ones are sealed. */

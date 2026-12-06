@@ -8,15 +8,10 @@ import { Calculator, Check, CircleCheck, ListTodo, Plus, Trash2, X } from "lucid
 import { Lee } from "@/components/brand/Brand";
 import { glassFade } from "./Pop";
 import { fieldCls } from "./Forms";
+import { useWorkspaceData } from "@/data/workspace";
 
 type Tool = "todo" | "calc" | "ai";
 interface Todo { id: string; text: string; done: boolean }
-const seed: Todo[] = [
-  { id: "1", text: "Reply to client feedback", done: true },
-  { id: "2", text: "Send invoice 015", done: true },
-  { id: "3", text: "Export assets for handoff", done: false },
-  { id: "4", text: "Follow up with Meera", done: false },
-];
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 
 export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { storageKey?: string; audience?: Audience }) {
@@ -76,7 +71,7 @@ function Panel({ title, sub, onClose, children }: { title: string; sub: string; 
 }
 
 function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () => void }) {
-  const [list, setList] = useState<Todo[]>(seed);
+  const [list, setList] = useState<Todo[]>(useWorkspaceData().todos);
   const [text, setText] = useState("");
   useEffect(() => { try { const v = localStorage.getItem(storageKey); if (v) setList(JSON.parse(v)); } catch { /* ignore */ } }, [storageKey]);
   useEffect(() => { localStorage.setItem(storageKey, JSON.stringify(list)); }, [list, storageKey]);

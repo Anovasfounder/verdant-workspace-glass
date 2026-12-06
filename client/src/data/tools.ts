@@ -3,6 +3,7 @@ export type ToolGroup = "Sales" | "Legal" | "Money" | "Project";
 export interface DocTool { id: string; name: string; desc: string; group: ToolGroup; tint: ToolTint; icon: string; popular?: boolean }
 export interface ToolClient { id: string; name: string; company: string; email: string }
 export interface ToolProject { id: string; clientId: string; name: string; budget: number; due: string }
+export interface RecentDoc { id: string; tool: string; title: string; client: string; when: string; status: string }
 export interface DesignOption { id: "minimal" | "studio" | "bold"; name: string; note: string }
 
 export const docTools: DocTool[] = [
@@ -20,29 +21,9 @@ export const docTools: DocTool[] = [
   { id: "retainer", name: "Retainer agreement", desc: "Monthly hours, price and rollover rules.", group: "Legal", tint: "lilac", icon: "repeat" },
 ];
 
-export const toolClients: ToolClient[] = [
-  { id: "c1", name: "Asha Rao", company: "Asha Foods", email: "asha@ashafoods.in" },
-  { id: "c2", name: "Meera Iyer", company: "Bloom Studio", email: "meera@bloom.studio" },
-  { id: "c3", name: "Kabir Shah", company: "Northwind Tea", email: "kabir@northwind.co" },
-  { id: "c4", name: "Ritu Verma", company: "Pixel & Co", email: "ritu@pixelco.in" },
-];
-
-export const toolProjects: ToolProject[] = [
-  { id: "p1", clientId: "c1", name: "Website redesign", budget: 60000, due: "20 Dec" },
-  { id: "p2", clientId: "c1", name: "Menu photography", budget: 18000, due: "8 Jan" },
-  { id: "p3", clientId: "c2", name: "Brand identity", budget: 45000, due: "15 Dec" },
-  { id: "p4", clientId: "c3", name: "Packaging design", budget: 32000, due: "30 Dec" },
-  { id: "p5", clientId: "c4", name: "Social media kit", budget: 22000, due: "12 Jan" },
-];
-
 export const designOptions: DesignOption[] = [
   { id: "minimal", name: "Minimal", note: "Quiet, lots of white space" },
   { id: "studio", name: "Studio", note: "Soft colour band, your logo" },
   { id: "bold", name: "Bold", note: "Big title, dark header" },
 ];
 
-export const recentDocs = [
-  { id: "r1", tool: "Invoice", title: "INV-015 · Website redesign", client: "Asha Foods", when: "2h ago", status: "Sent" },
-  { id: "r2", tool: "Contract", title: "Contract v2 · Website redesign", client: "Asha Foods", when: "Yesterday", status: "Waiting" },
-  { id: "r3", tool: "Proposal", title: "Brand identity proposal", client: "Bloom Studio", when: "3 days ago", status: "Accepted" },
-];

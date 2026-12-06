@@ -5,6 +5,7 @@ import { Layer, SectionHead, Segmented, Toast } from "./Widgets";
 import { ClientForm, PortalSettings } from "./ClientForm";
 import { intent } from "./Forms";
 import { clientsStore } from "@/lib/session";
+import { useWorkspaceData } from "@/data/workspace";
 import { statusLabel, type ClientProfile, type ClientStatus } from "@/data/clients";
 import { reveal } from "./reveal";
 
@@ -21,6 +22,8 @@ function Avatar({ name, size = 36, ring = false }: { name: string; size?: number
 
 function Insight({ clients }: { clients: ClientProfile[] }) {
   const due = clients.reduce((s, c) => s + c.outstanding, 0);
+  const late = useWorkspaceData().money.requests.find((r) => r.status === "overdue");
+  const tip = late ? `${late.client}'s ${late.invoice} is overdue. A gentle nudge works best today.` : due ? "Send a friendly reminder before invoices fall due." : "Everyone is paid up.";
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease }} className="relative pt-7">
       <div aria-hidden className="absolute inset-x-4 top-0 flex justify-center gap-2 sm:inset-x-10 sm:gap-3">
@@ -35,7 +38,7 @@ function Insight({ clients }: { clients: ClientProfile[] }) {
         <span className="gloss-btn grid h-12 w-12 shrink-0 place-items-center rounded-full"><Lightbulb className="h-5 w-5" /></span>
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold">Client insights</p>
-          <p className="text-[13px] text-muted-foreground"><span className="font-semibold text-primary">{inr(due)}</span> is still with clients. Asha's invoice is 5 days late — a gentle nudge works best today.</p>
+          <p className="text-[13px] text-muted-foreground"><span className="font-semibold text-primary">{inr(due)}</span> is still with clients. {tip}</p>
         </div>
         <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
       </div>

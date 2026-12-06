@@ -1,7 +1,8 @@
 import { AnimatePresence, animate, motion, useMotionValue, useTransform, type PanInfo } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Check, CheckCheck, ChevronDown, Flag, IndianRupee, MessageCircle, Pin, RefreshCcw, Search, X } from "lucide-react";
-import { kindMeta, threadsSeed, type ChatKind, type ChatMsg, type Thread } from "@/data/chats";
+import { useWorkspaceData } from "@/data/workspace";
+import { kindMeta, type ChatKind, type ChatMsg, type Thread } from "@/data/chats";
 import { SectionHead, Segmented } from "./Widgets";
 import { Composer, ComposerChip } from "./Composer";
 import { reveal } from "./reveal";
@@ -161,10 +162,11 @@ function Conversation({ t, tab, onBack, onSend, onToggle }: { t: Thread; tab: Ta
 }
 
 export function ChatsPage({ top }: { top: ReactNode }) {
-  const [threads, setThreads] = useState<Thread[]>(threadsSeed);
+  const seed = useWorkspaceData().threads;
+  const [threads, setThreads] = useState<Thread[]>(seed);
   const [tab, setTab] = useState<Tab>("all");
   const [q, setQ] = useState("");
-  const [openId, setOpenId] = useState<string | null>(threadsSeed[0]!.id);
+  const [openId, setOpenId] = useState<string | null>(seed[0]?.id ?? null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [tip, setTip] = useState(true);
 

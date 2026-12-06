@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { canManageTeam, canSee, defaultSections, visibleProjects } from "@/lib/access";
-import { seedMembers } from "@/data/team";
+import { seedMembers } from "@/data/demo/records";
 
 const owner = seedMembers[0]!;
 const dev = seedMembers.find((m) => m.role === "developer")!;

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "bun:test";
-import { clampPage, defaultKit, defaultNote, kitCode, kitPages, momentState, moments, openedCount } from "@/data/welcome";
-import { phases } from "@/data/clientProjects";
+import { clampPage, defaultKit, defaultNote, kitCode, kitPages, momentState, openedCount } from "@/data/welcome";
+import { moments, phases } from "@/data/demo/records";
 import { welcome, welcomeOf, welcomeStore } from "@/lib/welcome";
 
 beforeEach(() => { localStorage.clear(); welcomeStore.reset(); });

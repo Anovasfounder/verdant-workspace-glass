@@ -5,9 +5,9 @@ import { SecLabel, rise } from "./HomeSections";
 import { Confetti, GiftBox } from "./Gifts";
 import { haptic, useSheet } from "./Sheet";
 import { ActionPill, CountTile, Layer, ThumbStack } from "./Widgets";
-import { clientToday } from "@/data/client";
-import { deliverables, phaseProgress, phases, project, type Phase } from "@/data/clientProjects";
-import { momentState, moments, openedCount, type Moment, type MomentState } from "@/data/welcome";
+import { phaseProgress, type Phase } from "@/data/clientProjects";
+import { useWorkspaceData } from "@/data/workspace";
+import { momentState, openedCount, type Moment, type MomentState } from "@/data/welcome";
 import { daysUntil } from "@/lib/dates";
 import { useSession } from "@/lib/session";
 import { useWelcome, welcome } from "@/lib/welcome";
@@ -22,6 +22,7 @@ import { useWelcome, welcome } from "@/lib/welcome";
 const size = "min(40vw, clamp(150px, 12vw, 250px))";
 
 function Caption({ phase, state, pct }: { phase: Phase; state: MomentState; pct: number }) {
+  const clientToday = useWorkspaceData().client.today;
   const days = daysUntil(phase.when, clientToday);
   const sub = state === "unwrap" ? "Ready to unwrap" : state === "open" ? "Opened · tap to look again" : state === "progress" ? `In progress · ${pct}%` : days !== null && days > 0 ? `Opens ${phase.when} · ${days} days` : "Coming up";
   return (
@@ -33,6 +34,7 @@ function Caption({ phase, state, pct }: { phase: Phase; state: MomentState; pct:
 }
 
 function MomentTile({ m, phase, state, opening, i, onPick }: { m: Moment; phase: Phase; state: MomentState; opening: boolean; i: number; onPick: () => void }) {
+  const clientToday = useWorkspaceData().client.today;
   const pct = phaseProgress(phase);
   const days = daysUntil(phase.when, clientToday) ?? 0;
   const live = state === "unwrap" || state === "open";
@@ -57,6 +59,7 @@ function MomentTile({ m, phase, state, opening, i, onPick }: { m: Moment; phase:
 }
 
 function Reveal({ m, phase, onClose }: { m: Moment; phase: Phase; onClose: () => void }) {
+  const { deliverables, project } = useWorkspaceData().clientProjects;
   const { open } = useSheet();
   const made = deliverables.filter((d) => m.deliverables.includes(d.id));
   return (
@@ -83,7 +86,7 @@ function Reveal({ m, phase, onClose }: { m: Moment; phase: Phase; onClose: () =>
           )}
           <blockquote className="relative mt-5 rounded-[20px] bg-foreground/[0.04] p-4">
             <p className="type-body">“{m.thanks}”</p>
-            <footer className="type-footnote mt-2 font-medium text-muted-foreground">{project.lead}, {project.freelancer}</footer>
+            <footer className="type-footnote mt-2 font-medium text-muted-foreground">{project ? `${project.lead}, ${project.freelancer}` : ""}</footer>
           </blockquote>
           <div className="relative mt-5 flex flex-wrap justify-end gap-2">
             <ActionPill label="Keep it" onClick={onClose} icon={<X className="h-4 w-4" />} />
@@ -97,11 +100,12 @@ function Reveal({ m, phase, onClose }: { m: Moment; phase: Phase; onClose: () =>
 
 export function Moments({ no = "03" }: { no?: string }) {
   const s = useSession();
-  const id = s?.kind === "client" ? s.clientId ?? "asha" : "asha";
+  const id = s?.kind === "client" ? s.clientId ?? "" : "";
+  const { moments, clientProjects: { phases } } = useWorkspaceData();
   const w = useWelcome(id);
   const [opening, setOpening] = useState<string | null>(null);
   const [shown, setShown] = useState<string | null>(null);
-  const list = moments.map((m) => ({ m, phase: phases.find((p) => p.id === m.phaseId)! })).filter((x) => x.phase);
+  const list = moments.flatMap((m) => { const phase = phases.find((p) => p.id === m.phaseId); return phase ? [{ m, phase }] : []; });
   const count = openedCount(list.map((x) => ({ phaseId: x.m.phaseId, status: x.phase.status })), w.moments);
   const pick = (m: Moment, state: MomentState) => {
     if (opening) return;
@@ -110,6 +114,7 @@ export function Moments({ no = "03" }: { no?: string }) {
     setTimeout(() => { welcome.unwrap(id, m.phaseId); setOpening(null); setShown(m.phaseId); }, 900);
   };
   const reveal = list.find((x) => x.m.phaseId === shown);
+  if (!list.length) return null;
   return (
     <motion.section {...rise(8)} className="flex flex-col gap-g">
       <SecLabel no={no} title="Moments" />

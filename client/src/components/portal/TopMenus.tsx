@@ -91,7 +91,7 @@ export function BellMenu({ items, account, label = "Notifications" }: { items: A
 }
 
 /** Profile dropdown: who you are, settings, upgrade, and a big dark sign-out. */
-export function ProfileMenu({ name, org, letter, extra, switcher, actions }: { name: string; org: string; letter: string; extra?: { label: string; to: "/" | "/client" } | undefined; switcher?: boolean; actions?: { label: string; icon: React.ReactNode; onClick: () => void }[] }) {
+export function ProfileMenu({ name, org, letter, extra, switcher, actions }: { name: string; org: string; letter: string; extra?: { label: string; to: string } | undefined; switcher?: boolean; actions?: { label: string; icon: React.ReactNode; onClick: () => void }[] }) {
   const [open, setOpen] = useState(false);
   const [bye, startSignOut] = useTransition();
   const [signOutError, setSignOutError] = useState("");

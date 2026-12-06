@@ -261,6 +261,6 @@ export function Projects({ items, no = "03" }: { items: Project[]; no?: string }
   );
 }
 
-function Empty({ text }: { text: string }) {
+export function Empty({ text }: { text: string }) {
   return <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground"><Inbox className="h-6 w-6" /><p className="text-sm">{text}</p></div>;
 }
