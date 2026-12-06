@@ -70,7 +70,7 @@ export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
 
   return (
     <motion.div layout transition={spring} className={`relative ${wide ? "w-[min(460px,calc(100vw-24px))]" : "w-[min(360px,calc(100vw-24px))]"}`}>
-      <motion.div variants={glassFade} className={`pop-glass flex flex-col overflow-hidden rounded-[30px] ${wide ? "h-[min(640px,calc(100dvh-230px))] md:h-[min(640px,calc(100dvh-200px))]" : "h-[min(520px,calc(100dvh-230px))] md:h-[min(520px,calc(100dvh-200px))]"}`}>
+      <motion.div variants={glassFade} className={`pop-glass flex flex-col overflow-hidden rounded-[30px] ${wide ? "h-[min(640px,calc(100dvh-230px))] md:h-[min(640px,calc(100dvh-64px))]" : "h-[min(520px,calc(100dvh-230px))] md:h-[min(520px,calc(100dvh-64px))]"}`}>
         {/* Header: model picker, new chat, expand */}
         <div className="relative flex items-center gap-2 border-b border-[var(--hairline)] px-3 py-3">
           {msgs.length > 0 && (

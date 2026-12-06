@@ -40,7 +40,9 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
     { id: "ai", label: "Ask Lee", icon: null },
   ];
   return (
-    <div ref={root} className="quick-dock fixed bottom-20 right-3 z-40 flex flex-col items-end gap-3 sm:right-6 md:bottom-8">
+    // Phones: the panel opens above the dock (which shrinks to the open tool's button).
+    // Desktop: it opens beside the dock, bottom edges aligned, so a tall panel never runs off the top.
+    <div ref={root} className="quick-dock fixed bottom-20 right-3 z-40 flex flex-col items-end gap-3 sm:right-6 md:bottom-8 md:flex-row md:items-end">
       <AnimatePresence mode="wait">
         {open && (
           <motion.div key={open} initial="hidden" animate="shown" exit="hidden" variants={{ hidden: { y: 14, scale: 0.96, transition: { duration: 0.15 } }, shown: { y: 0, scale: 1, transition: spring } }} className="origin-bottom-right">
