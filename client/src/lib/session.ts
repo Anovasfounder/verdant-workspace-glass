@@ -3,6 +3,8 @@ import { persisted } from "./store";
 import { seedMembers, type Member } from "@/data/team";
 import { seedProjects, type ProjectFull } from "@/data/projects";
 import { clientProfiles, type ClientProfile } from "@/data/clients";
+import { seedMeetings, type Meeting } from "@/data/meetings";
+import { seedAutomations, seedConnections, seedSubscription, seedTickets, type AutomationId, type Connection, type IntegrationId, type Subscription, type Ticket } from "@/data/settings";
 import type { Session } from "./identity";
 
 export { firstName } from "./identity";
@@ -10,6 +12,11 @@ export { firstName } from "./identity";
 export const membersStore = persisted<Member[]>("verdant-members:v1", seedMembers);
 export const projectsStore = persisted<ProjectFull[]>("verdant-projects:v1", seedProjects);
 export const clientsStore = persisted<ClientProfile[]>("verdant-clients:v1", clientProfiles);
+export const meetingsStore = persisted<Meeting[]>("verdant-meetings:v1", seedMeetings());
+export const connectionsStore = persisted<Partial<Record<IntegrationId, Connection>>>("verdant-connections:v1", seedConnections);
+export const automationsStore = persisted<Partial<Record<AutomationId, boolean>>>("verdant-automations:v1", seedAutomations);
+export const subscriptionStore = persisted<Subscription>("verdant-subscription:v1", seedSubscription);
+export const ticketsStore = persisted<Ticket[]>("verdant-tickets:v1", seedTickets);
 
 export const SessionContext = createContext<{
   session: Session | null;

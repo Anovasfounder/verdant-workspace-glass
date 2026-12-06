@@ -7,7 +7,7 @@
  * the surface under the icon: light UI → light, dark UI or an ink fill → dark.
  * Use for icons shown at about 24px and up (section icons). Small inline UI icons stay lucide.
  */
-export const glossIcons = ["home", "folder", "analytics", "chat", "megaphone", "briefcase", "documents", "wallet", "wand", "users"] as const;
+export const glossIcons = ["home", "folder", "analytics", "chat", "megaphone", "briefcase", "documents", "wallet", "wand", "users", "settings", "connections", "calendar", "calculator", "todo", "pulse"] as const;
 export type GlossName = (typeof glossIcons)[number];
 
 export function GlossIcon({ name, className = "" }: { name: GlossName; className?: string }) {

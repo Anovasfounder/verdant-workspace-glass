@@ -102,7 +102,7 @@ export function TopPill() {
       <SearchMenu items={freelancerSearch} />
       <NewMenu />
       <BellMenu items={freelancerActivity} account={session?.email ?? "arjun@arjunstudio.in"} />
-      <ProfileMenu name={name} org={org} letter={name[0]?.toUpperCase() ?? "A"} switcher={session?.kind === "agency"} />
+      <ProfileMenu name={name} org={org} letter={name[0]?.toUpperCase() ?? "A"} switcher={session?.kind === "agency"} settings />
     </motion.div>
   );
 }

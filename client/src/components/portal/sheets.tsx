@@ -32,6 +32,7 @@ const Tools = lazyNamed<{ top: ReactNode }>(() => import("./Tools"), "ToolsPage"
 const Projects = lazyNamed(() => import("./ClientProjects"), "ProjectsPage");
 const WorkProjects = lazyNamed(() => import("./ProjectsBoard"), "ProjectsPage");
 const Team = lazyNamed(() => import("./Team"), "TeamPage");
+const Settings = lazyNamed(() => import("./Settings"), "SettingsPage");
 const CDocs = lazyNamed<{ top: ReactNode; freelancer: string }>(() => import("./ClientDocuments"), "DocumentsPage");
 const Payments = lazyNamed(() => import("./ClientPayments"), "PaymentsPage");
 const Messages = lazyNamed(() => import("./ClientMessages"), "MessagesPage");
@@ -46,6 +47,8 @@ export const freelancerSheets: SheetDef[] = [
   { id: "money", title: "Money", eyebrow: "Earnings", preload: Money.preload, render: () => guard("money", "money", <Money.C top={null} />) },
   { id: "tools", title: "Tools", eyebrow: "Generators", preload: Tools.preload, render: () => guard("tools", "tools", <Tools.C top={null} />) },
   { id: "team", title: "Team", eyebrow: "Agency", skeleton: "clients", preload: Team.preload, render: () => guard("team", "clients", <Team.C />) },
+  // Account settings: opened from the profile menu, not the dock. Everyone signed in can open it.
+  { id: "settings", title: "Settings", eyebrow: "Account", skeleton: "clients", preload: Settings.preload, render: () => wrap("clients", <Settings.C />) },
 ];
 
 export const clientSheets: SheetDef[] = [

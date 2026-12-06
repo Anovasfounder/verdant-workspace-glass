@@ -4,12 +4,14 @@ import { useSession } from "@/lib/session";
 import { useSheet } from "./Sheet";
 import { AssistantPanel } from "./AssistantPanel";
 import type { Audience } from "@/data/assistant";
-import { Calculator, Check, CircleCheck, ListTodo, Plus, Trash2, X } from "lucide-react";
+import { Check, CircleCheck, Plus, Trash2 } from "lucide-react";
 import { Lee } from "@/components/brand/Brand";
-import { glassFade } from "./Pop";
+import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
+import { DockPanel as Panel } from "./DockPanel";
+import { MeetingsPanel } from "./Meetings";
 import { fieldCls } from "./Forms";
 
-type Tool = "todo" | "calc" | "ai";
+type Tool = "meet" | "todo" | "calc" | "ai";
 interface Todo { id: string; text: string; done: boolean }
 const seed: Todo[] = [
   { id: "1", text: "Reply to client feedback", done: true },
@@ -35,42 +37,30 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
     window.addEventListener("pointerdown", onDown, true);
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown, true); };
   }, [open]);
-  const tools = [
-    { id: "calc" as const, label: "Calculator", Icon: Calculator },
-    { id: "todo" as const, label: "To-do", Icon: ListTodo },
-    { id: "ai" as const, label: "Ask Lee", Icon: null },
+  // Meetings are booked with clients, so only the workspace side gets the scheduler.
+  const tools: { id: Tool; label: string; icon: GlossName | null }[] = [
+    ...(audience === "freelancer" ? [{ id: "meet" as const, label: "Meetings", icon: "calendar" as const }] : []),
+    { id: "calc", label: "Calculator", icon: "calculator" },
+    { id: "todo", label: "To-do", icon: "todo" },
+    { id: "ai", label: "Ask Lee", icon: null },
   ];
   return (
     <div ref={root} className="quick-dock fixed bottom-20 right-3 z-40 flex flex-col items-end gap-3 sm:right-6 md:bottom-8">
       <AnimatePresence mode="wait">
         {open && (
           <motion.div key={open} initial="hidden" animate="shown" exit="hidden" variants={{ hidden: { y: 14, scale: 0.96, transition: { duration: 0.15 } }, shown: { y: 0, scale: 1, transition: spring } }} className="origin-bottom-right">
-            {open === "todo" ? <TodoPanel key={accountKey} storageKey={accountKey} onClose={() => setOpen(null)} /> : open === "calc" ? <CalcPanel onClose={() => setOpen(null)} /> : <AssistantPanel who={audience} />}
+            {open === "meet" ? <MeetingsPanel onClose={() => setOpen(null)} /> : open === "todo" ? <TodoPanel key={accountKey} storageKey={accountKey} onClose={() => setOpen(null)} /> : open === "calc" ? <CalcPanel onClose={() => setOpen(null)} /> : <AssistantPanel who={audience} />}
           </motion.div>
         )}
       </AnimatePresence>
       <nav className="glass flex flex-col gap-2 rounded-full p-2" aria-label="Quick tools">
         {tools.map((t) => (
           <button key={t.id} onClick={() => setOpen((v) => (v === t.id ? null : t.id))} title={t.label} aria-label={t.label}
-            className={`tool-shine ${open && open !== t.id ? "max-md:hidden" : ""} relative grid h-11 w-11 place-items-center overflow-hidden rounded-full transition-transform hover:scale-105 active:scale-95 ${open === t.id ? `ink-ball${t.id === "ai" ? " lee-on" : ""}` : "gloss-btn"}`}>
-            {t.Icon ? <t.Icon className="relative h-[18px] w-[18px]" strokeWidth={2} /> : <Lee size={28} still={open === "ai"} className="relative" />}
+            className={`tool-shine ${open && open !== t.id ? "max-md:hidden" : ""} relative grid h-11 w-11 place-items-center overflow-hidden rounded-full transition-transform hover:scale-105 active:scale-95 ${open === t.id ? `ink-ball on-ink${t.id === "ai" ? " lee-on" : ""}` : "gloss-btn"}`}>
+            {t.icon ? <GlossIcon name={t.icon} className="relative !h-[26px] !w-[26px]" /> : <Lee size={28} still={open === "ai"} className="relative" />}
           </button>
         ))}
       </nav>
-    </div>
-  );
-}
-
-function Panel({ title, sub, onClose, children }: { title: string; sub: string; onClose: () => void; children: React.ReactNode }) {
-  return (
-    <div className="relative w-[min(340px,calc(100vw-24px))]">
-      <motion.div variants={glassFade} className="pop-glass relative max-h-[calc(100dvh-230px)] overflow-y-auto overscroll-contain rounded-[30px] [scrollbar-width:none] md:max-h-[calc(100dvh-200px)]">
-        <div className="flex items-start justify-between px-5 pt-5">
-          <div><p className="text-[12px] text-muted-foreground">{sub}</p><h3 className="text-[17px]">{title}</h3></div>
-          <button onClick={onClose} aria-label="Close" className="capsule grid h-8 w-8 place-items-center text-muted-foreground"><X className="h-3.5 w-3.5" /></button>
-        </div>
-        {children}
-      </motion.div>
     </div>
   );
 }
