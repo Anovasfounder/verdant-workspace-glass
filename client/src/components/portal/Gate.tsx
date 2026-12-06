@@ -4,10 +4,15 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@/lib/identity";
 import { membersStore, SessionContext } from "@/lib/session";
 import { setAccountScope } from "@/lib/store";
+import { SAMPLE_DATA } from "@/lib/site";
+import { sampleStoreSeeds } from "@/lib/sample-data";
+import { demoWorkspace } from "@/data/demo";
+import { WorkspaceDataContext } from "@/data/workspace";
 
 /** Initializes browser data after the server has verified access to the portal. */
-/** `seeds` replace the stores' empty starting values for this account (used by /demo). */
-export function Gate({ session, seeds, children }: { session: Session; seeds?: Record<string, unknown>; children: ReactNode }) {
+/** `seeds` replace the stores' empty starting values for this account (used by /demo).
+ *  While SAMPLE_DATA (lib/site.ts) is on, every account starts with the sample workspace. */
+export function Gate({ session, seeds = SAMPLE_DATA ? sampleStoreSeeds : undefined, children }: { session: Session; seeds?: Record<string, unknown>; children: ReactNode }) {
   const { accountId, kind, name, email } = session;
   const [readyAccount, setReadyAccount] = useState("");
   const [actingAs, setActingAs] = useState<string | null>(null);
@@ -32,7 +37,7 @@ export function Gate({ session, seeds, children }: { session: Session; seeds?: R
         if (kind === "agency") setActingAs(memberId === session.userId ? null : memberId);
       },
     }}>
-      {children}
+      {SAMPLE_DATA ? <WorkspaceDataContext.Provider value={demoWorkspace}>{children}</WorkspaceDataContext.Provider> : children}
     </SessionContext.Provider>
   );
 }

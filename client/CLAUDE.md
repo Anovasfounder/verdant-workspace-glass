@@ -18,5 +18,8 @@ Read `AGENTS.md` (Lovable rules + project conventions), `PROJECT_GUIDE.md` (what
 ## Coming soon switch
 - `src/lib/site.ts` → `COMING_SOON`. While `true`, the live site (Vercel + published Lovable site) shows only the "Coming soon" screen and none of the app is rendered or loaded; `bun run dev` still shows the full app. Set it to `false` and push to go live again.
 
+## Sample data switch
+- `src/lib/site.ts` → `SAMPLE_DATA`. While `true`, the real dashboard (`/`, `/client`) starts every account with the sample workspace (the same records as `/demo`, from `src/data/demo`). Set it to `false` once the backend is connected so new accounts start empty. Don't remove the sample records.
+
 ## Current state
 Frontend only, sample data in `src/data/`. No backend/auth yet. Use `bun` (lockfile is `bun.lock`); `bun run test` runs the Bun test suite.

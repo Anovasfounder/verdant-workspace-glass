@@ -1,16 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { demoSeeds, demoSessions, demoWorkspace } from "@/data/demo";
+import { demoSessions, demoWorkspace } from "@/data/demo";
 import { WorkspaceDataContext } from "@/data/workspace";
-import { storeKeys } from "@/lib/session";
+import { sampleStoreSeeds as seeds } from "@/lib/sample-data";
 import { Gate } from "./Gate";
-
-const seeds = {
-  [storeKeys.members]: demoSeeds.members,
-  [storeKeys.projects]: demoSeeds.projects,
-  [storeKeys.clients]: demoSeeds.clients,
-};
 
 /** The portal with sample data and a sample account, for /demo. No sign-in. */
 export function DemoPortal({ side, children }: { side: "workspace" | "client"; children: ReactNode }) {

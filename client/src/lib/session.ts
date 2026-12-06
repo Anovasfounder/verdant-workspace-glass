@@ -12,8 +12,9 @@ export { firstName } from "./identity";
 /** A new workspace has only its owner; Gate fills in their name and email. */
 export const ownerMember: Member = { id: "owner", name: "", email: "", role: "owner", title: "Owner", sections: roles.owner.sections, projects: [], status: "active", tint: "mint", joined: "" };
 
-// v2: v1 started every account with the sample records, which now live only in /demo.
-export const storeKeys = { members: "verdant-members:v2", projects: "verdant-projects:v2", clients: "verdant-clients:v2" } as const;
+// v2: empty starting stores (samples only in /demo). v3: samples are back on the real
+// dashboard while SAMPLE_DATA (lib/site.ts) is on; v2 browsers had saved an owner-only team.
+export const storeKeys = { members: "verdant-members:v3", projects: "verdant-projects:v3", clients: "verdant-clients:v3" } as const;
 export const membersStore = persisted<Member[]>(storeKeys.members, [ownerMember]);
 export const projectsStore = persisted<ProjectFull[]>(storeKeys.projects, []);
 export const clientsStore = persisted<ClientProfile[]>(storeKeys.clients, []);
