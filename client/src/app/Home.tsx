@@ -9,7 +9,7 @@ import { navigateSheet } from "@/lib/navigate-sheet";
 import { SheetProvider, SheetScene } from "@/components/portal/Sheet";
 import { freelancerSheets } from "@/components/portal/sheets";
 import { ViewingAsBanner, useAccess, useMyProjects } from "@/components/portal/Workspace";
-import { actions, notices, stats } from "@/data/home";
+import { useWorkspaceData } from "@/data/workspace";
 import { toCard } from "@/data/projects";
 import { roles, type SectionId } from "@/data/team";
 import { firstName } from "@/lib/session";
@@ -41,13 +41,14 @@ const actionSection: Record<string, SectionId> = { Invoice: "money", Revision: "
 
 const HomeBody = memo(function HomeBody() {
   const { session, actor, can } = useAccess();
+  const { stats, actions, notices } = useWorkspaceData().home;
   const mine = useMyProjects();
   const cards = useMemo(() => mine.map(toCard), [mine]);
   const myStats = stats.filter((s) => can(statSection[s.id] ?? "home"));
   const myActions = actions.filter((a) => can(actionSection[a.kind] ?? "home"));
   const who = actor ?? null;
-  const name = firstName(who?.name ?? session?.name ?? "Arjun");
-  const eyebrow = `${session?.workspace ?? "Arjun Studio"} · ${session?.kind === "agency" ? (who && who.role !== "owner" ? roles[who.role].label : "Agency") : "Freelancer"}`;
+  const name = firstName(who?.name || session?.name || "there");
+  const eyebrow = `${session?.workspace ?? "Workspace"} · ${session?.kind === "agency" ? (who && who.role !== "owner" ? roles[who.role].label : "Agency") : "Freelancer"}`;
   return (
     <>
       {/* On wide screens the top bar shares the first row with the greeting instead of taking its own. */}
@@ -56,7 +57,9 @@ const HomeBody = memo(function HomeBody() {
         <Hero name={name} eyebrow={eyebrow}>
           {who && !roles[who.role].allProjects
             ? <>You're on <span className="font-semibold text-foreground">{cards.length} project{cards.length === 1 ? "" : "s"}</span>{cards[0] ? <>. Next up: {cards[0].name}, due {cards[0].due}.</> : "."}</>
-            : <>Latest: {notices[0]?.text}. <span className="font-semibold text-foreground">{myActions.length} thing{myActions.length === 1 ? "" : "s"}</span> need you today.</>}
+            : notices[0] || myActions.length
+              ? <>{notices[0] && <>Latest: {notices[0].text}. </>}<span className="font-semibold text-foreground">{myActions.length} thing{myActions.length === 1 ? "" : "s"}</span> need{myActions.length === 1 ? "s" : ""} you today.</>
+              : <>Nothing needs you yet. Add a client or a project to get started.</>}
         </Hero>
       </div>
       <div className="gap-s mt-[var(--section)] flex flex-col">

@@ -44,14 +44,17 @@ export default function Signup({ googleEnabled, googleAccount }: SignupProps) {
         return;
       }
       const result = await signUp(f);
-      if (result.error) setError(result.error);
+      if ("exists" in result && result.exists) {
+        go(0);
+        setError(result.error);
+        toast("You already have an account", {
+          description: "Sign in, or use Forgot password to get back into your workspace.",
+          action: <Link href="/login" className="type-subhead ml-auto shrink-0 rounded-full bg-ink px-3 py-1.5 font-medium text-ink-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">Sign in</Link>,
+        });
+      } else if (result.error) setError(result.error);
       else {
         set({ password: "" });
         go(steps.length);
-        toast("Already have an account?", {
-          description: "Sign in or use Forgot password to get back into your workspace.",
-          action: <Link href="/login" className="type-subhead ml-auto shrink-0 rounded-full bg-ink px-3 py-1.5 font-medium text-ink-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">Sign in</Link>,
-        });
       }
     });
   };

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { gstSplit, markPaid, paymentRequest, plan, planSummary, project } from "@/data/clientPayments";
+import { gstSplit, markPaid, planSummary } from "@/data/clientPayments";
+import { paymentProject as project, paymentRequest, plan } from "@/data/demo/records";
 
 describe("client payments", () => {
   it("splits a GST-inclusive total into parts that add up", () => {

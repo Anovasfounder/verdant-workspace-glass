@@ -1,23 +1,32 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { BadgeCheck, Building2, Check, ChevronDown, Copy, CreditCard, Download, IndianRupee, Landmark, MessageCircle, Printer, ShieldCheck, Smartphone } from "lucide-react";
-import { gstSplit, history as seedHistory, markPaid, payOptions, payeeBank, paymentRequest as req, plan as seedPlan, planSummary, project, type ClientPayment, type Instalment, type PayVia } from "@/data/clientPayments";
+import { gstSplit, markPaid, payOptions, planSummary, type ClientPayment, type Instalment, type PayVia } from "@/data/clientPayments";
+import { useWorkspaceData } from "@/data/workspace";
+import { daysUntil } from "@/lib/dates";
 import { CountUp, inr } from "./useCountUp";
 import { Pop } from "./Pop";
 import { haptic, useSheet } from "./Sheet";
 import { Thumb } from "./TopMenus";
 import { EventRow, SectionHead, SlideToAct, Toast, WeekCalendar, Widget, ease } from "./Widgets";
 import { Celebrate, type Celebration } from "./Gifts";
-import { currentProject } from "@/data/client";
 import { reveal } from "./reveal";
 
 const viaMeta: Record<PayVia, { label: string; tag: string; Icon: typeof CreditCard; saved: string }> = {
-  upi: { label: "UPI", tag: "tag-lime", Icon: Smartphone, saved: "asha@okicici" },
-  card: { label: "Card", tag: "tag-lilac", Icon: CreditCard, saved: "HDFC Visa •••• 2291" },
-  netbanking: { label: "Net banking", tag: "tag-sky", Icon: Landmark, saved: "HDFC Bank" },
+  upi: { label: "UPI", tag: "tag-lime", Icon: Smartphone, saved: "UPI app" },
+  card: { label: "Card", tag: "tag-lilac", Icon: CreditCard, saved: "Debit or credit card" },
+  netbanking: { label: "Net banking", tag: "tag-sky", Icon: Landmark, saved: "Net banking" },
   bank: { label: "Bank transfer", tag: "tag-peach", Icon: Building2, saved: "NEFT / IMPS" },
 };
 type PayState = "idle" | "busy" | "done";
+
+/** The open payment request and who it's paid to. Only used under PaymentView, which renders when both exist. */
+function usePayment() {
+  const d = useWorkspaceData();
+  const { request, project, payee } = d.clientPayments;
+  const studioProject = project!;
+  return { req: request!, project: studioProject, payeeBank: payee ?? { name: studioProject.freelancer, bank: "", account: "", ifsc: "", upi: "" }, client: d.client, launch: d.clientProjects.project, studio: studioProject.payee.split(" ")[0] || studioProject.freelancer };
+}
 
 function Amount({ n, className = "" }: { n: number; className?: string }) {
   return <CountUp to={n} className={`display-num ${className}`} />;
@@ -27,6 +36,7 @@ function Amount({ n, className = "" }: { n: number; className?: string }) {
 function PayWidget({ via, setVia, state, confirming, onPay }: { via: PayVia; setVia: (v: PayVia) => void; state: PayState; confirming: boolean; onPay: () => void }) {
   const [picking, setPicking] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const { req, project, payeeBank, client, studio } = usePayment();
   const m = viaMeta[via];
   const { gst } = gstSplit(req.amount, req.gstRate);
   const manual = via === "bank";
@@ -38,21 +48,21 @@ function PayWidget({ via, setVia, state, confirming, onPay }: { via: PayVia; set
           {state === "done" ? (
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex h-[76px] items-center gap-3 rounded-[26px] bg-success px-4 text-primary-foreground">
               <motion.span initial={{ scale: 0 }} animate={{ scale: [0, 1.25, 1] }} className="grid h-11 w-11 place-items-center rounded-full bg-white/25"><Check className="h-6 w-6" strokeWidth={3} /></motion.span>
-              <div className="min-w-0 flex-1"><p className="text-[15px] font-semibold">₹{inr(req.amount)} paid</p><p className="truncate text-[12px] opacity-85">Receipt RCPT-0015 is on its way to asha@ashafoods.in</p></div>
+              <div className="min-w-0 flex-1"><p className="text-[15px] font-semibold">₹{inr(req.amount)} paid</p><p className="truncate text-[12px] opacity-85">Your receipt is on its way to {client.user.email || "your email"}</p></div>
               <button aria-label="Download receipt" className="grid h-10 w-10 place-items-center rounded-full bg-white/25"><Download className="h-4 w-4" /></button>
             </motion.div>
           ) : confirming ? (
             <div className="flex h-[76px] items-center gap-3 rounded-[26px] bg-[oklch(0.62_0.13_150/0.12)] px-5">
               <span className="anim-pulse h-3 w-3 rounded-full bg-primary" />
-              <p className="text-[13px]">Transfer marked as sent. Arjun confirms once it lands, usually within a day.</p>
+              <p className="text-[13px]">Transfer marked as sent. {studio} confirms once it lands, usually within a day.</p>
             </div>
           ) : (
-            <SlideToAct label={manual ? "Slide once you've sent it" : `Slide to pay ₹${inr(req.amount)}`} busyLabel={manual ? "Telling Arjun…" : `Paying via ${m.label}…`} doneLabel="Paid" state={state} onComplete={onPay} />
+            <SlideToAct label={manual ? "Slide once you've sent it" : `Slide to pay ₹${inr(req.amount)}`} busyLabel={manual ? `Telling ${studio}…` : `Paying via ${m.label}…`} doneLabel="Paid" state={state} onComplete={onPay} />
           )}
         </div>
       }>
       <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-[15px] text-muted-foreground">From <span className="font-medium text-foreground">Asha Foods</span></p>
+        <p className="flex items-center gap-2 text-[15px] text-muted-foreground">From <span className="font-medium text-foreground">{client.user.company || client.user.name || "You"}</span></p>
         <div className="relative">
           <motion.button whileTap={{ scale: 0.94 }} disabled={state !== "idle" || confirming} onClick={() => { haptic(); setPicking((v) => !v); }}
             className={`tag ${m.tag} flex h-9 items-center gap-1.5 px-3 text-[12.5px] font-semibold disabled:opacity-60`}>
@@ -104,19 +114,29 @@ function PayWidget({ via, setVia, state, confirming, onPay }: { via: PayVia; set
 }
 
 /* ---------- Calendar widget ---------- */
-const TODAY = 10 * 100 + 30; // 30 Nov (month index * 100 + day)
+/** WeekCalendar's day key: month index * 100 + day. */
+const dayKey = (d: Date) => d.getMonth() * 100 + d.getDate();
+const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 function DueCalendar({ paid }: { paid: boolean }) {
+  const { req, client, launch } = usePayment();
+  const today = client.today;
+  const dueIn = daysUntil(req.due, today);
+  const launchIn = launch ? daysUntil(launch.due, today) : null;
+  const marks: Record<number, string> = {};
+  if (dueIn !== null) marks[dayKey(addDays(today, dueIn))] = paid ? "oklch(0.68 0.15 150)" : "oklch(0.66 0.2 25)";
+  if (launchIn !== null) marks[dayKey(addDays(today, launchIn))] = "oklch(0.62 0.13 150)";
+  const left = dueIn === null ? "" : dueIn < 0 ? ` · ${-dueIn} day${dueIn === -1 ? "" : "s"} late` : dueIn === 0 ? " · today" : ` · ${dueIn} day${dueIn === 1 ? "" : "s"} left`;
   return (
     <Widget i={2} innerClassName="p-5">
-      <p className="text-[24px] font-semibold tracking-[-0.02em]">Hello Asha!</p>
-      <p className="text-[15px] text-muted-foreground">Monday, 30 November</p>
+      <p className="text-[24px] font-semibold tracking-[-0.02em]">Hello{client.user.name ? ` ${client.user.name.split(" ")[0]}` : ""}!</p>
+      <p className="text-[15px] text-muted-foreground">{today.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</p>
       <div className="widget mt-4 p-1.5"><div className="widget-inner rounded-[22px] p-3">
-        <WeekCalendar start={new Date(2026, 10, 30)} today={TODAY} marks={{ 1102: paid ? "oklch(0.68 0.15 150)" : "oklch(0.66 0.2 25)", 1112: "oklch(0.78 0.15 70)" }} />
+        <WeekCalendar start={today} today={dayKey(today)} marks={marks} />
       </div></div>
       <div className="mt-3 flex flex-col gap-2">
-        <EventRow color={paid ? "oklch(0.68 0.15 150)" : "oklch(0.66 0.2 25)"} title={paid ? "INV-015 paid" : "Pay INV-015"} sub={paid ? "Today · thank you!" : `Wednesday, ${req.due} · 2 days left`} done={paid} />
-        <EventRow color="oklch(0.78 0.15 70)" title="Backend review call" sub="Saturday, 12 Dec · 11:00 AM" />
-        <EventRow color="oklch(0.62 0.13 150)" title="Store launch" sub="Sunday, 20 Dec" />
+        <EventRow color={paid ? "oklch(0.68 0.15 150)" : "oklch(0.66 0.2 25)"} title={paid ? `${req.invoice} paid` : `Pay ${req.invoice}`} sub={paid ? "Today · thank you!" : `${req.due}${left}`} done={paid} />
+        {launch?.nextCall && <EventRow color="oklch(0.78 0.15 70)" title="Next call" sub={launch.nextCall} />}
+        {launch && <EventRow color="oklch(0.62 0.13 150)" title="Launch" sub={launch.due} />}
       </div>
     </Widget>
   );
@@ -165,6 +185,7 @@ function PlanRing({ items }: { items: Instalment[] }) {
 /* ---------- Receipt printer ---------- */
 function ReceiptPrinter() {
   const [open, setOpen] = useState(false);
+  const { req, project } = usePayment();
   const { base, gst } = gstSplit(req.amount, req.gstRate);
   return (
     <Widget i={2} innerClassName="p-5">
@@ -196,7 +217,7 @@ function ReceiptPrinter() {
         {!open && <p className="mt-3 text-center text-[12px] text-muted-foreground">Tap Print to see the itemised bill</p>}
       </div>
       <div className="mt-4 flex items-start gap-2.5">
-        <span className="bg-success grid h-8 w-8 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-primary-foreground">{project.payee[0]}</span>
+        <span className="bg-success grid h-8 w-8 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-primary-foreground">{project.payee[0]?.toUpperCase()}</span>
         <p className="rounded-[20px] rounded-tl-md bg-muted/70 px-4 py-2.5 text-[13px] leading-snug">{req.note}</p>
       </div>
     </Widget>
@@ -204,7 +225,7 @@ function ReceiptPrinter() {
 }
 
 /* ---------- History (Latest-style list with receipt thumbnails) ---------- */
-function History({ items }: { items: ClientPayment[] }) {
+function History({ items, gstRate }: { items: ClientPayment[]; gstRate: number }) {
   const [open, setOpen] = useState<string | null>(null);
   const total = items.reduce((a, p) => a + p.amount, 0);
   return (
@@ -229,7 +250,7 @@ function History({ items }: { items: ClientPayment[] }) {
                 {open === p.id && (
                   <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease }} className="overflow-hidden">
                     <div className="mb-3 ml-12 grid grid-cols-2 gap-x-4 gap-y-2 rounded-[18px] bg-muted/60 p-3 text-[12px] sm:grid-cols-4">
-                      {[["Invoice", p.invoice], ["Reference", p.ref], ["Receipt", p.receipt], ["GST included", `₹${inr(gstSplit(p.amount, req.gstRate).gst)}`]].map(([k, v]) => (
+                      {[["Invoice", p.invoice], ["Reference", p.ref], ["Receipt", p.receipt], ["GST included", `₹${inr(gstSplit(p.amount, gstRate).gst)}`]].map(([k, v]) => (
                         <div key={k} className="min-w-0"><p className="text-muted-foreground">{k}</p><p className="truncate font-medium">{v}</p></div>
                       ))}
                       <button className="col-span-2 mt-1 flex h-9 items-center justify-center gap-1.5 rounded-full bg-background text-[12.5px] font-medium shadow-soft sm:col-span-4"><Download className="h-3.5 w-3.5" />Download receipt</button>
@@ -247,15 +268,16 @@ function History({ items }: { items: ClientPayment[] }) {
 
 function AskWidget({ onAsk }: { onAsk: (q: string) => void }) {
   const { open } = useSheet();
+  const { project, studio } = usePayment();
   const qs = ["Can I pay in two parts?", "Send me a GST invoice copy", "Change the billing name"];
   return (
     <Widget i={5} innerClassName="p-5">
       <p className="text-[15px] font-semibold">Questions about this payment?</p>
-      <p className="text-[12px] text-muted-foreground">Arjun usually replies within a few hours.</p>
+      <p className="text-[12px] text-muted-foreground">{studio} usually replies within a few hours.</p>
       <div className="mt-3 flex flex-col gap-2">
         {qs.map((q) => <motion.button key={q} whileTap={{ scale: 0.97 }} onClick={() => onAsk(q)} className="flex h-11 items-center rounded-full px-4 text-left text-[13px] shadow-[inset_0_0_0_1px_var(--hairline)] transition-colors hover:bg-muted/60">{q}</motion.button>)}
       </div>
-      <button onClick={() => open("messages")} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-medium text-ink-foreground"><MessageCircle className="h-4 w-4" />Open chat with Arjun</button>
+      <button onClick={() => open("messages")} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-medium text-ink-foreground"><MessageCircle className="h-4 w-4" />Open chat with {studio}</button>
       <p className="mt-3 flex items-center justify-center gap-1.5 text-[11.5px] text-muted-foreground"><ShieldCheck className="h-3.5 w-3.5 text-primary" />Paid straight to {project.freelancer} · GSTIN {project.gstin}</p>
     </Widget>
   );
@@ -263,6 +285,19 @@ function AskWidget({ onAsk }: { onAsk: (q: string) => void }) {
 
 /* ---------- Page ---------- */
 export function PaymentsPage() {
+  const { request, project, history } = useWorkspaceData().clientPayments;
+  if (!request || !project) return (
+    <>
+      <SectionHead eyebrow="Payments" title="Nothing to pay" sub="When your studio sends a payment request, it will show up here." />
+      {history.length > 0 && <History items={history} gstRate={0.18} />}
+    </>
+  );
+  return <PaymentView />;
+}
+
+function PaymentView() {
+  const { req, project, studio, launch } = usePayment();
+  const { plan: seedPlan, history: seedHistory } = useWorkspaceData().clientPayments;
   const [via, setVia] = useState<PayVia>("upi");
   const [state, setState] = useState<PayState>("idle");
   const [confirming, setConfirming] = useState(false);
@@ -275,12 +310,12 @@ export function PaymentsPage() {
   const pay = () => {
     setState("busy");
     setTimeout(() => {
-      if (via === "bank") { setState("idle"); setConfirming(true); setToast("Arjun will confirm your transfer"); return; }
+      if (via === "bank") { setState("idle"); setConfirming(true); setToast(`${studio} will confirm your transfer`); return; }
       setState("done");
       setPlan((p) => markPaid(p, req.invoice, "Today"));
-      setItems((l) => [{ id: "h3", invoice: req.invoice, title: req.title, amount: req.amount, via, viaDetail: viaMeta[via].saved, date: "Today", ref: via === "upi" ? "UPI 433510298841" : "TXN 90417736", receipt: "RCPT-0015" }, ...l]);
+      setItems((l) => [{ id: `pay-${Date.now()}`, invoice: req.invoice, title: req.title, amount: req.amount, via, viaDetail: viaMeta[via].saved, date: "Today", ref: via === "upi" ? "UPI 433510298841" : "TXN 90417736", receipt: `RCPT-${req.invoice.replace(/\D/g, "")}` }, ...l]);
       const after = planSummary(markPaid(plan, req.invoice, "Today"));
-      setCele({ kind: "paid", title: after.due === 0 ? `${req.milestone} · all paid up` : `${req.milestone} · paid`, body: after.due === 0 ? `Thank you! Your receipt is on its way and launch is locked in for ${currentProject.due}.` : `Thank you! ₹${inr(req.amount)} reached ${project.freelancer}. Receipt on its way.` });
+      setCele({ kind: "paid", title: after.due === 0 ? `${req.milestone} · all paid up` : `${req.milestone} · paid`, body: after.due === 0 ? `Thank you! Your receipt is on its way and ${launch ? `launch is locked in for ${launch.due}` : "you're all set"}.` : `Thank you! ₹${inr(req.amount)} reached ${project.freelancer}. Receipt on its way.` });
     }, 1300);
   };
 
@@ -292,12 +327,12 @@ export function PaymentsPage() {
         <div className="flex min-w-0 flex-col gap-5">
           <PayWidget via={via} setVia={setVia} state={state} confirming={confirming} onPay={pay} />
           <ReceiptPrinter />
-          <History items={items} />
+          <History items={items} gstRate={req.gstRate} />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           <DueCalendar paid={state === "done"} />
           <PlanRing items={plan} />
-          <AskWidget onAsk={(q) => setToast(`Asked Arjun: “${q}”`)} />
+          <AskWidget onAsk={(q) => setToast(`Asked ${studio}: “${q}”`)} />
         </div>
       </div>
       <Toast msg={toast} onDone={() => setToast(null)} />

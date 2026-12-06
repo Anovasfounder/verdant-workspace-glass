@@ -1,9 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { freelancerSearch, searchItems } from "@/data/activity";
-import { leadsSeed } from "@/data/leads";
+import { searchItems } from "@/data/activity";
+import { fdocsSeed, freelancerSearch, leadsSeed, phases } from "@/data/demo/records";
 import { sourceStats } from "@/data/marketing";
-import { docSteps, fdocsSeed, stageIndex, waitingOnClient } from "@/data/freelancerDocs";
-import { phaseProgress, phases } from "@/data/clientProjects";
+import { docSteps, stageIndex, waitingOnClient } from "@/data/freelancerDocs";
+import { phaseProgress } from "@/data/clientProjects";
 import { sheetSearch } from "@/components/portal/sheets";
 
 describe("search", () => {

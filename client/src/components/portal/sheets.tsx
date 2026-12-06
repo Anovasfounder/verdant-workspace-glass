@@ -1,7 +1,6 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import type { SheetDef } from "./Sheet";
 import { Skeleton } from "./Skeleton";
-import { clientUser } from "@/data/client";
 import type { SectionId } from "@/data/team";
 import { SectionGuard } from "./Workspace";
 
@@ -51,11 +50,12 @@ export const freelancerSheets: SheetDef[] = [
   { id: "settings", title: "Settings", eyebrow: "Account", skeleton: "clients", preload: Settings.preload, render: () => wrap("clients", <Settings.C />) },
 ];
 
-export const clientSheets: SheetDef[] = [
-  { id: "projects", title: "Projects", eyebrow: clientUser.company, preload: Projects.preload, render: () => wrap("projects", <Projects.C />) },
-  { id: "documents", title: "Documents", eyebrow: clientUser.company, skeleton: "client-documents", preload: CDocs.preload, render: () => wrap("client-documents", <CDocs.C top={null} freelancer={clientUser.freelancer} />) },
-  { id: "payments", title: "Payments", eyebrow: clientUser.company, preload: Payments.preload, render: () => wrap("payments", <Payments.C />) },
-  { id: "messages", title: "Messages", eyebrow: clientUser.company, preload: Messages.preload, render: () => wrap("messages", <Messages.C />) },
+/** The client portal's sheets; the eyebrow is the client's company. */
+export const clientSheets = (user: { company: string; freelancer: string }): SheetDef[] => [
+  { id: "projects", title: "Projects", eyebrow: user.company || "Client portal", preload: Projects.preload, render: () => wrap("projects", <Projects.C />) },
+  { id: "documents", title: "Documents", eyebrow: user.company || "Client portal", skeleton: "client-documents", preload: CDocs.preload, render: () => wrap("client-documents", <CDocs.C top={null} freelancer={user.freelancer} />) },
+  { id: "payments", title: "Payments", eyebrow: user.company || "Client portal", preload: Payments.preload, render: () => wrap("payments", <Payments.C />) },
+  { id: "messages", title: "Messages", eyebrow: user.company || "Client portal", preload: Messages.preload, render: () => wrap("messages", <Messages.C />) },
 ];
 
 export const sheetSearch = (s: Record<string, unknown>): { sheet?: string } => (typeof s["sheet"] === "string" && s["sheet"] ? { sheet: s["sheet"] } : {});

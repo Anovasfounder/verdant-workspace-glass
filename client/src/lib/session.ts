@@ -1,17 +1,22 @@
 import { createContext, useContext } from "react";
 import { persisted } from "./store";
-import { seedMembers, type Member } from "@/data/team";
-import { seedProjects, type ProjectFull } from "@/data/projects";
-import { clientProfiles, type ClientProfile } from "@/data/clients";
+import { roles, type Member } from "@/data/team";
+import type { ProjectFull } from "@/data/projects";
+import type { ClientProfile } from "@/data/clients";
 import { seedMeetings, type Meeting } from "@/data/meetings";
 import { seedAutomations, seedConnections, seedSubscription, seedTickets, type AutomationId, type Connection, type IntegrationId, type Subscription, type Ticket } from "@/data/settings";
 import type { Session } from "./identity";
 
 export { firstName } from "./identity";
 
-export const membersStore = persisted<Member[]>("verdant-members:v1", seedMembers);
-export const projectsStore = persisted<ProjectFull[]>("verdant-projects:v1", seedProjects);
-export const clientsStore = persisted<ClientProfile[]>("verdant-clients:v1", clientProfiles);
+/** A new workspace has only its owner; Gate fills in their name and email. */
+export const ownerMember: Member = { id: "owner", name: "", email: "", role: "owner", title: "Owner", sections: roles.owner.sections, projects: [], status: "active", tint: "mint", joined: "" };
+
+// v2: v1 started every account with the sample records, which now live only in /demo.
+export const storeKeys = { members: "verdant-members:v2", projects: "verdant-projects:v2", clients: "verdant-clients:v2" } as const;
+export const membersStore = persisted<Member[]>(storeKeys.members, [ownerMember]);
+export const projectsStore = persisted<ProjectFull[]>(storeKeys.projects, []);
+export const clientsStore = persisted<ClientProfile[]>(storeKeys.clients, []);
 export const meetingsStore = persisted<Meeting[]>("verdant-meetings:v1", seedMeetings());
 export const connectionsStore = persisted<Partial<Record<IntegrationId, Connection>>>("verdant-connections:v1", seedConnections);
 export const automationsStore = persisted<Partial<Record<AutomationId, boolean>>>("verdant-automations:v1", seedAutomations);

@@ -5,9 +5,8 @@ import { Hero, SecLabel, rise } from "./HomeSections";
 import { useSheet } from "./Sheet";
 import { GhostBtn, InkBtn, Label, areaCls } from "./Forms";
 import { CountUp, inr } from "./useCountUp";
-import { clientToday, clientUser, currentProject, type files as FilesT, type milestones as MilestonesT } from "@/data/client";
+import { useWorkspaceData, type ClientProjectSummary, type MilestoneStep, type SharedFile } from "@/data/workspace";
 import { daysUntil } from "@/lib/dates";
-import { plan } from "@/data/clientPayments";
 import { ActionPill, CountTile, Groove, NestSlot, ThumbStack } from "./Widgets";
 import { Celebrate, MiniGift, type Celebration } from "./Gifts";
 import { kitUi } from "@/lib/welcome";
@@ -32,21 +31,27 @@ export function Hello({ name, company }: { name: string; company: string }) {
 function KitPill() {
   const s = useSession();
   const clients = clientsStore.use();
-  const tone = clients.find((c) => c.id === (s?.kind === "client" ? s.clientId : "asha"))?.portal?.welcome?.wrap ?? "lilac";
+  const studio = useWorkspaceData().client.user.freelancer;
+  const tone = clients.find((c) => c.id === s?.clientId)?.portal?.welcome?.wrap ?? "lilac";
   return (
     <motion.button type="button" whileTap={{ scale: 0.96 }} onClick={kitUi.open}
       className="capsule type-subhead mt-[clamp(16px,1.2vw,24px)] inline-flex h-11 items-center gap-2.5 rounded-full pl-1.5 pr-4 font-medium text-foreground">
-      <MiniGift tone={tone} size={32} />Your welcome kit from {clientUser.freelancer}
+      <MiniGift tone={tone} size={32} />Your welcome kit{studio ? ` from ${studio}` : ""}
     </motion.button>
   );
 }
 
-export function CurrentProject({ p, steps }: { p: { name: string; progress: number; start: string; due: string; revisionsUsed: number; revisionsIncluded: number }; steps: typeof MilestonesT }) {
+export function CurrentProject({ p, steps }: { p: ClientProjectSummary; steps: MilestoneStep[] }) {
   const [sheet, setSheet] = useState(false);
   const [approved, setApproved] = useState(false);
   const [sent, setSent] = useState(false);
   const [cele, setCele] = useState<Celebration | null>(null);
-  const approve = () => { if (approved) return; setApproved(true); setCele({ kind: "approve", title: "Sealed · homepage approved", body: "Arjun has your go-ahead. The backend moves forward today." }); };
+  const { clientProjects, client } = useWorkspaceData();
+  const latest = clientProjects.deliverables.find((d) => d.status === "review") ?? clientProjects.deliverables[0];
+  const studio = clientProjects.project?.lead.split(" ")[0] || client.user.freelancer || "Your studio";
+  const canApprove = latest?.status === "review";
+  const approve = () => { if (approved || !latest) return; setApproved(true); setCele({ kind: "approve", title: `Sealed · ${latest.name} approved`, body: `${studio} has your go-ahead.` }); };
+  const current = steps.findIndex((s) => s.current);
   const left = p.revisionsIncluded - p.revisionsUsed - (sent ? 1 : 0);
   return (
     <motion.section {...rise(4)} className="nest-card glass relative h-full bg-glass-strong">
@@ -60,10 +65,10 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
         <Donut value={p.progress} label={<CountUp to={p.progress} />} />
       </div>
 
-      <div className="relative mt-[clamp(24px,1.6vw+4px,40px)]">
+      {steps.length > 0 && <div className="relative mt-[clamp(24px,1.6vw+4px,40px)]">
         <div className="absolute left-5 right-5 top-5 h-1 rounded-full bg-muted" />
-        <motion.div className="bg-progress absolute left-5 top-5 h-1 rounded-full" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ width: `calc((100% - 40px) * ${steps.findIndex((s) => s.current) / (steps.length - 1)})`, originX: 0 }} transition={{ duration: 1.1, ease, delay: 0.3 }} />
-        <ol className="relative grid grid-cols-4">
+        <motion.div className="bg-progress absolute left-5 top-5 h-1 rounded-full" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ width: `calc((100% - 40px) * ${steps.length > 1 ? Math.max(0, current) / (steps.length - 1) : 0})`, originX: 0 }} transition={{ duration: 1.1, ease, delay: 0.3 }} />
+        <ol className="relative grid" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
           {steps.map((s, i) => (
             <motion.li key={s.id} {...rise(5 + i)} className="flex flex-col items-center gap-2 text-center">
               <span className={`grid h-11 w-11 place-items-center rounded-full ${s.done ? "bg-success text-primary-foreground" : s.current ? "gloss-btn ring-4 ring-accent" : "gloss-btn text-muted-foreground"}`}>
@@ -73,7 +78,7 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
             </motion.li>
           ))}
         </ol>
-      </div>
+      </div>}
 
       </div>
       <Groove />
@@ -83,14 +88,14 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
             <ThumbStack size={52} fills={["linear-gradient(150deg, oklch(0.88 0.09 150), oklch(0.58 0.12 155))", "linear-gradient(150deg, oklch(0.93 0.07 75), oklch(0.72 0.14 50))", "linear-gradient(150deg, oklch(0.9 0.06 300), oklch(0.62 0.14 295))"]} />
             <div className="min-w-0">
               <p className="type-footnote text-muted-foreground">Latest delivery</p>
-              <p className="type-headline text-sheen truncate">Homepage & product pages</p>
+              <p className="type-headline text-sheen truncate">{latest?.name ?? "Nothing delivered yet"}</p>
               <p className="type-footnote text-muted-foreground">Revisions: {p.revisionsIncluded - left} of {p.revisionsIncluded} used</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <ActionPill label="Preview" icon={<Eye className="h-4 w-4" />} />
+            {latest && <ActionPill label="Preview" icon={<Eye className="h-4 w-4" />} />}
             <ActionPill label="Request revision" icon={<PenLine className="h-4 w-4" />} onClick={() => setSheet(true)} disabled={left <= 0} />
-            <ActionPill tone="primary" label={approved ? "Approved" : "Approve"} icon={<Check className="h-4 w-4" strokeWidth={3} />} onClick={approve} />
+            {(canApprove || approved) && <ActionPill tone="primary" label={approved ? "Approved" : "Approve"} icon={<Check className="h-4 w-4" strokeWidth={3} />} onClick={approve} />}
             <Celebrate c={cele} onDone={() => setCele(null)} />
           </div>
         </div>
@@ -120,8 +125,9 @@ export function CurrentProject({ p, steps }: { p: { name: string; progress: numb
 export function AmountDue({ amount, invoice, due, paid }: { amount: number; invoice: string; due: string; paid: number }) {
   const [state, setState] = useState<"due" | "paying" | "paid">("due");
   const [cele, setCele] = useState<Celebration | null>(null);
+  const { client, clientPayments: { plan } } = useWorkspaceData();
   const total = amount + paid;
-  const days = daysUntil(due, clientToday) ?? 0;
+  const days = daysUntil(due, client.today) ?? 0;
   return (
     <motion.section {...rise(5)} className="nest-card glass glass-thin tint-lime h-full">
       <div className="flex items-center gap-[clamp(14px,1vw+4px,22px)] p-pad">
@@ -161,7 +167,7 @@ export function AmountDue({ amount, invoice, due, paid }: { amount: number; invo
             })}
           </ul>
         </div>
-        <motion.button whileTap={{ scale: 0.97 }} disabled={state !== "due"} onClick={() => { setState("paying"); setTimeout(() => { setState("paid"); setCele({ kind: "paid", title: `All paid up · ₹${inr(total)}`, body: `Thank you, ${clientUser.name}. Launch is locked in for ${currentProject.due}.` }); }, 1100); }}
+        <motion.button whileTap={{ scale: 0.97 }} disabled={state !== "due"} onClick={() => { setState("paying"); setTimeout(() => { setState("paid"); setCele({ kind: "paid", title: `All paid up · ₹${inr(total)}`, body: client.project ? `Thank you, ${client.user.name}. Launch is locked in for ${client.project.due}.` : `Thank you, ${client.user.name}.` }); }, 1100); }}
           className="bg-success t-sm flex h-[clamp(48px,1vw+36px,58px)] items-center justify-center gap-2 rounded-full font-semibold text-primary-foreground">
           {state === "due" && <>Pay ₹{inr(amount)}</>}
           {state === "paying" && <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />}
@@ -173,7 +179,7 @@ export function AmountDue({ amount, invoice, due, paid }: { amount: number; invo
   );
 }
 
-export function SharedFiles({ items, no = "03" }: { items: typeof FilesT; no?: string }) {
+export function SharedFiles({ items, no = "03" }: { items: SharedFile[]; no?: string }) {
   const { open } = useSheet();
   return (
     <motion.section {...rise(8)} className="flex flex-col gap-g">

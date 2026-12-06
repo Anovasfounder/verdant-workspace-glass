@@ -32,11 +32,3 @@ export interface Member {
   sections: SectionId[]; projects: string[]; status: "active" | "invited"; tint: Tint; joined: string;
 }
 
-export const seedMembers: Member[] = [
-  { id: "owner", name: "Arjun Mehta", email: "arjun@arjunstudio.in", role: "owner", title: "Founder", sections: roles.owner.sections, projects: [], status: "active", tint: "mint", joined: "Jan 2025" },
-  { id: "m-priya", name: "Priya Nair", email: "priya@arjunstudio.in", role: "manager", title: "Project lead", sections: roles.manager.sections, projects: ["p1", "p2"], status: "active", tint: "lime", joined: "Mar 2025" },
-  { id: "m-rohan", name: "Rohan Das", email: "rohan@arjunstudio.in", role: "developer", title: "Full-stack developer", sections: roles.developer.sections, projects: ["p1", "p3"], status: "active", tint: "peach", joined: "May 2025" },
-  { id: "m-sana", name: "Sana Iqbal", email: "sana@arjunstudio.in", role: "designer", title: "Product designer", sections: roles.designer.sections, projects: ["p2", "p3"], status: "active", tint: "rose", joined: "Jul 2025" },
-  { id: "m-kabir", name: "Kabir Shah", email: "kabir@arjunstudio.in", role: "sales", title: "Growth & sales", sections: roles.sales.sections, projects: [], status: "active", tint: "lime", joined: "Feb 2026" },
-  { id: "m-neha", name: "Neha Kulkarni", email: "neha@arjunstudio.in", role: "finance", title: "Accounts", sections: roles.finance.sections, projects: [], status: "invited", tint: "peach", joined: "Invited 2 Dec" },
-];

@@ -1,25 +1,27 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { lazy, memo, Suspense, useEffect } from "react";
+import { lazy, memo, Suspense, useEffect, useMemo } from "react";
 import { AnimatePresence } from "framer-motion";
 import { QuickDock } from "@/components/portal/QuickDock";
 import { ClientMobileBar, ClientSidebar, ClientTopPill } from "@/components/portal/ClientShell";
 import { AmountDue, CurrentProject, Hello, SharedFiles } from "@/components/portal/ClientSections";
-import { ActionStack, Notifications, StatGrid } from "@/components/portal/HomeSections";
+import { ActionStack, Empty, Notifications, StatGrid } from "@/components/portal/HomeSections";
 import { Moments } from "@/components/portal/Moments";
 import { kitUi, welcomeOf, welcomeStore } from "@/lib/welcome";
 import { useSession } from "@/lib/session";
 import { navigateSheet } from "@/lib/navigate-sheet";
 import { SheetProvider, SheetScene } from "@/components/portal/Sheet";
 import { clientSheets } from "@/components/portal/sheets";
-import { amountDue, clientStats, clientActions, clientUpdates, clientUser, currentProject, files, milestones } from "@/data/client";
+import { useWorkspaceData } from "@/data/workspace";
 
 
 export default function ClientOverview() {
   const sheet = useSearchParams().get("sheet");
+  const { user } = useWorkspaceData().client;
+  const sheets = useMemo(() => clientSheets(user), [user]);
   return (
-    <SheetProvider current={sheet ?? null} onNavigate={navigateSheet} sheets={clientSheets}>
+    <SheetProvider current={sheet ?? null} onNavigate={navigateSheet} sheets={sheets}>
       <div className="client-theme min-h-screen overflow-x-clip">
         <ClientSidebar />
         <ClientMobileBar />
@@ -38,22 +40,25 @@ export default function ClientOverview() {
 // Memoized: opening a sheet changes the URL, and the page behind shouldn't re-render for it.
 const OverviewBody = memo(function OverviewBody() {
   const session = useSession();
+  const { user, stats, project, milestones, amountDue, actions, updates, files } = useWorkspaceData().client;
   return (
     <>
-      <div className="sticky-top xl:h-0 xl:items-start"><ClientTopPill freelancer={clientUser.freelancer} /></div>
-      <div className="mt-[clamp(20px,2vw,48px)] xl:mt-0"><Hello name={session?.kind === "client" ? session.name : clientUser.name} company={session?.kind === "client" ? session.workspace : clientUser.company} /></div>
+      <div className="sticky-top xl:h-0 xl:items-start"><ClientTopPill freelancer={user.freelancer} /></div>
+      <div className="mt-[clamp(20px,2vw,48px)] xl:mt-0"><Hello name={session?.kind === "client" ? session.name : user.name || "there"} company={session?.kind === "client" ? session.workspace : user.company || "Client"} /></div>
       <div className="gap-s mt-[var(--section)] flex flex-col">
-        <StatGrid stats={clientStats} />
-        <div className="gap-g grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12">
-          <div className="min-w-0 lg:col-span-8"><CurrentProject p={currentProject} steps={milestones} /></div>
-          <div className="min-w-0 lg:col-span-4"><AmountDue {...amountDue} /></div>
-        </div>
+        {stats.length > 0 && <StatGrid stats={stats} />}
+        {project || amountDue ? (
+          <div className="gap-g grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12">
+            {project && <div className={`min-w-0 ${amountDue ? "lg:col-span-8" : "lg:col-span-12"}`}><CurrentProject p={project} steps={milestones} /></div>}
+            {amountDue && <div className={`min-w-0 ${project ? "lg:col-span-4" : "lg:col-span-12"}`}><AmountDue {...amountDue} /></div>}
+          </div>
+        ) : <div className="glass glass-thin rounded-[32px]"><Empty text="Your studio hasn't shared a project yet. It will show up here once they do." /></div>}
         <div className="gap-s grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 lg:gap-g">
-          <div className="flex min-w-0 lg:col-span-7"><ActionStack items={clientActions} no="01" title="Waiting on you" /></div>
-          <div className="flex min-w-0 lg:col-span-5"><Notifications items={clientUpdates} title="Latest updates" no="02" /></div>
+          <div className="flex min-w-0 lg:col-span-7"><ActionStack items={actions} no="01" title="Waiting on you" /></div>
+          <div className="flex min-w-0 lg:col-span-5"><Notifications items={updates} title="Latest updates" no="02" /></div>
         </div>
         <Moments no="03" />
-        <SharedFiles items={files} no="04" />
+        {files.length > 0 && <SharedFiles items={files} no="04" />}
       </div>
     </>
   );
@@ -66,9 +71,9 @@ const ClientWelcome = lazy(() => import("@/components/portal/WelcomeKit").then((
 function WelcomeMount() {
   const s = useSession();
   const showing = kitUi.use();
-  const id = s?.kind === "client" ? s.clientId ?? "asha" : "asha";
+  const id = s?.kind === "client" ? s.clientId ?? "" : "";
   useEffect(() => {
-    if (s?.kind !== "client") return;
+    if (s?.kind !== "client" || !id) return;
     const t = setTimeout(() => { if (!welcomeOf(welcomeStore.get(), id).opened) kitUi.open(); }, 900);
     return () => clearTimeout(t);
   }, [s?.kind, id]);

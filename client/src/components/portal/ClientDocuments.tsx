@@ -3,7 +3,8 @@ import { useMemo, useState } from "react";
 import { Check, Cloud, Download, Eye, FileSignature, FileText, Image as ImageIcon, PenLine, Receipt, Search, X } from "lucide-react";
 import { Layer, SectionHead, Segmented } from "./Widgets";
 import { GhostBtn, InkBtn, Label, fieldCls } from "./Forms";
-import { clientDocs, type ClientDoc, type DocKind } from "@/data/documents";
+import type { ClientDoc, DocKind } from "@/data/documents";
+import { useWorkspaceData } from "@/data/workspace";
 import { inr } from "./useCountUp";
 import { reveal } from "./reveal";
 
@@ -17,7 +18,7 @@ const kindIcon: Record<DocKind, typeof FileText> = { proposal: FileText, contrac
 const match = (d: ClientDoc, f: Filter) => f === "all" || (f === "waiting" ? d.status === "waiting" : f === "file" ? d.kind === "file" || d.kind === "invoice" && d.status !== "waiting" : d.kind === f);
 
 export function DocumentsPage({ top, freelancer }: { top: React.ReactNode; freelancer: string }) {
-  const [docs, setDocs] = useState(clientDocs);
+  const [docs, setDocs] = useState(useWorkspaceData().clientDocs);
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<ClientDoc | null>(null);
@@ -198,7 +199,7 @@ function ReviewSheet({ d, onClose, onAccept }: { d: ClientDoc; onClose: () => vo
               </motion.form>
             ) : waiting && canSign ? (
               <motion.div key="read" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: -20 }} className="flex flex-col gap-3">
-                <Label label="Type your full name to sign"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Asha Rao" autoComplete="name" className={fieldCls} /></Label>
+                <Label label="Type your full name to sign"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" autoComplete="name" className={fieldCls} /></Label>
                 <button type="button" role="checkbox" aria-checked={agree} onClick={() => setAgree((v) => !v)} className="form-field type-callout flex h-12 w-full items-center gap-3 px-3.5 text-left">
                   <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-[6px] transition-colors ${agree ? "bg-ink text-ink-foreground" : "shadow-[inset_0_0_0_1.5px_var(--border)]"}`}>{agree && <Check className="h-3 w-3" strokeWidth={3} />}</span>
                   I have read and agree

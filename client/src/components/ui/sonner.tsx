@@ -16,6 +16,7 @@ const Toaster = (props: ToasterProps) => {
           toast: "shadow-[var(--shadow-glass)]! backdrop-blur-xl",
           title: "type-callout font-semibold!",
           description: "type-subhead text-muted-foreground!",
+          closeButton: "bg-[var(--glass-strong)]! text-foreground! border-border! backdrop-blur-xl hover:bg-muted! hover:text-foreground!",
         },
       }}
       {...props}

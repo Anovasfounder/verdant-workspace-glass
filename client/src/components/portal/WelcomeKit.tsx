@@ -7,11 +7,10 @@ import { Layer } from "./Widgets";
 import { Label, Panel, areaCls, fieldCls } from "./Forms";
 import { MemberAvatar } from "./Workspace";
 import { CountUp, inr } from "./useCountUp";
-import { clientToday, clientUser, currentProject } from "@/data/client";
-import { phases, project as cproject } from "@/data/clientProjects";
-import { clientDocs, type ClientDoc } from "@/data/documents";
-import { plan, planSummary } from "@/data/clientPayments";
-import { kitCode, kitPages, clampPage, defaultKit, moments, wraps, wrapTones, type WelcomeKit, type WrapTone } from "@/data/welcome";
+import type { ClientDoc } from "@/data/documents";
+import { planSummary } from "@/data/clientPayments";
+import { useWorkspaceData } from "@/data/workspace";
+import { kitCode, kitPages, clampPage, defaultKit, wraps, wrapTones, type WelcomeKit, type WrapTone } from "@/data/welcome";
 import { daysUntil } from "@/lib/dates";
 import { clientsStore, membersStore, projectsStore, useSession } from "@/lib/session";
 import { kitUi, useWelcome, welcome, welcomeOf, welcomeStore } from "@/lib/welcome";
@@ -30,15 +29,25 @@ const firstName = (n: string) => n.trim().split(/\s+/)[0] ?? n;
 
 export interface KitWho { clientId: string; name: string; company: string; city?: string | undefined; studio: string; lead: string }
 
-/** Everything the kit shows besides the freelancer's note. Sample project data, like the rest of the portal. */
-function useKitFacts() {
+/** The client-portal records the kit reads, with blanks when there is no project yet. */
+function usePortalProject() {
+  const d = useWorkspaceData();
+  const project = d.client.project ?? { name: "", progress: 0, start: "", due: "", revisionsUsed: 0, revisionsIncluded: 0 };
+  const cp = d.clientProjects.project;
+  return { project, nextCall: cp?.nextCall ?? "", lead: cp?.lead ?? "", user: d.client.user, today: d.client.today, phases: d.clientProjects.phases, docs: d.clientDocs, plan: d.clientPayments.plan, moments: d.moments };
+}
+
+/** Everything the kit shows besides the freelancer's note. */
+function useKitFacts(clientId: string) {
   const members = membersStore.use();
   const projects = projectsStore.use();
-  const full = projects.find((p) => p.clientId === "asha") ?? projects[0];
-  const team = members.filter((m) => m.id === "owner" || m.projects.includes(full?.id ?? "p1")).slice(0, 4);
+  const { project, plan, today } = usePortalProject();
+  const full = projects.find((p) => p.clientId === clientId);
+  const team = members.filter((m) => m.id === "owner" || (full && m.projects.includes(full.id))).slice(0, 4);
   const sum = planSummary(plan);
-  const total = daysUntil(currentProject.due, new Date(2026, 10, 2)) ?? 48;
-  const left = Math.max(0, daysUntil(currentProject.due, clientToday) ?? 0);
+  const left = Math.max(0, daysUntil(project.due, today) ?? 0);
+  const sinceStart = project.start ? -(daysUntil(project.start, today) ?? 0) : 0;
+  const total = Math.max(1, sinceStart + left);
   return { team, sum, total, left, commitments: full?.commitments, type: full?.type ?? "Project", brief: full?.brief ?? "" };
 }
 
@@ -70,7 +79,8 @@ function Parcel({ kit, who, opened, onUnwrap }: { kit: WelcomeKit; who: KitWho; 
 }
 
 function Letter({ kit, who }: { kit: WelcomeKit; who: KitWho }) {
-  const code = kitCode(currentProject.name, 2026, 11);
+  const { project: currentProject, today } = usePortalProject();
+  const code = kitCode(currentProject.name, today.getFullYear(), today.getMonth() + 1);
   return (
     <div className="flex w-full max-w-[1100px] items-stretch justify-center gap-10">
       <aside className="kit-muted hidden w-36 shrink-0 pt-12 text-[11px] leading-[1.5] lg:block">
@@ -92,7 +102,7 @@ function Letter({ kit, who }: { kit: WelcomeKit; who: KitWho }) {
         </div>
       </motion.div>
       <aside className="kit-muted hidden w-36 shrink-0 self-end pb-6 text-[11px] leading-[1.5] lg:block">
-        ©2026 · {who.studio}<br /><b className="font-semibold text-white">{who.lead}</b><br />{currentProject.name}<br />{currentProject.start} – {currentProject.due}
+        ©{today.getFullYear()} · {who.studio}<br /><b className="font-semibold text-white">{who.lead}</b><br />{currentProject.name}<br />{currentProject.start} – {currentProject.due}
       </aside>
     </div>
   );
@@ -118,7 +128,8 @@ function Tile({ tone, i, className = "", children }: { tone: WrapTone; i: number
 }
 
 function Glance({ who }: { who: KitWho }) {
-  const f = useKitFacts();
+  const f = useKitFacts(who.clientId);
+  const { project: currentProject, plan, nextCall } = usePortalProject();
   const done = Math.min(1, Math.max(0, (f.total - f.left) / f.total));
   return (
     <div className="w-full max-w-[960px]">
@@ -154,16 +165,19 @@ function Glance({ who }: { who: KitWho }) {
           </ul>
         </Tile>
       </div>
-      <p className="kit-muted mt-4 text-center text-[13px]">Your lead is {who.lead}. Next call: {cproject.nextCall}.</p>
+      {who.lead && <p className="kit-muted mt-4 text-center text-[13px]">Your lead is {who.lead}.{nextCall ? ` Next call: ${nextCall}.` : ""}</p>}
     </div>
   );
 }
 
+const countWord = (n: number) => ["No", "One", "Two", "Three", "Four", "Five", "Six"][n] ?? String(n);
+
 function Steps() {
   const still = useReducedMotion();
+  const { phases, moments } = usePortalProject();
   return (
     <div className="w-full max-w-[1040px]">
-      <PageTitle eyebrow="How we'll work" title="Four steps. You approve each one." sub="Nothing moves forward without your go-ahead. And every step we finish together comes with a small gift on your portal." />
+      <PageTitle eyebrow="How we'll work" title={`${countWord(phases.length)} step${phases.length === 1 ? "" : "s"}. You approve each one.`} sub="Nothing moves forward without your go-ahead. And every step we finish together comes with a small gift on your portal." />
       <div className="relative">
         <motion.span aria-hidden className="absolute left-[12.5%] right-[12.5%] top-[30px] hidden h-[2px] rounded-full bg-white/25 md:block" style={{ originX: 0 }} initial={{ scaleX: still ? 1 : 0 }} animate={{ scaleX: 1 }} transition={{ duration: 1, ease, delay: 0.2 }} />
         <motion.span aria-hidden className="absolute bottom-6 left-[29px] top-6 w-[2px] rounded-full bg-white/25 md:hidden" style={{ originY: 0 }} initial={{ scaleY: still ? 1 : 0 }} animate={{ scaleY: 1 }} transition={{ duration: 1, ease, delay: 0.2 }} />
@@ -196,11 +210,15 @@ const docIcon: Record<ClientDoc["kind"], typeof FileText> = { proposal: FileText
 const docStatus: Record<ClientDoc["status"], string> = { waiting: "Waiting for you", accepted: "Accepted", paid: "Paid", shared: "Shared with you", declined: "Declined" };
 
 function Documents({ onOpen }: { onOpen: () => void }) {
-  const picks = ["d3", "d1", "d6", "d7"].map((id) => clientDocs.find((d) => d.id === id)).filter(Boolean) as ClientDoc[];
+  const { docs } = usePortalProject();
+  // Up to four papers: the proposal, what's waiting on the client, then shared files.
+  const rank = (d: ClientDoc) => (d.kind === "proposal" ? 0 : d.status === "waiting" ? 1 : d.kind === "file" ? 2 : 3);
+  const picks = [...docs].sort((a, b) => rank(a) - rank(b)).slice(0, 4);
+  const waitingDoc = picks.find((d) => d.status === "waiting");
   const fan = [-13, -4.5, 4.5, 13], lift = [18, 4, 4, 18];
   return (
     <div className="w-full max-w-[960px]">
-      <PageTitle eyebrow="Your documents" title="Everything in writing" sub="Proposal, contract and files, all kept in Documents. One thing is waiting for you: the contract." />
+      <PageTitle eyebrow="Your documents" title="Everything in writing" sub={`Proposal, contract and files, all kept in Documents.${waitingDoc ? ` One thing is waiting for you: the ${waitingDoc.kind}.` : ""}`} />
       <div className="relative mx-auto h-[clamp(250px,36vh,320px)] w-full">
         {picks.map((d, i) => {
           const Icon = docIcon[d.kind];
@@ -224,14 +242,15 @@ function Documents({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-function Promises() {
-  const f = useKitFacts();
+function Promises({ who }: { who: KitWho }) {
+  const f = useKitFacts(who.clientId);
+  const { project: currentProject, plan, nextCall } = usePortalProject();
   const c = f.commitments;
   const items: { tone: WrapTone; Icon: typeof Clock; big: string; label: string; stub: string }[] = [
     { tone: "lilac", Icon: Clock, big: `${c?.responseHours ?? 24}h`, label: "We reply within a working day", stub: c?.channel ?? "WhatsApp + email" },
     { tone: "sky", Icon: RefreshCcw, big: String(currentProject.revisionsIncluded), label: "Revision rounds included", stub: `Extra rounds ₹${inr(c?.extraRevisionRate ?? 2500)}` },
     { tone: "lime", Icon: LifeBuoy, big: `${c?.supportDays ?? 14} days`, label: "Support after launch", stub: "Bugs fixed free" },
-    { tone: "peach", Icon: CalendarCheck, big: "Weekly", label: c?.meetings ?? "Check-in call", stub: `Next ${cproject.nextCall.split("·")[0]?.trim()}` },
+    { tone: "peach", Icon: CalendarCheck, big: "Weekly", label: c?.meetings ?? "Check-in call", stub: nextCall ? `Next ${nextCall.split("·")[0]?.trim()}` : "Set with your studio" },
     { tone: "rose", Icon: Wallet, big: `${plan.length} parts`, label: "You pay only as work is done", stub: plan.map((p) => p.share).join(" · ") + " %" },
     { tone: "lilac", Icon: ShieldCheck, big: "100%", label: "The final files are yours", stub: "From launch day" },
   ];
@@ -348,7 +367,7 @@ export function WelcomeKitView({ kit, who, preview, onClose, onGo }: { kit: Welc
               {key === "glance" && <Glance who={who} />}
               {key === "steps" && <Steps />}
               {key === "documents" && <Documents onOpen={() => goTo("documents")} />}
-              {key === "promises" && <Promises />}
+              {key === "promises" && <Promises who={who} />}
               {key === "ready" && <Ready kit={kit} who={who} onFirst={() => goTo("documents")} />}
             </motion.div>
           </AnimatePresence>
@@ -380,10 +399,11 @@ export function WelcomeKitView({ kit, who, preview, onClose, onGo }: { kit: Welc
 export function useClientKit(clientId: string): { kit: WelcomeKit; who: KitWho } {
   const clients = clientsStore.use();
   const c = clients.find((x) => x.id === clientId);
-  const name = c?.name ?? clientUser.name;
-  const company = c?.company ?? clientUser.company;
-  const who: KitWho = { clientId, name, company, city: c?.city, studio: clientUser.freelancer, lead: cproject.lead };
-  const kit = c?.portal?.welcome ?? defaultKit({ client: name, project: currentProject.name, studio: who.studio, signedBy: cproject.lead });
+  const { user, project, lead } = usePortalProject();
+  const name = c?.name ?? user.name;
+  const company = c?.company ?? user.company;
+  const who: KitWho = { clientId, name, company, city: c?.city, studio: user.freelancer, lead };
+  const kit = c?.portal?.welcome ?? defaultKit({ client: name, project: project.name || undefined, studio: who.studio || "your studio", signedBy: lead });
   return { kit, who };
 }
 
@@ -404,9 +424,10 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "nume
  */
 export function WelcomeKitPanel({ kit: value, onChange, who: w }: { kit?: WelcomeKit | undefined; onChange: (k: WelcomeKit) => void; who: { clientId?: string | undefined; name: string; company: string; city?: string | undefined } }) {
   const s = useSession();
-  const studio = s?.workspace ?? clientUser.freelancer;
-  const signer = s?.name ?? cproject.lead;
-  const fresh = defaultKit({ client: w.name || "there", project: currentProject.name, studio, signedBy: signer });
+  const projects = projectsStore.use();
+  const studio = s?.workspace ?? "";
+  const signer = s?.name ?? "";
+  const fresh = defaultKit({ client: w.name || "there", project: projects.find((p) => p.clientId === w.clientId)?.name, studio: studio || "our studio", signedBy: signer });
   const kit = value ?? fresh;
   const state = useWelcome(w.clientId ?? "_new");
   const [preview, setPreview] = useState(false);

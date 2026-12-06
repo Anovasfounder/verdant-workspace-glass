@@ -45,8 +45,10 @@ function Avatar({ who }: { who: "arjun" | "you" }) {
   );
 }
 
-export function ProjectFlow({ phases, selected, onSelect, onAsk, onList }: {
+export function ProjectFlow({ phases, selected, onSelect, onAsk, onList, askLabel = "Ask your studio" }: {
   phases: Phase[]; selected: string; onSelect: (id: string) => void; onAsk: () => void; onList: () => void;
+  /** Who "Ask …" messages, e.g. the project lead's first name. */
+  askLabel?: string;
 }) {
   const view = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
@@ -167,7 +169,7 @@ export function ProjectFlow({ phases, selected, onSelect, onAsk, onList }: {
 
       <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center rounded-[18px] border border-foreground/10 bg-background/95 p-1 shadow-[0_12px_28px_-14px_oklch(0.2_0_0/0.16)]">
         <button onClick={() => { haptic(); onAsk(); }} className="flex h-10 items-center gap-1.5 rounded-[14px] border border-foreground/10 px-3 text-[13.5px] font-medium text-[oklch(0.6_0.24_345)] transition-colors hover:bg-muted/60">
-          <Sparkles className="h-4 w-4" /><span className={`whitespace-nowrap ${L.compact ? "sr-only" : ""}`}>Ask Arjun</span>
+          <Sparkles className="h-4 w-4" /><span className={`whitespace-nowrap ${L.compact ? "sr-only" : ""}`}>{askLabel}</span>
         </button>
         <span className="mx-1 h-7 w-px bg-border" />
         <button onClick={() => zoom(1.2)} aria-label="Zoom in" className="grid h-10 w-10 place-items-center rounded-[14px] transition-colors hover:bg-muted/60"><ZoomIn className="h-[18px] w-[18px]" /></button>

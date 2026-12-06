@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { leadsSeed, nextStage, pipelineValue, prevStage } from "@/data/leads";
+import { nextStage, pipelineValue, prevStage } from "@/data/leads";
+import { leadsSeed } from "@/data/demo/records";
 
 describe("lead progress", () => {
   it("moves one stage forward and stops at won", () => {

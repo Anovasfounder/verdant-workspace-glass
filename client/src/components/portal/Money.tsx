@@ -4,7 +4,9 @@ import { ArrowDownToLine, ArrowUpRight, Bell, Building2, Check, CreditCard, Eye,
 import { SectionHead, Segmented } from "./Widgets";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Options, QuickPicks, fieldCls } from "./Forms";
 import { CountUp, inr } from "./useCountUp";
-import { funds, methods as seedMethods, payments, requests as seedRequests, revenue, sent, withdrawals as seedW, type MethodKind, type PayMethod, type Withdrawal } from "@/data/money";
+import type { MethodKind, PayMethod, Withdrawal } from "@/data/money";
+import { useWorkspaceData } from "@/data/workspace";
+import { useSession } from "@/lib/session";
 import { reveal } from "./reveal";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -26,7 +28,8 @@ function Tag({ kind }: { kind: MethodKind }) {
 }
 
 function Chart({ series, labels, tone = "primary", h = 150 }: { series: number[]; labels?: string[]; tone?: "primary" | "ink"; h?: number }) {
-  const w = 600, max = Math.max(...series) * 1.1, min = Math.min(...series) * 0.8;
+  if (series.length < 2) return <p className="grid h-[150px] place-items-center text-[13px] text-muted-foreground">Not enough data for a chart yet.</p>;
+  const w = 600, max = Math.max(...series) * 1.1 || 1, min = Math.min(...series) * 0.8;
   const pts = series.map((v, i) => [(i / (series.length - 1)) * w, h - ((v - min) / (max - min)) * h] as const);
   const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
   const last = pts[pts.length - 1];
@@ -94,13 +97,14 @@ function MethodCard({ m, onDefault }: { m: PayMethod; onDefault: () => void }) {
 }
 
 function AddMethodSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (m: PayMethod) => void }) {
+  const holder = useSession()?.name ?? "";
   const [kind, setKind] = useState<MethodKind>("upi");
   const [label, setLabel] = useState("");
   const [detail, setDetail] = useState("");
   const ph: Record<MethodKind, [string, string]> = { card: ["Card name, e.g. Axis Ace", "Last 4 digits"], upi: ["UPI app, e.g. GPay", "yourname@okaxis"], bank: ["Bank name", "Account no. · IFSC"], qr: ["QR name", "PhonePe / Paytm / GPay"] };
   const lbl: Record<MethodKind, [string, string]> = { card: ["Card name", "Last 4 digits"], upi: ["UPI app", "UPI ID"], bank: ["Bank name", "Account no. · IFSC"], qr: ["QR name", "Works with"] };
   const ok = !!(label.trim() && detail.trim());
-  const save = () => { if (!ok) return; onAdd({ id: `m${Date.now()}`, kind, label: label.trim(), detail: detail.trim(), holder: "Arjun Mehta" }); onClose(); };
+  const save = () => { if (!ok) return; onAdd({ id: `m${Date.now()}`, kind, label: label.trim(), detail: detail.trim(), holder }); onClose(); };
   return (
     <Modal label="Add payment method" title="Add payment method" sub="Clients see this on invoices when you use manual payments" icon={<Plus />} onClose={onClose}
       footer={<><GhostBtn onClick={onClose}>Cancel</GhostBtn><span className="flex-1" /><InkBtn type="submit" form="add-method" disabled={!ok}>Save method</InkBtn></>}>
@@ -115,7 +119,7 @@ function AddMethodSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (m: Pa
 }
 
 function Methods() {
-  const [list, setList] = useState(seedMethods);
+  const [list, setList] = useState(useWorkspaceData().money.methods);
   const [adding, setAdding] = useState(false);
   return (
     <Card i={3}>
@@ -134,6 +138,7 @@ function Methods() {
 /* ---------- Hero panels ---------- */
 function RevenueHero() {
   const [show, setShow] = useState(true);
+  const { revenue } = useWorkspaceData().money;
   return (
     <Card i={2} className="lg:col-span-2">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
@@ -153,6 +158,7 @@ function RevenueHero() {
 }
 
 function FundsHero({ available, onWithdraw }: { available: number; onWithdraw: () => void }) {
+  const { funds } = useWorkspaceData().money;
   return (
     <motion.section {...rise(2)} className="ink-fixed flex flex-col overflow-hidden rounded-[32px] bg-ink p-2 text-ink-foreground shadow-[var(--shadow-glass)]">
       <div className="money-tile relative flex flex-1 flex-col justify-center overflow-hidden rounded-[26px] px-5 pb-6 pt-5 text-center">
@@ -172,6 +178,7 @@ function FundsHero({ available, onWithdraw }: { available: number; onWithdraw: (
 
 function WithdrawSheet({ max, onClose, onDone }: { max: number; onClose: () => void; onDone: (w: Withdrawal) => void }) {
   const [amt, setAmt] = useState(String(Math.min(25000, max)));
+  const seedMethods = useWorkspaceData().money.methods;
   const [to, setTo] = useState(seedMethods.find((m) => m.kind === "bank")?.id ?? "");
   const [stage, setStage] = useState<"form" | "sending" | "done">("form");
   const n = Number(amt) || 0;
@@ -225,7 +232,7 @@ const statusChip = (s: string) => {
 };
 
 function PendingRequests() {
-  const [list, setList] = useState(seedRequests);
+  const [list, setList] = useState(useWorkspaceData().money.requests);
   const [nudged, setNudged] = useState<string[]>([]);
   const total = list.reduce((a, r) => a + r.amount, 0);
   return (
@@ -247,6 +254,7 @@ function PendingRequests() {
 }
 
 function SentHistory() {
+  const { sent } = useWorkspaceData().money;
   return (
     <Card i={4}>
       <Head title="Sent requests" sub="Payment requests you sent to clients" />
@@ -256,6 +264,7 @@ function SentHistory() {
 }
 
 function PaymentHistory() {
+  const { payments } = useWorkspaceData().money;
   return (
     <Card i={4}>
       <Head title="Payment history" sub="Paid by clients through your checkout" />
@@ -279,10 +288,15 @@ function WithdrawalHistory({ items }: { items: Withdrawal[] }) {
 }
 
 function SourceStack() {
-  const items = [{ k: "upi" as const, v: 46 }, { k: "bank" as const, v: 28 }, { k: "card" as const, v: 18 }, { k: "qr" as const, v: 8 }];
+  const { payments } = useWorkspaceData().money;
+  const total = payments.reduce((a, p) => a + p.amount, 0);
+  const items = (["upi", "bank", "card", "qr"] as const)
+    .map((k) => ({ k, v: total ? Math.round((payments.filter((p) => p.via === k).reduce((a, p) => a + p.amount, 0) / total) * 100) : 0 }))
+    .filter((it) => it.v > 0).sort((a, b) => b.v - a.v);
   return (
     <Card i={3}>
-      <Head title="Where money comes from" sub="Share of this year's revenue" />
+      <Head title="Where money comes from" sub="Share of payments received" />
+      {!items.length && <p className="text-[13px] text-muted-foreground">No payments received yet.</p>}
       <div className="flex flex-col items-start gap-0">
         {items.map((it, i) => { const t = kindTag[it.k]; return (
           <motion.div key={it.k} initial={{ opacity: 0, x: -20, rotate: 0 }} animate={{ opacity: 1, x: 0, rotate: i % 2 ? 2.5 : -2.5 }} whileHover={{ rotate: 0, scale: 1.04 }} transition={{ delay: 0.3 + i * 0.08, type: "spring", stiffness: 260, damping: 18 }}
@@ -298,8 +312,10 @@ function SourceStack() {
 type Mode = "manual" | "auto";
 export function MoneyPage({ top }: { top: ReactNode }) {
   const [mode, setMode] = useState<Mode>("auto");
+  const money = useWorkspaceData().money;
+  const { funds, revenue } = money;
   const [available, setAvailable] = useState(funds.available);
-  const [wds, setWds] = useState(seedW);
+  const [wds, setWds] = useState(money.withdrawals);
   const [withdrawing, setWithdrawing] = useState(false);
   return (
     <div>

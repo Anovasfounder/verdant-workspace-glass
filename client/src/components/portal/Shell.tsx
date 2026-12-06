@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Bell, LayoutGrid } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { roles, type SectionId } from "@/data/team";
-import { freelancerActivity, freelancerSearch } from "@/data/activity";
+import { useWorkspaceData } from "@/data/workspace";
 import { haptic, useSheet } from "./Sheet";
 import { Pop } from "./Pop";
 import { Dock, type DockItem } from "./Dock";
@@ -92,16 +92,17 @@ export function MobileBar() {
 export function TopPill() {
   const { session } = useAccess();
   const me = useSignedInMember(); // who signed in (not who they're viewing as)
-  const name = session?.name ?? "Arjun Mehta";
-  const org = `${session?.workspace ?? "Arjun Studio"} · ${session?.kind === "agency" ? (me ? roles[me.role].label : "Agency") : "Freelancer"}`;
+  const { activity } = useWorkspaceData();
+  const name = session?.name || "You";
+  const org = `${session?.workspace ?? "Workspace"} · ${session?.kind === "agency" ? (me ? roles[me.role].label : "Agency") : "Freelancer"}`;
   return (
     <motion.div
       initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       className="glass glass-thin flex w-full min-w-0 items-center gap-2 rounded-full p-1.5 sm:w-auto"
     >
-      <SearchMenu items={freelancerSearch} />
+      <SearchMenu items={activity.search} />
       <NewMenu />
-      <BellMenu items={freelancerActivity} account={session?.email ?? "arjun@arjunstudio.in"} />
+      <BellMenu items={activity.freelancer} account={session?.email ?? ""} />
       <ProfileMenu name={name} org={org} letter={name[0]?.toUpperCase() ?? "A"} switcher={session?.kind === "agency"} settings />
     </motion.div>
   );

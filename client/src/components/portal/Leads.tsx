@@ -3,7 +3,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Flame, Globe, Hand, Instagram, Linkedin, Plus, Search, Snowflake, Sun, UserPlus, Users, X, Briefcase } from "lucide-react";
 import { Layer, SectionHead, Segmented } from "./Widgets";
 import { Chips, GhostBtn, InkBtn, Label, Modal, areaCls, fieldCls } from "./Forms";
-import { leadsSeed, nextStage, pipelineValue, prevStage, qualities, sources, stages, type Lead, type LeadQuality, type LeadSource } from "@/data/leads";
+import { useWorkspaceData } from "@/data/workspace";
+import { nextStage, pipelineValue, prevStage, qualities, sources, stages, type Lead, type LeadQuality, type LeadSource } from "@/data/leads";
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 const short = (n: number) => (n >= 100000 ? `₹${(n / 100000).toFixed(1)}L` : `₹${Math.round(n / 1000)}k`);
@@ -203,7 +204,7 @@ function LeadDetail({ lead, onClose, onChange }: { lead: Lead; onClose: () => vo
 
 /* ---------- Page ---------- */
 export function LeadsPage({ top }: { top: ReactNode }) {
-  const [leads, setLeads] = useState<Lead[]>(leadsSeed);
+  const [leads, setLeads] = useState<Lead[]>(useWorkspaceData().leads);
   const [q, setQ] = useState<LeadQuality | "all">("all");
   const [src, setSrc] = useState<LeadSource | null>(null);
   const [search, setSearch] = useState("");
