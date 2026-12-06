@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { Gate } from "@/components/portal/Gate";
-import { requireFounderSession } from "@/lib/auth-server";
-import type { PortalSearch } from "@/lib/identity";
+import type { Session } from "@/lib/identity";
 import { siteLocked } from "@/lib/site";
 import Admin from "./Admin";
 
@@ -10,8 +9,11 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function Page({ searchParams }: { searchParams: Promise<PortalSearch> }) {
+// Open to anyone while every number is sample data. Add a sign-in check here (and keep
+// /admin out of public links) once the console reads real revenue and customer data.
+const founder: Session = { accountId: "founder-console", kind: "freelancer", name: "Founder", email: "", workspace: "Quicklee", userId: null, actingAs: null };
+
+export default function Page() {
   if (siteLocked) return null;
-  const session = await requireFounderSession(await searchParams);
-  return <Gate key={session.accountId} session={session}><Suspense><Admin /></Suspense></Gate>;
+  return <Gate session={founder}><Suspense><Admin /></Suspense></Gate>;
 }

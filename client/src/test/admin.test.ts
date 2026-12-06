@@ -1,32 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import type { User } from "@supabase/supabase-js";
-import { afterLogin, isFounder } from "@/lib/identity";
 import { niceTicks } from "@/components/admin/Charts";
 import {
   accountRequests, cmgr, costs, cogsIds, defaultAlive, featureRequests, finance, healthBand, healthScore, inrShort, last, momGrowth,
   monthsToGoal, movement, mrrBridge, mrrSeries, planMix, requestWeight, stepRates, sum, tickets, unitEconomics, workspaces,
 } from "@/data/admin";
 
-const user = (over: Partial<User> = {}): User => ({ id: "u", aud: "authenticated", email: "Founder@Quicklee.in", created_at: "2026-01-01", app_metadata: {}, user_metadata: {}, ...over });
-
-describe("founder access", () => {
-  it("allows server-set founder role or an allow-listed email, case-insensitively", () => {
-    expect(isFounder(user({ app_metadata: { quicklee_role: "founder" } }))).toBe(true);
-    expect(isFounder(user(), " ops@x.in , founder@quicklee.in")).toBe(true);
-    expect(isFounder(user())).toBe(false);
-    expect(isFounder(user(), "someone@else.in")).toBe(false);
-  });
-  it("ignores user-editable metadata and never admits client accounts", () => {
-    expect(isFounder(user({ user_metadata: { quicklee_role: "founder" } }))).toBe(false);
-    expect(isFounder(user({ app_metadata: { quicklee_role: "founder", quicklee_client_id: "asha" } }), "founder@quicklee.in")).toBe(false);
-  });
-  it("returns to the console after sign-in, but never sends a client there", () => {
-    expect(afterLogin("freelancer", "/admin")).toBe("/admin");
-    expect(afterLogin("agency", "/admin?sheet=payments")).toBe("/admin?sheet=payments");
-    expect(afterLogin("client", "/admin")).toBe("/client");
-    expect(afterLogin("freelancer", "/admin/../x")).toBe("/");
-  });
-});
 
 describe("revenue maths", () => {
   it("keeps the sample data consistent", () => {

@@ -103,7 +103,7 @@ export function TopPill() {
       <SearchMenu items={activity.search} />
       <NewMenu />
       <BellMenu items={activity.freelancer} account={session?.email ?? ""} />
-      <ProfileMenu name={name} org={org} letter={name[0]?.toUpperCase() ?? "A"} switcher={session?.kind === "agency"} settings />
+      <ProfileMenu name={name} org={org} letter={name[0]?.toUpperCase() ?? "A"} switcher={session?.kind === "agency"} settings extra={{ label: "Founder console", to: "/admin" }} />
     </motion.div>
   );
 }

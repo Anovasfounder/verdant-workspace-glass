@@ -51,18 +51,6 @@ export function sessionFromUser(user: User): Session {
 
 export type PortalSearch = Record<string, string | string[] | undefined>;
 
-/**
- * The founder console (/admin) is for Quicklee's own team. Access comes from server-only
- * app metadata (`quicklee_role: "founder"`, settable with the service key) or from the
- * QUICKLEE_FOUNDER_EMAILS allow-list (comma separated). Client accounts never qualify.
- */
-export function isFounder(user: Pick<User, "email" | "app_metadata">, allowList = ""): boolean {
-  if (nonEmpty(user.app_metadata["quicklee_client_id"])) return false;
-  if (user.app_metadata["quicklee_role"] === "founder") return true;
-  const email = (user.email ?? "").trim().toLowerCase();
-  return !!email && allowList.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean).includes(email);
-}
-
 export type PortalPath = "/" | "/client" | "/admin";
 
 export function portalDestination(path: PortalPath, search: PortalSearch) {
