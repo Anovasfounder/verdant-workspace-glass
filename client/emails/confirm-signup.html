@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="color-scheme" content="light only">
+  <meta name="supported-color-schemes" content="light only">
+  <title>Your Quicklee code</title>
+  <!--
+    Supabase → Authentication → Emails → Confirm signup.
+    Subject: Your Quicklee code: {{ .Token }}
+    Needs Email OTP length = 6 (each digit has its own tile)
+    and Site URL = the app origin (used by the one-click link).
+
+    Flat light-theme tokens from src/styles.css:
+      background #F5F6F7 · widget shell #F2F3F4 · surface #FFFFFF
+      foreground / ink #151618 · muted #6D6F72 · hairline #E6E7E8
+      nest (recessed) #F2F2F3 · success #429C5A
+  -->
+  <style>
+    :root { color-scheme: light only; }
+    body { margin: 0; padding: 0; }
+    @media (max-width: 520px) {
+      .qk-page { padding: 24px 12px 32px !important; }
+      .qk-inner { padding: 24px 16px 20px !important; }
+      .qk-tile { width: 34px !important; height: 46px !important; line-height: 46px !important; font-size: 24px !important; border-radius: 12px !important; }
+      .qk-gap { width: 6px !important; }
+      .qk-title { font-size: 24px !important; line-height: 28px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#F5F6F7;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#F5F6F7;">Your Quicklee code is {{ .Token }}. Enter it to finish creating your account.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F5F6F7" style="background-color:#F5F6F7;">
+    <tr>
+      <td class="qk-page" align="center" style="padding:48px 16px 48px;font-family:'SF Pro Display',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#151618;-webkit-font-smoothing:antialiased;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
+
+          <!-- Logo -->
+          <tr>
+            <td style="padding:0 8px 24px;">
+              <img src="https://verdant-workspace-glass.vercel.app/brand/quicklee-lockup-dark.png" width="132" height="36" alt="Quicklee" style="display:block;width:132px;height:auto;border:0;outline:none;">
+            </td>
+          </tr>
+
+          <!-- widget: 34px shell, 8px padding, white 26px inner -->
+          <tr>
+            <td bgcolor="#F2F3F4" style="padding:8px;border-radius:34px;background-color:#F2F3F4;border:1px solid #E6E7E8;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td class="qk-inner" bgcolor="#FFFFFF" style="padding:32px 28px 24px;border-radius:26px;background-color:#FFFFFF;border:1px solid #E6E7E8;">
+
+                    <h1 class="qk-title" style="margin:0;font-size:28px;line-height:32px;font-weight:600;letter-spacing:-0.84px;color:#151618;">Confirm your email</h1>
+                    <p style="margin:8px 0 0;font-size:15px;line-height:22px;color:#6D6F72;">Enter this code on the sign-up screen to open your workspace.</p>
+
+                    <!-- Code tiles: ink faces, like the countdown tile -->
+                    <p style="margin:28px 0 0;font-size:11px;line-height:14px;font-weight:500;letter-spacing:1.1px;text-transform:uppercase;color:#6D6F72;">Your code</p>
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:10px 0 0;">
+                      <tr>
+                        <td><div class="qk-tile" style="width:44px;height:56px;line-height:56px;border-radius:14px;background-color:#151618;color:#FFFFFF;font-size:28px;font-weight:600;text-align:center;font-feature-settings:'tnum';">{{ slice .Token 0 1 }}</div></td>
+                        <td class="qk-gap" style="width:8px;font-size:0;line-height:0;">&nbsp;</td>
+                        <td><div class="qk-tile" style="width:44px;height:56px;line-height:56px;border-radius:14px;background-color:#151618;color:#FFFFFF;font-size:28px;font-weight:600;text-align:center;font-feature-settings:'tnum';">{{ slice .Token 1 2 }}</div></td>
+                        <td class="qk-gap" style="width:8px;font-size:0;line-height:0;">&nbsp;</td>
+                        <td><div class="qk-tile" style="width:44px;height:56px;line-height:56px;border-radius:14px;background-color:#151618;color:#FFFFFF;font-size:28px;font-weight:600;text-align:center;font-feature-settings:'tnum';">{{ slice .Token 2 3 }}</div></td>
+                        <td class="qk-gap" style="width:8px;font-size:0;line-height:0;">&nbsp;</td>
+                        <td><div class="qk-tile" style="width:44px;height:56px;line-height:56px;border-radius:14px;background-color:#151618;color:#FFFFFF;font-size:28px;font-weight:600;text-align:center;font-feature-settings:'tnum';">{{ slice .Token 3 4 }}</div></td>
+                        <td class="qk-gap" style="width:8px;font-size:0;line-height:0;">&nbsp;</td>
+                        <td><div class="qk-tile" style="width:44px;height:56px;line-height:56px;border-radius:14px;background-color:#151618;color:#FFFFFF;font-size:28px;font-weight:600;text-align:center;font-feature-settings:'tnum';">{{ slice .Token 4 5 }}</div></td>
+                        <td class="qk-gap" style="width:8px;font-size:0;line-height:0;">&nbsp;</td>
+                        <td><div class="qk-tile" style="width:44px;height:56px;line-height:56px;border-radius:14px;background-color:#151618;color:#FFFFFF;font-size:28px;font-weight:600;text-align:center;font-feature-settings:'tnum';">{{ slice .Token 5 6 }}</div></td>
+                      </tr>
+                    </table>
+                    <p style="margin:12px 0 0;font-size:12px;line-height:16px;color:#6D6F72;">Expires soon and works once.</p>
+
+                    <!-- Primary action: ink pill (PrimaryButton) -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 0;">
+                      <tr>
+                        <td align="center" bgcolor="#151618" style="border-radius:999px;background-color:#151618;">
+                          <a href="{{ .SiteURL }}/auth/callback?flow=confirm&amp;token_hash={{ .TokenHash }}" style="display:block;padding:14px 20px;font-size:14px;line-height:20px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:999px;">Confirm with one click &rarr;</a>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <!-- Recessed row (nest slot) with a success tag -->
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:10px 0 0;">
+                      <tr>
+                        <td bgcolor="#F2F2F3" style="padding:12px 14px;border-radius:18px;background-color:#F2F2F3;border:1px solid #EBEBEC;">
+                          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                            <tr>
+                              <td align="left" style="font-size:13px;line-height:18px;color:#6D6F72;word-break:break-all;">Sent to <span style="color:#151618;font-weight:500;">{{ .Email }}</span></td>
+                              <td align="right" style="padding-left:10px;white-space:nowrap;">
+                                <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#429C5A;color:#FFFFFF;font-size:12px;line-height:16px;font-weight:600;">Secure</span>
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Lee chip -->
+          <tr>
+            <td style="padding:16px 0 0;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td bgcolor="#FFFFFF" style="padding:6px 16px 6px 8px;border-radius:999px;background-color:#FFFFFF;border:1px solid #E6E7E8;">
+                    <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td style="padding-right:10px;vertical-align:middle;"><img src="https://verdant-workspace-glass.vercel.app/brand/quicklee-icon-96.png" width="32" height="29" alt="" style="display:block;width:32px;height:auto;border:0;"></td>
+                        <td style="vertical-align:middle;">
+                          <span style="display:block;font-size:13px;line-height:17px;font-weight:600;color:#151618;">Didn’t sign up?</span>
+                          <span style="display:block;font-size:12px;line-height:16px;color:#6D6F72;">Ignore this email. No account is created.</span>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding:24px 8px 0;font-size:12px;line-height:18px;color:#6D6F72;">
+              <span style="color:#151618;font-weight:600;">Run every client from first hello to final payment.</span><br>
+              Quicklee · leads, projects, chats, documents and money in one calm workspace.
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

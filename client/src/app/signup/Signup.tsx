@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Building2, Check, Mail, User } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, Check, User } from "lucide-react";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { completeGoogleSignup, signInWithGoogle, signUp } from "@/app/auth/actions";
 import { AuthShell, Field, GoogleButton, Input, OrLine, PasswordInput, PrimaryButton, passwordScore } from "@/components/auth/Auth";
+import { VerifyCode } from "@/components/auth/VerifyCode";
 import { Segmented } from "@/components/portal/Widgets";
 
 
@@ -70,7 +71,7 @@ export default function Signup({ googleEnabled, googleAccount }: SignupProps) {
     ["How will you use Quicklee?", "This sets up the right workspace. You can switch later."],
     [f.kind === "agency" ? "Set up your agency" : "Set up your studio", "Clients see this name on proposals, invoices and their portal."],
   ] as const;
-  const [title, sub] = done ? ["Continue to your workspace", "New accounts need email confirmation."] : titles[step]!;
+  const [title, sub] = done ? ["Check your email", `Enter the 6-digit code we sent to ${f.email.trim()}.`] : titles[step]!;
 
   return (
     <AuthShell title={title} sub={sub} footer={step === 0 && !googleAccount ? <>Already have an account? <Link href="/login" className="font-semibold text-foreground underline-offset-4 hover:underline">Sign in</Link></> : undefined}>
@@ -148,10 +149,9 @@ export default function Signup({ googleEnabled, googleAccount }: SignupProps) {
           )}
 
           {done && (
-            <div className="flex flex-col items-center gap-6 text-center">
-              <motion.span aria-hidden initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 16 }} className="metal grid h-24 w-24 place-items-center rounded-[30px] text-foreground"><Mail className="h-11 w-11" /></motion.span>
-              <p className="type-callout text-muted-foreground">If this is a new account, look for a confirmation link at <strong className="font-semibold text-foreground">{f.email.trim()}</strong>.</p>
-              <p className="type-subhead text-muted-foreground">Already registered? <Link href="/login" className="font-semibold text-foreground underline-offset-4 hover:underline">Sign in</Link> or use Forgot password on the sign-in page.</p>
+            <div className="flex flex-col gap-6">
+              <VerifyCode email={f.email.trim()} />
+              <p className="type-subhead text-center text-muted-foreground">Already registered? <Link href="/login" className="font-semibold text-foreground underline-offset-4 hover:underline">Sign in</Link> or use Forgot password on the sign-in page.</p>
             </div>
           )}
         </motion.div>
