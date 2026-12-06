@@ -68,7 +68,7 @@ export function AdminTopPill() {
       </span>
       <span className="type-footnote hidden h-8 items-center rounded-full bg-pane px-3 text-muted-foreground lg:inline-flex" title="Numbers are sample data until billing and support are connected">Sample data</span>
       <button type="button" onClick={() => open("queries")} className="gloss-btn type-footnote inline-flex h-10 items-center gap-2 rounded-full px-3.5 font-medium" aria-label={`${open1} open queries`}>
-        Queries <span className="notif-badge grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-semibold">{open1}</span>
+        Queries <span className="notif-badge relative grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-semibold">{open1}</span>
       </button>
       <Link href="/" aria-label="Back to my workspace" className="gloss-btn hidden h-10 w-10 place-items-center rounded-full sm:grid"><LayoutGrid className="h-4 w-4" /></Link>
       <ProfileMenu name={name} org="Quicklee · Founder" letter={name[0] ?? "Q"} extra={{ label: "Back to my workspace", to: "/" }} />
