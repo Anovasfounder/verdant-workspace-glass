@@ -63,6 +63,15 @@ Both app pages are wrapped in `Gate`: signed out → `/login`. Who is signed in 
 | `payments` | `ClientPayments.tsx` | From/To pay card with method picker and **slide to pay** (bank transfer shows copyable details), receipt "printer", due-date calendar, payment-plan ring, history with receipt thumbnails, quick questions |
 | `messages` | `ClientMessages.tsx` | Chat with Arjun: filter tabs, payment / delivery / revision / file cards that open the matching sheet, quick replies, typing + auto reply |
 
+### Founder console (`/admin`)
+
+Quicklee's own dashboard for the founder: Quicklee as a SaaS business, not a workspace. Page `app/admin/page.tsx` → `Admin.tsx`; components in `src/components/admin/`; sample data and tested helpers in `src/data/admin.ts` (`src/test/admin.test.ts`).
+
+- **Access:** `requireFounderSession` (`lib/auth-server.ts`). Signed out → sign in, then back to `/admin`. Signed in but not a founder → 404. A founder has `app_metadata.quicklee_role = "founder"` (set with the service key) or an email in `QUICKLEE_FOUNDER_EMAILS` (comma separated, Vercel env). In `bun run dev` any workspace account may open it while that variable is unset.
+- **Pulse** (the page): greeting, ARR odometer + "road to ₹1 Cr" with a 3-month projection, "Default alive?" (break-even vs. runway), this month's KPIs, MRR trend, the north star (client invoices paid through Quicklee per week), "Needs you today", a live event feed, MRR by plan.
+- **Sheets** (`components/admin/sheets.tsx`, `/admin?sheet=…`): `revenue` (KPIs, MRR chart/table, MRR bridge, plans, costs, growth what-if slider), `payments` (daily collections, failed renewals with retry/link, today's till receipt, all charges, settlements), `workspaces` (health score 0–100, filters, detail modal), `growth` (funnel, cohort retention heatmap, sources, cities), `requests` (account requests with hold-to-confirm refunds; feature requests ranked by the MRR asking), `queries` (support inbox with reply-target rings, macros, internal notes), `system` (service status + 30-day strips, latency, limits, incidents, releases).
+- Charts (`Charts.tsx`) follow the dataviz rules: validated categorical slots and a one-hue sequential ramp in `admin.css`, status colours always with a label, hover/focus readouts. Money uses lakh/crore (`inrShort`).
+
 Old URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents`, `/client/payments`) redirect to the matching sheet.
 `app/layout.tsx` renders the single app loader. Both portal pages render the **Notch** (top ticker; it has a feed per page and per sheet).
 `routeTree.gen.ts` is auto-generated — never edit by hand.

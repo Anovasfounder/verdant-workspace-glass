@@ -45,7 +45,7 @@ export const planMix: { id: PlanId; workspaces: number; mrr: number }[] = [
   { id: "agency", workspaces: 73, mrr: 227500 },
 ];
 
-export const accounts = { paying: 612, trials: 186, free: 2940, churnedThisMonth: 13, payingLastMonth: 619 };
+export const accounts = { paying: 612, trials: 186, free: 2940, churnedThisMonth: 13, payingLastMonth: 571 };
 
 /** The ARR goal on the Pulse page. */
 export const arrGoal = 1e7;
@@ -91,11 +91,11 @@ export const cohorts: { month: string; size: number; kept: number[] }[] = [
 ];
 
 export const sources = [
-  { id: "referral", label: "Freelancer referrals", signups: 812, paying: 71 },
-  { id: "organic", label: "Search", signups: 604, paying: 38 },
-  { id: "instagram", label: "Instagram", signups: 455, paying: 22 },
-  { id: "youtube", label: "YouTube", signups: 291, paying: 18 },
-  { id: "portal", label: "Client portal footer", signups: 248, paying: 13 },
+  { id: "referral", short: "Referrals", label: "Freelancer referrals", signups: 812, paying: 71 },
+  { id: "organic", short: "Search", label: "Search", signups: 604, paying: 38 },
+  { id: "instagram", short: "Instagram", label: "Instagram", signups: 455, paying: 22 },
+  { id: "youtube", short: "YouTube", label: "YouTube", signups: 291, paying: 18 },
+  { id: "portal", short: "Portal footer", label: "Client portal footer", signups: 248, paying: 13 },
 ];
 
 export const cities = [
@@ -209,7 +209,7 @@ export const requestKind: Record<AccountRequestKind, { label: string; verb: stri
 
 export type Priority = "urgent" | "high" | "normal";
 export type TicketStatus = "open" | "waiting" | "resolved";
-export interface TicketMsg { from: "them" | "me"; text: string; at: string }
+export interface TicketMsg { from: "them" | "me"; text: string; at: string; /** Internal note: the customer never sees it. */ note?: boolean }
 export interface Ticket {
   id: string; subject: string; workspace: string; person: string; channel: "Email" | "In-app" | "WhatsApp";
   priority: Priority; status: TicketStatus; topic: "Billing" | "Bug" | "How-to" | "Account";

@@ -114,7 +114,7 @@ export function Road({ arr, goal, projectedArr, eta }: { arr: number; goal: numb
       </div>
       <div className="relative mt-2 h-9">
         {flags.map((f) => (
-          <span key={f} className={`type-footnote absolute top-0 flex -translate-x-1/2 flex-col items-center ${f === 1 ? "-translate-x-full items-end" : ""} ${at >= f ? "text-foreground" : "text-muted-foreground"}`} style={{ left: `${f * 100}%` }}>
+          <span key={f} className={`type-footnote absolute top-0 flex -translate-x-1/2 flex-col whitespace-nowrap items-center ${f === 1 ? "-translate-x-full items-end" : ""} ${at >= f ? "text-foreground" : "text-muted-foreground"}`} style={{ left: `${f * 100}%` }}>
             <span aria-hidden className={`mb-1 h-1.5 w-px ${at >= f ? "bg-foreground/60" : "bg-foreground/20"}`} />
             <span className="font-medium [font-feature-settings:'tnum']">{inrShort(goal * f, 2)}</span>
           </span>

@@ -5,13 +5,15 @@
  * 2px and dots stay round at every size. Every chart has a hover/focus readout; values a
  * tooltip shows are also reachable as text (direct labels or the table views on each page).
  */
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 export function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [w, setW] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current; if (!el) return;
+    // Measure now (first paint), then follow resizes.
+    setW(Math.round(el.getBoundingClientRect().width));
     const ro = new ResizeObserver(([e]) => setW(Math.round(e!.contentRect.width)));
     ro.observe(el);
     return () => ro.disconnect();
@@ -106,7 +108,7 @@ export function Columns({ data, labels, format, height = 180, label, axisFormat 
 }) {
   const [ref, w] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
-  const padL = 46, padR = 4, padT = 22, padB = 26;
+  const padL = 58, padR = 4, padT = 22, padB = 26;
   const ticks = niceTicks(Math.max(...data) * 1.05, 3);
   const top = ticks[ticks.length - 1]!;
   const iw = Math.max(1, w - padL - padR), ih = height - padT - padB;

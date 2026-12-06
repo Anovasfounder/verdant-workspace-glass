@@ -112,7 +112,7 @@ function AliveCard() {
           <Lee mood={alive ? "done" : "oops"} size={48} still />
           <div>
             <p className="type-title-2 font-semibold">{alive ? "Yes" : "Not yet"}</p>
-            <p className="type-subhead text-muted-foreground">{alive ? (m.alive === 0 ? "Already profitable" : `Break-even in about ${m.alive} months`) : "Cash runs out before revenue catches up"}</p>
+            <p className="type-subhead text-muted-foreground">{alive ? (m.alive === 0 ? "Already profitable" : `Break-even in about ${m.alive} month${m.alive === 1 ? "" : "s"}`) : "Cash runs out before revenue catches up"}</p>
           </div>
         </div>
         <dl className="grid grid-cols-2 gap-3">

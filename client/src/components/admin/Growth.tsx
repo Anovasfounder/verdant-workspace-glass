@@ -18,7 +18,7 @@ export function GrowthPage() {
         <Kpi i={0} label="Sign-ups" value={signups.toLocaleString("en-IN")} delta={0.14} note="vs previous 30 days" />
         <Kpi i={1} label="Trial → paid" value={pct(trialToPaid)} delta={0.03} note={`${accounts.trials} trials running`} />
         <Kpi i={2} label="Activation" value={pct(rates[2]!)} note="sign-ups who sent an invoice" />
-        <Kpi i={3} label="Best channel" value={best.label.split(" ")[0]!} note={`${pct(best.paying / best.signups)} become paying`} />
+        <Kpi i={3} label="Best channel" value={best.short} note={`${pct(best.paying / best.signups)} become paying`} />
       </div>
 
       <div className="gap-g mt-[var(--gap)] grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12">

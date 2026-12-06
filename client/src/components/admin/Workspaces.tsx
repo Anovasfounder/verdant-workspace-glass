@@ -74,7 +74,7 @@ export function WorkspacesPage() {
               </div>
               <div className="mt-4 flex items-center gap-2">
                 <PlanTag plan={w.plan} />
-                <span className="type-footnote text-muted-foreground">{w.kind === "agency" ? `${w.seats} seats` : "Solo"}</span>
+                <span className="type-footnote text-muted-foreground">{w.kind === "agency" ? `${w.seats} seats` : "Freelancer"}</span>
                 <span className="type-footnote ml-auto text-muted-foreground">Active {w.lastActive}</span>
               </div>
               <dl className="mt-4 grid grid-cols-2 gap-2">
