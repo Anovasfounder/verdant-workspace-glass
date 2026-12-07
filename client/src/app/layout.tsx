@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ComingSoon } from "@/components/ComingSoon";
 import { Lee } from "@/components/brand/Brand";
+import { MotionRoot } from "@/components/MotionRoot";
 import { ThemeToggle } from "@/components/portal/ThemeToggle";
 import { siteLocked } from "@/lib/site";
 import { THEME_BOOT } from "@/lib/theme-boot";
@@ -28,7 +29,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         {siteLocked ? <ComingSoon /> : <>
           <div aria-hidden className="boot-loader"><span className="boot-lee"><Lee mood="dash" size={72} /><span className="boot-track" /></span></div>
           <ThemeToggle />
-          {children}
+          <MotionRoot>{children}</MotionRoot>
         </>}
       </body>
     </html>

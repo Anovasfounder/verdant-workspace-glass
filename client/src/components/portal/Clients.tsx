@@ -50,14 +50,17 @@ function ClientCard({ c, i, onOpen }: { c: ClientProfile; i: number; onOpen: (ta
   return (
     <motion.article layout="position" {...reveal(i)}
       whileHover={{ y: -4 }} className="glass group relative flex flex-col rounded-[32px] p-2.5">
-      <button onClick={() => onOpen()} className={`stat-card stat-${c.tint} relative overflow-hidden rounded-[24px] p-4 text-left`}>
-        <div className="flex items-center gap-2.5">
+      {/* Fills the card (grid rows stretch every card to the tallest), so an extra line such as the
+          portal pill never pushes one card's footer lower than its neighbours'. */}
+      <button onClick={() => onOpen()} className={`stat-card stat-${c.tint} relative flex flex-1 flex-col overflow-hidden rounded-[24px] p-4 text-left`}>
+        <div className="flex w-full items-center gap-2.5">
           <Avatar name={c.company} size={34} />
           <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold">{c.company}</p><p className="truncate text-[11px] text-muted-foreground">{c.name} · {c.city}</p></div>
           <span className={`rounded-full px-2.5 py-1 text-[10.5px] font-medium ${c.status === "active" ? "capsule-done" : "capsule"}`}>{statusLabel[c.status]}</span>
         </div>
         {c.portal?.enabled && <p className="mt-2 flex w-fit items-center gap-1 rounded-full bg-background/60 px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground"><KeyRound className="h-3 w-3" />Portal preferences saved</p>}
-        <p className="mx-auto mt-5 w-fit rounded-full bg-background/60 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Total billed</p>
+        <div className="my-auto w-full pt-5">
+        <p className="mx-auto w-fit rounded-full bg-background/60 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Total billed</p>
         <p className="display-num mt-1 text-center text-[30px] leading-none">{inr(c.billed)}</p>
         <div className="mt-4 flex justify-center -space-x-2">
           {c.contacts.map((p, k) => (
@@ -65,6 +68,7 @@ function ClientCard({ c, i, onOpen }: { c: ClientProfile; i: number; onOpen: (ta
               <Avatar name={p.name} size={34} ring />
             </motion.span>
           ))}
+        </div>
         </div>
       </button>
       <div className="px-2 pb-1 pt-3">
@@ -75,6 +79,7 @@ function ClientCard({ c, i, onOpen }: { c: ClientProfile; i: number; onOpen: (ta
           <span className={`text-[12.5px] font-semibold ${c.outstanding ? "text-foreground" : "text-primary"}`}>{c.outstanding ? `${inr(c.outstanding)} due` : "All paid"}</span>
         </div>
         {c.project && <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-muted"><motion.div className="bg-progress h-full rounded-full" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ width: `${c.project.progress}%`, originX: 0 }} transition={{ delay: 0.3, duration: 0.8, ease }} /></div>}
+        {!c.project && <div aria-hidden className="mt-2.5 h-1.5" />}{/* keeps the bar's room so cards line up */}
         <div className="mt-3 flex items-center gap-2">
           <button onClick={() => onOpen("chat")} aria-label="Chat" className="gloss-btn grid h-10 w-10 place-items-center rounded-full"><MessageCircle className="h-4 w-4" /></button>
           <a href={`mailto:${c.email}`} aria-label="Email" className="gloss-btn grid h-10 w-10 place-items-center rounded-full"><Mail className="h-4 w-4" /></a>
