@@ -1,6 +1,6 @@
-import { motion } from "framer-motion";
+import { animate, motion, useMotionValue, useReducedMotion } from "framer-motion";
 import { useState } from "react";
-import { Bell, LayoutGrid } from "lucide-react";
+import { Bell, LayoutGrid, RotateCw } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { roles, type SectionId } from "@/data/team";
 import { useWorkspaceData } from "@/data/workspace";
@@ -111,9 +111,32 @@ export function TopPill({ inSheet = false }: { inSheet?: boolean }) {
     >
       <SearchMenu items={activity.search} hotkey={inSheet || current === null} />
       <NewMenu />
+      <RefreshButton />
       <BellMenu items={activity.freelancer} account={session?.email ?? ""} />
       <ProfileMenu profile name={name} org={org} letter={name[0]?.toUpperCase() ?? "A"} switcher={session?.kind === "agency"} settings extra={{ label: "Founder console", to: "/admin" }} />
     </motion.div>
+  );
+}
+
+/**
+ * Refresh (static for now: no data behind it yet). Updates don't stream in live, so this is
+ * where pulling the latest will go. Each tap spins the arrow once: past a full turn to 390°,
+ * then it settles back upright at 360°. The one-time hint that points at it: RefreshHint in Tour.tsx.
+ */
+export function RefreshButton() {
+  const reduce = useReducedMotion();
+  const turn = useMotionValue(0);
+  const spin = () => {
+    haptic();
+    if (reduce) return;
+    const from = Math.round(turn.get() / 360) * 360; // a tap mid-spin carries on from the nearest upright
+    animate(turn, [from, from + 390, from + 360], { duration: 0.7, times: [0, 0.7, 1], ease: ["easeOut", "easeInOut"] });
+  };
+  return (
+    <button data-tour="refresh" onClick={spin} aria-label="Refresh" title="Refresh"
+      className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full transition-transform hover:scale-105">
+      <motion.span style={{ rotate: turn }} className="grid"><RotateCw className="h-[18px] w-[18px]" /></motion.span>
+    </button>
   );
 }
 
