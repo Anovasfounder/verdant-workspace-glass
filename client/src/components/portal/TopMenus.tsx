@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { ArrowLeftRight, Asterisk, Briefcase, FolderKanban, CloudUpload, Eye, FileSignature, FileText, IndianRupee, LayoutGrid, LogOut, MessageCircle, PenLine, Plus, Receipt, Search, Settings, Sparkles, User, UserPlus, Wand2 } from "lucide-react";
+import { ArrowLeftRight, Asterisk, Briefcase, Compass, FolderKanban, CloudUpload, Eye, FileSignature, FileText, IndianRupee, LayoutGrid, LogOut, MessageCircle, PenLine, Plus, Receipt, Search, Settings, Sparkles, User, UserPlus, Wand2 } from "lucide-react";
 import type { Activity, ActivityIcon, ActivityThumb, SearchItem, SearchKind } from "@/data/activity";
 import { searchItems } from "@/data/activity";
 import { Pop } from "./Pop";
@@ -15,6 +15,7 @@ import { MyAvatar } from "@/components/avatar/MyAvatar";
 import { useAvatarContext, useEngineMood } from "@/components/avatar/engine";
 import { moodCaption } from "@/data/avatars";
 import { useProfile } from "@/lib/profile";
+import { useTourHere } from "./Tour";
 
 const actIcon: Record<ActivityIcon, typeof Eye> = { upload: CloudUpload, sign: FileSignature, paid: IndianRupee, view: Eye, lead: UserPlus, message: MessageCircle, revision: PenLine };
 
@@ -106,6 +107,7 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
   const [switching, setSwitching] = useState(false);
   const me = useSignedInMember();
   const { open: openSheet } = useSheet();
+  const tour = useTourHere();
   const go = (tab: string) => { haptic(); setOpen(false); intent.set(`settings:${tab}`); openSheet("settings"); };
   const mood = useEngineMood(!!profile);
   const headline = useProfile().headline.trim();
@@ -126,6 +128,8 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
       { Icon: Settings, label: "Settings", hint: "Connections, plan, help", onClick: () => go("connections") },
       { Icon: Asterisk, label: "Plan & billing", muted: true, onClick: () => go("plan") },
     ] : []),
+    // Replays the walkthrough for the page or sheet you're on (the menu closes first).
+    ...(tour ? [{ Icon: Compass, label: "Take the tour", hint: tour.def.name.replace(/^./, (c) => c.toUpperCase()), onClick: () => { haptic(); setOpen(false); window.setTimeout(tour.start, 220); } }] : []),
   ];
   return (
     <div className="relative">

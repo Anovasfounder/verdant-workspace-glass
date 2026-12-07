@@ -37,7 +37,7 @@ export function ClientSidebar() {
 export function ClientMobileBar() {
   const { active, go } = useNav();
   return (
-    <nav className="glass glass-thin fixed bottom-4 left-1/2 z-[65] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 rounded-full p-1.5 md:hidden">
+    <nav data-tour="tabbar" className="glass glass-thin fixed bottom-4 left-1/2 z-[65] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 rounded-full p-1.5 md:hidden">
       {nav.map((n) => {
         const on = active === n.id;
         return (

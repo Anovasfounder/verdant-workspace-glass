@@ -13,7 +13,7 @@ export type DockItem = { id: string; label: string; icon: ReactNode };
 export function Dock({ items, active, onOpen, extras, label = "Sections" }: { items: DockItem[]; active: string; onOpen: (id: string) => void; extras?: DockItem[]; label?: string }) {
   const size = useTileSize(items.length + (extras?.length ?? 0));
   return (
-    <motion.nav aria-label={label} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ type: "spring", stiffness: 260, damping: 28 }}
+    <motion.nav data-tour="dock" aria-label={label} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ type: "spring", stiffness: 260, damping: 28 }}
       className="dock-glass fixed left-5 top-1/2 z-[65] hidden -translate-y-1/2 flex-col items-center gap-2 p-3 md:flex">
       {items.map((it) => <DockTile key={it.id} item={it} size={size} active={it.id === active} onOpen={onOpen} />)}
       {!!extras?.length && <>

@@ -60,7 +60,7 @@ export function MobileBar() {
   const extra = visible.filter((n) => !fav.includes(n.id));
   const moreOn = extra.some((n) => n.id === active);
   return (
-    <nav className="glass glass-thin fixed bottom-4 left-1/2 z-[65] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 rounded-full p-1.5 md:hidden">
+    <nav data-tour="tabbar" className="glass glass-thin fixed bottom-4 left-1/2 z-[65] flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-1.5 rounded-full p-1.5 md:hidden">
       {items.map((n) => {
         const on = n.id === active;
         const icon = <GlossIcon name={n.gloss} className="h-6 w-6" />;
@@ -105,7 +105,7 @@ export function TopPill({ inSheet = false }: { inSheet?: boolean }) {
   const name = useMyName() || "You";
   const org = `${session?.workspace ?? "Workspace"} · ${session?.kind === "agency" ? (me ? roles[me.role].label : "Agency") : "Freelancer"}`;
   return (
-    <motion.div
+    <motion.div data-tour="topbar"
       initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       className="glass glass-thin flex w-full min-w-0 items-center gap-2 rounded-full p-1.5 sm:w-auto"
     >

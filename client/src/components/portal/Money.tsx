@@ -49,8 +49,8 @@ function Chart({ series, labels, tone = "primary", h = 150 }: { series: number[]
   );
 }
 
-function Card({ children, className = "", i = 0 }: { children: ReactNode; className?: string; i?: number }) {
-  return <motion.section {...rise(i)} className={`glass rounded-[28px] p-5 sm:p-6 ${className}`}>{children}</motion.section>;
+function Card({ children, className = "", i = 0, tour }: { children: ReactNode; className?: string; i?: number; /** Product tour anchor (data/tours.ts). */ tour?: string }) {
+  return <motion.section {...rise(i)} data-tour={tour} className={`glass rounded-[28px] p-5 sm:p-6 ${className}`}>{children}</motion.section>;
 }
 function Head({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
   return <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"><div className="min-w-0"><h2 className="truncate text-[15px]">{title}</h2>{sub && <p className="text-xs text-muted-foreground">{sub}</p>}</div>{right}</div>;
@@ -123,7 +123,7 @@ function Methods() {
   const [list, setList] = useState(useWorkspaceData().money.methods);
   const [adding, setAdding] = useState(false);
   return (
-    <Card i={3}>
+    <Card i={3} tour="money-methods">
       <Head title="Where you get paid" sub="Your cards, UPI, bank and QR. Clients see the default one on invoices." right={<button onClick={() => setAdding(true)} className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-medium text-ink-foreground transition-transform active:scale-95"><Plus className="h-4 w-4" /> Add</button>} />
       <div className="grid grid-cols-1 gap-4 pt-2 min-[520px]:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-5">
         {list.map((m) => <MethodCard key={m.id} m={m} onDefault={() => setList((l) => l.map((x) => ({ ...x, isDefault: x.id === m.id })))} />)}
@@ -141,7 +141,7 @@ function RevenueHero() {
   const [show, setShow] = useState(true);
   const { revenue } = useWorkspaceData().money;
   return (
-    <Card i={2} className="lg:col-span-2">
+    <Card i={2} className="lg:col-span-2" tour="money-hero">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="min-w-0">
           <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Total revenue · 2026</p>
@@ -161,7 +161,7 @@ function RevenueHero() {
 function FundsHero({ available, onWithdraw }: { available: number; onWithdraw: () => void }) {
   const { funds } = useWorkspaceData().money;
   return (
-    <motion.section {...rise(2)} className="ink-fixed flex flex-col overflow-hidden rounded-[32px] bg-ink p-2 text-ink-foreground shadow-[var(--shadow-glass)]">
+    <motion.section {...rise(2)} data-tour="money-hero" className="ink-fixed flex flex-col overflow-hidden rounded-[32px] bg-ink p-2 text-ink-foreground shadow-[var(--shadow-glass)]">
       <div className="money-tile relative flex flex-1 flex-col justify-center overflow-hidden rounded-[26px] px-5 pb-6 pt-5 text-center">
         {["left-3 top-3", "right-3 top-3", "left-3 bottom-3", "right-3 bottom-3"].map((p) => <span key={p} className={`absolute h-1.5 w-1.5 rounded-full bg-[var(--money-ink)] ${p}`} />)}
         <p className="text-[11px] font-semibold uppercase tracking-[0.1em] opacity-70">Available funds</p>
@@ -324,8 +324,8 @@ export function MoneyPage({ top }: { top: ReactNode }) {
       <SectionHead eyebrow="Earnings" title="Money"
         sub={<motion.span key={mode} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="inline-flex items-start gap-2"><Sparkles className="mt-[0.25em] h-[1em] w-[1em] shrink-0 text-primary" />{mode === "manual" ? "Clients pay you directly to the UPI, bank, QR or card on your invoices." : "Clients pay through our checkout. Money collects here and you withdraw any time."}</motion.span>}
         right={
-          <Segmented id="money-mode" value={mode} onChange={setMode}
-            items={([["manual", "Manual", Hand], ["auto", "Automatic", Zap]] as const).map(([id, label, Icon]) => ({ id, label: <><Icon className="h-3.5 w-3.5" />{label}</> }))} />} />
+          <div data-tour="money-mode"><Segmented id="money-mode" value={mode} onChange={setMode}
+            items={([["manual", "Manual", Hand], ["auto", "Automatic", Zap]] as const).map(([id, label, Icon]) => ({ id, label: <><Icon className="h-3.5 w-3.5" />{label}</> }))} /></div>} />
 
       <div className="flex flex-col gap-6">
         <AnimatePresence mode="wait">

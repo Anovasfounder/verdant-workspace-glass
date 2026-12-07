@@ -52,7 +52,7 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
           </motion.div>
         )}
       </AnimatePresence>
-      <nav className="glass flex flex-col gap-2 rounded-full p-2" aria-label="Quick tools">
+      <nav data-tour="quick" className="glass flex flex-col gap-2 rounded-full p-2" aria-label="Quick tools">
         {tools.map((t) => (
           <button key={t.id} onClick={() => setOpen((v) => (v === t.id ? null : t.id))} title={t.label} aria-label={t.label}
             className={`tool-shine ${open && open !== t.id ? "max-md:hidden" : ""} relative grid h-11 w-11 place-items-center overflow-hidden rounded-full transition-transform hover:scale-105 active:scale-95 ${open === t.id ? `ink-ball on-ink${t.id === "ai" ? " lee-on" : ""}` : "gloss-btn"}`}>
