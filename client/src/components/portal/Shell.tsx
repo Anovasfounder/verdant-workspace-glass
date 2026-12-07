@@ -10,6 +10,8 @@ import { Dock, type DockItem } from "./Dock";
 import { BellMenu, NewMenu, ProfileMenu, SearchMenu } from "./TopMenus";
 import { useAccess } from "./Workspace";
 import { useSignedInMember } from "@/lib/session";
+import { useMyName } from "@/lib/profile";
+import { useAvatarContext } from "@/components/avatar/engine";
 
 // Every item except Home opens as a sheet over the Home page (see Sheet.tsx).
 // Section icons are GlossLine glass icons (GlossIcon, .claude/skills/glossline-icons).
@@ -89,21 +91,28 @@ export function MobileBar() {
   );
 }
 
-export function TopPill() {
+/**
+ * The workspace top bar: search, + New, notifications and the profile button with the
+ * user's living avatar. Rendered on the Home page and again in every sheet's header
+ * (`inSheet`), so it is reachable everywhere; only the visible copy owns ⌘K.
+ */
+export function TopPill({ inSheet = false }: { inSheet?: boolean }) {
   const { session } = useAccess();
   const me = useSignedInMember(); // who signed in (not who they're viewing as)
   const { activity } = useWorkspaceData();
-  const name = session?.name || "You";
+  const { current } = useSheet();
+  useAvatarContext("pay", inSheet && current === "money");
+  const name = useMyName() || "You";
   const org = `${session?.workspace ?? "Workspace"} · ${session?.kind === "agency" ? (me ? roles[me.role].label : "Agency") : "Freelancer"}`;
   return (
     <motion.div
       initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       className="glass glass-thin flex w-full min-w-0 items-center gap-2 rounded-full p-1.5 sm:w-auto"
     >
-      <SearchMenu items={activity.search} />
+      <SearchMenu items={activity.search} hotkey={inSheet || current === null} />
       <NewMenu />
       <BellMenu items={activity.freelancer} account={session?.email ?? ""} />
-      <ProfileMenu name={name} org={org} letter={name[0]?.toUpperCase() ?? "A"} switcher={session?.kind === "agency"} settings extra={{ label: "Founder console", to: "/admin" }} />
+      <ProfileMenu profile name={name} org={org} letter={name[0]?.toUpperCase() ?? "A"} switcher={session?.kind === "agency"} settings extra={{ label: "Founder console", to: "/admin" }} />
     </motion.div>
   );
 }

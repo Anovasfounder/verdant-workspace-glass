@@ -8,6 +8,7 @@ import type { MethodKind, PayMethod, Withdrawal } from "@/data/money";
 import { useWorkspaceData } from "@/data/workspace";
 import { useSession } from "@/lib/session";
 import { reveal } from "./reveal";
+import { avatarEngine } from "@/components/avatar/engine";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const rise = reveal;
@@ -183,7 +184,7 @@ function WithdrawSheet({ max, onClose, onDone }: { max: number; onClose: () => v
   const [stage, setStage] = useState<"form" | "sending" | "done">("form");
   const n = Number(amt) || 0;
   const target = seedMethods.find((m) => m.id === to);
-  const go = () => { setStage("sending"); setTimeout(() => { setStage("done"); onDone({ id: `w${Date.now()}`, amount: n, to: target ? `${target.label} ${target.detail.slice(0, 9)}` : "Bank", date: "Today", status: "processing" }); }, 1100); };
+  const go = () => { setStage("sending"); setTimeout(() => { setStage("done"); avatarEngine.pulse("celebrate", 3400); onDone({ id: `w${Date.now()}`, amount: n, to: target ? `${target.label} ${target.detail.slice(0, 9)}` : "Bank", date: "Today", status: "processing" }); }, 1100); };
   const ok = n > 0 && n <= max && stage === "form";
   const dests = seedMethods.filter((m) => m.kind === "bank" || m.kind === "upi");
   return (

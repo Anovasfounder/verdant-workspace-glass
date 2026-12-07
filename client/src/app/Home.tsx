@@ -13,12 +13,13 @@ import { useWorkspaceData } from "@/data/workspace";
 import { toCard } from "@/data/projects";
 import { roles, type SectionId } from "@/data/team";
 import { firstName } from "@/lib/session";
+import { useProfile } from "@/lib/profile";
 
 
 export default function Home() {
   const sheet = useSearchParams().get("sheet");
   return (
-    <SheetProvider current={sheet ?? null} onNavigate={navigateSheet} sheets={freelancerSheets}>
+    <SheetProvider current={sheet ?? null} onNavigate={navigateSheet} sheets={freelancerSheets} toolbar={<TopPill inSheet />}>
       <div className="min-h-screen overflow-x-clip">
         <Sidebar />
         <MobileBar />
@@ -47,7 +48,10 @@ const HomeBody = memo(function HomeBody() {
   const myStats = stats.filter((s) => can(statSection[s.id] ?? "home"));
   const myActions = actions.filter((a) => can(actionSection[a.kind] ?? "home"));
   const who = actor ?? null;
-  const name = firstName(who?.name || session?.name || "there");
+  const display = useProfile().displayName.trim();
+  // Viewing as a teammate shows their name; otherwise the name you chose in My profile.
+  const viewing = !!session?.actingAs && session.actingAs !== session.userId;
+  const name = firstName((viewing ? who?.name : display) || who?.name || session?.name || "there");
   const eyebrow = `${session?.workspace ?? "Workspace"} · ${session?.kind === "agency" ? (who && who.role !== "owner" ? roles[who.role].label : "Agency") : "Freelancer"}`;
   return (
     <>

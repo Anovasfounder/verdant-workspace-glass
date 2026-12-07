@@ -1,0 +1,32 @@
+import { useMemo } from "react";
+import { persisted } from "./store";
+import { useSession } from "./session";
+import { defaultProfile, normalizeProfile, type Profile } from "@/data/avatars";
+
+/**
+ * The signed-in workspace user's profile: display name, headline and their living avatar.
+ * Saved per account in localStorage (stands in for the backend). Never used in the client
+ * portal: clients keep the letter badge.
+ */
+export const profileStore = persisted<Partial<Profile> | null>("verdant-profile:v1", null);
+
+export function useProfile(): Profile {
+  const name = useSession()?.name ?? "";
+  const saved = profileStore.use();
+  return useMemo(() => (saved ? normalizeProfile(saved, name) : defaultProfile(name)), [saved, name]);
+}
+
+/** Change the profile; `name` is the account name used to seed a first profile. */
+export function updateProfile(name: string, patch: Partial<Profile> | ((p: Profile) => Partial<Profile>)) {
+  profileStore.set((cur) => {
+    const p = cur ? normalizeProfile(cur, name) : defaultProfile(name);
+    return { ...p, ...(typeof patch === "function" ? patch(p) : patch) };
+  });
+}
+
+/** The name to show for the signed-in user: their display name, else the account name. */
+export function useMyName(): string {
+  const s = useSession();
+  const p = useProfile();
+  return p.displayName.trim() || s?.name || "";
+}

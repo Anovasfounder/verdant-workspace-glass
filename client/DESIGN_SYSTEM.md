@@ -375,3 +375,14 @@ Every icon follows the **GlossLine** system: `.claude/skills/glossline-icons/SKI
 - **New glass icon:** from `client/`, write a JSON spec in `scripts/glossline/specs/<name>.json` (the source of truth, per the skill), render with `python3 scripts/glossline/glyph.py scripts/glossline/specs/<name>.json --out <tmp>` once per theme (`--themes light`, `--themes dark`), copy the two SVGs to `public/glossline/`, and add the name to `glossIcons`. Never edit `glyph.py`.
 - **Small UI icons** (buttons, inputs, rows) stay lucide, drawn to the GlossLine Line spec: one weight (1.75), round caps and joins, set once in `styles.css` (`svg.lucide`). Don't pass `strokeWidth`; only emphasis ticks are heavier (any `strokeWidth` ≥ 2.5 renders at 2.6).
 
+## 20. Living avatars (workspace users only)
+
+The signed-in workspace user's avatar is a small 3D clay character in the top bar (and the profile menu, and My profile). It is built part by part in SVG and acts out what the user is doing. Full spec, anatomy and how to add parts: `.claude/skills/avatars/SKILL.md`. Code: `src/components/avatar/`.
+
+- **Who:** freelancers, agency owners and teammates. **Never in the client portal**: `ClientTopPill` keeps the letter badge.
+- **Moods have one meaning each:** idle (blinks, eyes follow the pointer), hello (pointer over it, a poke), typing (any field), thinking (search open), paying (Money sheet), celebrate (money moved), sleepy (no activity for the nap time, or the tab hidden: closed eyes, nodding, Z z z), wake (first activity after a nap), sneeze (three quick pokes). Trigger them with `useAvatarContext` or `avatarEngine.pulse`, not by passing `mood` from a feature.
+- **Colour:** vibrant on purpose (three-colour outfit palettes, contrasting backdrops, detailed fabric) and the same in both themes, like gifts and the wallet. Only the ring around the top-bar button follows the theme.
+- **Size:** 40px in the top bar (face framing; effects scale up below 56px), 52px in the profile menu, bust framing from 56px up, the stage at up to 300px.
+- **Motion:** transform/opacity only; the pointer parallax is two CSS variables; thumbnails are `still`; at most two live avatars per view; nothing loops under reduced motion.
+- **Characters are original.** Take finish and colour from references, never a recognisable character.
+

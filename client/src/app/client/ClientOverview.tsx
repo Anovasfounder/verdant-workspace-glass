@@ -21,7 +21,7 @@ export default function ClientOverview() {
   const { user } = useWorkspaceData().client;
   const sheets = useMemo(() => clientSheets(user), [user]);
   return (
-    <SheetProvider current={sheet ?? null} onNavigate={navigateSheet} sheets={sheets}>
+    <SheetProvider current={sheet ?? null} onNavigate={navigateSheet} sheets={sheets} toolbar={<ClientTopPill freelancer={user.freelancer} />}>
       <div className="client-theme min-h-screen overflow-x-clip">
         <ClientSidebar />
         <ClientMobileBar />

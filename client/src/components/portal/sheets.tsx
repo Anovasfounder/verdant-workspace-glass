@@ -32,6 +32,7 @@ const Projects = lazyNamed(() => import("./ClientProjects"), "ProjectsPage");
 const WorkProjects = lazyNamed(() => import("./ProjectsBoard"), "ProjectsPage");
 const Team = lazyNamed(() => import("./Team"), "TeamPage");
 const Settings = lazyNamed(() => import("./Settings"), "SettingsPage");
+const Profile = lazyNamed(() => import("./Profile"), "ProfilePage");
 const CDocs = lazyNamed<{ top: ReactNode; freelancer: string }>(() => import("./ClientDocuments"), "DocumentsPage");
 const Payments = lazyNamed(() => import("./ClientPayments"), "PaymentsPage");
 const Messages = lazyNamed(() => import("./ClientMessages"), "MessagesPage");
@@ -48,6 +49,8 @@ export const freelancerSheets: SheetDef[] = [
   { id: "team", title: "Team", eyebrow: "Agency", skeleton: "clients", preload: Team.preload, render: () => guard("team", "clients", <Team.C />) },
   // Account settings: opened from the profile menu, not the dock. Everyone signed in can open it.
   { id: "settings", title: "Settings", eyebrow: "Account", skeleton: "clients", preload: Settings.preload, render: () => wrap("clients", <Settings.C />) },
+  // The user's living avatar and names (profile menu → My profile). Workspace users only; clients have no profile sheet.
+  { id: "profile", title: "My profile", eyebrow: "Account", skeleton: "clients", preload: Profile.preload, render: () => wrap("clients", <Profile.C />) },
 ];
 
 /** The client portal's sheets; the eyebrow is the client's company. */
