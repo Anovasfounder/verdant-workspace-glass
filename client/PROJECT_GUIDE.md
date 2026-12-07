@@ -67,11 +67,10 @@ Both app pages are wrapped in `Gate`: signed out → `/login`. Who is signed in 
 
 ### Waitlist (`/waitlist`)
 
-Public pre-launch page (no sign-in): `app/waitlist/page.tsx` → `components/waitlist/Waitlist.tsx`, styles in `components/waitlist/waitlist.css`. A dark stage in both themes (the root carries `dark`; the theme switch is hidden there): drifting aurora, a running perspective grid, speed streaks and floating glass product cards with pointer parallax; everything stops under reduced motion.
+Public pre-launch page (no sign-in): `app/waitlist/page.tsx` → `components/waitlist/Waitlist.tsx`. One calm screen on the plain theme background (follows light/dark): the lockup (Lee waves, then goes to `done`), the headline, an email field in the app's solid-stroke `form-field`, an ink button that swaps its label in place (join → spinner → "You're on the list" in success green) and the confirmation or error right below it. Motion is springs on transform/opacity only.
 
-- **Join:** freelancer / agency switch + email → `joinWaitlistAction` (`app/actions/waitlist.ts`: zod, honeypot, 8 tries per network per hour) → `app.join_waitlist` in Neon (`drizzle/0005_waitlist_security.sql`). Visitors never touch the `waitlist` table (RLS on, no policies); the same email twice returns the same spot.
-- **After joining:** place in line, a personal invite link (`/waitlist?ref=<code>`; each friend who joins with it moves you up 3 places), copy / share / post. The spot is remembered in this browser (`quicklee-waitlist:v1`).
-- **Count:** "N freelancers and studios already in line" shows from 25 people (`app.waitlist_total`, cached 60s); below that it invites people to be first.
+- **Join:** `joinWaitlistAction` (`app/actions/waitlist.ts`: zod, honeypot, 8 tries per network per hour) → `app.join_waitlist` in Neon (`drizzle/0005_waitlist_security.sql`). Visitors never touch the `waitlist` table (RLS on, no policies); the same email twice returns the same place in line.
+- The table and function also hold invite codes, freelancer/agency and a total count (`app.waitlist_total`); the page doesn't use them now.
 - Without `DATABASE_URL`, `bun run dev` fakes a successful join so the page can be worked on; production shows an error instead.
 
 ### Founder console (`/admin`)
