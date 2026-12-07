@@ -50,7 +50,7 @@ export function useTheme(): [Theme, (t: Theme, origin?: { x: number; y: number }
   const theme = useSyncExternalStore(
     (cb) => { listeners.add(cb); return () => listeners.delete(cb); },
     read,
-    () => "light" as Theme,
+    () => "dark" as Theme,
   );
   return [theme, setTheme];
 }
