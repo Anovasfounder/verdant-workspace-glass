@@ -4,6 +4,7 @@ import { Gate } from "@/components/portal/Gate";
 import { requirePortalSession } from "@/lib/auth-server";
 import type { PortalSearch } from "@/lib/identity";
 import { siteLocked } from "@/lib/site";
+import { portalData } from "@/server/portal";
 import Home from "./Home";
 
 export const metadata = {
@@ -13,6 +14,8 @@ export const metadata = {
 
 export default async function Page({ searchParams }: { searchParams: Promise<PortalSearch> }) {
   if (siteLocked) return null;
-  const session = await requirePortalSession("/", await searchParams);
-  return <Gate key={session.accountId} session={session}><Suspense><Notch /><Home /></Suspense></Gate>;
+  const search = await searchParams;
+  // Sign-in check and the workspace data load in parallel: one Supabase check, one database round trip.
+  const [session, data] = await Promise.all([requirePortalSession("/", search), portalData()]);
+  return <Gate key={session.accountId} session={session} data={data}><Suspense><Notch /><Home /></Suspense></Gate>;
 }

@@ -21,5 +21,13 @@ Read `AGENTS.md` (Lovable rules + project conventions), `PROJECT_GUIDE.md` (what
 ## Sample data
 - Sample records (`src/data/demo`, plus the seeds in `src/lib/sample-data.ts`) show only on `/demo` routes. The real dashboard (`/`, `/client`) always starts empty, ready for the database. Don't seed real routes with samples.
 
+## Database (Neon) and auth (Supabase)
+- Supabase does sign-in only. Projects, clients and the team live in **Neon Postgres** once `DATABASE_URL` is set; without it the portal keeps them in the browser, as before.
+- Schema: `src/db/schema.ts` (Drizzle). Security: `drizzle/0001_security.sql` (app_user role, RLS policies, `app.*` helpers). Change the schema with `bun run db:generate`, apply with `bun run db:migrate` (`DATABASE_URL_MIGRATE`, owner role, direct host). New tables need RLS policies and grants for app_user in a migration.
+- The app connects as **app_user** (`DATABASE_URL`, pooled host), which cannot bypass RLS. Never put the owner connection string in Vercel.
+- Every read/write: `asUser(userId, …)` in `src/db/client.ts` runs one transaction in one HTTP round trip, starting with `set_config('app.user_id', …)`; RLS then limits it to that user's workspace and role. Never take a workspace id from the browser.
+- Writes go through server actions in `src/app/actions/data.ts` (auth check → zod schema in `src/server/schemas.ts` → `src/server/data.ts`). Components call `src/lib/data-actions.ts`, which updates the screen first and rolls back if the save fails. Don't write `projectsStore` / `clientsStore` / `membersStore` directly from components.
+- Permission rules exist twice and must stay in step: `src/lib/access.ts` (what the UI offers) and the policies in `drizzle/0001_security.sql` (what the database allows).
+
 ## Current state
-Frontend only, sample data in `src/data/`. No backend/auth yet. Use `bun` (lockfile is `bun.lock`); `bun run test` runs the Bun test suite.
+Supabase auth; Neon for projects, clients and team (see above). Other sections (money, documents, chats, meetings, settings) still run on browser storage. Use `bun` (lockfile is `bun.lock`); `bun run test` runs the Bun test suite.

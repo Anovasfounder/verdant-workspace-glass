@@ -4,7 +4,8 @@ import { ArrowUpRight, Building2, ChevronRight, FileText, FolderKanban, IndianRu
 import { Layer, SectionHead, Segmented, Toast } from "./Widgets";
 import { ClientForm, PortalSettings } from "./ClientForm";
 import { intent } from "./Forms";
-import { clientsStore } from "@/lib/session";
+import { addClient, updateClient } from "@/lib/data-actions";
+import { useClientsWithProjects } from "@/lib/session";
 import { useWorkspaceData } from "@/data/workspace";
 import { statusLabel, type ClientProfile, type ClientStatus } from "@/data/clients";
 import { reveal } from "./reveal";
@@ -183,7 +184,7 @@ function Updates({ c }: { c: ClientProfile }) {
 /** Manage the local portal preferences for this client. */
 function PortalTab({ c }: { c: ClientProfile }) {
   const p = c.portal ?? { enabled: false, email: c.email, permissions: ["projects", "documents", "payments", "messages"] as const };
-  const save = (next: NonNullable<ClientProfile["portal"]>) => clientsStore.set((l) => l.map((x) => (x.id === c.id ? { ...x, portal: next } : x)));
+  const save = (next: NonNullable<ClientProfile["portal"]>) => void updateClient(c.id, { portal: next });
   return (
     <div className="space-y-3">
       <PortalSettings value={{ ...p, permissions: [...p.permissions] }} onChange={save} who={{ clientId: c.id, name: c.name, company: c.company, city: c.city }} />
@@ -220,8 +221,7 @@ function Profile({ c, tab, setTab, onClose, onSend }: { c: ClientProfile; tab: T
 }
 
 export function ClientsPage({ top }: { top: ReactNode }) {
-  const list = clientsStore.use();
-  const setList = clientsStore.set;
+  const list = useClientsWithProjects();
   const [toast, setToast] = useState<string | null>(null);
   const want = intent.use();
   const [filter, setFilter] = useState<"all" | ClientStatus>("all");
@@ -231,7 +231,7 @@ export function ClientsPage({ top }: { top: ReactNode }) {
   useEffect(() => { if (want === "new-client" && intent.take("new-client")) setAdding(true); }, [want]);
   const shown = useMemo(() => list.filter((c) => (filter === "all" || c.status === filter) && `${c.name} ${c.company}`.toLowerCase().includes(q.toLowerCase())), [list, filter, q]);
   const current = list.find((c) => c.id === open?.id);
-  const send = (text: string) => current && setList((l) => l.map((c) => c.id === current.id ? { ...c, chat: [...c.chat, { id: crypto.randomUUID(), from: "me", text, time: "Now" }] } : c));
+  const send = (text: string) => current && void updateClient(current.id, { chat: [...current.chat, { id: crypto.randomUUID(), from: "me", text, time: "Now" }] });
 
   return (
     <>
@@ -252,7 +252,7 @@ export function ClientsPage({ top }: { top: ReactNode }) {
       {!shown.length && <p className="mt-6 text-center text-[13px] text-muted-foreground">No clients match. Try another filter.</p>}
       <AnimatePresence>
         {current && open && <Profile key="p" c={current} tab={open.tab} setTab={(tab) => setOpen({ id: current.id, tab })} onClose={() => setOpen(null)} onSend={send} />}
-        {adding && <ClientForm key="a" onClose={() => setAdding(false)} onAdd={(c) => { setList((l) => [c, ...l]); setAdding(false); setToast(`${c.company} added`); setOpen({ id: c.id, tab: "overview" }); }} />}
+        {adding && <ClientForm key="a" onClose={() => setAdding(false)} onAdd={async (c) => { setAdding(false); if (await addClient(c)) { setToast(`${c.company} added`); setOpen({ id: c.id, tab: "overview" }); } }} />}
       </AnimatePresence>
       <Toast msg={toast} onDone={() => setToast(null)} />
     </>

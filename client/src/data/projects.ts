@@ -15,7 +15,15 @@ export interface ProjectFull {
   links: { label: string; url: string }[]; tags: string[];
   commitments: Commitments; quote: Quote; milestones: PayMilestone[]; paymentTerms: string;
   files: ProjectFile[]; team: string[]; lead: string | null; createdAt: string;
+  /** ISO dates ("2026-12-12") behind `start` / `due`, when known (database projects always have them). */
+  startDate?: string | undefined; dueDate?: string | undefined;
+  /** Database row version, for safe concurrent edits. Absent in /demo. */
+  version?: number | undefined;
+  archived?: boolean | undefined;
 }
+
+/** Fields an edit can change after a project is created. */
+export type ProjectPatch = Partial<Pick<ProjectFull, "name" | "clientId" | "type" | "status" | "stage" | "progress" | "priority" | "brief" | "dueDate" | "archived">> & { startDate?: string | null };
 
 export const projectTypes = ["Website", "Web app", "Mobile app", "E-commerce", "Branding", "UI/UX design", "Marketing", "Other"];
 export const statusLabel: Record<ProjectStatus, string> = { planning: "Planning", active: "In progress", review: "In review", completed: "Completed", "on-hold": "On hold" };

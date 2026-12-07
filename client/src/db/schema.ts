@@ -1,0 +1,148 @@
+// Neon Postgres schema (Drizzle). Supabase handles sign-in; this holds the workspace data.
+// Every row carries workspace_id, and every child points at its parent through
+// (workspace_id, id), so a row can never reference another workspace's data.
+// Row-level security, roles and the app.* helper functions live in drizzle/0001_security.sql.
+import { sql } from "drizzle-orm";
+import { boolean, check, date, foreignKey, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import type { ChatMsg, ClientDetails, PortalAccess } from "@/data/clients";
+import type { Commitments, PayMilestone, ProjectFile, Quote } from "@/data/projects";
+
+export const roleEnum = pgEnum("member_role", ["owner", "admin", "manager", "designer", "developer", "sales", "finance"]);
+export const memberStatusEnum = pgEnum("member_status", ["active", "invited"]);
+export const tintEnum = pgEnum("tint", ["mint", "lime", "peach", "rose"]);
+export const clientStatusEnum = pgEnum("client_status", ["active", "lead", "past"]);
+export const updateKindEnum = pgEnum("client_update_kind", ["payment", "doc", "project", "message"]);
+export const projectStatusEnum = pgEnum("project_status", ["planning", "active", "review", "completed", "on-hold"]);
+export const priorityEnum = pgEnum("priority", ["low", "medium", "high"]);
+
+const created = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+const updated = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
+
+/** One per freelancer or agency account; the Supabase user who signed up owns it. */
+export const workspaces = pgTable("workspaces", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ownerUserId: uuid("owner_user_id").notNull().unique(),
+  createdAt: created(),
+});
+
+export const members = pgTable("members", {
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  id: text("id").notNull(),
+  /** The Supabase user who signs in as this member (the owner today; teammates later). */
+  userId: uuid("user_id"),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  role: roleEnum("role").notNull(),
+  title: text("title").notNull(),
+  sections: text("sections").array().notNull().default(sql`'{}'::text[]`),
+  status: memberStatusEnum("status").notNull().default("invited"),
+  tint: tintEnum("tint").notNull().default("mint"),
+  joinedAt: date("joined_at"),
+  createdAt: created(),
+}, (t) => [
+  primaryKey({ columns: [t.workspaceId, t.id] }),
+  uniqueIndex("members_user_id_key").on(t.userId),
+]);
+
+export const clients = pgTable("clients", {
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  id: text("id").notNull(),
+  name: text("name").notNull(),
+  company: text("company").notNull(),
+  email: text("email").notNull().default(""),
+  phone: text("phone").notNull().default(""),
+  city: text("city").notNull().default(""),
+  status: clientStatusEnum("status").notNull().default("active"),
+  tint: tintEnum("tint").notNull().default("mint"),
+  since: text("since").notNull().default(""),
+  billed: numeric("billed", { precision: 14, scale: 2, mode: "number" }).notNull().default(0),
+  outstanding: numeric("outstanding", { precision: 14, scale: 2, mode: "number" }).notNull().default(0),
+  contacts: jsonb("contacts").$type<{ name: string; role: string }[]>().notNull().default([]),
+  tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+  notes: text("notes").notNull().default(""),
+  /** Kept as a document until Chats moves to its own table. */
+  chat: jsonb("chat").$type<ChatMsg[]>().notNull().default([]),
+  details: jsonb("details").$type<ClientDetails>(),
+  portal: jsonb("portal").$type<PortalAccess>(),
+  createdAt: created(),
+  updatedAt: updated(),
+}, (t) => [
+  primaryKey({ columns: [t.workspaceId, t.id] }),
+  index("clients_workspace_status_idx").on(t.workspaceId, t.status),
+]);
+
+export const clientUpdates = pgTable("client_updates", {
+  workspaceId: uuid("workspace_id").notNull(),
+  id: text("id").notNull(),
+  clientId: text("client_id").notNull(),
+  text: text("text").notNull(),
+  kind: updateKindEnum("kind").notNull(),
+  createdAt: created(),
+}, (t) => [
+  primaryKey({ columns: [t.workspaceId, t.id] }),
+  foreignKey({ columns: [t.workspaceId, t.clientId], foreignColumns: [clients.workspaceId, clients.id] }).onDelete("cascade"),
+  index("client_updates_client_idx").on(t.workspaceId, t.clientId, t.createdAt),
+]);
+
+export const projects = pgTable("projects", {
+  workspaceId: uuid("workspace_id").notNull(),
+  id: text("id").notNull(),
+  clientId: text("client_id").notNull(),
+  name: text("name").notNull(),
+  type: text("type").notNull(),
+  status: projectStatusEnum("status").notNull().default("planning"),
+  stage: text("stage").notNull().default("Discovery"),
+  progress: smallint("progress").notNull().default(0),
+  priority: priorityEnum("priority").notNull().default("medium"),
+  startDate: date("start_date"),
+  dueDate: date("due_date"),
+  brief: text("brief").notNull().default(""),
+  deliverables: text("deliverables").array().notNull().default(sql`'{}'::text[]`),
+  links: jsonb("links").$type<{ label: string; url: string }[]>().notNull().default([]),
+  tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
+  commitments: jsonb("commitments").$type<Commitments>().notNull(),
+  quote: jsonb("quote").$type<Quote>().notNull(),
+  milestones: jsonb("milestones").$type<PayMilestone[]>().notNull().default([]),
+  paymentTerms: text("payment_terms").notNull().default(""),
+  /** File details only; the files themselves will live in object storage. */
+  files: jsonb("files").$type<ProjectFile[]>().notNull().default([]),
+  leadMemberId: text("lead_member_id"),
+  createdBy: uuid("created_by"),
+  version: integer("version").notNull().default(1),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  createdAt: created(),
+  updatedAt: updated(),
+}, (t) => [
+  primaryKey({ columns: [t.workspaceId, t.id] }),
+  foreignKey({ columns: [t.workspaceId, t.clientId], foreignColumns: [clients.workspaceId, clients.id] }).onDelete("restrict"),
+  foreignKey({ columns: [t.workspaceId, t.leadMemberId], foreignColumns: [members.workspaceId, members.id] }),
+  check("projects_progress_range", sql`${t.progress} between 0 and 100`),
+  index("projects_workspace_status_idx").on(t.workspaceId, t.status, t.updatedAt.desc()),
+  index("projects_client_idx").on(t.workspaceId, t.clientId),
+  index("projects_lead_idx").on(t.workspaceId, t.leadMemberId),
+]);
+
+export const projectRequirements = pgTable("project_requirements", {
+  workspaceId: uuid("workspace_id").notNull(),
+  id: text("id").notNull(),
+  projectId: text("project_id").notNull(),
+  text: text("text").notNull(),
+  done: boolean("done").notNull().default(false),
+  position: smallint("position").notNull().default(0),
+}, (t) => [
+  primaryKey({ columns: [t.workspaceId, t.id] }),
+  foreignKey({ columns: [t.workspaceId, t.projectId], foreignColumns: [projects.workspaceId, projects.id] }).onDelete("cascade"),
+  index("project_requirements_project_idx").on(t.workspaceId, t.projectId, t.position),
+]);
+
+/** Who works on which project: the only copy (replaces project.team and member.projects). */
+export const projectMembers = pgTable("project_members", {
+  workspaceId: uuid("workspace_id").notNull(),
+  projectId: text("project_id").notNull(),
+  memberId: text("member_id").notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.workspaceId, t.projectId, t.memberId] }),
+  foreignKey({ columns: [t.workspaceId, t.projectId], foreignColumns: [projects.workspaceId, projects.id] }).onDelete("cascade"),
+  foreignKey({ columns: [t.workspaceId, t.memberId], foreignColumns: [members.workspaceId, members.id] }).onDelete("cascade"),
+  index("project_members_member_idx").on(t.workspaceId, t.memberId),
+]);

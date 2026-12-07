@@ -1,20 +1,38 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Toaster } from "@/components/ui/sonner";
 import type { Session } from "@/lib/identity";
-import { membersStore, SessionContext } from "@/lib/session";
+import { clientsStore, membersStore, projectsStore, SessionContext, storeKeys } from "@/lib/session";
 import { setAccountScope } from "@/lib/store";
+import type { WorkspaceData } from "@/server/data";
 
-/** Initializes browser data after the server has verified access to the portal. */
-/** `seeds` replace the stores' empty starting values for this account (used by /demo only). */
-export function Gate({ session, seeds, children }: { session: Session; seeds?: Record<string, unknown>; children: ReactNode }) {
+/**
+ * Initializes the portal's data after the server has verified access.
+ * - `data`: the workspace from the database (signed-in accounts once Neon is connected).
+ *   Projects, clients and team then live in memory and every change is saved on the server.
+ * - `seeds`: starting values kept in the browser (used by /demo).
+ * - neither: the stores start empty and are kept in the browser (database not connected yet).
+ */
+export function Gate({ session, seeds, data, children }: { session: Session; seeds?: Record<string, unknown>; data?: WorkspaceData | null; children: ReactNode }) {
   const { accountId, kind, name, email } = session;
   const [readyAccount, setReadyAccount] = useState("");
   const [actingAs, setActingAs] = useState<string | null>(null);
+  const fromServer = !!data;
+  const start = useMemo(
+    () => (data ? { [storeKeys.projects]: data.projects, [storeKeys.clients]: data.clients, [storeKeys.members]: data.members } : seeds),
+    [data, seeds],
+  );
 
   useEffect(() => {
-    setAccountScope(accountId, seeds);
-    if (kind === "agency") {
+    setAccountScope(accountId, start, fromServer);
+    if (data) {
+      // A fresh page load brings fresh data; replace whatever this tab still held.
+      projectsStore.set(data.projects);
+      clientsStore.set(data.clients);
+      membersStore.set(data.members);
+    } else if (kind === "agency") {
+      // The database keeps the owner's name and email in step itself (app.ensure_workspace).
       const members = membersStore.get();
       const owner = members.find((member) => member.id === "owner");
       if (owner && (owner.name !== name || owner.email !== email)) {
@@ -22,7 +40,7 @@ export function Gate({ session, seeds, children }: { session: Session; seeds?: R
       }
     }
     setReadyAccount(accountId);
-  }, [accountId, kind, name, email, seeds]);
+  }, [accountId, kind, name, email, start, fromServer, data]);
 
   if (readyAccount !== accountId) return null;
   return (
@@ -33,6 +51,7 @@ export function Gate({ session, seeds, children }: { session: Session; seeds?: R
       },
     }}>
       {children}
+      {fromServer && <Toaster position="bottom-center" closeButton />}
     </SessionContext.Provider>
   );
 }

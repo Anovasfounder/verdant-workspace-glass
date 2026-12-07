@@ -1,4 +1,5 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useMemo } from "react";
+import { currentProjectOf } from "@/db/mappers";
 import { persisted } from "./store";
 import { roles, type Member } from "@/data/team";
 import type { ProjectFull } from "@/data/projects";
@@ -53,4 +54,14 @@ export function useSignedInMember() {
   const s = useSession();
   const members = membersStore.use();
   return s?.kind === "agency" ? members.find((m) => m.id === s.userId) ?? null : null;
+}
+
+/** Clients with their current project worked out from the projects list (stays right as projects change). */
+export function useClientsWithProjects(): ClientProfile[] {
+  const clients = clientsStore.use();
+  const projects = projectsStore.use();
+  return useMemo(() => clients.map((c) => {
+    const project = currentProjectOf(c.id, projects) ?? c.project;
+    return project ? { ...c, project } : c;
+  }), [clients, projects]);
 }

@@ -13,9 +13,10 @@ manage leads → clients → documents → money, from first hello to getting pa
 North star: *Freelancers get paid in full for the client work they deliver.*
 Metric: client invoices marked paid each week.
 
-**Current state: frontend only.** Every page runs on typed sample data in `src/data/`.
-No backend, no auth, no database yet. Buttons like "Send reminder", "Pay", "Send to client"
-only change local React state.
+**Current state:** Supabase handles sign-in. Projects, clients and the team are stored in
+Neon Postgres when `DATABASE_URL` is set (see `CLAUDE.md` → Database); without it, and on
+`/demo`, they stay in the browser. Other sections still run on browser storage, and buttons
+like "Send reminder", "Pay", "Send to client" only change local state.
 
 ## Stack
 
@@ -120,7 +121,7 @@ Font: SF Pro Display stack with Geist fallback. Text selection and pinch-zoom ar
 
 ## Known gaps / next steps
 
-1. No backend: sign-in, roles, members, projects and clients are front-end only (localStorage via `src/lib/session.ts`). Enable Lovable Cloud (Supabase) and turn these stores into tables + real auth; keep `src/lib/access.ts` as the rules.
+1. Projects, clients and members are on Neon with RLS (`src/db`, `src/server`, `drizzle/`). Still to move: chats, documents, money, meetings and settings; teammates signing in themselves (`members.user_id`); the client portal reading its own project (policies keyed on `quicklee_client_id`); file uploads (`projects.files` holds names only).
 2. Payments, e-sign codes, reminders, review requests, invites, "send to client" and downloads are simulated in local state. The client portal still shows Asha's sample data for any client login.
 3. "My profile" doesn't open anything yet. Connections, plan changes, invoices and support requests in Settings are simulated (local stores in `src/lib/session.ts`); real OAuth, billing and a helpdesk come with the backend.
 4. Some Notch numbers are still hardcoded and can drift from page data.
