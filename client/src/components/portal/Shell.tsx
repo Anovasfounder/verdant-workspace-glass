@@ -7,7 +7,7 @@ import { useWorkspaceData } from "@/data/workspace";
 import { haptic, useSheet } from "./Sheet";
 import { Pop } from "./Pop";
 import { Dock, type DockItem } from "./Dock";
-import { BellMenu, NewMenu, ProfileMenu, SearchMenu } from "./TopMenus";
+import { BellMenu, NewMenu, ProfileMenu, SearchMenu, StreakButton } from "./TopMenus";
 import { useAccess } from "./Workspace";
 import { useSignedInMember } from "@/lib/session";
 import { useMyName } from "@/lib/profile";
@@ -113,6 +113,7 @@ export function TopPill({ inSheet = false }: { inSheet?: boolean }) {
       <NewMenu />
       <RefreshButton />
       <BellMenu items={activity.freelancer} account={session?.email ?? ""} />
+      <StreakButton record={!inSheet} />
       <ProfileMenu profile name={name} org={org} letter={name[0]?.toUpperCase() ?? "A"} switcher={session?.kind === "agency"} settings extra={{ label: "Founder console", to: "/admin" }} />
     </motion.div>
   );

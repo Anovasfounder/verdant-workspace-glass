@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  avatarLibrary, backdrops, defaultProfile, eyeColors, eyewears, extrasList, facials, hairColors, hairStyles, headwears, matchPreset, normalizeAvatar,
+  avatarLibrary, backdrops, browStyles, defaultProfile, eyeShapes, jaws, lipStyles, noses, eyeColors, eyewears, extrasList, facials, hairColors, hairStyles, headwears, matchPreset, normalizeAvatar,
   normalizeProfile, outfits, paints, palettes, pickMood, presetFor, shuffleAvatar, skins, tone, type MoodSignals,
 } from "@/data/avatars";
 
@@ -25,6 +25,11 @@ describe("avatar library", () => {
       expect(c.headwearColor in paints).toBe(true);
       expect(eyewears).toContain(c.eyewear);
       expect(facials).toContain(c.facial);
+      expect(jaws).toContain(c.jaw);
+      expect(eyeShapes).toContain(c.eyeShape);
+      expect(browStyles).toContain(c.brows);
+      expect(noses).toContain(c.nose);
+      expect(lipStyles).toContain(c.lips);
       for (const x of c.extras) expect(extrasList).toContain(x);
       expect(c.backdrop in backdrops).toBe(true);
     }
@@ -32,6 +37,26 @@ describe("avatar library", () => {
 
   test("every outfit appears in at least one character", () => {
     for (const o of outfits) expect(avatarLibrary.some((p) => p.config.outfit === o)).toBe(true);
+  });
+
+  test("no two characters share a face", () => {
+    const faces = avatarLibrary.map(({ config: c }) => [c.jaw, c.eyeShape, c.brows, c.nose, c.lips].join("/"));
+    expect(new Set(faces).size).toBe(avatarLibrary.length);
+  });
+
+  test("every face option appears in at least one character", () => {
+    for (const j of jaws) expect(avatarLibrary.some((p) => p.config.jaw === j)).toBe(true);
+    for (const e of eyeShapes) expect(avatarLibrary.some((p) => p.config.eyeShape === e)).toBe(true);
+    for (const b of browStyles) expect(avatarLibrary.some((p) => p.config.brows === b)).toBe(true);
+    for (const n of noses) expect(avatarLibrary.some((p) => p.config.nose === n)).toBe(true);
+    for (const l of lipStyles) expect(avatarLibrary.some((p) => p.config.lips === l)).toBe(true);
+  });
+
+  test("an avatar saved before faces existed gets its character's face", () => {
+    const rohan = avatarLibrary.find((p) => p.id === "rohan")!.config;
+    const { jaw: _j, eyeShape: _e, brows: _b, nose: _n, lips: _l, ...old } = rohan;
+    expect(normalizeAvatar(old, avatarLibrary[0]!.config)).toEqual(rohan);
+    expect(matchPreset(normalizeAvatar(old))?.id).toBe("rohan");
   });
 
   test("matchPreset finds the character a config came from", () => {

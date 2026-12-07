@@ -396,5 +396,6 @@ The signed-in workspace user's avatar is a small 3D clay character in the top ba
 - **Colour:** vibrant on purpose (three-colour outfit palettes, contrasting backdrops, detailed fabric) and the same in both themes, like gifts and the wallet. Only the ring around the top-bar button follows the theme.
 - **Size:** 40px in the top bar (face framing; effects scale up below 56px), 52px in the profile menu, bust framing from 56px up, the stage at up to 300px.
 - **Motion:** transform/opacity only; the pointer parallax is two CSS variables; thumbnails are `still`; at most two live avatars per view; nothing loops under reduced motion.
+- **Every character has its own face:** face shape, eye shape, brows, nose and lips are options (My profile → Face), and no two library characters share a combination. Faces stay grown-up at rest: no pink blush, small pupils, no open grin.
 - **Characters are original.** Take finish and colour from references, never a recognisable character.
 

@@ -65,6 +65,15 @@ Both app pages are wrapped in `Gate`: signed out → `/login`. Who is signed in 
 | `payments` | `ClientPayments.tsx` | From/To pay card with method picker and **slide to pay** (bank transfer shows copyable details), receipt "printer", due-date calendar, payment-plan ring, history with receipt thumbnails, quick questions |
 | `messages` | `ClientMessages.tsx` | Chat with Arjun: filter tabs, payment / delivery / revision / file cards that open the matching sheet, quick replies, typing + auto reply |
 
+### Waitlist (`/waitlist`)
+
+Public pre-launch page (no sign-in): `app/waitlist/page.tsx` → `components/waitlist/Waitlist.tsx`, styles in `components/waitlist/waitlist.css`. A dark stage in both themes (the root carries `dark`; the theme switch is hidden there): drifting aurora, a running perspective grid, speed streaks and floating glass product cards with pointer parallax; everything stops under reduced motion.
+
+- **Join:** freelancer / agency switch + email → `joinWaitlistAction` (`app/actions/waitlist.ts`: zod, honeypot, 8 tries per network per hour) → `app.join_waitlist` in Neon (`drizzle/0005_waitlist_security.sql`). Visitors never touch the `waitlist` table (RLS on, no policies); the same email twice returns the same spot.
+- **After joining:** place in line, a personal invite link (`/waitlist?ref=<code>`; each friend who joins with it moves you up 3 places), copy / share / post. The spot is remembered in this browser (`quicklee-waitlist:v1`).
+- **Count:** "N freelancers and studios already in line" shows from 25 people (`app.waitlist_total`, cached 60s); below that it invites people to be first.
+- Without `DATABASE_URL`, `bun run dev` fakes a successful join so the page can be worked on; production shows an error instead.
+
 ### Founder console (`/admin`)
 
 Quicklee's own dashboard for the founder: Quicklee as a SaaS business, not a workspace. Page `app/admin/page.tsx` → `Admin.tsx`; components in `src/components/admin/`; sample data and tested helpers in `src/data/admin.ts` (`src/test/admin.test.ts`).

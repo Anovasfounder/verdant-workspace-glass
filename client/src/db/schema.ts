@@ -197,3 +197,23 @@ export const clientDevices = pgTable("client_devices", {
   index("client_devices_client_idx").on(t.workspaceId, t.clientId, t.status),
   index("client_devices_link_created_idx").on(t.linkId, t.createdAt),
 ]);
+
+/**
+ * Pre-launch waitlist (/waitlist). Not workspace data: the app never reads or writes this
+ * table directly. Visitors join through app.join_waitlist (drizzle/0005_waitlist_security.sql),
+ * which also returns their place in line; RLS is on with no policies, so app_user sees nothing.
+ */
+export const waitlist = pgTable("waitlist", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: text("email").notNull(),
+  kind: text("kind").notNull().default("freelancer"),
+  /** This person's own invite code, shared as /waitlist?ref=<code>. */
+  code: text("code").notNull(),
+  /** The code of whoever invited them, if any. */
+  referredBy: text("referred_by"),
+  createdAt: created(),
+}, (t) => [
+  uniqueIndex("waitlist_email_key").on(sql`lower(${t.email})`),
+  uniqueIndex("waitlist_code_key").on(t.code),
+  check("waitlist_kind_check", sql`${t.kind} in ('freelancer', 'agency')`),
+]);

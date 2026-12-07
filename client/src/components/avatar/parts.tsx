@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
-import { tone, type EyewearId, type FacialId, type HairId, type HeadwearId, type OutfitId } from "@/data/avatars";
+import { tone, type EyewearId, type FacialId, type HairId, type HeadwearId, type JawId, type OutfitId } from "@/data/avatars";
 
 /*
  * Avatar drawings on a 200×200 canvas. Anatomy, layer order and the shading recipe are in
@@ -17,8 +17,26 @@ export const ell = (cx: number, cy: number, rx: number, ry: number) =>
 export const circ = (cx: number, cy: number, r: number) => ell(cx, cy, r, r);
 const mirror = (d: string) => d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x: string, y: string) => `${200 - Number(x)} ${y}`);
 
-/** Head with cheekbones and a defined jaw and chin (top y 42, sides x 59 / 141, chin y 136). */
-export const HEAD = "M100 42 C124 42 141 58 141 84 C141 102 135 116 124 126 C116 133 108 136 100 136 C92 136 84 133 76 126 C65 116 59 102 59 84 C59 58 76 42 100 42Z";
+/**
+ * Head shapes. They all share the dome and the cheek line down to the ears (top y 42, sides
+ * x 59 / 141 at eye height), so hair, hats and ears fit every one; they differ from the
+ * cheekbones down: the jaw angle, how wide the jaw stays and where the chin lands (y 136–140).
+ */
+const DOME = "M100 42 C124 42 141 58 141 84";
+const DOME_BACK = "C59 58 76 42 100 42Z";
+export const JAWS: Record<JawId, string> = {
+  // a defined jaw angle under high cheekbones, a firm chin
+  sculpted: `${DOME} C141 100 138 110 132 118 C126 126 116 132 108 135 C104 136.6 96 136.6 92 135 C84 132 74 126 68 118 C62 110 59 100 59 84 ${DOME_BACK}`,
+  // wide, square jaw and a flat chin
+  square: `${DOME} C141 100 140 112 136 120 C132 128 120 134 110 136 C104 137 96 137 90 136 C80 134 68 128 64 120 C60 112 59 100 59 84 ${DOME_BACK}`,
+  oval: `${DOME} C141 102 135 116 124 126 C116 133 108 136 100 136 C92 136 84 133 76 126 C65 116 59 102 59 84 ${DOME_BACK}`,
+  // full cheekbones narrowing to a fine, pointed chin
+  heart: `${DOME} C141 98 136 110 126 121 C117 130 107 136.4 100 137.4 C93 136.4 83 130 74 121 C64 110 59 98 59 84 ${DOME_BACK}`,
+  // a longer face with a lower chin
+  long: `${DOME} C141 104 136 120 125 130 C117 137 108 140 100 140 C92 140 83 137 75 130 C64 120 59 104 59 84 ${DOME_BACK}`,
+};
+/** The default head (oval). */
+export const HEAD = JAWS.oval;
 export const TORSO = "M8 250 L14 214 C16 176 48 151 100 151 C152 151 184 176 186 214 L192 250Z";
 export const INK = "#20122E";
 const METAL = "#D9DEE6";
@@ -418,18 +436,30 @@ export function Eyewear({ id }: { id: EyewearId }) {
   );
 }
 
-export function FacialHair({ id, color }: { id: FacialId; color: string }) {
+/** Facial hair follows the head shape: stubble stays on the skin, a beard runs a little past the jaw. */
+export function FacialHair({ id, color, head }: { id: FacialId; color: string; head: string }) {
+  const uid = useUid();
+  if (id === "none") return null;
+  return (
+    <>
+      <clipPath id={`${uid}-beard`}><path d={head} transform="translate(100 88) scale(1.05 1.09) translate(-100 -88)" /></clipPath>
+      <g clipPath={`url(#${uid}-${id === "stubble" ? "head" : "beard"})`}><FacialHairArt id={id} color={color} /></g>
+    </>
+  );
+}
+
+function FacialHairArt({ id, color }: { id: FacialId; color: string }) {
   const stache = "M85 112 C91 107 97 108 100 111 C103 108 109 107 115 112 C111 116 105 116 100 114 C95 116 89 116 85 112Z";
   if (id === "stubble") return (
     <g opacity={0.3}>
-      <path d="M61 96 C62 112 68 122 78 129 C86 134 93 136 100 136 C107 136 114 134 122 129 C132 122 138 112 139 96 C134 112 124 122 112 125 C106 126 94 126 88 125 C76 122 66 112 61 96Z" fill={color} />
+      <path d="M57 94 C58 114 66 128 78 136 C86 141 93 144 100 144 C107 144 114 141 122 136 C134 128 142 114 143 94 C136 112 124 122 112 125 C106 126 94 126 88 125 C76 122 64 112 57 94Z" fill={color} />
       <path d="M86 113 C92 110 108 110 114 113 C108 116 92 116 86 113Z" fill={color} />
     </g>
   );
   if (id === "mustache") return <Clay d={stache} fill={color} sh={0.6} />;
   if (id === "beard") return (
     <>
-      <Clay d="M59.5 92 C60 112 66 124 78 132 C86 138 93 142 100 142 C107 142 114 138 122 132 C134 124 140 112 140.5 92 C137 106 130 115 121 119 C114 111 86 111 79 119 C70 115 63 106 59.5 92Z" fill={color} />
+      <Clay d="M57 90 C57 114 64 128 78 137 C86 142 93 146 100 146 C107 146 114 142 122 137 C136 128 143 114 143 90 C138 106 130 115 121 119 C114 111 86 111 79 119 C70 115 62 106 57 90Z" fill={color} />
       <Line d="M86 133 C92 137 108 137 114 133" c={tone(color, -0.4)} w={1.6} o={0.4} />
       <Line d="M68 112 C72 120 78 126 84 129" c="#fff" w={1.4} o={0.25} />
       <Clay d={stache} fill={tone(color, -0.05)} sh={0.6} />

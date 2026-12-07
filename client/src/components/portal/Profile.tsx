@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Dices, Undo2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import {
-  avatarLibrary, backdrops, eyeColors, eyewearLabels, eyewears, extraLabels, extrasList, facialLabels, facials, hairColors, hairLabels, hairStyles,
+  avatarLibrary, backdrops, browLabels, browStyles, eyeColors, eyeShapeLabels, eyeShapes, jawLabels, jaws, lipLabels, lipStyles, noseLabels, noses, eyewearLabels, eyewears, extraLabels, extrasList, facialLabels, facials, hairColors, hairLabels, hairStyles,
   headwearLabels, headwears, matchPreset, moodCaption, moodTester, napChoices, outfitLabels, outfits, paints, palettes, shuffleAvatar, skins,
   type AvatarConfig, type AvatarMood, type ExtraId,
 } from "@/data/avatars";
@@ -14,6 +14,7 @@ import { useSession } from "@/lib/session";
 import { Chips, GhostBtn, Label, ToggleRow, fieldCls } from "./Forms";
 import { haptic } from "./Sheet";
 import { SectionHead, Segmented, Widget } from "./Widgets";
+import { ProfileRewards } from "./ProfileRewards";
 
 /**
  * My profile (opened from the profile menu). The workspace user's living avatar: a big stage
@@ -59,7 +60,7 @@ export function ProfilePage() {
         <div className="min-w-0 lg:col-span-5">
           <div className="lg:sticky lg:top-2">
             <Widget innerClassName="av-stage p-pad flex flex-col items-center text-center">
-              <div className="pt-2"><MyAvatar size="min(300px, 64vw)" depth poke label={`${p.avatarName}, your avatar`} /></div>
+              <div className="pt-2"><MyAvatar size="min(300px, 64vw)" depth poke badge label={`${p.avatarName}, your avatar`} /></div>
               <p className="type-title-2 mt-6">{p.avatarName}</p>
               <p className="type-footnote mt-1 flex items-center gap-1.5 text-muted-foreground" aria-live="polite">
                 <span className={`h-1.5 w-1.5 rounded-full ${moodDot[mood] ?? "bg-primary"}`} />{moodCaption[mood]}
@@ -82,8 +83,10 @@ export function ProfilePage() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-g lg:col-span-7">
+          <ProfileRewards i={1} />
+
           {/* Library */}
-          <Widget i={1}>
+          <Widget i={2}>
             <CardHead title="Characters" sub="15 originals. Pick one, then make it yours." />
             <div className="mt-4 grid grid-cols-3 gap-2.5 min-[480px]:grid-cols-5">
               {avatarLibrary.map((pr) => (
@@ -98,7 +101,7 @@ export function ProfilePage() {
           </Widget>
 
           {/* Make it yours */}
-          <Widget i={2}>
+          <Widget i={3}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <CardHead title="Make it yours" sub="Every change shows up in the top bar right away." />
               <Segmented id="avatar-tabs" size="sm" value={tab} onChange={setTab} items={tabs} />
@@ -106,8 +109,13 @@ export function ProfilePage() {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }} className="mt-5 space-y-6">
                 {tab === "face" && <>
+                  <Label group label="Face shape"><Thumbs close base={p.avatar} field="jaw" ids={jaws} labels={jawLabels} onPick={(jaw) => setAv({ jaw })} /></Label>
+                  <Label group label="Eye shape"><Thumbs close base={p.avatar} field="eyeShape" ids={eyeShapes} labels={eyeShapeLabels} onPick={(eyeShape) => setAv({ eyeShape })} /></Label>
+                  <Label group label="Brows"><Thumbs close base={p.avatar} field="brows" ids={browStyles} labels={browLabels} onPick={(brows) => setAv({ brows })} /></Label>
+                  <Label group label="Nose"><Thumbs close base={p.avatar} field="nose" ids={noses} labels={noseLabels} onPick={(nose) => setAv({ nose })} /></Label>
+                  <Label group label="Lips"><Thumbs close base={p.avatar} field="lips" ids={lipStyles} labels={lipLabels} onPick={(lips) => setAv({ lips })} /></Label>
                   <Label group label="Skin"><Swatches value={p.avatar.skin} onPick={(skin) => setAv({ skin })} items={Object.entries(skins).map(([id, s]) => ({ id: id as AvatarConfig["skin"], label: s.label, fill: `radial-gradient(circle at 35% 30%, ${s.base}, ${s.shade})` }))} /></Label>
-                  <Label group label="Eyes"><Swatches value={p.avatar.eyes} onPick={(eyes) => setAv({ eyes })} items={Object.entries(eyeColors).map(([id, e]) => ({ id: id as AvatarConfig["eyes"], label: e.label, fill: `radial-gradient(circle, #20122E 30%, ${e.iris} 32%, ${e.iris} 62%, #fff 64%)` }))} /></Label>
+                  <Label group label="Eye colour"><Swatches value={p.avatar.eyes} onPick={(eyes) => setAv({ eyes })} items={Object.entries(eyeColors).map(([id, e]) => ({ id: id as AvatarConfig["eyes"], label: e.label, fill: `radial-gradient(circle, #20122E 30%, ${e.iris} 32%, ${e.iris} 62%, #fff 64%)` }))} /></Label>
                   <Label group label="Facial hair"><Thumbs base={p.avatar} field="facial" ids={facials} labels={facialLabels} onPick={(facial) => setAv({ facial })} /></Label>
                   <Label group label="Glasses"><Thumbs base={p.avatar} field="eyewear" ids={eyewears} labels={eyewearLabels} onPick={(eyewear) => setAv({ eyewear })} /></Label>
                 </>}
@@ -137,7 +145,7 @@ export function ProfilePage() {
           </Widget>
 
           {/* Names and behaviour */}
-          <Widget i={3}>
+          <Widget i={4}>
             <CardHead title="Names and behaviour" sub="Clients never see your avatar. They see your studio." />
             <div className="mt-5 grid gap-5 sm:grid-cols-2">
               <Label label="Your name" hint="Top bar and greeting">
@@ -189,16 +197,16 @@ function Swatches<T extends string>({ items, value, onPick, big }: { items: { id
   );
 }
 
-/** Option tiles that preview your own avatar wearing each option. */
-function Thumbs<F extends "hair" | "outfit" | "headwear" | "eyewear" | "facial">({ base, field, ids, labels, onPick }: {
-  base: AvatarConfig; field: F; ids: readonly AvatarConfig[F][]; labels: Record<AvatarConfig[F], string>; onPick: (v: AvatarConfig[F]) => void;
+/** Option tiles that preview your own avatar wearing each option. `close` frames just the face (face options). */
+function Thumbs<F extends "hair" | "outfit" | "headwear" | "eyewear" | "facial" | "jaw" | "eyeShape" | "brows" | "nose" | "lips">({ base, field, ids, labels, onPick, close }: {
+  base: AvatarConfig; field: F; ids: readonly AvatarConfig[F][]; labels: Record<AvatarConfig[F], string>; onPick: (v: AvatarConfig[F]) => void; close?: boolean;
 }) {
   return (
     <div className="grid grid-cols-3 gap-2.5 min-[480px]:grid-cols-4 sm:grid-cols-5 xl:grid-cols-6">
       {ids.map((id) => (
         <button key={id} type="button" onClick={() => onPick(id)} aria-pressed={base[field] === id}
           className="av-tile flex min-w-0 flex-col items-center gap-1.5 rounded-[18px] bg-surface-2 px-1 pb-2 pt-2">
-          <Avatar config={{ ...base, [field]: id }} size={60} still />
+          <Avatar config={{ ...base, [field]: id }} size={60} still closeup={close} />
           <span className="type-footnote w-full truncate text-center font-medium">{labels[id]}</span>
         </button>
       ))}

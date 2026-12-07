@@ -122,6 +122,27 @@ export const extrasList = ["lashes", "chain", "freckles", "hoops", "studs", "bin
 export type ExtraId = (typeof extrasList)[number];
 export const extraLabels: Record<ExtraId, string> = { lashes: "Lashes and tint", chain: "Gold chain", freckles: "Freckles", hoops: "Hoops", studs: "Star studs", bindi: "Bindi" };
 
+/* Face: what makes each character look like themselves, not one template in different clothes. */
+export const jaws = ["sculpted", "square", "oval", "heart", "long"] as const;
+export type JawId = (typeof jaws)[number];
+export const jawLabels: Record<JawId, string> = { sculpted: "Sculpted", square: "Strong jaw", oval: "Oval", heart: "Heart", long: "Long" };
+
+export const eyeShapes = ["almond", "hooded", "fox", "deep", "soft"] as const;
+export type EyeShapeId = (typeof eyeShapes)[number];
+export const eyeShapeLabels: Record<EyeShapeId, string> = { almond: "Almond", hooded: "Hooded", fox: "Lifted", deep: "Deep-set", soft: "Soft" };
+
+export const browStyles = ["straight", "thick", "arched", "angled", "fine"] as const;
+export type BrowId = (typeof browStyles)[number];
+export const browLabels: Record<BrowId, string> = { straight: "Straight", thick: "Bold", arched: "Arched", angled: "Angled", fine: "Fine" };
+
+export const noses = ["straight", "strong", "aquiline", "broad", "fine"] as const;
+export type NoseId = (typeof noses)[number];
+export const noseLabels: Record<NoseId, string> = { straight: "Straight", strong: "Strong", aquiline: "Roman", broad: "Broad", fine: "Fine" };
+
+export const lipStyles = ["classic", "full", "smirk", "firm"] as const;
+export type LipId = (typeof lipStyles)[number];
+export const lipLabels: Record<LipId, string> = { classic: "Half-smile", full: "Full", smirk: "Smirk", firm: "Firm" };
+
 export interface AvatarConfig {
   skin: SkinId;
   eyes: EyeId;
@@ -133,6 +154,11 @@ export interface AvatarConfig {
   headwearColor: PaintId;
   eyewear: EyewearId;
   facial: FacialId;
+  jaw: JawId;
+  eyeShape: EyeShapeId;
+  brows: BrowId;
+  nose: NoseId;
+  lips: LipId;
   extras: ExtraId[];
   backdrop: BackdropId;
 }
@@ -142,24 +168,25 @@ export interface AvatarConfig {
 export interface AvatarPreset { id: string; name: string; vibe: string; config: AvatarConfig }
 
 const a = (c: Partial<AvatarConfig> & Pick<AvatarConfig, "skin" | "hair" | "outfit" | "palette" | "backdrop">): AvatarConfig => ({
-  eyes: "brown", hairColor: "jet", headwear: "none", headwearColor: "violet", eyewear: "none", facial: "none", extras: [], ...c,
+  eyes: "brown", hairColor: "jet", headwear: "none", headwearColor: "violet", eyewear: "none", facial: "none",
+  jaw: "oval", eyeShape: "almond", brows: "straight", nose: "straight", lips: "classic", extras: [], ...c,
 });
 
 export const avatarLibrary: AvatarPreset[] = [
-  { id: "kabir", name: "Kabir", vibe: "Sharp fade, gold chain, sunshine hoodie", config: a({ skin: "caramel", hair: "fade", outfit: "hoodie", palette: "sunshine", facial: "stubble", extras: ["chain"], eyes: "dark", backdrop: "lavender" }) },
-  { id: "zoya", name: "Zoya", vibe: "Glossy waves, coral knit, gold hoops", config: a({ skin: "honey", hair: "waves", outfit: "turtleneck", palette: "coral", extras: ["lashes", "hoops"], eyes: "brown", backdrop: "sky" }) },
-  { id: "mira", name: "Mira", vibe: "Auburn waves, sky denim", config: a({ skin: "peach", hair: "waves", hairColor: "auburn", eyes: "green", outfit: "denim", palette: "sky", extras: ["lashes", "studs", "freckles"], backdrop: "peach" }) },
-  { id: "dev", name: "Dev", vibe: "Fade, headphones, cobalt bomber", config: a({ skin: "cocoa", hair: "fade", outfit: "bomber", palette: "cobalt", headwear: "headphones", headwearColor: "bubblegum", facial: "stubble", eyes: "dark", backdrop: "sunset" }) },
-  { id: "tara", name: "Tara", vibe: "Sleek lilac bob, rainy-day yellow", config: a({ skin: "porcelain", hair: "bob", hairColor: "lilac", eyes: "violet", outfit: "raincoat", palette: "sunshine", extras: ["lashes"], backdrop: "ocean" }) },
-  { id: "rohan", name: "Rohan", vibe: "Slick back, full beard, cherry flannel", config: a({ skin: "honey", hair: "slick", hairColor: "espresso", outfit: "flannel", palette: "cherry", facial: "beard", backdrop: "lime" }) },
-  { id: "ana", name: "Ana", vibe: "Golden ponytail, denim overalls", config: a({ skin: "peach", hair: "ponytail", hairColor: "golden", eyes: "blue", outfit: "overalls", palette: "sky", extras: ["lashes"], backdrop: "bubblegum" }) },
-  { id: "leo", name: "Leo", vibe: "Ginger quiff, varsity orange", config: a({ skin: "porcelain", hair: "quiff", hairColor: "ginger", eyes: "hazel", outfit: "varsity", palette: "tangerine", facial: "stubble", backdrop: "sky" }) },
-  { id: "noor", name: "Noor", vibe: "Rose hijab, mint cardigan", config: a({ skin: "caramel", hair: "long", outfit: "cardigan", palette: "mint", headwear: "hijab", headwearColor: "rose", extras: ["lashes"], eyes: "dark", backdrop: "candy" }) },
-  { id: "sam", name: "Sam", vibe: "Buzz cut, shades, gold chain, grape tracksuit", config: a({ skin: "espresso", hair: "buzz", outfit: "tracksuit", palette: "grape", eyewear: "shades", facial: "stubble", extras: ["chain"], backdrop: "lemon" }) },
-  { id: "ishaan", name: "Ishaan", vibe: "Side part, moustache, teal kurta", config: a({ skin: "caramel", hair: "sidepart", outfit: "kurta", palette: "teal", facial: "mustache", eyes: "dark", backdrop: "sunset" }) },
-  { id: "priya", name: "Priya", vibe: "Long waves, bindi, flower shirt", config: a({ skin: "honey", hair: "waves", outfit: "floral", palette: "grape", extras: ["lashes", "bindi", "studs"], eyes: "dark", backdrop: "mint" }) },
-  { id: "kai", name: "Kai", vibe: "Man bun, aviators, leather jacket", config: a({ skin: "peach", hair: "manbun", hairColor: "espresso", outfit: "leather", palette: "lemon", eyewear: "aviator", facial: "stubble", backdrop: "candy" }) },
-  { id: "juno", name: "Juno", vibe: "Big afro, breton stripes", config: a({ skin: "cocoa", hair: "afro", hairColor: "espresso", outfit: "breton", palette: "coral", extras: ["lashes", "hoops"], eyes: "dark", backdrop: "lemon" }) },
+  { id: "kabir", name: "Kabir", vibe: "Sharp fade, gold chain, sunshine hoodie", config: a({ jaw: "sculpted", eyeShape: "fox", brows: "thick", nose: "strong", lips: "smirk", skin: "caramel", hair: "fade", outfit: "hoodie", palette: "sunshine", facial: "stubble", extras: ["chain"], eyes: "dark", backdrop: "lavender" }) },
+  { id: "zoya", name: "Zoya", vibe: "Glossy waves, coral knit, gold hoops", config: a({ jaw: "heart", eyeShape: "soft", brows: "arched", nose: "fine", lips: "full", skin: "honey", hair: "waves", outfit: "turtleneck", palette: "coral", extras: ["lashes", "hoops"], eyes: "brown", backdrop: "sky" }) },
+  { id: "mira", name: "Mira", vibe: "Auburn waves, sky denim", config: a({ jaw: "oval", eyeShape: "almond", brows: "fine", nose: "fine", lips: "classic", skin: "peach", hair: "waves", hairColor: "auburn", eyes: "green", outfit: "denim", palette: "sky", extras: ["lashes", "studs", "freckles"], backdrop: "peach" }) },
+  { id: "dev", name: "Dev", vibe: "Fade, headphones, cobalt bomber", config: a({ jaw: "square", eyeShape: "hooded", brows: "straight", nose: "broad", lips: "firm", skin: "cocoa", hair: "fade", outfit: "bomber", palette: "cobalt", headwear: "headphones", headwearColor: "bubblegum", facial: "stubble", eyes: "dark", backdrop: "sunset" }) },
+  { id: "tara", name: "Tara", vibe: "Sleek lilac bob, rainy-day yellow", config: a({ jaw: "heart", eyeShape: "fox", brows: "fine", nose: "fine", lips: "classic", skin: "porcelain", hair: "bob", hairColor: "lilac", eyes: "violet", outfit: "raincoat", palette: "sunshine", extras: ["lashes"], backdrop: "ocean" }) },
+  { id: "rohan", name: "Rohan", vibe: "Slick back, full beard, cherry flannel", config: a({ jaw: "square", eyeShape: "deep", brows: "thick", nose: "aquiline", lips: "classic", skin: "honey", hair: "slick", hairColor: "espresso", outfit: "flannel", palette: "cherry", facial: "beard", backdrop: "lime" }) },
+  { id: "ana", name: "Ana", vibe: "Golden ponytail, denim overalls", config: a({ jaw: "oval", eyeShape: "soft", brows: "arched", nose: "fine", lips: "classic", skin: "peach", hair: "ponytail", hairColor: "golden", eyes: "blue", outfit: "overalls", palette: "sky", extras: ["lashes"], backdrop: "bubblegum" }) },
+  { id: "leo", name: "Leo", vibe: "Ginger quiff, varsity orange", config: a({ jaw: "long", eyeShape: "almond", brows: "angled", nose: "strong", lips: "smirk", skin: "porcelain", hair: "quiff", hairColor: "ginger", eyes: "hazel", outfit: "varsity", palette: "tangerine", facial: "stubble", backdrop: "sky" }) },
+  { id: "noor", name: "Noor", vibe: "Rose hijab, mint cardigan", config: a({ jaw: "oval", eyeShape: "fox", brows: "arched", nose: "fine", lips: "full", skin: "caramel", hair: "long", outfit: "cardigan", palette: "mint", headwear: "hijab", headwearColor: "rose", extras: ["lashes"], eyes: "dark", backdrop: "candy" }) },
+  { id: "sam", name: "Sam", vibe: "Buzz cut, shades, gold chain, grape tracksuit", config: a({ jaw: "sculpted", eyeShape: "hooded", brows: "angled", nose: "broad", lips: "smirk", skin: "espresso", hair: "buzz", outfit: "tracksuit", palette: "grape", eyewear: "shades", facial: "stubble", extras: ["chain"], backdrop: "lemon" }) },
+  { id: "ishaan", name: "Ishaan", vibe: "Side part, moustache, teal kurta", config: a({ jaw: "long", eyeShape: "deep", brows: "thick", nose: "aquiline", lips: "firm", skin: "caramel", hair: "sidepart", outfit: "kurta", palette: "teal", facial: "mustache", eyes: "dark", backdrop: "sunset" }) },
+  { id: "priya", name: "Priya", vibe: "Long waves, bindi, flower shirt", config: a({ jaw: "heart", eyeShape: "almond", brows: "arched", nose: "straight", lips: "full", skin: "honey", hair: "waves", outfit: "floral", palette: "grape", extras: ["lashes", "bindi", "studs"], eyes: "dark", backdrop: "mint" }) },
+  { id: "kai", name: "Kai", vibe: "Man bun, aviators, leather jacket", config: a({ jaw: "sculpted", eyeShape: "hooded", brows: "straight", nose: "strong", lips: "smirk", skin: "peach", hair: "manbun", hairColor: "espresso", outfit: "leather", palette: "lemon", eyewear: "aviator", facial: "stubble", backdrop: "candy" }) },
+  { id: "juno", name: "Juno", vibe: "Big afro, breton stripes", config: a({ jaw: "oval", eyeShape: "soft", brows: "fine", nose: "broad", lips: "full", skin: "cocoa", hair: "afro", hairColor: "espresso", outfit: "breton", palette: "coral", extras: ["lashes", "hoops"], eyes: "dark", backdrop: "lemon" }) },
   { id: "pip", name: "Pip", vibe: "Soft clay, violet cap, star tee", config: a({ skin: "clay", hair: "bald", outfit: "tee", palette: "cloud", headwear: "cap", headwearColor: "violet", eyes: "violet", backdrop: "lavender" }) },
 ];
 
@@ -196,9 +223,18 @@ export function defaultProfile(name: string): Profile {
 const pick = <T extends string>(list: readonly T[], v: unknown, fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
 const keyOf = <O extends object>(o: O, v: unknown, fallback: keyof O): keyof O => (typeof v === "string" && v in o ? (v as keyof O) : fallback);
 
-/** Fill in anything a saved avatar is missing or no longer offers. */
+const faceKeys = ["jaw", "eyeShape", "brows", "nose", "lips"] as const;
+const lookKeys = ["skin", "eyes", "hair", "hairColor", "outfit", "palette", "headwear", "eyewear", "facial", "backdrop"] as const;
+
+/**
+ * Fill in anything a saved avatar is missing or no longer offers. An avatar saved before faces
+ * existed takes the face of the library character it was (same hair, clothes, colours), so a
+ * picked character keeps looking like that character.
+ */
 export function normalizeAvatar(v: Partial<AvatarConfig> | undefined, fallback: AvatarConfig = avatarLibrary[0]!.config): AvatarConfig {
   const c = v ?? {};
+  const was = faceKeys.some((k) => c[k] === undefined) ? avatarLibrary.find((p) => lookKeys.every((k) => p.config[k] === c[k])) : undefined;
+  const face = was?.config ?? fallback;
   return {
     skin: keyOf(skins, c.skin, fallback.skin) as SkinId,
     eyes: keyOf(eyeColors, c.eyes, fallback.eyes) as EyeId,
@@ -210,6 +246,11 @@ export function normalizeAvatar(v: Partial<AvatarConfig> | undefined, fallback: 
     headwearColor: keyOf(paints, c.headwearColor, fallback.headwearColor) as PaintId,
     eyewear: pick(eyewears, c.eyewear, fallback.eyewear),
     facial: pick(facials, c.facial, fallback.facial),
+    jaw: pick(jaws, c.jaw, face.jaw),
+    eyeShape: pick(eyeShapes, c.eyeShape, face.eyeShape),
+    brows: pick(browStyles, c.brows, face.brows),
+    nose: pick(noses, c.nose, face.nose),
+    lips: pick(lipStyles, c.lips, face.lips),
     extras: Array.isArray(c.extras) ? c.extras.filter((x): x is ExtraId => extrasList.includes(x as ExtraId)) : [...fallback.extras],
     backdrop: keyOf(backdrops, c.backdrop, fallback.backdrop) as BackdropId,
   };
@@ -247,6 +288,11 @@ export function shuffleAvatar(rand: () => number = Math.random): AvatarConfig {
     headwearColor: any(Object.keys(paints) as PaintId[]),
     eyewear: rand() < 0.3 ? any(eyewears.filter((e) => e !== "none")) : "none",
     facial: rand() < 0.25 ? any(facials.filter((f) => f !== "none")) : "none",
+    jaw: any(jaws),
+    eyeShape: any(eyeShapes),
+    brows: any(browStyles),
+    nose: any(noses),
+    lips: any(lipStyles),
     extras: extrasList.filter(() => rand() < 0.22),
     backdrop: any(Object.keys(backdrops) as BackdropId[]),
   };

@@ -78,6 +78,23 @@ top-left → 0). Shadows are tinted violet, not grey, so colours stay rich. Add 
 shadow on the forehead, a chin shadow on the neck, glossy strands (`shine`) on hair, specular streaks on
 shiny fabric (raincoat, bomber).
 
+## Faces (every character their own)
+
+Each character has its own face, not one template in different clothes. Five options in
+`AvatarConfig`, drawn in `Avatar.tsx` (jaws in `parts.tsx`):
+
+| Option | Ids | Drawn by |
+|---|---|---|
+| `jaw` | sculpted, square (chin cleft), oval, heart, long (chin y 140) | `JAWS` (shared dome to the ears, so hair/hats/ears fit all) + `CONTOUR` (cheekbone shadow, chin light) |
+| `eyeShape` | almond, hooded, fox (liner flick only with `lashes`), deep (brow-bone shadow), soft | `EYES`: top lid line, lower curve, crease, lower lash, and the lid's **rest** (`--lid`, .18–.36) |
+| `brows` | straight, thick, arched, angled, fine | `BROW_ART`; moods still move them with `BROWS` |
+| `nose` | straight, strong, aquiline, broad, fine | `Nose` |
+| `lips` | classic (half-smile), full, smirk, firm | `RestMouth`: only the idle mouth; the other moods keep their own mouths |
+
+Facial hair is clipped to the jaw (stubble to the head, a beard to the head grown 5% / 9%).
+No two library characters share a face (tested). A profile saved before faces existed takes the
+face of the character whose hair, clothes and colours it matches (`normalizeAvatar`).
+
 ## Colour rules (vibrant on purpose)
 
 - Outfits use a three-colour palette `[main, second, accent]` from `palettes`, e.g. `sunshine` =
@@ -116,6 +133,8 @@ stays `idle`. Under reduced motion nothing loops and the eyes stay centred; expr
   `parts.tsx` (`HAIR`, `HEADWEAR`, `OUTFITS`). Use `Clay` for solid parts, keep within the anatomy
   above, put back parts in `back` and front parts in `front` (hair) or `under` / `over` (outfits). Tall hair
   must have a tucked version under hats (`tuckUnderHat`).
+- **A face option:** add the id to its list in `avatars.ts` (labels too), draw it in the table
+  above's place, and give at least one library character the new option (the test checks this).
 - **Keep them handsome and cool.** Adult proportions (smaller head, longer neck, defined jaw), calm
   half-closed lids, low straight brows, a half-smile rather than a grin at rest. Styles to lean on: fade,
   slick back, man bun, waves; leather jacket, aviators, gold chain (`chain`), lashes and lip tint
@@ -132,6 +151,18 @@ stays `idle`. Under reduced motion nothing loops and the eyes stay centred; expr
 - Thumbnails (library, option pickers) are `still`: no loops, no gaze. At most two live avatars per view
   (top bar plus the studio stage).
 - One blur filter per avatar (soft shadows). No `backdrop-filter`, no per-frame React renders.
+
+## Streak flame and revenue medal (rewards)
+
+| File | What it holds |
+|---|---|
+| `src/data/rewards.ts` | Pure: visit log → streak (`currentStreak`, `bestStreak`, `lastWeek`), 6 flames (Spark 1d, Kindle 3d, Blaze 7d, Wildfire 14d, Blue flame 30d, Aurora 100d), 6 medals by last month's revenue (Silver ₹1, Jade ₹25k, Gold ₹50k, Sapphire ₹1L, Amethyst ₹2.5L, Sunfire ₹5L). Tested in `src/test/rewards.test.ts` |
+| `src/lib/streak.ts` | `streakStore` (per account, browser), `useRecordVisit` (top bar counts today; milestone days pulse `celebrate`), `useStreak`, `useRevenueTier` (last value of `money.revenue.series`) |
+| `src/components/avatar/Rewards.tsx` | `Flame` and `Medal`: glossy sticker SVGs. Below 40 px: no glow, rays or sparkles. `still` stops loops; `locked` greys a medal |
+
+- Placement: streak pill in the freelancer `TopPill` (opens My profile), medal pinned to `MyAvatar` with `badge` (top bar, profile menu, studio stage), a streak + badge line in the profile menu, and the **Streak & badges** card in My profile (`ProfileRewards.tsx`).
+- No medal before the first payment. /demo seeds a 23-day streak (`sampleStoreSeeds`). Never in the client portal.
+- CSS: "Rewards" block in `styles.css` (transform/opacity only; sparkles and rays take the tier's glow colour in light theme).
 
 ## Checklist
 

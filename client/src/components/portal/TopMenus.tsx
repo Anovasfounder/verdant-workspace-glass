@@ -16,6 +16,9 @@ import { useAvatarContext, useEngineMood } from "@/components/avatar/engine";
 import { moodCaption } from "@/data/avatars";
 import { useProfile } from "@/lib/profile";
 import { useTourHere } from "./Tour";
+import { Flame, Medal } from "@/components/avatar/Rewards";
+import { useRecordVisit, useRevenueTier, useStreak } from "@/lib/streak";
+import { flameFor, streakMilestones } from "@/data/rewards";
 
 const actIcon: Record<ActivityIcon, typeof Eye> = { upload: CloudUpload, sign: FileSignature, paid: IndianRupee, view: Eye, lead: UserPlus, message: MessageCircle, revision: PenLine };
 
@@ -136,7 +139,7 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
       {profile ? (
         <motion.button whileTap={{ scale: 0.9 }} onClick={() => { haptic(); setOpen((v) => !v); }} aria-label={`Profile · ${moodCaption[mood]}`} aria-expanded={open}
           className="av-button relative grid h-10 w-10 shrink-0 place-items-center rounded-full">
-          <MyAvatar size={40} hover />
+          <MyAvatar size={40} hover badge />
         </motion.button>
       ) : (
         <motion.button whileTap={{ scale: 0.9 }} onClick={() => { haptic(); setOpen((v) => !v); }} aria-label="Profile" aria-expanded={open}
@@ -150,11 +153,12 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
           </div>
         ) : <>
         <div className={`flex items-center gap-3 px-3 pb-2 ${profile ? "pt-2" : "pt-1.5"}`}>
-          {profile && <MyAvatar size={52} poke label="Your avatar. Poke it." />}
+          {profile && <MyAvatar size={52} poke badge label="Your avatar. Poke it." />}
           <div className="min-w-0">
             <p className="truncate text-[14px] font-semibold">{name}</p>
             <p className="truncate text-[12px] text-muted-foreground">{org}</p>
             {profile && headline && <p className="truncate text-[12px] text-muted-foreground">{headline}</p>}
+            {profile && <RewardsLine />}
           </div>
         </div>
         <ul className="flex flex-col gap-0.5">
@@ -190,6 +194,40 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
         </>}
       </Pop>
     </div>
+  );
+}
+
+/** Streak and badge under the name in the profile menu. */
+function RewardsLine() {
+  const { count } = useStreak();
+  const { tier } = useRevenueTier();
+  if (!count && !tier) return null;
+  return (
+    <p className="mt-1 flex items-center gap-2.5 text-[12px] font-medium [font-feature-settings:'tnum']">
+      {count > 0 && <span className="inline-flex items-center gap-1"><Flame streak={count} size={13} still />{count}-day streak</span>}
+      {tier && <span className="inline-flex items-center gap-1"><Medal tier={tier} size={15} still />{tier.name}</span>}
+    </p>
+  );
+}
+
+/**
+ * Top-bar streak: the flame for how many days in a row you've opened the workspace, and the
+ * count. Counts today's visit, and the flame jumps on a milestone day. Opens My profile.
+ */
+export function StreakButton({ record }: { record?: boolean }) {
+  useRecordVisit(!!record);
+  const { count, best } = useStreak();
+  const { open } = useSheet();
+  if (!count) return null;
+  const look = flameFor(count);
+  const milestone = streakMilestones.includes(count);
+  return (
+    <motion.button type="button" whileTap={{ scale: 0.92 }} onClick={() => { haptic(); open("profile"); }}
+      aria-label={`${count}-day streak, ${look.name}. Best ${best} days. Open My profile`} title={`${count}-day streak · ${look.name}`}
+      className="gloss-btn flex h-10 shrink-0 items-center gap-1 rounded-full pl-2 pr-3 transition-transform hover:scale-105">
+      <span className={milestone ? "rw-pop" : ""}><Flame streak={count} size={20} /></span>
+      <span className="text-[14px] font-semibold tracking-tight [font-feature-settings:'tnum']">{count}</span>
+    </motion.button>
   );
 }
 
