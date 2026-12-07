@@ -8,9 +8,3 @@ export const COMING_SOON = false;
 
 export const siteLocked = COMING_SOON && process.env.NODE_ENV !== "development";
 
-/**
- * Sample data switch. While SAMPLE_DATA is true the real dashboard (/ and /client) starts
- * every account with the sample workspace (Arjun Studio, Asha Foods…), the same records /demo
- * shows. Set it to false when the backend is connected, so new accounts start empty.
- */
-export const SAMPLE_DATA = true;
