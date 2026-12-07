@@ -121,7 +121,8 @@ Font: SF Pro Display stack with Geist fallback. Text selection and pinch-zoom ar
 
 ## Known gaps / next steps
 
-1. Projects, clients and members are on Neon with RLS (`src/db`, `src/server`, `drizzle/`). Still to move: chats, documents, money, meetings and settings; teammates signing in themselves (`members.user_id`); the client portal reading its own project (policies keyed on `quicklee_client_id`); file uploads (`projects.files` holds names only).
+1. Clients reach their portal through a shared link at `/c/<token>`: the studio allows each device (4-digit code), then `/portal` shows their live project, stages, must-haves and, with the payments permission, the payment plan (see CLAUDE.md → Client portal links). Files, messages, documents and paying online in that portal are not wired yet. Email or SMS self-verification for clients (instead of waiting for approval) needs a mail/SMS provider.
+1b. Projects, clients and members are on Neon with RLS (`src/db`, `src/server`, `drizzle/`). Still to move: chats, documents, money, meetings and settings; teammates signing in themselves (`members.user_id`); file uploads (`projects.files` holds names only).
 2. Payments, e-sign codes, reminders, review requests, invites, "send to client" and downloads are simulated in local state. The client portal still shows Asha's sample data for any client login.
 3. "My profile" doesn't open anything yet. Connections, plan changes, invoices and support requests in Settings are simulated (local stores in `src/lib/session.ts`); real OAuth, billing and a helpdesk come with the backend.
 4. Some Notch numbers are still hardcoded and can drift from page data.

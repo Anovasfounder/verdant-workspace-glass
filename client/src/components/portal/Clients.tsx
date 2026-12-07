@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, Building2, ChevronRight, FileText, FolderKanban, IndianRupee, KeyRound, Lightbulb, Mail, MapPin, MessageCircle, Phone, Plus, Search, Send, StickyNote, X } from "lucide-react";
 import { Layer, SectionHead, Segmented, Toast } from "./Widgets";
+import { PortalLinkPanel } from "./ClientAccess";
 import { ClientForm, PortalSettings } from "./ClientForm";
 import { intent } from "./Forms";
 import { addClient, updateClient } from "@/lib/data-actions";
@@ -187,6 +188,7 @@ function PortalTab({ c }: { c: ClientProfile }) {
   const save = (next: NonNullable<ClientProfile["portal"]>) => void updateClient(c.id, { portal: next });
   return (
     <div className="space-y-3">
+      <PortalLinkPanel c={c} />
       <PortalSettings value={{ ...p, permissions: [...p.permissions] }} onChange={save} who={{ clientId: c.id, name: c.name, company: c.company, city: c.city }} />
     </div>
   );

@@ -19,5 +19,5 @@ export async function portalData(): Promise<WorkspaceData | null> {
   if (!c?.sub || c.is_anonymous) return null; // requirePortalSession redirects to sign-in
   const session = sessionFromUser({ id: c.sub, email: c.email, user_metadata: c.user_metadata ?? {}, app_metadata: c.app_metadata ?? {} } as User);
   if (session.kind === "client") return null;
-  return loadWorkspace(c.sub, { name: session.name, email: session.email });
+  return loadWorkspace(c.sub, { name: session.name, email: session.email, studio: session.workspace });
 }

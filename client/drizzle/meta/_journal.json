@@ -15,6 +15,20 @@
       "when": 1796644099539,
       "tag": "0001_security",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796648483629,
+      "tag": "0002_client_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796648484647,
+      "tag": "0003_client_access_security",
+      "breakpoints": true
     }
   ]
 }

@@ -125,6 +125,11 @@ export function updateClient(id: string, patch: Partial<Omit<ClientProfile, "id"
   return commit(() => clientsStore.set((l) => l.map((c) => (c.id === id ? { ...c, ...patch } : c))), () => updateClientAction(id, patch), putClient);
 }
 
+/** Shows portal settings the server already saved (e.g. making a portal link switches the portal on). */
+export function setClientPortal(id: string, portal: ClientProfile["portal"]) {
+  clientsStore.set((l) => l.map((c) => (c.id === id ? { ...c, ...(portal ? { portal } : {}) } : c)));
+}
+
 /* ---------------- team ---------------- */
 
 const memberInput = (m: Member) => ({ name: m.name, email: m.email, role: m.role, title: m.title, sections: m.sections, status: m.status, tint: m.tint, projects: m.projects });

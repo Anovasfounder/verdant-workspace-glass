@@ -59,9 +59,9 @@ function memberQuery(d: Db) {
 export interface WorkspaceData { projects: ProjectFull[]; clients: ClientProfile[]; members: Member[] }
 
 /** Page load: make sure the workspace exists, then read projects, clients and team. One round trip. */
-export async function loadWorkspace(userId: string, owner: { name: string; email: string }): Promise<WorkspaceData> {
+export async function loadWorkspace(userId: string, owner: { name: string; email: string; studio: string }): Promise<WorkspaceData> {
   const [, ps, cs, ms] = await asUser(userId, (d) => [
-    d.execute(sql`select app.ensure_workspace(${owner.name}, ${owner.email})`),
+    d.execute(sql`select app.ensure_workspace(${owner.name}, ${owner.email}, ${owner.studio})`),
     projectQuery(d).where(eq(projects.workspaceId, mine)).orderBy(desc(projects.createdAt)),
     clientQuery(d).where(eq(clients.workspaceId, mine)).orderBy(desc(clients.createdAt)),
     memberQuery(d),

@@ -14,6 +14,7 @@ export const clientStatusEnum = pgEnum("client_status", ["active", "lead", "past
 export const updateKindEnum = pgEnum("client_update_kind", ["payment", "doc", "project", "message"]);
 export const projectStatusEnum = pgEnum("project_status", ["planning", "active", "review", "completed", "on-hold"]);
 export const priorityEnum = pgEnum("priority", ["low", "medium", "high"]);
+export const deviceStatusEnum = pgEnum("client_device_status", ["pending", "approved", "denied", "revoked"]);
 
 const created = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updated = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
@@ -22,6 +23,8 @@ const updated = () => timestamp("updated_at", { withTimezone: true }).notNull().
 export const workspaces = pgTable("workspaces", {
   id: uuid("id").primaryKey().defaultRandom(),
   ownerUserId: uuid("owner_user_id").notNull().unique(),
+  /** The studio name clients see in their portal (kept in step with the owner's profile). */
+  studio: text("studio").notNull().default(""),
   createdAt: created(),
 });
 
@@ -145,4 +148,52 @@ export const projectMembers = pgTable("project_members", {
   foreignKey({ columns: [t.workspaceId, t.projectId], foreignColumns: [projects.workspaceId, projects.id] }).onDelete("cascade"),
   foreignKey({ columns: [t.workspaceId, t.memberId], foreignColumns: [members.workspaceId, members.id] }).onDelete("cascade"),
   index("project_members_member_idx").on(t.workspaceId, t.memberId),
+]);
+
+/**
+ * The portal link a freelancer shares with a client (one active link per client). The link
+ * alone grants nothing: opening it asks the freelancer to approve that device.
+ */
+export const clientLinks = pgTable("client_links", {
+  workspaceId: uuid("workspace_id").notNull(),
+  id: text("id").notNull(),
+  clientId: text("client_id").notNull(),
+  /** Shown to the freelancer so they can copy the link again; lookups use token_hash. */
+  token: text("token").notNull(),
+  tokenHash: text("token_hash").notNull(),
+  createdBy: uuid("created_by"),
+  createdAt: created(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+}, (t) => [
+  primaryKey({ columns: [t.workspaceId, t.id] }),
+  foreignKey({ columns: [t.workspaceId, t.clientId], foreignColumns: [clients.workspaceId, clients.id] }).onDelete("cascade"),
+  uniqueIndex("client_links_token_hash_key").on(t.tokenHash),
+  index("client_links_client_idx").on(t.workspaceId, t.clientId),
+]);
+
+/** A browser that opened a client link: pending until the freelancer allows or denies it. */
+export const clientDevices = pgTable("client_devices", {
+  workspaceId: uuid("workspace_id").notNull(),
+  id: text("id").notNull(),
+  clientId: text("client_id").notNull(),
+  linkId: text("link_id").notNull(),
+  status: deviceStatusEnum("status").notNull().default("pending"),
+  /** Shown on both screens while pending, so the freelancer can check who is asking. */
+  pairCode: text("pair_code"),
+  /** SHA-256 of the device's cookie secret. */
+  sessionHash: text("session_hash").notNull(),
+  label: text("label").notNull().default(""),
+  place: text("place").notNull().default(""),
+  createdAt: created(),
+  decidedBy: uuid("decided_by"),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+  /** Pending: 15 minutes to be approved. Approved: 90 days, renewed on each visit. */
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.workspaceId, t.id] }),
+  foreignKey({ columns: [t.workspaceId, t.linkId], foreignColumns: [clientLinks.workspaceId, clientLinks.id] }).onDelete("cascade"),
+  uniqueIndex("client_devices_session_hash_key").on(t.sessionHash),
+  index("client_devices_client_idx").on(t.workspaceId, t.clientId, t.status),
+  index("client_devices_link_created_idx").on(t.linkId, t.createdAt),
 ]);

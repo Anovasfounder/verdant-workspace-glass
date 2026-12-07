@@ -29,5 +29,11 @@ Read `AGENTS.md` (Lovable rules + project conventions), `PROJECT_GUIDE.md` (what
 - Writes go through server actions in `src/app/actions/data.ts` (auth check → zod schema in `src/server/schemas.ts` → `src/server/data.ts`). Components call `src/lib/data-actions.ts`, which updates the screen first and rolls back if the save fails. Don't write `projectsStore` / `clientsStore` / `membersStore` directly from components.
 - Permission rules exist twice and must stay in step: `src/lib/access.ts` (what the UI offers) and the policies in `drizzle/0001_security.sql` (what the database allows).
 
+## Client portal links (no client accounts)
+- Clients → a client → Portal → **Make portal link** gives `/c/<token>`. Opening it does nothing until the visitor taps Continue; that creates a *pending device* with a 4-digit code. The freelancer allows or denies it (in the Portal tab, or the prompt that pops up anywhere in the dashboard). An allowed browser gets an httpOnly `ql_device` cookie and sees `/portal`.
+- Device secrets are stored only as SHA-256 hashes. Links are looked up by hash; the link itself is kept (readable only by the studio, under RLS) so it can be copied again. Requests expire after 15 minutes; allowed devices after 90 days without a visit. Reset link / Turn off / Sign out end access at once.
+- Devices never query tables: they only call the SECURITY DEFINER functions in `drizzle/0003_client_access_security.sql` (`app.link_info`, `app.request_device`, `app.device_state`, `app.client_view`). `client_view` returns client-safe fields only and reads the portal permissions live (money only with "payments"). Add new client-visible data there, never by widening grants.
+- Code: `src/server/client-access.ts`, `src/app/actions/client-access.ts` (freelancer), `src/app/actions/device.ts` (client browser), `src/lib/client-view.ts` (maps the view onto the client screens), `src/components/portal/ClientAccess.tsx`, `ClientJoin.tsx`, `DevicePortal.tsx`.
+
 ## Current state
 Supabase auth; Neon for projects, clients and team (see above). Other sections (money, documents, chats, meetings, settings) still run on browser storage. Use `bun` (lockfile is `bun.lock`); `bun run test` runs the Bun test suite.
