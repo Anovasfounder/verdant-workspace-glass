@@ -1,0 +1,162 @@
+"use client";
+
+import { Check, Copy, Link2, MonitorSmartphone, RefreshCw, Share2, ShieldCheck, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import {
+  createClientLinkAction, decideDeviceAction, getClientAccessAction, pendingRequestsAction, revokeClientLinkAction, revokeDeviceAction,
+} from "@/app/actions/client-access";
+import type { ClientProfile } from "@/data/clients";
+import type { ActionResult } from "@/lib/action-result";
+import { setClientPortal } from "@/lib/data-actions";
+import { timeAgo } from "@/lib/dates";
+import { usesServerData } from "@/lib/store";
+import type { ClientAccess, DeviceInfo } from "@/server/client-access";
+import { GhostBtn, InkBtn, Panel } from "./Forms";
+import { haptic } from "./Sheet";
+
+const linkFor = (token: string) => `${window.location.origin}/c/${token}`;
+
+/** Runs while the tab is visible, every `ms`. */
+function usePoll(fn: () => void, ms: number, on = true) {
+  const saved = useRef(fn);
+  saved.current = fn;
+  useEffect(() => {
+    if (!on) return;
+    const tick = () => { if (!document.hidden) saved.current(); };
+    const t = setInterval(tick, ms);
+    document.addEventListener("visibilitychange", tick);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", tick); };
+  }, [ms, on]);
+}
+
+/**
+ * Clients → Portal: the client's portal link and the devices using it. Sharing the link
+ * lets nobody in by itself: each new device waits for Allow here (or in the prompt).
+ */
+export function PortalLinkPanel({ c }: { c: ClientProfile }) {
+  const server = usesServerData();
+  const [access, setAccess] = useState<ClientAccess | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  const load = useCallback(async () => { const r = await getClientAccessAction(c.id); if (r.ok) setAccess(r.data); }, [c.id]);
+  useEffect(() => { if (server) void load(); }, [server, load]);
+  usePoll(load, 5000, server);
+
+  if (!server) {
+    return <Panel title="Portal link"><p className="type-footnote text-muted-foreground">Share links work once the database is connected. Sample data on /demo can't be shared.</p></Panel>;
+  }
+
+  const run = async <T,>(work: () => Promise<ActionResult<T>>, done?: (data: T) => void) => {
+    setBusy(true);
+    const r = await work();
+    setBusy(false);
+    if (!r.ok) { toast.error(r.message); return; }
+    done?.(r.data);
+  };
+  const create = () => run(() => createClientLinkAction(c.id), (d) => {
+    setAccess(d.access); setConfirmReset(false);
+    setClientPortal(c.id, d.portal as ClientProfile["portal"]);
+    if (d.access.token) void copy(d.access.token);
+  });
+  const copy = async (token: string) => {
+    try { await navigator.clipboard.writeText(linkFor(token)); haptic(); toast.success("Link copied"); } catch { toast.error("Couldn't copy. Select the link and copy it."); }
+  };
+  const share = (token: string) => {
+    const text = `Hi ${c.name.split(" ")[0]}, here's your project portal: ${linkFor(token)}`;
+    window.open(`https://wa.me/${c.phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+  };
+  const pending = access?.devices.filter((d) => d.status === "pending") ?? [];
+  const allowed = access?.devices.filter((d) => d.status === "approved") ?? [];
+  const portalOn = !!c.portal?.enabled;
+
+  return (
+    <Panel title="Portal link" right={<span className="type-footnote text-muted-foreground">No password for the client</span>}>
+      {access?.token && portalOn ? (
+        <div className="space-y-3">
+          <div className="capsule flex items-center gap-2 rounded-[16px] py-1.5 pl-3 pr-1.5">
+            <Link2 className="h-4 w-4 shrink-0 text-muted-foreground" />
+            <input readOnly value={linkFor(access.token)} onFocus={(e) => e.target.select()} aria-label="Portal link" className="type-footnote min-w-0 flex-1 bg-transparent outline-none" />
+            <button type="button" onClick={() => copy(access.token!)} className="gloss-btn type-footnote flex h-8 items-center gap-1 rounded-full px-3 font-medium"><Copy className="h-3.5 w-3.5" />Copy</button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {c.phone && <GhostBtn onClick={() => share(access.token!)}><Share2 className="h-4 w-4" />Send on WhatsApp</GhostBtn>}
+            {confirmReset
+              ? <><span className="type-footnote self-center text-muted-foreground">The old link stops working and its devices are signed out.</span><GhostBtn onClick={() => setConfirmReset(false)}>Keep</GhostBtn><InkBtn disabled={busy} onClick={create}>Reset link</InkBtn></>
+              : <><GhostBtn onClick={() => setConfirmReset(true)}><RefreshCw className="h-4 w-4" />Reset link</GhostBtn>
+                  <GhostBtn disabled={busy} onClick={() => run(() => revokeClientLinkAction(c.id), setAccess)}><X className="h-4 w-4" />Turn off</GhostBtn></>}
+          </div>
+          <p className="type-footnote text-muted-foreground">Anyone who opens it has to be allowed by you first. Check the 4-digit code with your client.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <p className="type-footnote text-muted-foreground">Make a link to send {c.name.split(" ")[0] || "your client"} on WhatsApp or email. When they open it you'll get a request to allow their device. {portalOn ? "" : "This also turns their portal on."}</p>
+          <InkBtn disabled={busy} onClick={create}><Link2 className="h-4 w-4" />{busy ? "Making link…" : "Make portal link"}</InkBtn>
+        </div>
+      )}
+
+      {pending.length > 0 && (
+        <div className="mt-5 space-y-2">
+          <p className="type-caption font-medium text-muted-foreground">Waiting for you</p>
+          {pending.map((d) => <DeviceRow key={d.id} d={d} onAllow={() => run(() => decideDeviceAction(d.id, true), setAccess)} onDeny={() => run(() => decideDeviceAction(d.id, false), setAccess)} busy={busy} />)}
+        </div>
+      )}
+      {allowed.length > 0 && (
+        <div className="mt-5 space-y-2">
+          <p className="type-caption font-medium text-muted-foreground">Allowed devices</p>
+          {allowed.map((d) => <DeviceRow key={d.id} d={d} onRevoke={() => run(() => revokeDeviceAction(d.id), (a) => { setAccess(a); toast.success(`${d.label} signed out`); })} busy={busy} />)}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function DeviceRow({ d, onAllow, onDeny, onRevoke, busy }: { d: DeviceInfo; onAllow?: () => void; onDeny?: () => void; onRevoke?: () => void; busy: boolean }) {
+  return (
+    <div className="capsule flex items-center gap-3 rounded-[18px] px-3 py-2.5">
+      <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-[12px]"><MonitorSmartphone className="h-4 w-4" /></span>
+      <div className="min-w-0 flex-1">
+        <p className="type-subhead truncate font-medium">{d.label}{d.place ? ` · ${d.place}` : ""}</p>
+        <p className="type-footnote text-muted-foreground">{d.status === "pending" ? <>Code <b className="font-semibold tracking-widest text-foreground">{d.code}</b> · asked {timeAgo(d.createdAt).toLowerCase()}</> : `Last seen ${d.lastSeenAt ? timeAgo(d.lastSeenAt).toLowerCase() : "never"}`}</p>
+      </div>
+      {onDeny && <button type="button" disabled={busy} onClick={onDeny} className="type-footnote gloss-btn h-8 rounded-full px-3 font-medium">Deny</button>}
+      {onAllow && <button type="button" disabled={busy} onClick={onAllow} className="type-footnote flex h-8 items-center gap-1 rounded-full bg-ink px-3 font-medium text-ink-foreground"><Check className="h-3.5 w-3.5" />Allow</button>}
+      {onRevoke && <button type="button" disabled={busy} onClick={onRevoke} className="type-footnote gloss-btn h-8 rounded-full px-3 font-medium">Sign out</button>}
+    </div>
+  );
+}
+
+/**
+ * Anywhere in the dashboard: "Asha Foods wants portal access" with Allow / Deny, as soon as a
+ * client asks. Polls while the tab is visible; stops for roles that can't manage clients.
+ */
+export function AccessRequestPrompts() {
+  const shown = useRef(new Set<string>());
+  const [on, setOn] = useState(true);
+  const check = useCallback(async () => {
+    const r = await pendingRequestsAction();
+    if (!r.ok) { if (r.error === "forbidden" || r.error === "offline" || r.error === "unauthorized") setOn(false); return; }
+    const open = new Set(r.data.map((d) => d.id));
+    for (const id of shown.current) if (!open.has(id)) { toast.dismiss(id); shown.current.delete(id); }
+    for (const d of r.data) {
+      if (shown.current.has(d.id)) continue;
+      shown.current.add(d.id);
+      haptic(14);
+      const decide = async (allow: boolean) => {
+        const res = await decideDeviceAction(d.id, allow);
+        if (!res.ok) toast.error(res.message);
+        else if (allow) toast.success(`${d.company} can open their portal on ${d.label}`);
+      };
+      toast(`${d.company} wants portal access`, {
+        id: d.id, duration: Infinity, icon: <ShieldCheck className="h-4 w-4" />,
+        description: `${d.label}${d.place ? ` · ${d.place}` : ""} · code ${d.code ?? ""}. Allow only if your client sees the same code.`,
+        action: { label: "Allow", onClick: () => void decide(true) },
+        cancel: { label: "Deny", onClick: () => void decide(false) },
+      });
+    }
+  }, []);
+  useEffect(() => { void check(); }, [check]);
+  usePoll(check, 10_000, on);
+  return null;
+}

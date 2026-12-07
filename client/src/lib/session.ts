@@ -1,10 +1,11 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useMemo } from "react";
+import { currentProjectOf } from "@/db/mappers";
 import { persisted } from "./store";
 import { roles, type Member } from "@/data/team";
 import type { ProjectFull } from "@/data/projects";
 import type { ClientProfile } from "@/data/clients";
-import { seedMeetings, type Meeting } from "@/data/meetings";
-import { seedAutomations, seedConnections, seedSubscription, seedTickets, type AutomationId, type Connection, type IntegrationId, type Subscription, type Ticket } from "@/data/settings";
+import type { Meeting } from "@/data/meetings";
+import type { AutomationId, Connection, IntegrationId, Subscription, Ticket } from "@/data/settings";
 import type { Session } from "./identity";
 
 export { firstName } from "./identity";
@@ -12,17 +13,22 @@ export { firstName } from "./identity";
 /** A new workspace has only its owner; Gate fills in their name and email. */
 export const ownerMember: Member = { id: "owner", name: "", email: "", role: "owner", title: "Owner", sections: roles.owner.sections, projects: [], status: "active", tint: "mint", joined: "" };
 
-// v2: empty starting stores (samples only in /demo). v3: samples are back on the real
-// dashboard while SAMPLE_DATA (lib/site.ts) is on; v2 browsers had saved an owner-only team.
-export const storeKeys = { members: "verdant-members:v3", projects: "verdant-projects:v3", clients: "verdant-clients:v3" } as const;
+/** Real accounts start empty; sample records exist only in /demo (lib/sample-data.ts seeds them).
+ *  v4 / v2: browsers that saved sample records under the old keys start clean. */
+export const storeKeys = {
+  members: "verdant-members:v4", projects: "verdant-projects:v4", clients: "verdant-clients:v4",
+  meetings: "verdant-meetings:v2", connections: "verdant-connections:v2", automations: "verdant-automations:v2",
+  subscription: "verdant-subscription:v2", tickets: "verdant-tickets:v2",
+} as const;
+export const emptySubscription: Subscription = { plan: "free", cycle: "monthly", renews: "", method: { kind: "upi", label: "No payment method yet" } };
 export const membersStore = persisted<Member[]>(storeKeys.members, [ownerMember]);
 export const projectsStore = persisted<ProjectFull[]>(storeKeys.projects, []);
 export const clientsStore = persisted<ClientProfile[]>(storeKeys.clients, []);
-export const meetingsStore = persisted<Meeting[]>("verdant-meetings:v1", seedMeetings());
-export const connectionsStore = persisted<Partial<Record<IntegrationId, Connection>>>("verdant-connections:v1", seedConnections);
-export const automationsStore = persisted<Partial<Record<AutomationId, boolean>>>("verdant-automations:v1", seedAutomations);
-export const subscriptionStore = persisted<Subscription>("verdant-subscription:v1", seedSubscription);
-export const ticketsStore = persisted<Ticket[]>("verdant-tickets:v1", seedTickets);
+export const meetingsStore = persisted<Meeting[]>(storeKeys.meetings, []);
+export const connectionsStore = persisted<Partial<Record<IntegrationId, Connection>>>(storeKeys.connections, {});
+export const automationsStore = persisted<Partial<Record<AutomationId, boolean>>>(storeKeys.automations, {});
+export const subscriptionStore = persisted<Subscription>(storeKeys.subscription, emptySubscription);
+export const ticketsStore = persisted<Ticket[]>(storeKeys.tickets, []);
 
 export const SessionContext = createContext<{
   session: Session | null;
@@ -48,4 +54,14 @@ export function useSignedInMember() {
   const s = useSession();
   const members = membersStore.use();
   return s?.kind === "agency" ? members.find((m) => m.id === s.userId) ?? null : null;
+}
+
+/** Clients with their current project worked out from the projects list (stays right as projects change). */
+export function useClientsWithProjects(): ClientProfile[] {
+  const clients = clientsStore.use();
+  const projects = projectsStore.use();
+  return useMemo(() => clients.map((c) => {
+    const project = currentProjectOf(c.id, projects) ?? c.project;
+    return project ? { ...c, project } : c;
+  }), [clients, projects]);
 }

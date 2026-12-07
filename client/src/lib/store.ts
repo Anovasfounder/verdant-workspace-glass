@@ -4,9 +4,16 @@ let accountScope = "";
 const scopeSubscribers = new Set<() => void>();
 /** Starting values that replace a store's own seed in one account scope (the /demo routes use these). */
 const scopeSeeds = new Map<string, Record<string, unknown>>();
+/** Scopes whose seeded stores come from the database: kept in memory, never in localStorage. */
+const serverScopes = new Set<string>();
 
-export function setAccountScope(accountId: string, seeds?: Record<string, unknown>) {
+/**
+ * Switches the stores to an account. `seeds` replace the stores' starting values; with
+ * `fromServer`, the seeded stores hold the database's data instead of browser storage.
+ */
+export function setAccountScope(accountId: string, seeds?: Record<string, unknown>, fromServer = false) {
   if (seeds) scopeSeeds.set(accountId, seeds);
+  if (fromServer) serverScopes.add(accountId); else serverScopes.delete(accountId);
   if (accountId === accountScope) return;
   accountScope = accountId;
   scopeSubscribers.forEach((fn) => fn());
@@ -18,6 +25,10 @@ export function setAccountScope(accountId: string, seeds?: Record<string, unknow
  * value takes over right after. Bump the key's version when the shape changes.
  * An account scope can bring its own seed (see setAccountScope), keyed by `key`.
  */
+/** True while the current account's projects, clients and team live in the database. */
+export const usesServerData = () => serverScopes.has(accountScope);
+const inServerScope = (key: string) => serverScopes.has(accountScope) && !!scopeSeeds.get(accountScope) && key in scopeSeeds.get(accountScope)!;
+
 export function persisted<T>(key: string, seed: T) {
   let value = seed;
   let loadedKey: string | undefined;
@@ -28,13 +39,14 @@ export function persisted<T>(key: string, seed: T) {
     if (loadedKey === currentKey || typeof window === "undefined") return;
     loadedKey = currentKey;
     value = (scopeSeeds.get(accountScope)?.[key] as T | undefined) ?? seed;
+    if (inServerScope(key)) return;
     try { const raw = localStorage.getItem(currentKey); if (raw) value = JSON.parse(raw) as T; } catch { /* keep seed */ }
   };
   const get = () => { load(); return value; };
   const set = (next: T | ((v: T) => T)) => {
     load();
     value = typeof next === "function" ? (next as (v: T) => T)(value) : next;
-    try { localStorage.setItem(storageKey(), JSON.stringify(value)); } catch { /* private mode */ }
+    if (!inServerScope(key)) try { localStorage.setItem(storageKey(), JSON.stringify(value)); } catch { /* private mode */ }
     subs.forEach((f) => f());
   };
   const subscribe = (f: () => void) => {

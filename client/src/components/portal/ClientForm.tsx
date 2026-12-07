@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, Briefcase, Check, KeyRound, Plus, Sparkles, User
 import { useState, type KeyboardEvent } from "react";
 import { portalPermissions, type ClientProfile, type ClientDetails, type ClientStatus, type PortalAccess, type PortalPermission } from "@/data/clients";
 import type { Tint } from "@/data/home";
-import { uid } from "@/lib/store";
+import { newId } from "@/lib/data-actions";
 import { Chips, EnterHint, GhostBtn, InkBtn, Label, Modal, Options, Panel, Question, QuickPicks, StepBody, StepRail, TermsSlider, ToggleRow, areaCls, fieldCls } from "./Forms";
 import { Switch } from "./Widgets";
 
@@ -55,7 +55,7 @@ export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c:
 
   const save = () => {
     const c: ClientProfile = {
-      id: uid("c"), name: f.name.trim(), company: f.company.trim(), email: f.email.trim(), phone: f.phone.trim(), city: f.city.trim(), status: f.status,
+      id: newId("c"), name: f.name.trim(), company: f.company.trim(), email: f.email.trim(), phone: f.phone.trim(), city: f.city.trim(), status: f.status,
       tint: tints[Math.floor(Math.random() * 4)]!, since: "Dec 2026", billed: 0, outstanding: 0,
       contacts: [{ name: f.name.trim(), role: f.contactRole || "Primary contact" }, ...f.contacts.filter((x) => x.name.trim())],
       tags: [...new Set([f.status === "lead" ? "Lead" : "Client", ...(f.industry ? [f.industry] : []), ...f.tags])], notes: f.notes.trim() || "Added just now.",

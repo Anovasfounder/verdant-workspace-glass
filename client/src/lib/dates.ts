@@ -19,3 +19,34 @@ export function daysUntil(dayMonth: string, from: Date = new Date()): number | n
   }
   return best;
 }
+
+const SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})/;
+
+/** "2026-12-12" → "12 Dec" (the display format the portal uses). Empty for anything else. */
+export function dayMonth(iso: string | null | undefined): string {
+  const m = ISO_DAY.exec(iso ?? "");
+  return m ? `${Number(m[3])} ${SHORT[Number(m[2]) - 1] ?? ""}`.trim() : "";
+}
+
+/** "2026-12-12" → "Dec 2026". */
+export function monthYear(iso: string | null | undefined): string {
+  const m = ISO_DAY.exec(iso ?? "");
+  return m ? `${SHORT[Number(m[2]) - 1] ?? ""} ${m[1]}`.trim() : "";
+}
+
+/** A timestamp as "Just now", "5 min ago", "3 h ago", "Yesterday" or "12 Dec". */
+export function timeAgo(when: string | Date, now: Date = new Date()): string {
+  const t = typeof when === "string" ? new Date(when) : when;
+  if (Number.isNaN(t.getTime())) return "";
+  const mins = Math.floor((now.getTime() - t.getTime()) / 60_000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins} min ago`;
+  if (mins < 24 * 60) return `${Math.floor(mins / 60)} h ago`;
+  if (mins < 48 * 60) return "Yesterday";
+  return dayMonth(t.toISOString());
+}
+
+/** Today's date as "2026-12-07" in local time. */
+export const todayIso = (now: Date = new Date()) =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;

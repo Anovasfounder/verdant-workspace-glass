@@ -18,8 +18,22 @@ Read `AGENTS.md` (Lovable rules + project conventions), `PROJECT_GUIDE.md` (what
 ## Coming soon switch
 - `src/lib/site.ts` → `COMING_SOON`. While `true`, the live site (Vercel + published Lovable site) shows only the "Coming soon" screen and none of the app is rendered or loaded; `bun run dev` still shows the full app. Set it to `false` and push to go live again.
 
-## Sample data switch
-- `src/lib/site.ts` → `SAMPLE_DATA`. While `true`, the real dashboard (`/`, `/client`) starts every account with the sample workspace (the same records as `/demo`, from `src/data/demo`). Set it to `false` once the backend is connected so new accounts start empty. Don't remove the sample records.
+## Sample data
+- Sample records (`src/data/demo`, plus the seeds in `src/lib/sample-data.ts`) show only on `/demo` routes. The real dashboard (`/`, `/client`) always starts empty, ready for the database. Don't seed real routes with samples.
+
+## Database (Neon) and auth (Supabase)
+- Supabase does sign-in only. Projects, clients and the team live in **Neon Postgres** once `DATABASE_URL` is set; without it the portal keeps them in the browser, as before.
+- Schema: `src/db/schema.ts` (Drizzle). Security: `drizzle/0001_security.sql` (app_user role, RLS policies, `app.*` helpers). Change the schema with `bun run db:generate`, apply with `bun run db:migrate` (`DATABASE_URL_MIGRATE`, owner role, direct host). New tables need RLS policies and grants for app_user in a migration.
+- The app connects as **app_user** (`DATABASE_URL`, pooled host), which cannot bypass RLS. Never put the owner connection string in Vercel.
+- Every read/write: `asUser(userId, …)` in `src/db/client.ts` runs one transaction in one HTTP round trip, starting with `set_config('app.user_id', …)`; RLS then limits it to that user's workspace and role. Never take a workspace id from the browser.
+- Writes go through server actions in `src/app/actions/data.ts` (auth check → zod schema in `src/server/schemas.ts` → `src/server/data.ts`). Components call `src/lib/data-actions.ts`, which updates the screen first and rolls back if the save fails. Don't write `projectsStore` / `clientsStore` / `membersStore` directly from components.
+- Permission rules exist twice and must stay in step: `src/lib/access.ts` (what the UI offers) and the policies in `drizzle/0001_security.sql` (what the database allows).
+
+## Client portal links (no client accounts)
+- Clients → a client → Portal → **Make portal link** gives `/c/<token>`. Opening it does nothing until the visitor taps Continue; that creates a *pending device* with a 4-digit code. The freelancer allows or denies it (in the Portal tab, or the prompt that pops up anywhere in the dashboard). An allowed browser gets an httpOnly `ql_device` cookie and sees `/portal`.
+- Device secrets are stored only as SHA-256 hashes. Links are looked up by hash; the link itself is kept (readable only by the studio, under RLS) so it can be copied again. Requests expire after 15 minutes; allowed devices after 90 days without a visit. Reset link / Turn off / Sign out end access at once.
+- Devices never query tables: they only call the SECURITY DEFINER functions in `drizzle/0003_client_access_security.sql` (`app.link_info`, `app.request_device`, `app.device_state`, `app.client_view`). `client_view` returns client-safe fields only and reads the portal permissions live (money only with "payments"). Add new client-visible data there, never by widening grants.
+- Code: `src/server/client-access.ts`, `src/app/actions/client-access.ts` (freelancer), `src/app/actions/device.ts` (client browser), `src/lib/client-view.ts` (maps the view onto the client screens), `src/components/portal/ClientAccess.tsx`, `ClientJoin.tsx`, `DevicePortal.tsx`.
 
 ## Current state
-Frontend only, sample data in `src/data/`. No backend/auth yet. Use `bun` (lockfile is `bun.lock`); `bun run test` runs the Bun test suite.
+Supabase auth; Neon for projects, clients and team (see above). Other sections (money, documents, chats, meetings, settings) still run on browser storage. Use `bun` (lockfile is `bun.lock`); `bun run test` runs the Bun test suite.

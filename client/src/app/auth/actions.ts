@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { afterLogin, needsGoogleWorkspaceSetup, sessionFromUser } from "@/lib/identity";
 import { authCallbackUrl, serverAuth } from "@/lib/auth-server";
+import { DEVICE_COOKIE } from "@/server/client-access";
 import { authLimits, clear, hitAll, retryMessage, type Rule } from "@/lib/rate-limit";
 
 const configurationError = { error: "Sign-in is unavailable until Supabase is configured." };
@@ -237,6 +238,12 @@ export async function signInWithGoogle(next: string) {
 }
 
 export async function signOut() {
+  // A client who came in through a shared portal link has a device cookie, not an account.
+  const jar = await cookies();
+  if (jar.get(DEVICE_COOKIE)) {
+    jar.delete(DEVICE_COOKIE);
+    redirect("/portal");
+  }
   const client = await serverAuth(true);
   const { error } = (await client?.auth.signOut({ scope: "local" })) ?? { error: null };
   if (error) return { error: "We couldn’t sign you out. Please try again." };

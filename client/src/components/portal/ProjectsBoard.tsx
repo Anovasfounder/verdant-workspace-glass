@@ -1,12 +1,14 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, CheckCircle2, ChevronRight, Crown, FileText, FolderKanban, Link2, Lock, Paperclip, Plus, Search, Sparkles, Trash2, UploadCloud, UserPlus, Users, X } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, CheckCircle2, ChevronRight, Crown, FileText, FolderKanban, Link2, Lock, Paperclip, PencilLine, Plus, Search, Sparkles, Trash2, UploadCloud, UserPlus, Users, X } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { milestoneAmounts, projectTypes, quoteTotals, statusLabel, type LineItem, type PayMilestone, type Priority, type ProjectFile, type ProjectFull, type ProjectStatus } from "@/data/projects";
+import { milestoneAmounts, projectTypes, quoteTotals, statusLabel, type LineItem, type PayMilestone, type Priority, type ProjectFile, type ProjectFull, type ProjectPatch, type ProjectStatus } from "@/data/projects";
 import type { ClientProfile } from "@/data/clients";
 import { roles } from "@/data/team";
-import { canSee } from "@/lib/access";
-import { clientsStore, membersStore, projectsStore } from "@/lib/session";
+import { canAssignProjectTeam, canCreateProject, canDeleteProject, canEditProject, canSee } from "@/lib/access";
+import { createProject, deleteProject, newId, setProgress, setProjectTeam, toggleRequirement, updateProject } from "@/lib/data-actions";
+import { dayMonth, todayIso } from "@/lib/dates";
+import { membersStore, useClientsWithProjects } from "@/lib/session";
 import { uid } from "@/lib/store";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, Slider, StepBody, StepRail, TermsSlider, areaCls, fieldCls, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
@@ -21,22 +23,21 @@ const stages = ["Discovery", "Design", "Frontend", "Backend", "Content", "Testin
 /** Who may start a project: freelancers, owners, admins and managers. */
 function useCanCreate() {
   const { actor } = useAccess();
-  return !actor || ["owner", "admin", "manager"].includes(actor.role);
+  return canCreateProject(actor);
 }
 
-/* ---------------- dates: <input type=date> value <-> "12 Dec" ---------------- */
-const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const fmtDate = (iso: string) => { if (!iso) return ""; const [, m, d] = iso.split("-").map(Number); return `${d} ${months[(m ?? 1) - 1]}`; };
+/** <input type=date> value → "12 Dec". */
+const fmtDate = dayMonth;
 
 /* ======================================================================= */
 /*                                  Page                                   */
 /* ======================================================================= */
 
 export function ProjectsPage() {
-  const list = useMyProjects();
+  let list = useMyProjects();
   const { actor, agency } = useAccess();
   const canCreate = useCanCreate();
-  const [filter, setFilter] = useState<"all" | ProjectStatus>("all");
+  const [filter, setFilter] = useState<"all" | "archived" | ProjectStatus>("all");
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [wizard, setWizard] = useState(false);
@@ -44,9 +45,12 @@ export function ProjectsPage() {
   const want = intent.use();
   useEffect(() => { if (want === "new-project" && intent.take("new-project") && canCreate) setWizard(true); }, [want, canCreate]);
 
-  const shown = useMemo(() => list.filter((p) => (filter === "all" || p.status === filter) && `${p.name} ${p.client} ${p.type}`.toLowerCase().includes(q.toLowerCase())), [list, filter, q]);
-  const current = list.find((p) => p.id === openId) ?? null;
+  const all = list;
+  const archivedCount = all.filter((p) => p.archived).length;
+  const shown = useMemo(() => all.filter((p) => (filter === "archived" ? !!p.archived : !p.archived && (filter === "all" || p.status === filter)) && `${p.name} ${p.client} ${p.type}`.toLowerCase().includes(q.toLowerCase())), [all, filter, q]);
+  const current = all.find((p) => p.id === openId) ?? null;
   const money = canSee(actor, "money", agency);
+  list = all.filter((p) => !p.archived);
   const value = list.reduce((s, p) => s + quoteTotals(p.quote).total, 0);
   const live = list.filter((p) => p.status === "active" || p.status === "review").length;
   const dueSoon = list.filter((p) => p.status !== "completed").length;
@@ -72,23 +76,26 @@ export function ProjectsPage() {
       </div>
 
       <div data-tour="projects-filter" className="mt-6 flex flex-wrap items-center gap-2">
-        <Segmented id="projects" value={filter} onChange={setFilter} items={(["all", "active", "review", "planning", "completed"] as const).map((x) => ({ id: x, label: x === "all" ? "All" : statusLabel[x] }))} />
+        <Segmented id="projects" value={filter} onChange={setFilter} items={[
+          ...(["all", "active", "review", "planning", "completed"] as const).map((x) => ({ id: x, label: x === "all" ? "All" : statusLabel[x] })),
+          ...(archivedCount || filter === "archived" ? [{ id: "archived" as const, label: `Archived · ${archivedCount}` }] : []),
+        ]} />
         <label className="capsule flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-4 sm:max-w-xs"><Search className="h-4 w-4 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search projects" className="type-subhead min-w-0 flex-1 bg-transparent outline-none" /></label>
       </div>
 
       <div key={filter} data-tour="projects-grid" className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <AnimatePresence>{shown.map((p, i) => <ProjectCard key={p.id} p={p} i={i} onOpen={() => setOpenId(p.id)} />)}</AnimatePresence>
-        {canCreate && (
+        {canCreate && filter !== "archived" && (
           <motion.button layout="position" {...reveal(shown.length)} onClick={() => setWizard(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
             <span className="ink-ball grid h-12 w-12 place-items-center rounded-full"><Plus className="h-5 w-5" /></span><span className="type-subhead font-medium">Start a new project</span>
             <span className="type-footnote max-w-[24ch] text-center">Client, scope, commitments, quote and team in one flow</span>
           </motion.button>
         )}
       </div>
-      {!shown.length && <p className="type-footnote mt-6 text-center text-muted-foreground">{list.length ? "No projects match. Try another filter." : "No projects assigned to you yet."}</p>}
+      {!shown.length && <p className="type-footnote mt-6 text-center text-muted-foreground">{filter === "archived" ? "No archived projects." : list.length ? "No projects match. Try another filter." : canCreate ? "No projects yet. Start one above." : "No projects assigned to you yet."}</p>}
 
       <AnimatePresence>
-        {current && <ProjectDetail key="d" p={current} onClose={() => setOpenId(null)} />}
+        {current && <ProjectDetail key="d" p={current} onClose={() => setOpenId(null)} onToast={setToast} />}
         {wizard && <ProjectWizard key="w" onClose={() => setWizard(false)} onCreated={(p) => { setWizard(false); setToast(`${p.name} created`); setOpenId(p.id); }} />}
       </AnimatePresence>
       <Toast msg={toast} onDone={() => setToast(null)} />
@@ -127,40 +134,50 @@ function ProjectCard({ p, i, onOpen }: { p: ProjectFull; i: number; onOpen: () =
 /* ======================================================================= */
 
 type DTab = "overview" | "scope" | "money" | "files" | "team";
-const update = (id: string, fn: (p: ProjectFull) => ProjectFull) => projectsStore.set((l) => l.map((p) => (p.id === id ? fn(p) : p)));
 
-function ProjectDetail({ p, onClose }: { p: ProjectFull; onClose: () => void }) {
+function ProjectDetail({ p, onClose, onToast }: { p: ProjectFull; onClose: () => void; onToast: (msg: string) => void }) {
   const { actor, agency } = useAccess();
   const [tab, setTab] = useState<DTab>("overview");
+  const [editing, setEditing] = useState(false);
+  const [confirm, setConfirm] = useState(false);
   const money = canSee(actor, "money", agency);
-  const canEdit = !actor || ["owner", "admin", "manager"].includes(actor.role) || p.lead === actor.id;
+  const canEdit = canEditProject(actor, p);
+  const canDelete = canDeleteProject(actor);
   const tabs: DTab[] = agency ? ["overview", "scope", "money", "files", "team"] : ["overview", "scope", "money", "files"];
+  const archive = async () => { haptic(); if (await updateProject(p.id, { archived: !p.archived })) onToast(p.archived ? `${p.name} restored` : `${p.name} archived`); };
+  const remove = async () => { haptic(14); onClose(); if (await deleteProject(p.id)) onToast(`${p.name} deleted`); };
+  const footer = (canEdit || canDelete) ? (confirm
+    ? <><span className="type-footnote mr-auto text-destructive">Delete {p.name}? Its requirements and team assignments go too. This can't be undone.</span><GhostBtn onClick={() => setConfirm(false)}>Keep</GhostBtn><button type="button" onClick={remove} className="type-callout h-11 rounded-[10px] bg-destructive px-5 font-semibold text-white">Delete</button></>
+    : <>{canDelete && <button type="button" onClick={() => setConfirm(true)} className="type-footnote mr-auto flex items-center gap-1.5 font-medium text-destructive"><Trash2 className="h-4 w-4" />Delete</button>}
+        {canEdit && <GhostBtn onClick={archive}>{p.archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}{p.archived ? "Restore" : "Archive"}</GhostBtn>}
+        {canEdit && <InkBtn onClick={() => setEditing(true)}><PencilLine className="h-4 w-4" />Edit details</InkBtn>}</>) : undefined;
   return (
-    <Modal wide label={p.name} onClose={onClose} icon={<FolderKanban className="h-5 w-5" />} title={p.name} sub={`${p.client} · ${p.type} · ${p.start} → ${p.due}`}>
+    <>
+    <Modal wide label={p.name} onClose={onClose} footer={footer} icon={<FolderKanban className="h-5 w-5" />} title={p.name} sub={`${p.client} · ${p.type} · ${p.start} → ${p.due}${p.archived ? " · Archived" : ""}`}>
       <Segmented id="project-tab" fill value={tab} onChange={setTab} className="mb-5" items={tabs.map((t) => ({ id: t, label: t[0]!.toUpperCase() + t.slice(1) }))} />
       <StepBody k={tab}>
         {tab === "overview" && (
           <div className="space-y-4">
             <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
               <Panel title="Status">
-                <select disabled={!canEdit} value={p.status} onChange={(e) => update(p.id, (x) => ({ ...x, status: e.target.value as ProjectStatus }))} className={fieldCls}>
+                <select disabled={!canEdit} value={p.status} onChange={(e) => void updateProject(p.id, { status: e.target.value as ProjectStatus })} className={fieldCls}>
                   {(Object.keys(statusLabel) as ProjectStatus[]).map((s) => <option key={s} value={s}>{statusLabel[s]}</option>)}
                 </select>
               </Panel>
               <Panel title="Stage">
-                <select disabled={!canEdit} value={p.stage} onChange={(e) => update(p.id, (x) => ({ ...x, stage: e.target.value }))} className={fieldCls}>
+                <select disabled={!canEdit} value={p.stage} onChange={(e) => void updateProject(p.id, { stage: e.target.value })} className={fieldCls}>
                   {[...new Set([...stages, p.stage])].map((s) => <option key={s}>{s}</option>)}
                 </select>
               </Panel>
               <Panel title="Progress" right={<span className="display-num text-[20px]">{p.progress}%</span>}>
-                <input type="range" min={0} max={100} step={5} disabled={!canEdit} value={p.progress} onChange={(e) => update(p.id, (x) => ({ ...x, progress: +e.target.value }))} className="form-range" style={{ "--pct": `${p.progress}%` } as CSSProperties} aria-label="Progress" />
+                <input type="range" min={0} max={100} step={5} disabled={!canEdit} value={p.progress} onChange={(e) => setProgress(p.id, +e.target.value)} className="form-range" style={{ "--pct": `${p.progress}%` } as CSSProperties} aria-label="Progress" />
               </Panel>
             </div>
             <Panel title="Brief"><p className="type-callout text-foreground/80">{p.brief || "No brief yet."}</p></Panel>
             <Panel title="Requirements" right={<span className="type-footnote text-muted-foreground">{p.requirements.filter((r) => r.done).length}/{p.requirements.length} done</span>}>
               <ul className="space-y-1.5">
                 {p.requirements.map((r) => (
-                  <li key={r.id}><button type="button" onClick={() => update(p.id, (x) => ({ ...x, requirements: x.requirements.map((y) => (y.id === r.id ? { ...y, done: !y.done } : y)) }))}
+                  <li key={r.id}><button type="button" disabled={!canEdit} onClick={() => void toggleRequirement(p.id, r.id)}
                     className="flex w-full items-center gap-3 rounded-[14px] px-2 py-2 text-left transition-colors hover:bg-foreground/[0.04]">
                     <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${r.done ? "bg-success text-primary-foreground" : "shadow-[inset_0_0_0_1.5px_var(--hairline)]"}`}>{r.done && <Check className="h-3 w-3" strokeWidth={3} />}</span>
                     <span className={`type-subhead ${r.done ? "text-muted-foreground line-through" : ""}`}>{r.text}</span></button></li>
@@ -194,8 +211,50 @@ function ProjectDetail({ p, onClose }: { p: ProjectFull; onClose: () => void }) 
             {!p.files.length && <p className="type-footnote text-muted-foreground">No files attached.</p>}
           </div>
         )}
-        {tab === "team" && <TeamTab p={p} canEdit={!actor || ["owner", "admin"].includes(actor.role)} />}
+        {tab === "team" && <TeamTab p={p} canEdit={canAssignProjectTeam(actor)} />}
       </StepBody>
+    </Modal>
+    <AnimatePresence>{editing && <ProjectEditor key="e" p={p} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); onToast("Project saved"); }} />}</AnimatePresence>
+    </>
+  );
+}
+
+/** Edit what a project is: name, client, type, priority, dates and brief. */
+function ProjectEditor({ p, onClose, onSaved }: { p: ProjectFull; onClose: () => void; onSaved: () => void }) {
+  const clients = useClientsWithProjects();
+  const [f, setF] = useState({ name: p.name, clientId: p.clientId, type: p.type, priority: p.priority, startDate: p.startDate ?? "", dueDate: p.dueDate ?? "", brief: p.brief });
+  const [busy, setBusy] = useState(false);
+  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+  const ok = !!f.name.trim() && !!f.dueDate && !!f.clientId && (!f.startDate || f.startDate <= f.dueDate);
+  const save = async () => {
+    const patch: ProjectPatch = {};
+    if (f.name.trim() !== p.name) patch.name = f.name.trim();
+    if (f.clientId !== p.clientId) patch.clientId = f.clientId;
+    if (f.type !== p.type) patch.type = f.type;
+    if (f.priority !== p.priority) patch.priority = f.priority;
+    if (f.brief.trim() !== p.brief) patch.brief = f.brief.trim();
+    if (f.startDate !== (p.startDate ?? "")) patch.startDate = f.startDate || null;
+    if (f.dueDate !== (p.dueDate ?? "")) patch.dueDate = f.dueDate;
+    if (!Object.keys(patch).length) return onClose();
+    setBusy(true);
+    const saved = await updateProject(p.id, patch, true);
+    setBusy(false);
+    if (saved) onSaved();
+  };
+  return (
+    <Modal label={`Edit ${p.name}`} onClose={onClose} icon={<PencilLine className="h-5 w-5" />} title="Edit project" sub={p.name}
+      footer={<><GhostBtn onClick={onClose}><X className="h-4 w-4" />Cancel</GhostBtn><span className="mr-auto" /><InkBtn disabled={!ok || busy} onClick={save}><Check className="h-4 w-4" />{busy ? "Saving…" : "Save"}</InkBtn></>}>
+      <div className="space-y-6">
+        <Label label="Project name"><input autoFocus value={f.name} onChange={(e) => set("name", e.target.value)} className={fieldCls} /></Label>
+        <Label label="Client"><select value={f.clientId} onChange={(e) => set("clientId", e.target.value)} className={fieldCls}>{clients.map((c) => <option key={c.id} value={c.id}>{c.company} · {c.name}</option>)}</select></Label>
+        <Label group label="Type"><Chips items={projectTypes} value={f.type} onChange={(v) => set("type", v)} /></Label>
+        <Label label="Priority"><Segmented id="e-priority" fill size="sm" value={f.priority} onChange={(v) => set("priority", v)} items={(["low", "medium", "high"] as const).map((x) => ({ id: x, label: x[0]!.toUpperCase() + x.slice(1) }))} /></Label>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-6 sm:grid-cols-2">
+          <Label label="Start date"><input type="date" value={f.startDate} max={f.dueDate || undefined} onChange={(e) => set("startDate", e.target.value)} className={fieldCls} /></Label>
+          <Label label="Due date"><input type="date" value={f.dueDate} min={f.startDate || undefined} onChange={(e) => set("dueDate", e.target.value)} className={fieldCls} /></Label>
+        </div>
+        <Label label="Brief"><textarea rows={4} value={f.brief} onChange={(e) => set("brief", e.target.value)} className={areaCls} /></Label>
+      </div>
     </Modal>
   );
 }
@@ -235,8 +294,8 @@ function QuoteSummary({ p }: { p: ProjectFull }) {
 function TeamTab({ p, canEdit }: { p: ProjectFull; canEdit: boolean }) {
   const members = membersStore.use().filter((m) => m.role !== "owner");
   const toggle = (id: string) => {
-    update(p.id, (x) => ({ ...x, team: x.team.includes(id) ? x.team.filter((t) => t !== id) : [...x.team, id], lead: x.lead === id && x.team.includes(id) ? null : x.lead }));
-    membersStore.set((ms) => ms.map((m) => (m.id === id ? { ...m, projects: m.projects.includes(p.id) ? m.projects.filter((q) => q !== p.id) : [...m.projects, p.id] } : m)));
+    const team = p.team.includes(id) ? p.team.filter((t) => t !== id) : [...p.team, id];
+    void setProjectTeam(p.id, team, p.lead === id && !team.includes(id) ? null : p.lead);
   };
   return (
     <ul className="space-y-2">
@@ -246,7 +305,7 @@ function TeamTab({ p, canEdit }: { p: ProjectFull; canEdit: boolean }) {
           <li key={m.id} className="capsule flex items-center gap-3 rounded-[20px] px-3 py-2.5">
             <MemberAvatar m={m} size={36} />
             <div className="min-w-0 flex-1"><p className="type-subhead truncate font-medium">{m.name} {p.lead === m.id && <span className="type-caption ml-1 inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-accent-foreground"><Crown className="h-3 w-3" />Lead</span>}</p><p className="type-footnote text-muted-foreground">{roles[m.role].label}{m.status === "invited" ? " · invited" : ""}</p></div>
-            {canEdit && on && p.lead !== m.id && <button type="button" onClick={() => update(p.id, (x) => ({ ...x, lead: m.id }))} className="type-footnote gloss-btn h-8 rounded-full px-3 font-medium">Make lead</button>}
+            {canEdit && on && p.lead !== m.id && <button type="button" onClick={() => void setProjectTeam(p.id, p.team, m.id)} className="type-footnote gloss-btn h-8 rounded-full px-3 font-medium">Make lead</button>}
             {canEdit ? <Switch on={on} onChange={() => toggle(m.id)} label={`${m.name} on ${p.name}`} /> : on && <span className="type-footnote text-muted-foreground">On project</span>}
           </li>
         );
@@ -289,8 +348,9 @@ function blank(): Draft {
 
 function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated: (p: ProjectFull) => void }) {
   const { agency, actor } = useAccess();
-  const clients = clientsStore.use();
+  const clients = useClientsWithProjects();
   const [d, setD] = useState<Draft>(blank);
+  const [busy, setBusy] = useState(false);
   const [at, setAt] = useState(0);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
   const stepList = agency ? steps : steps.map((s) => (s === "Files & team" ? "Files" : s));
@@ -300,26 +360,27 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
   const valid = [clientOk, !!d.name.trim() && !!d.due, d.deliverables.length > 0, d.revisions >= 0, d.items.length > 0 && shareSum === 100, true, true];
   const hint = ["Pick a client or add a new one", "Add a project name and due date", "Add at least one deliverable", "", shareSum !== 100 ? `Milestones add up to ${shareSum}%, they need 100%` : "Add at least one line", "", ""][at];
 
-  const create = () => {
+  const create = async () => {
     let clientId = d.clientId, clientName = client?.company ?? "";
+    let newClient: ClientProfile | null = null;
     if (!client && d.newClient) {
       const nc = d.newClient;
-      const c: ClientProfile = { id: uid("c"), name: nc.name, company: nc.company, email: nc.email, phone: nc.phone, city: "", status: "active", tint: "mint", since: "Dec 2026", billed: 0, outstanding: 0, contacts: [{ name: nc.name, role: "Primary contact" }], tags: [d.type], notes: "Added while creating a project.", chat: [], updates: [{ id: "n", text: "Client profile created", time: "Just now", kind: "project" }] };
-      clientsStore.set((l) => [c, ...l]);
-      clientId = c.id; clientName = c.company;
+      newClient = { id: newId("c"), name: nc.name.trim(), company: nc.company.trim(), email: nc.email.trim(), phone: nc.phone.trim(), city: "", status: "active", tint: "mint", since: new Date().toLocaleString("en-IN", { month: "short", year: "numeric" }), billed: 0, outstanding: 0, contacts: [{ name: nc.name.trim(), role: "Primary contact" }], tags: [d.type], notes: "Added while creating a project.", chat: [], updates: [{ id: "n", text: "Client profile created", time: "Just now", kind: "project" }] };
+      clientId = newClient.id; clientName = newClient.company;
     }
     const team = agency ? [...new Set([...d.team, ...(actor && actor.role !== "owner" && actor.role !== "admin" ? [actor.id] : [])])] : [];
     const p: ProjectFull = {
-      id: uid("p"), name: d.name.trim(), clientId, client: clientName, type: d.type, status: d.status, stage: "Discovery", progress: 0, priority: d.priority,
-      start: fmtDate(d.start) || "Today", due: fmtDate(d.due), brief: d.brief.trim(), deliverables: d.deliverables,
+      id: newId("p"), name: d.name.trim(), clientId, client: clientName, type: d.type, status: d.status, stage: "Discovery", progress: 0, priority: d.priority,
+      start: fmtDate(d.start) || fmtDate(todayIso()), due: fmtDate(d.due), startDate: d.start || undefined, dueDate: d.due, brief: d.brief.trim(), deliverables: d.deliverables,
       requirements: d.requirements.map((text) => ({ id: uid("r"), text, done: false })), links: d.links, tags: d.tags,
       commitments: { revisions: d.revisions, revisionsUsed: 0, extraRevisionRate: d.extraRevisionRate, responseHours: d.responseHours, supportDays: d.supportDays, channel: d.channel, meetings: d.meetings },
       quote: { items: d.items, gst: d.gst, discount: d.discount }, milestones: d.milestones.map((m) => ({ ...m, due: fmtDate(m.due) })), paymentTerms: d.paymentTerms,
-      files: d.files, team, lead: d.lead && team.includes(d.lead) ? d.lead : team[0] ?? null, createdAt: "Today",
+      files: d.files, team, lead: d.lead && team.includes(d.lead) ? d.lead : team[0] ?? null, createdAt: fmtDate(todayIso()),
     };
-    projectsStore.set((l) => [p, ...l]);
-    if (team.length) membersStore.set((ms) => ms.map((m) => (team.includes(m.id) ? { ...m, projects: [...m.projects, p.id] } : m)));
-    clientsStore.set((l) => l.map((c) => (c.id === clientId ? { ...c, status: "active", project: { name: p.name, stage: p.stage, progress: 0, due: p.due }, updates: [{ id: uid("u"), text: `Project “${p.name}” started`, time: "Just now", kind: "project" }, ...c.updates] } : c)));
+    setBusy(true);
+    const saved = await createProject(p, newClient);
+    setBusy(false);
+    if (!saved) return;
     haptic(14);
     onCreated(p);
   };
@@ -330,7 +391,7 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
       footer={<>
         <GhostBtn onClick={() => (at ? setAt(at - 1) : onClose())}><ArrowLeft className="h-4 w-4" />{at ? "Back" : "Cancel"}</GhostBtn>
         <span className="type-footnote mr-auto ml-2 hidden truncate text-muted-foreground sm:block">{!valid[at] && hint}</span>
-        {last ? <InkBtn onClick={create}><Check className="h-4 w-4" />Create project</InkBtn> : <InkBtn disabled={!valid[at]} onClick={() => setAt(at + 1)}>Next<ArrowRight className="h-4 w-4" /></InkBtn>}
+        {last ? <InkBtn disabled={busy} onClick={create}><Check className="h-4 w-4" />{busy ? "Creating…" : "Create project"}</InkBtn> : <InkBtn disabled={!valid[at]} onClick={() => setAt(at + 1)}>Next<ArrowRight className="h-4 w-4" /></InkBtn>}
       </>}>
       <StepRail steps={stepList} at={at} onPick={setAt} />
       <StepBody k={at}>
@@ -551,7 +612,7 @@ function StepFiles({ d, set, agency }: StepProps & { agency: boolean }) {
       <Panel title="Attach documents" right={<span className="type-footnote text-muted-foreground">Proposal, contract, NDA, brief…</span>}>
         <button type="button" onClick={() => input.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add(e.dataTransfer.files); }}
           className="flex w-full flex-col items-center gap-2 rounded-[10px] border-2 border-dashed border-foreground/15 py-7 text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground">
-          <UploadCloud className="h-6 w-6" /><span className="type-subhead font-medium">Drop files or browse</span><span className="type-footnote">Stays on this device in the demo</span>
+          <UploadCloud className="h-6 w-6" /><span className="type-subhead font-medium">Drop files or browse</span><span className="type-footnote">Saves the file name and type; uploads come later</span>
         </button>
         <input ref={input} type="file" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
         <div className="mt-3 flex flex-wrap gap-1.5">

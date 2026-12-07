@@ -1,9 +1,16 @@
 import { demoSeeds } from "@/data/demo";
+import { seedMeetings } from "@/data/meetings";
+import { seedAutomations, seedConnections, seedSubscription, seedTickets } from "@/data/settings";
 import { storeKeys } from "./session";
 
-/** Starting values for the editable stores (members, projects, clients) when sample data is on. */
+/** Starting values for the editable stores in /demo only. Real accounts start empty. */
 export const sampleStoreSeeds: Record<string, unknown> = {
   [storeKeys.members]: demoSeeds.members,
   [storeKeys.projects]: demoSeeds.projects,
   [storeKeys.clients]: demoSeeds.clients,
+  [storeKeys.meetings]: seedMeetings(),
+  [storeKeys.connections]: seedConnections,
+  [storeKeys.automations]: seedAutomations,
+  [storeKeys.subscription]: seedSubscription,
+  [storeKeys.tickets]: seedTickets,
 };

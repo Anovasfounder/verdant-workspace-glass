@@ -3,8 +3,8 @@ import { ArrowLeftRight, Check, MoreHorizontal, ShieldCheck, Trash2, UserPlus, X
 import { useState } from "react";
 import { roleOrder, roles, sectionList, type Member, type Role, type SectionId } from "@/data/team";
 import { defaultSections } from "@/lib/access";
+import { addMember, newId, removeMember, saveMember } from "@/lib/data-actions";
 import { membersStore, projectsStore, useViewAs } from "@/lib/session";
-import { uid } from "@/lib/store";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, fieldCls } from "./Forms";
 import { haptic } from "./Sheet";
 import { SectionHead, Segmented, Switch, Toast } from "./Widgets";
@@ -158,20 +158,14 @@ function MemberEditor({ m, onClose, onToast }: { m: Member; onClose: () => void;
   const [f, setF] = useState(m);
   const [tab, setTab] = useState<"access" | "projects" | "profile">("access");
   const [confirm, setConfirm] = useState(false);
-  const save = () => {
-    membersStore.set((ms) => ms.map((x) => (x.id === m.id ? f : x)));
-    // keep project teams in step with the member's assignments
-    projectsStore.set((ps) => ps.map((p) => {
-      const on = f.projects.includes(p.id), was = p.team.includes(m.id);
-      if (on === was) return p;
-      return on ? { ...p, team: [...p.team, m.id] } : { ...p, team: p.team.filter((t) => t !== m.id), lead: p.lead === m.id ? null : p.lead };
-    }));
-    onToast(`${f.name.split(" ")[0]}'s access saved`); onClose();
+  const ok = !!f.name.trim() && /^\S+@\S+\.\S+$/.test(f.email);
+  const save = async () => {
+    onClose();
+    if (await saveMember({ ...f, name: f.name.trim(), email: f.email.trim() })) onToast(`${f.name.split(" ")[0]}'s access saved`);
   };
-  const remove = () => {
-    membersStore.set((ms) => ms.filter((x) => x.id !== m.id));
-    projectsStore.set((ps) => ps.map((p) => ({ ...p, team: p.team.filter((t) => t !== m.id), lead: p.lead === m.id ? null : p.lead })));
-    onToast(`${m.name} removed`); onClose();
+  const remove = async () => {
+    onClose();
+    if (await removeMember(m.id)) onToast(`${m.name} removed`);
   };
   return (
     <Modal label={`Edit ${m.name}`} onClose={onClose} icon={<ShieldCheck className="h-5 w-5" />} title={m.name} sub={`${m.email} · ${m.status === "invited" ? "Draft" : `Joined ${m.joined}`}`}
@@ -179,7 +173,7 @@ function MemberEditor({ m, onClose, onToast }: { m: Member; onClose: () => void;
         {confirm ? <><span className="type-footnote mr-auto text-destructive">Remove {m.name.split(" ")[0]} from the workspace?</span><GhostBtn onClick={() => setConfirm(false)}>Keep</GhostBtn><button type="button" onClick={remove} className="type-callout h-11 rounded-[10px] bg-destructive px-5 font-semibold text-white">Remove</button></>
           : <><button type="button" onClick={() => setConfirm(true)} className="type-footnote mr-auto flex items-center gap-1.5 font-medium text-destructive"><Trash2 className="h-4 w-4" />Remove</button>
             {m.status === "active" && <GhostBtn onClick={() => { viewAs(m.id); onClose(); }}><ArrowLeftRight className="h-4 w-4" />View as</GhostBtn>}
-            <InkBtn onClick={save}><Check className="h-4 w-4" />Save</InkBtn></>}
+            <InkBtn disabled={!ok} onClick={save}><Check className="h-4 w-4" />Save</InkBtn></>}
       </>}>
       <Label group label="Role" className="mb-4">
         <Chips items={roleOrder.map((r) => ({ id: r, label: roles[r].label }))} value={f.role} onChange={(r) => setF({ ...f, role: r, title: f.title === roles[f.role].label ? roles[r].label : f.title, sections: defaultSections(r) })} />
@@ -202,11 +196,9 @@ function MemberEditor({ m, onClose, onToast }: { m: Member; onClose: () => void;
 function MemberDraftModal({ onClose, onDone }: { onClose: () => void; onDone: (name: string) => void }) {
   const [f, setF] = useState({ name: "", email: "", role: "designer" as Role, title: "", sections: defaultSections("designer"), projects: [] as string[] });
   const ok = f.name.trim() && /^\S+@\S+\.\S+$/.test(f.email);
-  const save = () => {
-    const m: Member = { id: uid("m"), name: f.name.trim(), email: f.email.trim(), role: f.role, title: f.title.trim() || roles[f.role].label, sections: f.sections, projects: f.projects, status: "invited", tint: tints[Math.floor(Math.random() * 4)]!, joined: "" };
-    membersStore.set((ms) => [...ms, m]);
-    if (f.projects.length) projectsStore.set((ps) => ps.map((p) => (f.projects.includes(p.id) ? { ...p, team: [...p.team, m.id] } : p)));
-    onDone(m.name);
+  const save = async () => {
+    const m: Member = { id: newId("m"), name: f.name.trim(), email: f.email.trim(), role: f.role, title: f.title.trim() || roles[f.role].label, sections: f.sections, projects: roles[f.role].allProjects ? [] : f.projects, status: "invited", tint: tints[Math.floor(Math.random() * 4)]!, joined: "" };
+    if (await addMember(m)) onDone(m.name);
   };
   return (
     <Modal label="Add member" onClose={onClose} icon={<UserPlus className="h-5 w-5" />} title="Add a team member" sub="Save their role and project assignments to this workspace preview."
