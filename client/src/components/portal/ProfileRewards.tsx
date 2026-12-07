@@ -69,7 +69,7 @@ export function ProfileRewards({ i = 1 }: { i?: number }) {
             </div>
             <div className="min-w-0">
               <p className="type-headline">{tier ? `${tier.name} badge` : "No badge yet"}</p>
-              <p className="type-footnote mt-0.5 text-muted-foreground">{mrr ? <>{inr(mrr)} came in last month</> : "Your first payment earns Silver"}</p>
+              <p className="type-footnote mt-0.5 text-muted-foreground">{mrr ? <>{inr(mrr)} came in last month</> : "Every workspace starts at Silver"}</p>
               {tier && <p className="type-footnote text-muted-foreground">Pinned to your avatar</p>}
             </div>
           </div>
@@ -88,7 +88,7 @@ export function ProfileRewards({ i = 1 }: { i?: number }) {
               return (
                 <li key={t.id} className="flex min-w-0 flex-col items-center gap-1" title={`${t.name} · ${tierAmount(t.min)}+ a month`}>
                   <span className={`grid h-9 w-9 place-items-center rounded-full ${here ? "ring-2 ring-foreground/70" : ""}`}><Medal tier={t} size={26} locked={!got} /></span>
-                  <span className={`text-[11px] [font-feature-settings:'tnum'] ${got ? "font-semibold" : "text-muted-foreground"}`}>{t.min === 1 ? "₹1" : tierAmount(t.min)}</span>
+                  <span className={`text-[11px] [font-feature-settings:'tnum'] ${got ? "font-semibold" : "text-muted-foreground"}`}>{t.min === 0 ? "Start" : tierAmount(t.min)}</span>
                 </li>
               );
             })}

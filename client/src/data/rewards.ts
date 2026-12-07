@@ -96,14 +96,14 @@ export interface Tier {
   glow?: string; sparkles?: boolean; tails?: 1 | 2;
 }
 export const tiers: Tier[] = [
-  { id: "silver", name: "Silver", min: 1, rim: ["#E4E6F2", "#9FA4C2"], face: ["#B9BDD6", "#7F84A6"], core: ["#A3A8C6", "#6B7092"] },
+  { id: "silver", name: "Silver", min: 0, rim: ["#E4E6F2", "#9FA4C2"], face: ["#B9BDD6", "#7F84A6"], core: ["#A3A8C6", "#6B7092"] },
   { id: "jade", name: "Jade", min: 25_000, rim: ["#9CF5C9", "#1FB487"], face: ["#3FDDA0", "#13A27F"], core: ["#2FCB91", "#0E8C6E"] },
   { id: "gold", name: "Gold", min: 50_000, rim: ["#FFE27A", "#F5A524"], face: ["#FFC94D", "#F58A2A"], core: ["#FF9F43", "#F0602E"], ribbon: ["#FFF1B8", "#FFC23D"], tails: 1 },
   { id: "sapphire", name: "Sapphire", min: 100_000, rim: ["#7FE3FF", "#2B63F0"], face: ["#3E9BFF", "#2140D8"], core: ["#2E7BFF", "#1B33C4"], ribbon: ["#D8F6FF", "#7FD3F5"], glow: "#3C7BFF", tails: 1 },
   { id: "amethyst", name: "Amethyst", min: 250_000, rim: ["#C49BFF", "#7A2FF0"], face: ["#A061FF", "#6A1FE0"], core: ["#A03DF5", "#5B17C9"], ribbon: ["#EBDDFF", "#B48CFF"], glow: "#8B4DFF", sparkles: true, tails: 1 },
   { id: "sunfire", name: "Sunfire", min: 500_000, rim: ["#FFD36B", "#FF7A1A"], face: ["#FF5CA8", "#B23CFF"], core: ["#FF8A2B", "#E0249A"], ribbon: ["#FF7FC4", "#9A3DFF"], glow: "#FF5A9E", sparkles: true, tails: 2 },
 ];
-/** The badge for a month's revenue, or null before the first payment. */
+/** The badge for a month's revenue. Every workspace starts at Silver. */
 export const tierFor = (mrr: number): Tier | null => [...tiers].reverse().find((t) => mrr >= t.min) ?? null;
 /** The next badge up, or null at the top. */
 export const nextTier = (mrr: number): Tier | null => tiers.find((t) => t.min > mrr) ?? null;

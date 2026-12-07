@@ -156,12 +156,12 @@ stays `idle`. Under reduced motion nothing loops and the eyes stay centred; expr
 
 | File | What it holds |
 |---|---|
-| `src/data/rewards.ts` | Pure: visit log → streak (`currentStreak`, `bestStreak`, `lastWeek`), 6 flames (Spark 1d, Kindle 3d, Blaze 7d, Wildfire 14d, Blue flame 30d, Aurora 100d), 6 medals by last month's revenue (Silver ₹1, Jade ₹25k, Gold ₹50k, Sapphire ₹1L, Amethyst ₹2.5L, Sunfire ₹5L). Tested in `src/test/rewards.test.ts` |
+| `src/data/rewards.ts` | Pure: visit log → streak (`currentStreak`, `bestStreak`, `lastWeek`), 6 flames (Spark 1d, Kindle 3d, Blaze 7d, Wildfire 14d, Blue flame 30d, Aurora 100d), 6 medals by last month's revenue (Silver from the start, Jade ₹25k, Gold ₹50k, Sapphire ₹1L, Amethyst ₹2.5L, Sunfire ₹5L). Tested in `src/test/rewards.test.ts` |
 | `src/lib/streak.ts` | `streakStore` (per account, browser), `useRecordVisit` (top bar counts today; milestone days pulse `celebrate`), `useStreak`, `useRevenueTier` (last value of `money.revenue.series`) |
 | `src/components/avatar/Rewards.tsx` | `Flame` and `Medal`: glossy sticker SVGs. Below 40 px: no glow, rays or sparkles. `still` stops loops; `locked` greys a medal |
 
 - Placement: streak pill in the freelancer `TopPill` (opens My profile), medal pinned to `MyAvatar` with `badge` (top bar, profile menu, studio stage), a streak + badge line in the profile menu, and the **Streak & badges** card in My profile (`ProfileRewards.tsx`).
-- No medal before the first payment. /demo seeds a 23-day streak (`sampleStoreSeeds`). Never in the client portal.
+- Every workspace has a medal (Silver at ₹0), so real accounts show it before money is connected. /demo seeds a 23-day streak (`sampleStoreSeeds`). Never in the client portal.
 - CSS: "Rewards" block in `styles.css` (transform/opacity only; sparkles and rays take the tier's glow colour in light theme).
 
 ## Checklist

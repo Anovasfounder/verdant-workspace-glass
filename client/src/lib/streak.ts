@@ -32,7 +32,7 @@ export function useStreak() {
   }, [days]);
 }
 
-/** Last month's revenue and the badge it earns (null before the first payment). */
+/** Last month's revenue and the badge it earns (Silver from the start). */
 export function useRevenueTier() {
   const series = useWorkspaceData().money.revenue.series;
   const mrr = monthlyRevenue(series);

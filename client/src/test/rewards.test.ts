@@ -47,9 +47,9 @@ describe("streak", () => {
 });
 
 describe("revenue badges", () => {
-  test("no badge before the first payment", () => {
-    expect(tierFor(0)).toBeNull();
-    expect(nextTier(0)?.id).toBe("silver");
+  test("every workspace starts at Silver", () => {
+    expect(tierFor(0)?.id).toBe("silver");
+    expect(nextTier(0)?.id).toBe("jade");
   });
 
   test("tiers follow monthly revenue", () => {

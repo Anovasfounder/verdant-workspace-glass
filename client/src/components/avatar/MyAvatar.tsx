@@ -8,7 +8,7 @@ import { Medal } from "./Rewards";
 
 /**
  * The signed-in workspace user's own avatar, alive (follows the app-wide mood).
- * `badge` pins their revenue medal to the lower right (nothing before the first payment).
+ * `badge` pins their revenue medal to the lower right (Silver until revenue comes in).
  */
 export function MyAvatar({ size = 40, poke, hover, depth, className, label, badge }: { size?: number | string; poke?: boolean; hover?: boolean; depth?: boolean; className?: string; label?: string; badge?: boolean }) {
   const p = useProfile();
