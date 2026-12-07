@@ -35,14 +35,14 @@ expression has one meaning.
 | Part | Where | Notes |
 |---|---|---|
 | Backdrop | circle r100 | radial gradient (light top-left → deep), bokeh dots that move against the pointer |
-| Torso | `M14 216 C16 176 48 151 100 151 C152 151 184 176 186 216Z` | runs past the circle bottom so jumps never show a gap |
-| Neck | x 86–114, y 110–150 | darker skin (`shade`) plus a chin shadow band |
-| Head | ellipse (100, 88) rx 41 ry 45 | top y 43, sides x 59 / 141 |
+| Torso | `M8 250 L14 214 C16 176 48 151 100 151 C152 151 184 176 186 214 L192 250Z` | runs past the circle bottom so jumps never show a gap |
+| Neck | x 88–112, y 108–150 | slimmer, longer neck in darker skin (`shade`), chin shadow, two faint neck lines |
+| Head | `HEAD` path with cheekbones, jaw and chin | top y 42, sides x 59 / 141, chin y 136. Drawn inside `HEAD_SCALE` (0.93 about the chin) so heads sit on shoulders like grown-ups, not bobbleheads. Facial hair follows this jaw |
 | Ears | ellipses at (59, 92) and (141, 92) | hidden under hijab and headphones |
-| Eyes | centres (83, 92) and (117, 92) | sclera rx 7.5 ry 9, iris r 5.2, pupil 2.8, two catch-lights; lids are skin rects clipped to the sclera |
-| Brows | centred (83, 76) and (117, 76) | hair-colour strokes 4.2 wide; moods move and rotate them |
-| Nose | (100, 104) | soft shade ellipse plus a highlight |
-| Mouth | (100, 117) | one shape per mood |
+| Eyes | centres (83, 92) and (117, 92) | almond sclera (`ALMOND`, mirrored with `flipX` for the right eye), iris r 4.9 with the `-iris` depth gradient and a limbal ring, two catch-lights, a lash line and lid crease. The lid is a skin rect clipped to the almond that **rests at scaleY .22** (a calm, confident look) and blinks to 1; typing, wake and paying open it fully |
+| Brows | centred (83, 80) and (117, 80) | filled, tapered `BROW` shapes in hair colour, sitting low and straight; moods move and rotate them (`BROWS`) |
+| Nose | (100, 104) | bridge stroke, base curve, nostrils and a tip highlight |
+| Mouth | (100, 119) | one shape per mood; idle is a confident half-smile with a lower lip, open smiles show top teeth. `lashes` adds a lip tint |
 | Cheeks | (75, 108) and (125, 108) | blush, stronger on happy moods |
 
 ### Layer order (back to front)
@@ -116,6 +116,10 @@ stays `idle`. Under reduced motion nothing loops and the eyes stay centred; expr
   `parts.tsx` (`HAIR`, `HEADWEAR`, `OUTFITS`). Use `Clay` for solid parts, keep within the anatomy
   above, put back parts in `back` and front parts in `front` (hair) or `under` / `over` (outfits). Tall hair
   must have a tucked version under hats (`tuckUnderHat`).
+- **Keep them handsome and cool.** Adult proportions (smaller head, longer neck, defined jaw), calm
+  half-closed lids, low straight brows, a half-smile rather than a grin at rest. Styles to lean on: fade,
+  slick back, man bun, waves; leather jacket, aviators, gold chain (`chain`), lashes and lip tint
+  (`lashes`). Avoid big round baby eyes, rosy circle cheeks and wide open smiles at rest.
 - **A mood:** add it to `AvatarMood`, the priority in `pickMood`, a face (eyes, brows, mouth) in
   `Avatar.tsx`, motion in the CSS block, a caption in `moodCaption`, and a row in this table.
 - **Trigger a mood from a feature:** `avatarEngine.pulse("celebrate")` for one-off moments;

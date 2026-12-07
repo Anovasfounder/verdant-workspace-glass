@@ -30,6 +30,9 @@ type Props = {
   className?: string | undefined;
 };
 
+/** Grown-up proportions: the head sits a little smaller on the shoulders (scaled about the chin). */
+const HEAD_SCALE = "translate(100 136) scale(0.93) translate(-100 -136)";
+
 const safe = (id: string) => "av" + id.replace(/[^a-zA-Z0-9_-]/g, "");
 const hash = (s: string) => { let h = 3; for (const c of s) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h; };
 
@@ -112,7 +115,6 @@ const AvatarSvg = memo(function AvatarSvg({ config: c, mood, phase, uid, still, 
           </radialGradient>
           <clipPath id={`${uid}-disc`}><circle cx="100" cy="100" r="100" /></clipPath>
           <clipPath id={`${uid}-head`}><path d={HEAD} /></clipPath>
-          <clipPath id={`${uid}-eye`}><ellipse cx="0" cy="0" rx="8" ry="9.6" /></clipPath>
         </defs>
 
         <g clipPath={`url(#${uid}-disc)`}>
@@ -129,20 +131,22 @@ const AvatarSvg = memo(function AvatarSvg({ config: c, mood, phase, uid, still, 
 
           <g transform={bust ? "translate(100 26) scale(0.84) translate(-100 -26)" : undefined}>
           <g className="av-bob"><g className="av-hop">
-            <g className="av-p-head"><g className="av-tilt">
+            <g className="av-p-head"><g className="av-tilt"><g transform={HEAD_SCALE}>
               <HeadwearBack id={c.headwear} color={hatColor} />
               {!noHair && <HairBack id={c.hair} color={hair} hat={hat} />}
-            </g></g>
+            </g></g></g>
 
             <g className="av-p-body"><g className="av-breathe">
               {outfit.behind}
               {outfit.under}
-              <path d="M86 108 L86 150 C92 157 108 157 114 150 L114 108Z" fill={skin.shade} />
-              <path d="M86 122 C94 133 106 133 114 122 L114 137 C106 143 94 143 86 137Z" fill={tone(skin.shade, -0.25)} opacity=".55" />
+              <path d="M88 108 L87.5 150 C93 157 107 157 112.5 150 L112 108Z" fill={skin.shade} />
+              <path d="M88 118 C94 132 106 132 112 118 L112 134 C106 141 94 141 88 134Z" fill={tone(skin.shade, -0.25)} opacity=".55" />
+              <path d="M95 140 L100 150 L105 140" fill="none" stroke={tone(skin.shade, -0.2)} strokeWidth="1.2" opacity=".35" strokeLinecap="round" />
               {outfit.over}
+              {c.extras.includes("chain") && <Chain />}
             </g></g>
 
-            <g className="av-p-head"><g className="av-tilt">
+            <g className="av-p-head"><g className="av-tilt"><g transform={HEAD_SCALE}>
               {c.headwear === "hijab" && <HijabDrape color={hatColor} />}
               {ears && (
                 <g className="av-p-ears">
@@ -158,7 +162,7 @@ const AvatarSvg = memo(function AvatarSvg({ config: c, mood, phase, uid, still, 
               )}
               <Clay d={HEAD} fill={skin.base} />
               {/* warm glow on the lower face, like light through skin */}
-              <ellipse cx="100" cy="112" rx="30" ry="16" fill={skin.lip} opacity=".08" />
+              <ellipse cx="100" cy="112" rx="28" ry="15" fill={skin.lip} opacity=".07" />
               {!noHair && <HairShadow id={c.hair} hat={hat} />}
               {c.headwear === "hijab" && <HijabFrame color={hatColor} />}
 
@@ -169,7 +173,7 @@ const AvatarSvg = memo(function AvatarSvg({ config: c, mood, phase, uid, still, 
 
               {!noHair && <g className="av-p-hair"><HairFront id={c.hair} color={hair} hat={hat} /></g>}
               <g className="av-p-hair"><Headwear id={c.headwear} color={hatColor} /></g>
-            </g></g>
+            </g></g></g>
           </g></g>
           </g>
         </g>
@@ -186,118 +190,168 @@ const AvatarSvg = memo(function AvatarSvg({ config: c, mood, phase, uid, still, 
   );
 });
 
+/** A gold chain that drapes over whatever the character wears, with a small pendant. */
+function Chain() {
+  const d = "M82 152 C84 172 92 180 100 180 C108 180 116 172 118 152";
+  return (
+    <g>
+      <path d={d} fill="none" stroke="#9A6C08" strokeWidth={3.4} strokeLinecap="round" opacity={0.55} transform="translate(0 1.2)" />
+      <path d={d} fill="none" stroke="#E0A91E" strokeWidth={2.8} strokeLinecap="round" />
+      <path d={d} fill="none" stroke="#FFE27A" strokeWidth={1.6} strokeDasharray="2 1.6" strokeLinecap="round" />
+      <path d="M100 180 L105 187 L100 194 L95 187Z" fill="#F4C430" stroke="#9A6C08" strokeWidth={1} strokeLinejoin="round" />
+      <path d="M98.4 184.5 L100 182.6" stroke="#fff" strokeWidth={1.2} strokeLinecap="round" opacity={0.85} />
+    </g>
+  );
+}
+
 /* ================= Face ================= */
 
 type Skin = (typeof skins)[keyof typeof skins];
 
+/** Mirror a path's x around 0 (for the right eye and brow, drawn in local coordinates). */
+const flipX = (d: string) => d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x: string, y: string) => `${-Number(x)} ${y}`);
+
+/*
+ * Handsome, not cute: almond eyes with a lifted outer corner and a relaxed upper lid, strong
+ * tapered brows set close to the eyes, a nose with a bridge, a confident mouth and a contoured jaw.
+ * Shapes are drawn for the LEFT side (outer corner at −x) and mirrored for the right.
+ */
+const ALMOND = "M-9 -0.8 C-6.8 -5.6 -2 -7.4 2.6 -6.8 C6 -6.2 8.4 -3.4 8.8 0.4 C6.2 3.6 2.4 4.8 -1.2 4.6 C-4.8 4.4 -7.4 2.4 -9 -0.8Z";
+const LASH = "M-9 -0.8 C-6.8 -5.6 -2 -7.4 2.6 -6.8 C6 -6.2 8.4 -3.4 8.8 0.4";
+const CREASE = "M-8 -5.4 C-4 -10 3 -10.6 8.6 -5.6";
+const BROW = "M-10.5 3 C-7 -1.6 0 -3.6 9 -1.8 L9.4 1.8 C2 0.6 -4.6 1.8 -10 4.6Z";
+
 /** [left, right] brow: lift (−up) and rotation (deg, + lowers the inner end). */
 const BROWS: Record<AvatarMood | "ah" | "choo", [number, number, number, number]> = {
-  idle: [0, -2, 0, 2], hello: [-4, -3, -4, 3], typing: [-5, -6, -5, 6], thinking: [-6, -12, 0, 8],
-  paying: [-2, 10, -2, -10], celebrate: [-5, -4, -5, 4], sleepy: [3, -9, 3, 9], wake: [-7, -4, -7, 4],
-  sneeze: [-6, -12, -6, 12], ah: [-6, -12, -6, 12], choo: [3, 14, 3, -14],
+  idle: [0, 0, -1, 3], hello: [-3, -3, -3, 3], typing: [-4, -5, -4, 5], thinking: [-5, -10, 1, 7],
+  paying: [-1, 9, -1, -9], celebrate: [-4, -3, -4, 3], sleepy: [2, -7, 2, 7], wake: [-6, -4, -6, 4],
+  sneeze: [-5, -10, -5, 10], ah: [-5, -10, -5, 10], choo: [3, 13, 3, -13],
 };
 
 function Face({ c, mood, phase, skin, brow, hair }: { c: AvatarConfig; mood: AvatarMood; phase: "ah" | "choo"; skin: Skin; brow: string; hair: string }) {
+  const uid = useUid();
   const key = mood === "sneeze" ? phase : mood;
   const [ly, lr, ry, rr] = BROWS[key];
-  const blush = mood === "paying" || mood === "celebrate" || mood === "typing" || mood === "hello" || mood === "wake" ? 0.6 : mood === "sleepy" ? 0.45 : 0.32;
+  const blush = mood === "celebrate" || mood === "paying" ? 0.38 : mood === "hello" || mood === "typing" || mood === "wake" ? 0.26 : mood === "sleepy" ? 0.24 : 0.14;
   const iris = eyeColors[c.eyes].iris;
+  const lashes = c.extras.includes("lashes");
   return (
     <>
-      <ellipse cx="75" cy="108" rx="7.5" ry="4.6" fill="#FF6F91" opacity={blush} className="av-blush" />
-      <ellipse cx="125" cy="108" rx="7.5" ry="4.6" fill="#FF6F91" opacity={blush} className="av-blush" />
-      {c.extras.includes("freckles") && [[72, 103], [78, 101], [76, 107], [128, 103], [122, 101], [124, 107], [69, 107], [131, 107]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={1.1} fill={tone(skin.shade, -0.25)} opacity=".75" />)}
-      {c.extras.includes("bindi") && <circle cx="100" cy="80" r="2.4" fill="#E11D48" />}
+      {/* cheekbone and jaw contour, chin light */}
+      <g filter={`url(#${uid}-soft)`} opacity=".5">
+        <path d="M62 100 C64 114 72 124 82 130 L86 124 C78 118 72 110 70 100Z" fill={skin.shade} />
+        <path d="M138 100 C136 114 128 124 118 130 L114 124 C122 118 128 110 130 100Z" fill={skin.shade} />
+      </g>
+      <ellipse cx="100" cy="130" rx="7" ry="3" fill="#fff" opacity=".16" />
+      <ellipse cx="74" cy="106" rx="7" ry="3.6" fill="#FF6F91" opacity={blush} className="av-blush" />
+      <ellipse cx="126" cy="106" rx="7" ry="3.6" fill="#FF6F91" opacity={blush} className="av-blush" />
+      {c.extras.includes("freckles") && [[72, 102], [78, 100], [76, 106], [128, 102], [122, 100], [124, 106], [69, 105], [131, 105]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={0.95} fill={tone(skin.shade, -0.25)} opacity=".7" />)}
+      {c.extras.includes("bindi") && <circle cx="100" cy="81" r="2.2" fill="#E11D48" />}
       <FacialHair id={c.facial} color={hair} />
 
-      <Eye x={83} mood={mood} phase={phase} iris={iris} skin={skin} side={-1} />
-      <Eye x={117} mood={mood} phase={phase} iris={iris} skin={skin} side={1} />
+      <Eye x={83} mood={mood} phase={phase} iris={iris} skin={skin} side={-1} lashes={lashes} />
+      <Eye x={117} mood={mood} phase={phase} iris={iris} skin={skin} side={1} lashes={lashes} />
 
-      <g transform={`translate(83 76) translate(0 ${ly}) rotate(${lr})`} className="av-brow"><path d="M-8.5 1.5 Q-1 -3.5 8 0" fill="none" stroke={brow} strokeWidth={4.2} strokeLinecap="round" /></g>
-      <g transform={`translate(117 76) translate(0 ${ry}) rotate(${rr})`} className="av-brow"><path d="M8.5 1.5 Q1 -3.5 -8 0" fill="none" stroke={brow} strokeWidth={4.2} strokeLinecap="round" /></g>
+      <g transform={`translate(83 80) translate(0 ${ly}) rotate(${lr})`} className="av-brow"><path d={BROW} fill={brow} /></g>
+      <g transform={`translate(117 80) translate(0 ${ry}) rotate(${rr})`} className="av-brow"><path d={flipX(BROW)} fill={brow} /></g>
 
       <g className={mood === "sneeze" && phase === "ah" ? "av-nose-twitch" : undefined}>
-        <ellipse cx="100" cy="104.5" rx="4.8" ry="3.4" fill={skin.shade} opacity=".85" />
-        <ellipse cx="98.6" cy="103.4" rx="1.6" ry="1" fill="#fff" opacity=".55" />
+        <path d="M97.6 90 C97.2 96 95.6 101 94.8 104.6" fill="none" stroke={skin.shade} strokeWidth="1.8" strokeLinecap="round" opacity=".55" />
+        <path d="M94.6 105.4 C96.6 108.6 103.4 108.6 105.4 105.4" fill="none" stroke={tone(skin.shade, -0.12)} strokeWidth="1.8" strokeLinecap="round" />
+        <ellipse cx="96.6" cy="106.4" rx="1.4" ry=".9" fill={tone(skin.shade, -0.3)} opacity=".6" />
+        <ellipse cx="103.4" cy="106.4" rx="1.4" ry=".9" fill={tone(skin.shade, -0.3)} opacity=".6" />
+        <ellipse cx="100.6" cy="102.6" rx="2.2" ry="1.5" fill="#fff" opacity=".42" />
       </g>
-      <Mouth mood={mood} phase={phase} skin={skin} />
-      {mood === "sleepy" && <circle cx="108" cy="110" r="5" className="av-bubble" fill="#E8F6FF" fillOpacity=".55" stroke="#9CD3FF" strokeWidth="1" />}
+      <Mouth mood={mood} phase={phase} skin={skin} tint={lashes} />
+      {mood === "sleepy" && <circle cx="107" cy="110" r="4.6" className="av-bubble" fill="#E8F6FF" fillOpacity=".55" stroke="#9CD3FF" strokeWidth="1" />}
     </>
   );
 }
 
-function Eye({ x, mood, phase, iris, skin, side }: { x: number; mood: AvatarMood; phase: "ah" | "choo"; iris: string; skin: Skin; side: -1 | 1 }) {
+function Eye({ x, mood, phase, iris, skin, side, lashes }: { x: number; mood: AvatarMood; phase: "ah" | "choo"; iris: string; skin: Skin; side: -1 | 1; lashes: boolean }) {
   const uid = useUid();
-  const line = (d: string, w = 3.2) => <path d={d} fill="none" stroke={INK} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />;
-  if (mood === "sleepy") return <g transform={`translate(${x} 93)`}>{line("M-7 -1 Q0 5.5 7 -1")}{line(`M${side * 6} 2 l${side * 2.4} 2.2`, 1.6)}</g>;
-  if (mood === "celebrate") return <g transform={`translate(${x} 92)`}>{line("M-7 3 Q0 -7 7 3", 3.4)}</g>;
-  if (mood === "sneeze" && phase === "choo") return <g transform={`translate(${x} 92)`}>{line(side < 0 ? "M-6 -5 L5 0 L-6 5" : "M6 -5 L-5 0 L6 5", 3.2)}</g>;
+  const f = (d: string) => (side < 0 ? d : flipX(d));
+  const line = (d: string, w = 2.6) => <path d={d} fill="none" stroke={INK} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />;
+  const flick = lashes && <path d={f("M-8.6 -1.6 l-3.2 -2.6 M-7.4 -3.6 l-2.4 -2.8")} stroke={INK} strokeWidth="1.6" strokeLinecap="round" />;
+  if (mood === "sleepy") return <g transform={`translate(${x} 93)`}>{line("M-8.6 -0.6 C-4 3.4 4 3.4 8.6 -0.2")}{flick}</g>;
+  if (mood === "celebrate") return <g transform={`translate(${x} 93)`}>{line("M-8 2 C-4 -4.4 4 -4.4 8 2", 2.8)}{flick}</g>;
+  if (mood === "sneeze" && phase === "choo") return <g transform={`translate(${x} 92)`}>{line(side < 0 ? "M-6 -4 L5 0 L-6 4" : "M6 -4 L-5 0 L6 4", 2.8)}</g>;
   const money = mood === "paying";
   const wide = mood === "wake";
   const half = mood === "sneeze" && phase === "ah";
-  const r = wide ? 4.5 : mood === "typing" ? 6.2 : 5.6;
+  const r = wide ? 4 : mood === "typing" ? 5.2 : 4.9;
   return (
-    <g transform={`translate(${x} 92) ${wide ? "scale(1.12)" : ""}`}>
-      <ellipse cx="0" cy="0" rx="8" ry="9.6" fill="#fff" />
-      <ellipse cx="0" cy="-3" rx="7" ry="5" fill="#1a0b2e" opacity=".07" />
-      <g clipPath={`url(#${uid}-eye)`}>
+    <g transform={`translate(${x} 92) ${wide ? "scale(1.1)" : ""}`}>
+      <path d={f(CREASE)} fill="none" stroke={tone(skin.shade, -0.1)} strokeWidth="1.4" strokeLinecap="round" opacity=".65" />
+      <path d={f(ALMOND)} fill="#FBFAFF" />
+      <clipPath id={`${uid}-eye${side}`}><path d={f(ALMOND)} /></clipPath>
+      <g clipPath={`url(#${uid}-eye${side})`}>
+        <path d={f(ALMOND)} fill="#1a0b2e" opacity=".08" transform="translate(0 -2.4)" />
         <g className="av-look">
           {money ? (
             <g className="av-coin-eye">
-              <circle cx="0" cy="0.5" r="6.2" fill={`url(#${uid}-coin)`} stroke="#C98A00" strokeWidth="1" />
-              <text x="0" y="3.6" textAnchor="middle" fontSize="8.5" fontWeight="900" fill="#8A5A00" fontFamily="system-ui, sans-serif">₹</text>
+              <circle cx="0" cy="-0.4" r="5.4" fill={`url(#${uid}-coin)`} stroke="#C98A00" strokeWidth="1" />
+              <text x="0" y="2.4" textAnchor="middle" fontSize="7.4" fontWeight="900" fill="#8A5A00" fontFamily="system-ui, sans-serif">₹</text>
             </g>
           ) : (
             <>
-              <circle cx="0" cy="0.5" r={r} fill={iris} />
-              <circle cx="0" cy="0.5" r={r * 0.55} fill={INK} />
-              <circle cx={-r * 0.38} cy={-r * 0.38} r={r * 0.36} fill="#fff" />
-              <circle cx={r * 0.42} cy={r * 0.48} r={r * 0.16} fill="#fff" opacity=".9" />
-              {mood === "typing" && <path d={sparkle(r * 0.35, -r * 0.1, 2.6)} fill="#fff" className="av-twinkle" />}
+              <circle cx="0" cy="-0.6" r={r} fill={iris} />
+              <circle cx="0" cy="-0.6" r={r} fill={`url(#${uid}-iris)`} />
+              <circle cx="0" cy="-0.6" r={r} fill="none" stroke={INK} strokeOpacity=".55" strokeWidth=".9" />
+              <circle cx="0" cy="-0.6" r={r * 0.46} fill={INK} />
+              <circle cx={-r * 0.4} cy={-r * 0.5} r={r * 0.28} fill="#fff" />
+              <circle cx={r * 0.38} cy={r * 0.3} r={r * 0.12} fill="#fff" opacity=".85" />
+              {mood === "typing" && <path d={sparkle(r * 0.35, -r * 0.2, 2.4)} fill="#fff" className="av-twinkle" />}
             </>
           )}
         </g>
-        {/* the lid: blinks, and sits half-closed for the "ah" before a sneeze */}
-        <rect x="-9" y="-10" width="18" height="20" fill={skin.base} className={half ? "av-lid-half" : "av-lid"} />
+        {/* relaxed upper lid: rests a little low (a calm, confident look), blinks, half-closes before a sneeze */}
+        <rect x="-10" y="-8" width="20" height="13.5" fill={skin.base} className={half ? "av-lid-half" : "av-lid"} />
       </g>
-      <path d="M-8.4 -2 Q0 -13.2 8.4 -2" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" opacity=".9" />
-      <path d={side < 0 ? "M-8 -3 l-2.8 -2.2" : "M8 -3 l2.8 -2.2"} stroke={INK} strokeWidth="1.7" strokeLinecap="round" />
+      {line(f(LASH), lashes ? 2.6 : 2.1)}
+      <path d={f("M-6.4 3.8 C-2 5.4 3 5.2 6.6 3")} fill="none" stroke={tone(skin.shade, -0.15)} strokeWidth="1" strokeLinecap="round" opacity=".5" />
+      {flick}
     </g>
   );
 }
 
-function Mouth({ mood, phase, skin }: { mood: AvatarMood; phase: "ah" | "choo"; skin: Skin }) {
+function Mouth({ mood, phase, skin, tint }: { mood: AvatarMood; phase: "ah" | "choo"; skin: Skin; tint: boolean }) {
   const uid = useUid();
-  const inside = "#5B1E2D", tongue = "#FF7A8A";
-  const open = (d: string, teeth?: boolean, tong = true) => (
+  const inside = "#4A1A26", tongue = "#F2707F";
+  const lip = tint ? "#D2456A" : skin.lip;
+  const edge = tone(lip, -0.15);
+  /** An open smile: dark inside, a row of top teeth, maybe a tongue. */
+  const open = (d: string, tong = false) => (
     <g>
-      <path d={d} fill={inside} stroke={tone(skin.lip, -0.2)} strokeWidth="1.2" strokeLinejoin="round" />
+      <path d={d} fill={inside} stroke={edge} strokeWidth="1.3" strokeLinejoin="round" />
       <clipPath id={`${uid}-mouth`}><path d={d} /></clipPath>
       <g clipPath={`url(#${uid}-mouth)`}>
-        {teeth && <rect x="-14" y="-6" width="28" height="4.6" rx="2" fill="#fff" />}
-        {tong && <ellipse cx="0" cy="10" rx="7" ry="5" fill={tongue} />}
+        <rect x="-14" y="-6" width="28" height="5.6" rx="2" fill="#fff" />
+        {tong && <ellipse cx="0" cy="10" rx="6.5" ry="4.4" fill={tongue} />}
       </g>
     </g>
   );
+  const lower = <path d="M-4.6 3.2 C-2 5 2 5 4.8 3" fill="none" stroke={lip} strokeWidth="2.2" strokeLinecap="round" opacity={tint ? 0.75 : 0.35} />;
   let body;
   switch (mood === "sneeze" ? phase : mood) {
-    case "hello": body = open("M-10 -2 Q0 13 10 -2 Q0 1 -10 -2Z"); break;
-    case "typing": body = open("M-11 -3 Q0 16 11 -3 Q0 0 -11 -3Z", true); break;
-    case "celebrate": body = open("M-12 -3 Q0 18 12 -3 Q0 0 -12 -3Z", true); break;
+    case "hello": body = open("M-9.5 -1.4 C-4 0.6 4 0.6 9.5 -1.6 C7 6.2 -7 6.4 -9.5 -1.4Z"); break;
+    case "typing": body = open("M-10.5 -2 C-4 0.2 4 0.2 10.5 -2 C8 8 -8 8 -10.5 -2Z", true); break;
+    case "celebrate": body = open("M-11.5 -2.4 C-4 0 4 0 11.5 -2.4 C9 11 -9 11 -11.5 -2.4Z", true); break;
     case "paying": body = (
       <g>
-        <path d="M-12 -2 Q0 12 12 -2 Q0 1 -12 -2Z" fill="#fff" stroke={tone(skin.lip, -0.25)} strokeWidth="1.4" strokeLinejoin="round" />
-        <path d="M-10 1.5 Q0 4 10 1.5 M-4 -0.5 L-4 6 M4 -0.5 L4 6" fill="none" stroke={tone(skin.lip, -0.25)} strokeWidth="0.9" opacity=".6" />
+        <path d="M-11 -1.6 C-4 0.4 4 0.4 11 -2.4 C8 6.4 -8 6.6 -11 -1.6Z" fill="#fff" stroke={edge} strokeWidth="1.4" strokeLinejoin="round" />
+        <path d="M-9 1.6 C-3 3 3 3 9 1 M-3.6 -0.4 L-3.8 4.6 M3.6 -0.4 L3.8 4.6" fill="none" stroke={edge} strokeWidth=".8" opacity=".55" />
       </g>
     ); break;
-    case "thinking": body = <path d="M-3 2 Q3 3 9 -2" fill="none" stroke={tone(skin.lip, -0.15)} strokeWidth="3" strokeLinecap="round" />; break;
-    case "sleepy": body = <ellipse cx="0" cy="1" rx="3.2" ry="2.6" fill={inside} />; break;
-    case "wake": body = <ellipse cx="0" cy="1" rx="4.6" ry="5.6" fill={inside} />; break;
-    case "ah": body = <g className="av-ah"><ellipse cx="0" cy="2" rx="5.2" ry="7" fill={inside} /><ellipse cx="0" cy="6" rx="3.4" ry="2.4" fill={tongue} /></g>; break;
-    case "choo": body = <path d="M-7 1 Q0 -3 7 1" fill="none" stroke={tone(skin.lip, -0.15)} strokeWidth="3.2" strokeLinecap="round" />; break;
-    default: body = <path d="M-9 -1 Q0 8 9 -1" fill="none" stroke={tone(skin.lip, -0.1)} strokeWidth="3" strokeLinecap="round" />;
+    case "thinking": body = <><path d="M-4 1 C0 1.6 4 0.4 8.4 -2.4" fill="none" stroke={edge} strokeWidth="2.4" strokeLinecap="round" />{lower}</>; break;
+    case "sleepy": body = <ellipse cx="0" cy="1" rx="2.8" ry="2.2" fill={inside} />; break;
+    case "wake": body = <ellipse cx="0" cy="1" rx="4" ry="5" fill={inside} stroke={edge} strokeWidth="1" />; break;
+    case "ah": body = <g><ellipse cx="0" cy="2" rx="4.8" ry="6.4" fill={inside} /><ellipse cx="0" cy="5.8" rx="3.2" ry="2.2" fill={tongue} /></g>; break;
+    case "choo": body = <path d="M-6.5 1 C-2 -2 2 -2 6.5 1" fill="none" stroke={edge} strokeWidth="2.6" strokeLinecap="round" />; break;
+    // idle: a confident half-smile, lifted on one side
+    default: body = <><path d="M-8.4 -0.4 C-3.6 2.4 2.6 2.4 8.8 -2.2" fill="none" stroke={edge} strokeWidth="2.3" strokeLinecap="round" /><path d="M8.8 -2.2 l1.2 -0.9" stroke={edge} strokeWidth="1.6" strokeLinecap="round" opacity=".7" />{lower}</>;
   }
-  return <g transform="translate(100 117)">{body}</g>;
+  return <g transform="translate(100 119)">{body}</g>;
 }
 
 /* ================= FX ================= */

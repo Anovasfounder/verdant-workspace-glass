@@ -390,6 +390,7 @@ The signed-in workspace user's avatar is a small 3D clay character in the top ba
 
 - **Who:** freelancers, agency owners and teammates. **Never in the client portal**: `ClientTopPill` keeps the letter badge.
 - **Moods have one meaning each:** idle (blinks, eyes follow the pointer), hello (pointer over it, a poke), typing (any field), thinking (search open), paying (Money sheet), celebrate (money moved), sleepy (no activity for the nap time, or the tab hidden: closed eyes, nodding, Z z z), wake (first activity after a nap), sneeze (three quick pokes). Trigger them with `useAvatarContext` or `avatarEngine.pulse`, not by passing `mood` from a feature.
+- **Look:** handsome and cool, never babyish: grown-up proportions (smaller head on a longer neck, a defined jaw), almond eyes with calm, slightly lowered lids, low straight brows and a half-smile at rest. The big expressions are kept for moods.
 - **Colour:** vibrant on purpose (three-colour outfit palettes, contrasting backdrops, detailed fabric) and the same in both themes, like gifts and the wallet. Only the ring around the top-bar button follows the theme.
 - **Size:** 40px in the top bar (face framing; effects scale up below 56px), 52px in the profile menu, bust framing from 56px up, the stage at up to 300px.
 - **Motion:** transform/opacity only; the pointer parallax is two CSS variables; thumbnails are `still`; at most two live avatars per view; nothing loops under reduced motion.

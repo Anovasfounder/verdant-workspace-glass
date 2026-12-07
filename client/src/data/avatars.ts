@@ -98,29 +98,29 @@ export type BackdropId = keyof typeof backdrops;
 
 /* ---------- Options ---------- */
 
-export const hairStyles = ["crop", "buzz", "quiff", "sidepart", "spiky", "curly", "afro", "bob", "long", "ponytail", "buns", "bald"] as const;
+export const hairStyles = ["fade", "slick", "quiff", "sidepart", "crop", "buzz", "manbun", "spiky", "curly", "afro", "waves", "long", "bob", "ponytail", "buns", "bald"] as const;
 export type HairId = (typeof hairStyles)[number];
-export const hairLabels: Record<HairId, string> = { crop: "Crop", buzz: "Buzz", quiff: "Quiff", sidepart: "Side part", spiky: "Spiky", curly: "Curly", afro: "Afro", bob: "Bob", long: "Long", ponytail: "Ponytail", buns: "Space buns", bald: "Bald" };
+export const hairLabels: Record<HairId, string> = { fade: "Fade", slick: "Slick back", manbun: "Man bun", waves: "Waves", crop: "Crop", buzz: "Buzz", quiff: "Quiff", sidepart: "Side part", spiky: "Spiky", curly: "Curly", afro: "Afro", bob: "Bob", long: "Long", ponytail: "Ponytail", buns: "Space buns", bald: "Bald" };
 
-export const outfits = ["hoodie", "bomber", "denim", "tee", "turtleneck", "kurta", "overalls", "flannel", "raincoat", "varsity", "tracksuit", "cardigan", "breton", "floral"] as const;
+export const outfits = ["leather", "hoodie", "bomber", "denim", "tee", "turtleneck", "kurta", "overalls", "flannel", "raincoat", "varsity", "tracksuit", "cardigan", "breton", "floral"] as const;
 export type OutfitId = (typeof outfits)[number];
-export const outfitLabels: Record<OutfitId, string> = { hoodie: "Hoodie", bomber: "Bomber", denim: "Denim jacket", tee: "Star tee", turtleneck: "Cable knit", kurta: "Kurta", overalls: "Overalls", flannel: "Flannel", raincoat: "Raincoat", varsity: "Varsity", tracksuit: "Tracksuit", cardigan: "Cardigan", breton: "Breton", floral: "Flower shirt" };
+export const outfitLabels: Record<OutfitId, string> = { leather: "Leather jacket", hoodie: "Hoodie", bomber: "Bomber", denim: "Denim jacket", tee: "Star tee", turtleneck: "Cable knit", kurta: "Kurta", overalls: "Overalls", flannel: "Flannel", raincoat: "Raincoat", varsity: "Varsity", tracksuit: "Tracksuit", cardigan: "Cardigan", breton: "Breton", floral: "Flower shirt" };
 
 export const headwears = ["none", "cap", "beanie", "bucket", "beret", "headphones", "hijab"] as const;
 export type HeadwearId = (typeof headwears)[number];
 export const headwearLabels: Record<HeadwearId, string> = { none: "None", cap: "Cap", beanie: "Beanie", bucket: "Bucket hat", beret: "Beret", headphones: "Headphones", hijab: "Hijab" };
 
-export const eyewears = ["none", "round", "shades", "square"] as const;
+export const eyewears = ["none", "aviator", "shades", "round", "square"] as const;
 export type EyewearId = (typeof eyewears)[number];
-export const eyewearLabels: Record<EyewearId, string> = { none: "None", round: "Round", shades: "Shades", square: "Bold frames" };
+export const eyewearLabels: Record<EyewearId, string> = { none: "None", aviator: "Aviators", round: "Round", shades: "Shades", square: "Bold frames" };
 
 export const facials = ["none", "stubble", "beard", "mustache"] as const;
 export type FacialId = (typeof facials)[number];
 export const facialLabels: Record<FacialId, string> = { none: "None", stubble: "Stubble", beard: "Beard", mustache: "Moustache" };
 
-export const extrasList = ["freckles", "hoops", "studs", "bindi"] as const;
+export const extrasList = ["lashes", "chain", "freckles", "hoops", "studs", "bindi"] as const;
 export type ExtraId = (typeof extrasList)[number];
-export const extraLabels: Record<ExtraId, string> = { freckles: "Freckles", hoops: "Hoops", studs: "Star studs", bindi: "Bindi" };
+export const extraLabels: Record<ExtraId, string> = { lashes: "Lashes and tint", chain: "Gold chain", freckles: "Freckles", hoops: "Hoops", studs: "Star studs", bindi: "Bindi" };
 
 export interface AvatarConfig {
   skin: SkinId;
@@ -146,21 +146,21 @@ const a = (c: Partial<AvatarConfig> & Pick<AvatarConfig, "skin" | "hair" | "outf
 });
 
 export const avatarLibrary: AvatarPreset[] = [
-  { id: "kabir", name: "Kabir", vibe: "Violet cap, sunshine hoodie", config: a({ skin: "caramel", hair: "crop", outfit: "hoodie", palette: "sunshine", headwear: "cap", headwearColor: "violet", backdrop: "lavender" }) },
-  { id: "zoya", name: "Zoya", vibe: "Space buns and a coral knit", config: a({ skin: "honey", hair: "buns", outfit: "turtleneck", palette: "coral", eyewear: "round", extras: ["hoops"], backdrop: "sky" }) },
-  { id: "mira", name: "Mira", vibe: "Auburn waves, sky denim", config: a({ skin: "peach", hair: "long", hairColor: "auburn", eyes: "green", outfit: "denim", palette: "sky", extras: ["freckles", "studs"], backdrop: "peach" }) },
-  { id: "dev", name: "Dev", vibe: "Curls, headphones, cobalt bomber", config: a({ skin: "cocoa", hair: "curly", outfit: "bomber", palette: "cobalt", headwear: "headphones", headwearColor: "bubblegum", backdrop: "sunset" }) },
-  { id: "tara", name: "Tara", vibe: "Lilac bob, rainy-day yellow", config: a({ skin: "porcelain", hair: "bob", hairColor: "lilac", eyes: "violet", outfit: "raincoat", palette: "sunshine", backdrop: "ocean" }) },
-  { id: "rohan", name: "Rohan", vibe: "Beard, beanie, cherry flannel", config: a({ skin: "honey", hair: "crop", hairColor: "espresso", outfit: "flannel", palette: "cherry", headwear: "beanie", headwearColor: "sunshine", facial: "beard", backdrop: "lime" }) },
-  { id: "ana", name: "Ana", vibe: "Golden ponytail, denim overalls", config: a({ skin: "peach", hair: "ponytail", hairColor: "golden", eyes: "blue", outfit: "overalls", palette: "sky", extras: ["freckles"], backdrop: "bubblegum" }) },
-  { id: "leo", name: "Leo", vibe: "Ginger spikes, varsity orange", config: a({ skin: "porcelain", hair: "spiky", hairColor: "ginger", eyes: "hazel", outfit: "varsity", palette: "tangerine", extras: ["freckles"], backdrop: "sky" }) },
-  { id: "noor", name: "Noor", vibe: "Rose hijab, mint cardigan", config: a({ skin: "caramel", hair: "long", outfit: "cardigan", palette: "mint", headwear: "hijab", headwearColor: "rose", eyes: "dark", backdrop: "candy" }) },
-  { id: "sam", name: "Sam", vibe: "Buzz cut, shades, grape tracksuit", config: a({ skin: "espresso", hair: "buzz", outfit: "tracksuit", palette: "grape", eyewear: "shades", facial: "stubble", backdrop: "lemon" }) },
-  { id: "ishaan", name: "Ishaan", vibe: "Teal kurta with gold buttons", config: a({ skin: "caramel", hair: "sidepart", outfit: "kurta", palette: "teal", facial: "mustache", eyes: "dark", backdrop: "sunset" }) },
-  { id: "priya", name: "Priya", vibe: "Long black hair, flower shirt", config: a({ skin: "honey", hair: "long", outfit: "floral", palette: "grape", extras: ["bindi", "studs"], eyes: "dark", backdrop: "mint" }) },
-  { id: "kai", name: "Kai", vibe: "Platinum quiff, bucket hat, star tee", config: a({ skin: "peach", hair: "quiff", hairColor: "platinum", outfit: "tee", palette: "lemon", headwear: "bucket", headwearColor: "teal", backdrop: "candy" }) },
-  { id: "juno", name: "Juno", vibe: "Big afro, breton stripes", config: a({ skin: "cocoa", hair: "afro", hairColor: "espresso", outfit: "breton", palette: "coral", extras: ["hoops"], eyes: "dark", backdrop: "lemon" }) },
-  { id: "pip", name: "Pip", vibe: "Soft clay, violet cap", config: a({ skin: "clay", hair: "bald", outfit: "hoodie", palette: "cloud", headwear: "cap", headwearColor: "violet", eyes: "violet", backdrop: "lavender" }) },
+  { id: "kabir", name: "Kabir", vibe: "Sharp fade, gold chain, sunshine hoodie", config: a({ skin: "caramel", hair: "fade", outfit: "hoodie", palette: "sunshine", facial: "stubble", extras: ["chain"], eyes: "dark", backdrop: "lavender" }) },
+  { id: "zoya", name: "Zoya", vibe: "Glossy waves, coral knit, gold hoops", config: a({ skin: "honey", hair: "waves", outfit: "turtleneck", palette: "coral", extras: ["lashes", "hoops"], eyes: "brown", backdrop: "sky" }) },
+  { id: "mira", name: "Mira", vibe: "Auburn waves, sky denim", config: a({ skin: "peach", hair: "waves", hairColor: "auburn", eyes: "green", outfit: "denim", palette: "sky", extras: ["lashes", "studs", "freckles"], backdrop: "peach" }) },
+  { id: "dev", name: "Dev", vibe: "Fade, headphones, cobalt bomber", config: a({ skin: "cocoa", hair: "fade", outfit: "bomber", palette: "cobalt", headwear: "headphones", headwearColor: "bubblegum", facial: "stubble", eyes: "dark", backdrop: "sunset" }) },
+  { id: "tara", name: "Tara", vibe: "Sleek lilac bob, rainy-day yellow", config: a({ skin: "porcelain", hair: "bob", hairColor: "lilac", eyes: "violet", outfit: "raincoat", palette: "sunshine", extras: ["lashes"], backdrop: "ocean" }) },
+  { id: "rohan", name: "Rohan", vibe: "Slick back, full beard, cherry flannel", config: a({ skin: "honey", hair: "slick", hairColor: "espresso", outfit: "flannel", palette: "cherry", facial: "beard", backdrop: "lime" }) },
+  { id: "ana", name: "Ana", vibe: "Golden ponytail, denim overalls", config: a({ skin: "peach", hair: "ponytail", hairColor: "golden", eyes: "blue", outfit: "overalls", palette: "sky", extras: ["lashes"], backdrop: "bubblegum" }) },
+  { id: "leo", name: "Leo", vibe: "Ginger quiff, varsity orange", config: a({ skin: "porcelain", hair: "quiff", hairColor: "ginger", eyes: "hazel", outfit: "varsity", palette: "tangerine", facial: "stubble", backdrop: "sky" }) },
+  { id: "noor", name: "Noor", vibe: "Rose hijab, mint cardigan", config: a({ skin: "caramel", hair: "long", outfit: "cardigan", palette: "mint", headwear: "hijab", headwearColor: "rose", extras: ["lashes"], eyes: "dark", backdrop: "candy" }) },
+  { id: "sam", name: "Sam", vibe: "Buzz cut, shades, gold chain, grape tracksuit", config: a({ skin: "espresso", hair: "buzz", outfit: "tracksuit", palette: "grape", eyewear: "shades", facial: "stubble", extras: ["chain"], backdrop: "lemon" }) },
+  { id: "ishaan", name: "Ishaan", vibe: "Side part, moustache, teal kurta", config: a({ skin: "caramel", hair: "sidepart", outfit: "kurta", palette: "teal", facial: "mustache", eyes: "dark", backdrop: "sunset" }) },
+  { id: "priya", name: "Priya", vibe: "Long waves, bindi, flower shirt", config: a({ skin: "honey", hair: "waves", outfit: "floral", palette: "grape", extras: ["lashes", "bindi", "studs"], eyes: "dark", backdrop: "mint" }) },
+  { id: "kai", name: "Kai", vibe: "Man bun, aviators, leather jacket", config: a({ skin: "peach", hair: "manbun", hairColor: "espresso", outfit: "leather", palette: "lemon", eyewear: "aviator", facial: "stubble", backdrop: "candy" }) },
+  { id: "juno", name: "Juno", vibe: "Big afro, breton stripes", config: a({ skin: "cocoa", hair: "afro", hairColor: "espresso", outfit: "breton", palette: "coral", extras: ["lashes", "hoops"], eyes: "dark", backdrop: "lemon" }) },
+  { id: "pip", name: "Pip", vibe: "Soft clay, violet cap, star tee", config: a({ skin: "clay", hair: "bald", outfit: "tee", palette: "cloud", headwear: "cap", headwearColor: "violet", eyes: "violet", backdrop: "lavender" }) },
 ];
 
 /* ---------- Profile ---------- */

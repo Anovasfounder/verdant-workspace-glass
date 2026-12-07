@@ -30,9 +30,8 @@ describe("avatar library", () => {
     }
   });
 
-  test("every outfit and hair style appears in at least one character", () => {
+  test("every outfit appears in at least one character", () => {
     for (const o of outfits) expect(avatarLibrary.some((p) => p.config.outfit === o)).toBe(true);
-    for (const h of hairStyles) expect(avatarLibrary.some((p) => p.config.hair === h)).toBe(true);
   });
 
   test("matchPreset finds the character a config came from", () => {

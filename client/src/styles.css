@@ -1344,9 +1344,10 @@ html.theme-fade :is(*, *::before, *::after) { transition: background-color 0.45s
 .av .av-tilt { transform-origin: 100px 134px; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
 .av .av-bob, .av .av-hop { transform-origin: 100px 200px; }
 .av .av-breathe { transform-origin: 100px 210px; animation: av-breathe 4.2s ease-in-out infinite; }
-.av .av-lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); animation: av-blink 6.4s infinite; animation-delay: var(--blink, 0s); }
-.av .av-lid-half { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0.5); }
-.av[data-mood="wake"] .av-lid, .av[data-mood="paying"] .av-lid { animation: none; }
+/* the upper lid rests a little low (scaleY .22): a calm, confident look; typing and waking open wide */
+.av .av-lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0.22); animation: av-blink 6.4s infinite; animation-delay: var(--blink, 0s); }
+.av .av-lid-half { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0.55); }
+.av[data-mood="wake"] .av-lid, .av[data-mood="paying"] .av-lid, .av[data-mood="typing"] .av-lid { animation: none; transform: scaleY(0); }
 
 .av[data-mood="hello"] .av-tilt { transform: rotate(4deg); }
 .av[data-mood="thinking"] .av-tilt { transform: rotate(-5deg) translateY(-1px); }
@@ -1369,7 +1370,7 @@ html.theme-fade :is(*, *::before, *::after) { transition: background-color 0.45s
 .av .av-ahh { animation: av-ahh 0.72s ease-out both; }
 
 @keyframes av-breathe { 50% { transform: scale(1.012, 1.022); } }
-@keyframes av-blink { 0%, 88%, 100% { transform: scaleY(0); } 90%, 91% { transform: scaleY(1); } 93% { transform: scaleY(0); } 95.5%, 96% { transform: scaleY(1); } 98% { transform: scaleY(0); } }
+@keyframes av-blink { 0%, 88%, 100% { transform: scaleY(0.22); } 90%, 91% { transform: scaleY(1); } 93% { transform: scaleY(0.22); } 95.5%, 96% { transform: scaleY(1); } 98% { transform: scaleY(0.22); } }
 @keyframes av-nod { 0%, 100% { transform: rotate(6deg) translateY(4px); } 50% { transform: rotate(3deg) translateY(7px); } }
 @keyframes av-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-1px); } }
 @keyframes av-jump { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(2px) scale(1.03, 0.97); } 50% { transform: translateY(-9px) scale(0.98, 1.03); } }
@@ -1388,7 +1389,8 @@ html.theme-fade :is(*, *::before, *::after) { transition: background-color 0.45s
 
 /* Thumbnails and reduced motion: expressions change, nothing loops or follows the pointer. */
 .av-still *, .av-still { animation: none !important; transition: none !important; }
-.av-still .av-lid { transform: scaleY(0); }
+.av-still .av-lid { transform: scaleY(0.22); }
+.av-still[data-mood="typing"] .av-lid, .av-still[data-mood="wake"] .av-lid, .av-still[data-mood="paying"] .av-lid { transform: scaleY(0); }
 @media (prefers-reduced-motion: reduce) {
   .av *, .av { animation: none !important; transition: none !important; }
   .av-depth { transform: none; }

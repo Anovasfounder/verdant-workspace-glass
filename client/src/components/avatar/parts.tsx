@@ -17,7 +17,8 @@ export const ell = (cx: number, cy: number, rx: number, ry: number) =>
 export const circ = (cx: number, cy: number, r: number) => ell(cx, cy, r, r);
 const mirror = (d: string) => d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x: string, y: string) => `${200 - Number(x)} ${y}`);
 
-export const HEAD = ell(100, 88, 41, 45);
+/** Head with cheekbones and a defined jaw and chin (top y 42, sides x 59 / 141, chin y 136). */
+export const HEAD = "M100 42 C124 42 141 58 141 84 C141 102 135 116 124 126 C116 133 108 136 100 136 C92 136 84 133 76 126 C65 116 59 102 59 84 C59 58 76 42 100 42Z";
 export const TORSO = "M8 250 L14 214 C16 176 48 151 100 151 C152 151 184 176 186 214 L192 250Z";
 export const INK = "#20122E";
 const METAL = "#D9DEE6";
@@ -59,6 +60,16 @@ export function ClayDefs({ uid }: { uid: string }) {
       <linearGradient id={`${uid}-lens`} x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#3B2470" />
         <stop offset="1" stopColor="#120A26" />
+      </linearGradient>
+      <radialGradient id={`${uid}-iris`} cx=".5" cy=".75" r=".7">
+        <stop offset="0" stopColor="#fff" stopOpacity=".45" />
+        <stop offset=".6" stopColor="#fff" stopOpacity="0" />
+        <stop offset="1" stopColor="#000" stopOpacity=".35" />
+      </radialGradient>
+      <linearGradient id={`${uid}-avi`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#2A1B55" stopOpacity=".92" />
+        <stop offset=".6" stopColor="#7B3F8F" stopOpacity=".78" />
+        <stop offset="1" stopColor="#FF9E6B" stopOpacity=".7" />
       </linearGradient>
       <filter id={`${uid}-soft`} x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2" /></filter>
     </>
@@ -115,6 +126,38 @@ const afroBack = (() => {
 
 export const HAIR: Record<HairId, HairArt> = {
   bald: {},
+  fade: {
+    // textured top with volume, faded short sides
+    extra: (c) => (
+      <g fill={c} opacity={0.42}>
+        <path d="M59.4 92 C58 70 64 56 76 47 C70 60 66 74 65 92Z" />
+        <path d="M140.6 92 C142 70 136 56 124 47 C130 60 134 74 135 92Z" />
+      </g>
+    ),
+    front: "M62 76 C60 58 68 44 80 38 C86 28 106 22 124 28 C138 34 144 50 140 70 C136 62 128 56 118 55 C106 52 94 56 84 56 C74 58 66 66 62 76Z",
+    strands: ["M84 56 C88 44 96 36 108 30", "M100 54 C104 44 112 36 124 32", "M118 55 C124 48 130 42 134 36", "M70 62 C72 52 78 44 86 40"],
+  },
+  slick: {
+    front: "M58 86 C54 60 66 40 92 34 C112 30 134 36 142 56 C145 66 144 78 142 86 C138 72 130 62 116 58 C102 54 84 56 70 62 C64 68 60 76 58 86Z",
+    strands: ["M70 62 C80 48 96 40 116 38", "M84 57 C96 46 112 42 130 44", "M100 55 C112 48 126 48 138 54", "M64 72 C70 58 82 48 98 42"],
+  },
+  manbun: {
+    back: (c) => <><Clay d={circ(100, 30, 12.5)} fill={c} /><Line d="M92 28 C96 22 104 22 108 28" c={tone(c, -0.35)} w={1.6} o={0.45} /><path d="M90 38 h20 v4 h-20Z" fill="#262338" opacity={0.85} /></>,
+    front: "M59 88 C55 58 76 40 100 40 C124 40 145 58 141 88 C138 72 128 62 112 58 C100 56 82 58 70 64 C64 70 61 78 59 88Z",
+    strands: ["M70 64 C78 52 88 44 98 40", "M86 58 C92 50 98 44 104 40", "M112 58 C114 50 110 44 104 40", "M128 66 C126 54 116 44 106 40"],
+  },
+  waves: {
+    back: (c) => (
+      <>
+        <Clay d="M44 172 C30 152 36 122 40 102 C36 70 54 36 100 34 C146 36 164 70 160 102 C164 122 170 152 156 172 C146 180 132 178 124 168 C128 152 126 134 120 122 L80 122 C74 134 72 152 76 168 C68 178 54 180 44 172Z" fill={tone(c, -0.08)} />
+        <Line d="M50 112 C44 126 52 138 46 152" c={tone(c, -0.35)} w={2} o={0.45} />
+        <Line d="M150 112 C156 126 148 138 154 152" c={tone(c, -0.35)} w={2} o={0.45} />
+        <Line d="M48 128 C44 140 50 150 48 162" c="#fff" w={2} o={0.22} />
+      </>
+    ),
+    front: "M57 104 C48 62 72 34 104 35 C134 36 152 58 145 98 C140 76 130 62 116 56 C108 68 94 76 78 80 C68 84 62 92 57 104Z",
+    strands: ["M116 56 C106 48 94 44 82 46", "M78 80 C92 72 104 62 112 50", "M64 90 C70 80 80 74 92 70"],
+  },
   buzz: { front: "M61 84 C57 58 76 42 100 42 C124 42 143 58 139 84 C134 70 120 63 100 63 C80 63 66 70 61 84Z" },
   crop: {
     front: "M57 90 C51 54 74 33 101 33 C129 33 151 54 143 90 C141 78 136 69 130 64 C123 71 111 68 104 62 C96 70 83 71 73 67 C65 71 60 79 57 90Z",
@@ -176,7 +219,7 @@ export const HAIR: Record<HairId, HairArt> = {
 };
 
 /** Styles that would poke through a hat get a short version under one. */
-const tuckUnderHat: HairId[] = ["quiff", "spiky", "curly", "afro", "buns"];
+const tuckUnderHat: HairId[] = ["quiff", "spiky", "curly", "afro", "buns", "fade", "slick", "manbun"];
 
 export function hairFor(id: HairId, hat: boolean): HairArt {
   if (hat && tuckUnderHat.includes(id)) return { front: HAIR.crop.front! };
@@ -185,7 +228,7 @@ export function hairFor(id: HairId, hat: boolean): HairArt {
 
 export function HairBack({ id, color, hat }: { id: HairId; color: string; hat: boolean }) {
   const h = HAIR[id];
-  if (!h.back || (hat && (id === "afro" || id === "buns"))) return null;
+  if (!h.back || (hat && (id === "afro" || id === "buns" || id === "manbun"))) return null;
   return <>{h.back(color)}</>;
 }
 
@@ -342,6 +385,22 @@ export function Eyewear({ id }: { id: EyewearId }) {
       </g>
     );
   }
+  if (id === "aviator") {
+    const lens = "M-12 -5 C-12 -8 12 -8 12 -5 C12 3 7 9 0 9 C-7 9 -12 3 -12 -5Z";
+    return (
+      <g>
+        {[83, 117].map((x, i) => (
+          <g key={x} transform={`translate(${x} 93) ${i ? "scale(-1 1)" : ""}`}>
+            <path d={lens} fill={`url(#${uid}-avi)`} stroke="#C9A04A" strokeWidth={1.6} />
+            <path d="M-8 -4 l6 -2" stroke="#fff" strokeWidth={1.8} strokeLinecap="round" opacity={0.75} />
+            <path d="M3 4 l5 -3" stroke="#FFD0B0" strokeWidth={1.4} strokeLinecap="round" opacity={0.6} />
+          </g>
+        ))}
+        <path d="M95 88 Q100 85.5 105 88 M93 85.6 Q100 83 107 85.6" fill="none" stroke="#C9A04A" strokeWidth={1.4} />
+        <path d="M71 89 L59 87 M129 89 L141 87" stroke="#C9A04A" strokeWidth={1.8} strokeLinecap="round" />
+      </g>
+    );
+  }
   const frame = id === "round" ? "#2A1A12" : "#FF3D7F";
   return (
     <g>
@@ -361,12 +420,18 @@ export function Eyewear({ id }: { id: EyewearId }) {
 
 export function FacialHair({ id, color }: { id: FacialId; color: string }) {
   const stache = "M85 112 C91 107 97 108 100 111 C103 108 109 107 115 112 C111 116 105 116 100 114 C95 116 89 116 85 112Z";
-  if (id === "stubble") return <path d="M62 100 C64 128 82 142 100 142 C118 142 136 128 138 100 C132 118 118 127 100 127 C82 127 68 118 62 100Z M86 112 C92 109 108 109 114 112 C108 115 92 115 86 112Z" fill={color} opacity={0.24} />;
+  if (id === "stubble") return (
+    <g opacity={0.3}>
+      <path d="M61 96 C62 112 68 122 78 129 C86 134 93 136 100 136 C107 136 114 134 122 129 C132 122 138 112 139 96 C134 112 124 122 112 125 C106 126 94 126 88 125 C76 122 66 112 61 96Z" fill={color} />
+      <path d="M86 113 C92 110 108 110 114 113 C108 116 92 116 86 113Z" fill={color} />
+    </g>
+  );
   if (id === "mustache") return <Clay d={stache} fill={color} sh={0.6} />;
   if (id === "beard") return (
     <>
-      <Clay d="M60 94 C60 130 80 147 100 147 C120 147 140 130 140 94 C137 108 130 116 122 120 C116 112 84 112 78 120 C70 116 63 108 60 94Z" fill={color} />
-      <Line d="M84 132 C90 138 110 138 116 132" c={tone(color, -0.4)} w={1.6} o={0.4} />
+      <Clay d="M59.5 92 C60 112 66 124 78 132 C86 138 93 142 100 142 C107 142 114 138 122 132 C134 124 140 112 140.5 92 C137 106 130 115 121 119 C114 111 86 111 79 119 C70 115 63 106 59.5 92Z" fill={color} />
+      <Line d="M86 133 C92 137 108 137 114 133" c={tone(color, -0.4)} w={1.6} o={0.4} />
+      <Line d="M68 112 C72 120 78 126 84 129" c="#fff" w={1.4} o={0.25} />
       <Clay d={stache} fill={tone(color, -0.05)} sh={0.6} />
     </>
   );
@@ -667,6 +732,40 @@ export const OUTFITS: Record<OutfitId, OutfitArt> = {
     ),
     over: <path d="M70 154 C84 161 116 161 130 154" fill="none" stroke="#FFF8F0" strokeWidth={4} strokeLinecap="round" />,
   }),
+  leather: ([a, b, c]) => {
+    const hide = "#26212E", hideL = "#3A3346", metal = METAL;
+    return {
+      under: (
+        <>
+          <Clay d={TORSO} fill={a} />
+          <Clay d="M8 250 L14 214 C16 176 48 151 92 151 L92 162 L104 250Z" fill={hide} hl={1.4} />
+          <Clay d="M192 250 L186 214 C184 176 152 151 108 151 L108 162 L110 250Z" fill={hide} hl={1.2} />
+          {/* asymmetric zip, chest pocket, studs */}
+          <Line d="M110 162 L110 250" c={metal} w={3} cap="butt" />
+          <Line d="M110 162 L110 250" c={METAL_D} w={3} dash="1.2 1.4" cap="butt" />
+          <rect x={107.4} y={172} width={5.2} height={10} rx={1.8} fill={metal} stroke={METAL_D} strokeWidth={0.8} />
+          <Line d="M62 186 L84 180" c={metal} w={2.4} cap="butt" />
+          <rect x={80} y={178} width={3.6} height={6} rx={1} fill={metal} transform="rotate(-15 82 181)" />
+          <Line d="M30 204 C38 186 52 172 70 164" c="#fff" w={3.6} o={0.3} />
+          <Line d="M170 204 C162 186 148 172 130 164" c="#fff" w={2.4} o={0.18} />
+          <Line d="M40 210 C44 220 46 232 46 250" c={hideL} w={2} o={0.8} />
+          <Line d="M160 210 C156 220 154 232 154 250" c={hideL} w={2} o={0.8} />
+          <path d={sparkle(100, 196, 5)} fill={c} opacity={0.9} />
+          <Line d="M92 200 C96 204 104 204 108 200" c={b} w={1.4} o={0.6} />
+        </>
+      ),
+      over: (
+        <>
+          {/* wide notched lapels */}
+          <Clay d="M88 150 L98 176 L84 186 L70 166 L62 168 C66 158 76 152 88 150Z" fill={hideL} sh={0.6} hl={1.3} />
+          <Clay d="M112 150 L106 168 L124 192 L136 168 L138 166 C134 156 124 152 112 150Z" fill={hideL} sh={0.6} hl={1.3} />
+          <Btn x={74} y={170} r={2} c={metal} ring={METAL_D} />
+          <Btn x={130} y={174} r={2} c={metal} ring={METAL_D} />
+          <path d="M80 151 C86 160 114 160 120 151" fill="none" stroke={tone(a, -0.15)} strokeWidth={3.4} strokeLinecap="round" />
+        </>
+      ),
+    };
+  },
   floral: ([a, b, c], uid, skin) => ({
     under: (
       <>
