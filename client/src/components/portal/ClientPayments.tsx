@@ -325,13 +325,13 @@ function PaymentView() {
         sub={state === "done" ? `All paid up · ₹${inr(s.paid)} of ₹${inr(s.total)}` : confirming ? "Bank transfer waiting for confirmation" : `₹${inr(req.amount)} due ${req.due} · ₹${inr(s.paid)} paid so far`} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          <PayWidget via={via} setVia={setVia} state={state} confirming={confirming} onPay={pay} />
+          <div data-tour="pay-widget"><PayWidget via={via} setVia={setVia} state={state} confirming={confirming} onPay={pay} /></div>
           <ReceiptPrinter />
-          <History items={items} gstRate={req.gstRate} />
+          <div data-tour="pay-history"><History items={items} gstRate={req.gstRate} /></div>
         </div>
         <div className="flex min-w-0 flex-col gap-5">
-          <DueCalendar paid={state === "done"} />
-          <PlanRing items={plan} />
+          <div data-tour="pay-due"><DueCalendar paid={state === "done"} /></div>
+          <div data-tour="pay-plan"><PlanRing items={plan} /></div>
           <AskWidget onAsk={(q) => setToast(`Asked ${studio}: “${q}”`)} />
         </div>
       </div>

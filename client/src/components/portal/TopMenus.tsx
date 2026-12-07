@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { ArrowLeftRight, Asterisk, Briefcase, FolderKanban, CloudUpload, Eye, FileSignature, FileText, IndianRupee, LayoutGrid, LogOut, MessageCircle, PenLine, Plus, Receipt, Search, Settings, Sparkles, User, UserPlus, Wand2 } from "lucide-react";
+import { ArrowLeftRight, Asterisk, Briefcase, Compass, FolderKanban, CloudUpload, Eye, FileSignature, FileText, IndianRupee, LayoutGrid, LogOut, MessageCircle, PenLine, Plus, Receipt, Search, Settings, Sparkles, User, UserPlus, Wand2 } from "lucide-react";
 import type { Activity, ActivityIcon, ActivityThumb, SearchItem, SearchKind } from "@/data/activity";
 import { searchItems } from "@/data/activity";
 import { Pop } from "./Pop";
@@ -11,6 +11,11 @@ import { intent } from "./Forms";
 import { AccountSwitcher, useAccess } from "./Workspace";
 import { useSignedInMember } from "@/lib/session";
 import { signOut } from "@/app/auth/actions";
+import { MyAvatar } from "@/components/avatar/MyAvatar";
+import { useAvatarContext, useEngineMood } from "@/components/avatar/engine";
+import { moodCaption } from "@/data/avatars";
+import { useProfile } from "@/lib/profile";
+import { useTourHere } from "./Tour";
 
 const actIcon: Record<ActivityIcon, typeof Eye> = { upload: CloudUpload, sign: FileSignature, paid: IndianRupee, view: Eye, lead: UserPlus, message: MessageCircle, revision: PenLine };
 
@@ -90,15 +95,23 @@ export function BellMenu({ items, account, label = "Notifications" }: { items: A
   );
 }
 
-/** Profile dropdown: who you are, settings, upgrade, and a big dark sign-out. */
-export function ProfileMenu({ name, org, letter, extra, switcher, actions, settings }: { name: string; org: string; letter: string; extra?: { label: string; to: string } | undefined; switcher?: boolean; actions?: { label: string; icon: React.ReactNode; onClick: () => void }[]; /** Show Settings and Go Pro (they open the Settings sheet). */ settings?: boolean }) {
+/**
+ * Profile dropdown: who you are, settings, upgrade, and a big dark sign-out.
+ * `profile` (workspace users only, never clients) swaps the letter for the user's living
+ * avatar and makes "My profile" open the profile studio.
+ */
+export function ProfileMenu({ name, org, letter, extra, switcher, actions, settings, profile }: { name: string; org: string; letter: string; extra?: { label: string; to: string } | undefined; switcher?: boolean; actions?: { label: string; icon: React.ReactNode; onClick: () => void }[]; /** Show Settings and Go Pro (they open the Settings sheet). */ settings?: boolean; profile?: boolean }) {
   const [open, setOpen] = useState(false);
   const [bye, startSignOut] = useTransition();
   const [signOutError, setSignOutError] = useState("");
   const [switching, setSwitching] = useState(false);
   const me = useSignedInMember();
   const { open: openSheet } = useSheet();
+  const tour = useTourHere();
   const go = (tab: string) => { haptic(); setOpen(false); intent.set(`settings:${tab}`); openSheet("settings"); };
+  const mood = useEngineMood(!!profile);
+  const headline = useProfile().headline.trim();
+  const away = profile && mood === "sleepy";
   // Only the owner and admins can look through teammates' eyes.
   const canSwitch = switcher && !!me && (me.role === "owner" || me.role === "admin");
   const logOut = () => {
@@ -110,16 +123,25 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
     });
   };
   const rows: { Icon: typeof User; label: string; badge?: boolean; muted?: boolean; hint?: string; onClick?: () => void }[] = [
-    { Icon: User, label: "My profile", badge: true },
+    { Icon: User, label: "My profile", badge: true, ...(profile ? { onClick: () => { haptic(); setOpen(false); openSheet("profile"); } } : {}) },
     ...(settings ? [
       { Icon: Settings, label: "Settings", hint: "Connections, plan, help", onClick: () => go("connections") },
       { Icon: Asterisk, label: "Plan & billing", muted: true, onClick: () => go("plan") },
     ] : []),
+    // Replays the walkthrough for the page or sheet you're on (the menu closes first).
+    ...(tour ? [{ Icon: Compass, label: "Take the tour", hint: tour.def.name.replace(/^./, (c) => c.toUpperCase()), onClick: () => { haptic(); setOpen(false); window.setTimeout(tour.start, 220); } }] : []),
   ];
   return (
     <div className="relative">
-      <motion.button whileTap={{ scale: 0.9 }} onClick={() => { haptic(); setOpen((v) => !v); }} aria-label="Profile" aria-expanded={open}
-        className="bg-success grid h-10 w-10 shrink-0 place-items-center rounded-full text-[14px] font-semibold text-primary-foreground">{letter}</motion.button>
+      {profile ? (
+        <motion.button whileTap={{ scale: 0.9 }} onClick={() => { haptic(); setOpen((v) => !v); }} aria-label={`Profile · ${moodCaption[mood]}`} aria-expanded={open}
+          className="av-button relative grid h-10 w-10 shrink-0 place-items-center rounded-full">
+          <MyAvatar size={40} hover />
+        </motion.button>
+      ) : (
+        <motion.button whileTap={{ scale: 0.9 }} onClick={() => { haptic(); setOpen((v) => !v); }} aria-label="Profile" aria-expanded={open}
+          className="bg-success grid h-10 w-10 shrink-0 place-items-center rounded-full text-[14px] font-semibold text-primary-foreground">{letter}</motion.button>
+      )}
       <Pop open={open} onClose={() => { setOpen(false); setSignOutError(""); setSwitching(false); }} width={switching ? 330 : 280} label="Profile">
         {switching ? (
           <div className="p-1">
@@ -127,9 +149,13 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
             <AccountSwitcher compact onSwitched={() => { setOpen(false); setSwitching(false); }} />
           </div>
         ) : <>
-        <div className="px-3 pb-2 pt-1.5">
-          <p className="truncate text-[14px] font-semibold">{name}</p>
-          <p className="truncate text-[12px] text-muted-foreground">{org}</p>
+        <div className={`flex items-center gap-3 px-3 pb-2 ${profile ? "pt-2" : "pt-1.5"}`}>
+          {profile && <MyAvatar size={52} poke label="Your avatar. Poke it." />}
+          <div className="min-w-0">
+            <p className="truncate text-[14px] font-semibold">{name}</p>
+            <p className="truncate text-[12px] text-muted-foreground">{org}</p>
+            {profile && headline && <p className="truncate text-[12px] text-muted-foreground">{headline}</p>}
+          </div>
         </div>
         <ul className="flex flex-col gap-0.5">
           {rows.map(({ Icon, label, badge, muted, hint, onClick }) => (
@@ -137,7 +163,9 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
               <button onClick={onClick} className={`flex h-11 w-full items-center gap-3 rounded-[16px] px-3 text-left text-[14px] transition-colors hover:bg-muted/70 ${muted ? "text-muted-foreground" : ""}`}>
                 <Icon className="h-[18px] w-[18px]" />{label}
                 {hint && <span className="ml-auto truncate text-[12px] text-muted-foreground">{hint}</span>}
-                {badge && <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary" />Active</span>}
+                {badge && (away
+                  ? <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.75_0.14_75)]" />Away</span>
+                  : <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary" />Active</span>)}
               </button>
             </li>
           ))}
@@ -186,17 +214,22 @@ function Results({ q, items, onPick }: { q: string; items: SearchItem[]; onPick:
   );
 }
 
-/** Search in the top pill: type to see clients, leads, documents and sections; tap to jump there. */
-export function SearchMenu({ items }: { items: SearchItem[] }) {
+/**
+ * Search in the top pill: type to see clients, leads, documents and sections; tap to jump there.
+ * The top pill also rides in every sheet's header, so only one copy owns ⌘K (`hotkey`).
+ */
+export function SearchMenu({ items, hotkey = true }: { items: SearchItem[]; hotkey?: boolean }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const { open: openSheet } = useSheet();
+  useAvatarContext("search", open);
   useEffect(() => {
+    if (!hotkey) return;
     const onKey = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setOpen(true); input.current?.focus(); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [hotkey]);
   const pick = (s: SearchItem) => { setOpen(false); setQ(""); openSheet(s.sheet); };
   return (
     <div className="relative min-w-0 flex-1">

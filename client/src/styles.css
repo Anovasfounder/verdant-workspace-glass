@@ -282,7 +282,7 @@ body { user-select: none; }
 input, textarea, [contenteditable] { user-select: text; }
 img { -webkit-user-drag: none; }
 
-/* Tool cards: soft corner gradient + vignette + inner shadow */
+/* Tools: one accent per tool (--ti), used only inside its paper art, sparkles and Popular tag */
 :root {
   --tool-green: oklch(0.86 0.12 150);
   --tool-sky: oklch(0.84 0.1 240);
@@ -296,13 +296,6 @@ img { -webkit-user-drag: none; }
   --tool-ink-lilac: oklch(0.5 0.17 290);
   --tool-ink-rose: oklch(0.55 0.16 15);
   --tool-ink-lime: oklch(0.52 0.12 125);
-}
-@utility tool-card {
-  position: relative;
-  background:
-    radial-gradient(120% 90% at 100% 0%, var(--tc) 0%, color-mix(in oklab, var(--tc) 35%, transparent) 38%, transparent 66%),
-    linear-gradient(180deg, oklch(1 0 0 / 0.92), oklch(0.985 0.002 260 / 0.9));
-  box-shadow: var(--rim), inset 0 -18px 40px -24px oklch(0.2 0 0 / 0.048), inset 0 0 60px -30px oklch(0.2 0 0 / 0.1), 0 1px 2px oklch(0.2 0 0 / 0.05), 0 18px 40px -24px oklch(0.2 0 0 / 0.088);
 }
 @utility tc-green { --tc: var(--tool-green); --ti: var(--tool-ink-green); }
 @utility tc-sky { --tc: var(--tool-sky); --ti: var(--tool-ink-sky); }
@@ -319,8 +312,6 @@ img { -webkit-user-drag: none; }
 @keyframes gen-wave { 0%, 100% { opacity: 0.12; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.15); } }
 .dot-typing span { display: inline-block; width: 4px; height: 4px; margin: 0 1.5px; border-radius: 999px; background: currentColor; animation: gen-wave 1s ease-in-out infinite; }
 .dot-typing span:nth-child(2) { animation-delay: 0.15s; } .dot-typing span:nth-child(3) { animation-delay: 0.3s; }
-@keyframes twinkle { 0%, 100% { opacity: 0.35; transform: scale(0.8) rotate(0deg); } 50% { opacity: 1; transform: scale(1.1) rotate(20deg); } }
-.twinkle { animation: twinkle 3s ease-in-out infinite; }
 @utility input-capsule {
   width: 100%; min-width: 0; border-radius: 999px; padding: 0.65rem 1rem; font-size: 13px; outline: none;
   background: linear-gradient(180deg, oklch(0.97 0.002 260), oklch(1 0 0));
@@ -635,6 +626,9 @@ html.sheet-open :is(.sheet-scene, .quick-dock, .notch-bar) :is(*, *::before, *::
  * One scrim and one card surface for every dialog, drawer and lightbox, so they all read as
  * the same frosted layer as the top-bar popovers. */
 .modal-scrim { background: oklch(0.2 0.006 260 / 0.3); -webkit-backdrop-filter: blur(10px) saturate(120%); backdrop-filter: blur(10px) saturate(120%); }
+/* Product tour (Tour.tsx): the lit spot. Its own huge shadow is the dim around it, with a thin
+   bright rim so the edge reads on any surface. No blur, so the element stays crisp. */
+.tour-spot { box-shadow: 0 0 0 2px oklch(1 0 0 / 0.9), 0 0 0 max(200vw, 200vh) oklch(0.2 0.006 260 / 0.42); }
 @utility modal-card {
   background-color: oklch(0.99 0.001 260 / 0.9);
   background-image: linear-gradient(180deg, oklch(1 0 0 / 0.9), oklch(1 0 0 / 0) 30%);
@@ -985,10 +979,6 @@ svg.lucide:is([stroke-width="2.5"], [stroke-width="2.6"], [stroke-width="3"], [s
 .dark .chip-glass { background: oklch(1 0 0 / 0.12); }
 .dark .tool-shine::after { background: linear-gradient(115deg, transparent 30%, oklch(1 0 0 / 0.22) 48%, oklch(0.85 0.12 150 / 0.18) 54%, transparent 70%); }
 .dark .tool-shine-loop { box-shadow: var(--rim), 0 0 0 0.5px oklch(0 0 0 / 0.5), 0 6px 18px -6px oklch(0.7 0.17 150 / 0.45); }
-.dark .tool-card {
-  background: radial-gradient(120% 90% at 100% 0%, var(--tc) 0%, color-mix(in oklab, var(--tc) 35%, transparent) 38%, transparent 66%), linear-gradient(180deg, oklch(0.25 0.004 286 / 0.96), oklch(0.205 0.004 286 / 0.94));
-  box-shadow: var(--rim), inset 0 -18px 40px -24px oklch(0 0 0 / 0.4), 0 1px 2px oklch(0 0 0 / 0.4), 0 18px 40px -24px oklch(0 0 0 / 0.75);
-}
 .dark .input-capsule { background: linear-gradient(180deg, oklch(0.2 0.004 286), oklch(0.245 0.004 286)); box-shadow: inset 0 1px 3px oklch(0 0 0 / 0.45), inset 0 0 0 1px oklch(1 0 0 / 0.08); }
 .dark .input-capsule:focus { box-shadow: inset 0 1px 3px oklch(0 0 0 / 0.45), 0 0 0 3px color-mix(in oklab, var(--primary) 35%, transparent); }
 .dark .leather { box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.14), inset 0 -10px 24px oklch(0 0 0 / 0.5), 0 0 0 1px oklch(1 0 0 / 0.07), 0 24px 40px -20px oklch(0 0 0 / 0.85); }
@@ -1016,6 +1006,7 @@ svg.lucide:is([stroke-width="2.5"], [stroke-width="2.6"], [stroke-width="3"], [s
   box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12), inset 0 1px 0 oklch(1 0 0 / 0.22), 0 0 0 0.5px oklch(0 0 0 / 0.6), 0 34px 70px -28px oklch(0 0 0 / 0.75);
 }
 .dark .modal-scrim { background: oklch(0 0 0 / 0.5); }
+.dark .tour-spot { box-shadow: 0 0 0 2px oklch(1 0 0 / 0.35), 0 0 0 max(200vw, 200vh) oklch(0 0 0 / 0.6); }
 .dark .form-card { box-shadow: 0 0 0 1px oklch(1 0 0 / 0.1), inset 0 1px 0 oklch(1 0 0 / 0.08), 0 40px 90px -30px oklch(0 0 0 / 0.9); }
 .dark .form-field { background-color: oklch(1 0 0 / 0.04); box-shadow: none; }
 .dark .form-field:focus, .dark .form-field:focus-within { box-shadow: 0 0 0 3px oklch(1 0 0 / 0.14); }
@@ -1305,5 +1296,197 @@ html.theme-fade :is(*, *::before, *::after) { transition: background-color 0.45s
   .confetti-burst { display: none; }
 }
 
-/* Leads board columns: fixed height, cards scroll inside with a slim bar. */
-.lead-col { scrollbar-width: thin; scrollbar-color: oklch(0.5 0 0 / 0.25) transparent; }
+/*
+ * Scrollbars, everywhere: a floating glass capsule, not the OS bar.
+ * No track and no arrows; the thumb is a slim pill inset from the edge (the transparent border
+ * is the inset) tinted from the element's own text color, so it reads on light and dark glass
+ * alike. It widens on hover and turns brand green with a top highlight while held.
+ * WebKit/Blink get the shaped bar. Chrome drops ::-webkit-scrollbar once scrollbar-width or
+ * scrollbar-color is set, so those standard properties only go to engines without the pseudo
+ * (Firefox). Containers that hide their bar with [scrollbar-width:none] keep doing so.
+ */
+::-webkit-scrollbar { width: 14px; height: 14px; background: transparent; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-track { margin-block: 14px; }
+::-webkit-scrollbar-track:horizontal { margin-inline: 14px; margin-block: 0; }
+::-webkit-scrollbar-thumb {
+  min-height: 44px; min-width: 44px; border-radius: 999px;
+  border: 4.5px solid transparent; background-clip: padding-box;
+  background-color: color-mix(in oklch, currentColor 22%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklch, white 22%, transparent);
+}
+:hover::-webkit-scrollbar-thumb { background-color: color-mix(in oklch, currentColor 32%, transparent); }
+::-webkit-scrollbar-thumb:hover { border-width: 3.5px; background-color: color-mix(in oklch, currentColor 48%, transparent); }
+::-webkit-scrollbar-thumb:active {
+  border-width: 3px;
+  background-image: linear-gradient(180deg, oklch(0.78 0.15 150), oklch(0.6 0.15 152));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.55), inset 0 -1px 0 oklch(0.35 0.1 150 / 0.4);
+}
+::-webkit-scrollbar-thumb:horizontal:active { background-image: linear-gradient(90deg, oklch(0.78 0.15 150), oklch(0.6 0.15 152)); }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in oklch, currentColor 30%, transparent) transparent; }
+}
+
+/* ---------- Avatars: living profile characters (src/components/avatar, skill: .claude/skills/avatars) ----------
+ * The engine writes --ax/--ay (−1…1 toward the pointer) on .av-wrap; each layer moves a different
+ * amount so the head seems to turn in 3D. Moods set data-mood on the svg. Transform/opacity only.
+ * Avatars keep their colours in both themes. */
+.av g, .av text, .av circle, .av path, .av rect, .av ellipse { transform-box: view-box; }
+.av .av-deco { transform: translate(calc(var(--ax, 0) * -3px), calc(var(--ay, 0) * -3px)); }
+.av .av-p-body { transform: translate(calc(var(--ax, 0) * 1.5px), calc(var(--ay, 0) * 1px)); }
+.av .av-p-head { transform: translate(calc(var(--ax, 0) * 4px), calc(var(--ay, 0) * 3px)); }
+.av .av-p-ears { transform: translate(calc(var(--ax, 0) * -2.5px), 0); }
+.av .av-p-face { transform: translate(calc(var(--ax, 0) * 2.2px), calc(var(--ay, 0) * 1.6px)); }
+.av .av-p-hair { transform: translate(calc(var(--ax, 0) * 1px), calc(var(--ay, 0) * 0.6px)); }
+.av .av-look { transform: translate(calc(var(--ax, 0) * 2.6px), calc(var(--ay, 0) * 2.4px)); }
+.av[data-mood="thinking"] .av-look { transform: translate(2.8px, -3.2px); }
+.av[data-mood="typing"] .av-look { transform: translate(calc(var(--ax, 0) * 1.2px), 2.8px); }
+/* Stage only: the whole character leans toward the pointer. 2D on purpose: a perspective tilt makes Chrome raster the SVG with jagged edges. */
+.av-depth { transform: translate(calc(var(--ax, 0) * 6px), calc(var(--ay, 0) * 4px)) rotate(calc(var(--ax, 0) * 2.5deg)); }
+
+.av .av-tilt { transform-origin: 100px 134px; transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+.av .av-bob, .av .av-hop { transform-origin: 100px 200px; }
+.av .av-breathe { transform-origin: 100px 210px; animation: av-breathe 4.2s ease-in-out infinite; }
+/* the upper lid rests a little low (scaleY .22): a calm, confident look; typing and waking open wide */
+.av .av-lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0.22); animation: av-blink 6.4s infinite; animation-delay: var(--blink, 0s); }
+.av .av-lid-half { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0.55); }
+.av[data-mood="wake"] .av-lid, .av[data-mood="paying"] .av-lid, .av[data-mood="typing"] .av-lid { animation: none; transform: scaleY(0); }
+
+.av[data-mood="hello"] .av-tilt { transform: rotate(4deg); }
+.av[data-mood="thinking"] .av-tilt { transform: rotate(-5deg) translateY(-1px); }
+.av[data-mood="sleepy"] .av-tilt { animation: av-nod 4.8s ease-in-out infinite; }
+.av[data-mood="sleepy"] .av-breathe { animation-duration: 4.8s; }
+.av[data-mood="paying"] .av-tilt { animation: av-sway 1.7s ease-in-out infinite; }
+.av[data-mood="celebrate"] .av-bob { animation: av-jump 0.72s cubic-bezier(0.3, 0.7, 0.4, 1) infinite; }
+.av[data-mood="wake"] .av-tilt { animation: av-startle 0.6s cubic-bezier(0.3, 0.7, 0.4, 1) 1; }
+.av[data-mood="sneeze"] .av-tilt { animation: av-sneeze 1.8s ease-in-out 1 both; }
+
+.av .av-coin-eye { transform-box: fill-box; transform-origin: 50% 50%; animation: av-flip 1.5s ease-in-out infinite; }
+.av .av-twinkle { transform-box: fill-box; transform-origin: 50% 50%; animation: av-twinkle 1.1s ease-in-out infinite; }
+.av .av-bubble { transform-box: fill-box; transform-origin: 0% 50%; animation: av-bubble 2.4s ease-in-out infinite; }
+.av .av-nose-twitch { transform-box: fill-box; transform-origin: 50% 50%; animation: av-twitch 0.18s ease-in-out infinite; }
+.av .av-z { animation: av-z 2.4s ease-out infinite both; }
+.av .av-dot { transform-box: fill-box; transform-origin: 50% 50%; animation: av-dot 1.2s ease-in-out infinite both; }
+.av .av-coin { animation: av-coin 2.4s ease-out infinite both; }
+.av .av-confetti { transform-box: fill-box; transform-origin: 50% 50%; animation: av-confetti 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.av .av-pop { transform-box: fill-box; transform-origin: 50% 100%; animation: av-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+.av .av-ahh { animation: av-ahh 0.72s ease-out both; }
+
+@keyframes av-breathe { 50% { transform: scale(1.012, 1.022); } }
+@keyframes av-blink { 0%, 88%, 100% { transform: scaleY(0.22); } 90%, 91% { transform: scaleY(1); } 93% { transform: scaleY(0.22); } 95.5%, 96% { transform: scaleY(1); } 98% { transform: scaleY(0.22); } }
+@keyframes av-nod { 0%, 100% { transform: rotate(6deg) translateY(4px); } 50% { transform: rotate(3deg) translateY(7px); } }
+@keyframes av-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-1px); } }
+@keyframes av-jump { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(2px) scale(1.03, 0.97); } 50% { transform: translateY(-9px) scale(0.98, 1.03); } }
+@keyframes av-startle { 0% { transform: translateY(0) scale(1); } 35% { transform: translateY(-6px) scale(1.04); } 100% { transform: none; } }
+@keyframes av-sneeze { 0% { transform: none; } 34% { transform: rotate(-7deg) translateY(-4px); } 40% { transform: rotate(-8deg) translateY(-5px); } 46% { transform: rotate(8deg) translateY(5px) scale(1.04); } 62% { transform: rotate(3deg) translateY(2px); } 100% { transform: none; } }
+@keyframes av-flip { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.15); } }
+@keyframes av-twinkle { 0%, 100% { transform: scale(0.7) rotate(0deg); opacity: 0.7; } 50% { transform: scale(1.15) rotate(20deg); opacity: 1; } }
+@keyframes av-bubble { 0%, 100% { transform: scale(0.35); } 60% { transform: scale(1.25); } }
+@keyframes av-twitch { 50% { transform: scale(1.12, 0.9); } }
+@keyframes av-z { 0% { opacity: 0; transform: translate(-10px, 14px) scale(0.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px) scale(1); } }
+@keyframes av-dot { 0%, 100% { transform: scale(0.8); opacity: 0.7; } 50% { transform: scale(1.1); opacity: 1; } }
+@keyframes av-coin { 0% { opacity: 0; transform: translateY(12px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-30px); } }
+@keyframes av-confetti { 0% { opacity: 0; transform: translateY(26px) scale(0.4) rotate(0deg); } 40% { opacity: 1; } 100% { opacity: 1; transform: translateY(0) scale(1) rotate(160deg); } }
+@keyframes av-pop { 0% { opacity: 0; transform: scale(0.3); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes av-ahh { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: none; } }
+
+/* Thumbnails and reduced motion: expressions change, nothing loops or follows the pointer. */
+.av-still *, .av-still { animation: none !important; transition: none !important; }
+.av-still .av-lid { transform: scaleY(0.22); }
+.av-still[data-mood="typing"] .av-lid, .av-still[data-mood="wake"] .av-lid, .av-still[data-mood="paying"] .av-lid { transform: scaleY(0); }
+@media (prefers-reduced-motion: reduce) {
+  .av *, .av { animation: none !important; transition: none !important; }
+  .av-depth { transform: none; }
+}
+
+/* The avatar button in the top bar: a thin ring that follows the theme. */
+.av-button { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px oklch(0.2 0 0 / 0.08), 0 6px 14px -6px oklch(0.2 0 0 / 0.35); }
+.dark .av-button { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px oklch(1 0 0 / 0.1), 0 6px 14px -6px oklch(0 0 0 / 0.7); }
+/* Option tiles in the profile studio */
+.av-tile { box-shadow: 0 0 0 1px var(--hairline); transition: box-shadow 0.18s ease, transform 0.18s ease; }
+.av-tile:hover { transform: translateY(-2px); }
+.av-tile[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--ink, oklch(0.2 0 0)), 0 8px 18px -10px oklch(0.2 0 0 / 0.45); }
+.av-stage { background: radial-gradient(120% 90% at 50% 0%, oklch(1 0 0 / 0.9), oklch(0.96 0.01 290 / 0.6) 60%, transparent), var(--surface); }
+.dark .av-stage { background: radial-gradient(120% 90% at 50% 0%, oklch(0.32 0.03 290 / 0.9), oklch(0.22 0.01 290 / 0.6) 60%, transparent), var(--surface); }
+
+/* ---------- Tools (Tools.tsx) ----------
+ * Neutral nest cards (glass + rim, groove, recessed stage). The magic lives in the stage: a dot
+ * field, a slow dashed orbit, a floating paper drawn for the tool, and sparkles in its accent
+ * (--ti from tc-*). Generate "casts": the paper pops, a ring opens, the sparkles fly out. */
+.tool-hero { --ti: var(--primary); }
+.tool-stage { position: relative; isolation: isolate; height: 188px; overflow: hidden; border-radius: inherit; }
+.tool-stage-hero { height: 100%; min-height: 300px; }
+.tool-stage::before { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background-image: radial-gradient(circle, oklch(0.2 0 0 / 0.12) 0.9px, transparent 1.4px); background-size: 12px 12px;
+  -webkit-mask-image: radial-gradient(62% 78% at 38% 50%, #000 15%, transparent 78%); mask-image: radial-gradient(62% 78% at 38% 50%, #000 15%, transparent 78%); }
+.tool-stage-hero::before { -webkit-mask-image: radial-gradient(60% 70% at 50% 50%, #000 15%, transparent 80%); mask-image: radial-gradient(60% 70% at 50% 50%, #000 15%, transparent 80%); }
+.tool-orbit { position: absolute; left: 38%; top: 50%; z-index: -1; width: 172px; height: 172px; margin: -86px 0 0 -86px; overflow: visible; pointer-events: none; animation: tool-orbit 40s linear infinite; }
+.tool-orbit ellipse { fill: none; stroke: oklch(0.2 0 0 / 0.16); stroke-width: 1.25; stroke-dasharray: 1.5 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.tool-moon { fill: var(--ti); }
+.tool-stage-hero .tool-orbit { left: 50%; width: 268px; height: 268px; margin: -134px 0 0 -134px; }
+.tool-stage-hero .tool-orbit-2 { width: 196px; height: 196px; margin: -98px 0 0 -98px; animation-direction: reverse; animation-duration: 50s; }
+@keyframes tool-orbit { to { transform: rotate(360deg); } }
+
+/* Paper: the drawing sits on a sheet with a hairline edge and a lifted shadow. */
+.tool-paper { position: relative; display: block; overflow: hidden; border-radius: 9px; color: var(--foreground);
+  background: linear-gradient(180deg, var(--surface-2), color-mix(in oklab, var(--surface-2) 94%, var(--foreground)));
+  box-shadow: 0 0 0 0.5px oklch(0.2 0 0 / 0.1), 0 1px 2px oklch(0.2 0 0 / 0.06), 0 18px 26px -16px oklch(0.2 0 0 / 0.32); }
+.tool-paper::after { content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-130%);
+  background: linear-gradient(115deg, transparent 30%, oklch(1 0 0 / 0.85) 48%, color-mix(in oklab, var(--ti) 30%, transparent) 54%, transparent 70%); }
+.tool-art { position: absolute; left: 38%; top: 50%; width: 86px; height: 111px; margin: -56px 0 0 -43px; }
+.tool-art > .tool-paper { position: absolute; inset: 0; transition: transform 0.55s var(--ios-ease); }
+.tool-art > .tool-paper:not(.tool-paper-back) { transform: rotate(-5deg); }
+.tool-art > .tool-paper-back { transform: translate(12px, 3px) rotate(7deg); opacity: 0.7; }
+.tool-spell:hover .tool-art > .tool-paper:not(.tool-paper-back) { transform: translateY(-8px) rotate(-1deg) scale(1.04); }
+.tool-spell:hover .tool-art > .tool-paper-back { transform: translate(18px, 5px) rotate(11deg); }
+.tool-spell:hover .tool-paper::after { animation: tool-sweep 0.9s 0.1s ease-out; }
+.tool-paper .ta-l { fill: color-mix(in oklab, var(--foreground) 11%, transparent); }
+.tool-paper .ta-h { fill: color-mix(in oklab, var(--foreground) 40%, transparent); }
+.tool-paper .ta-o { fill: none; stroke: color-mix(in oklab, var(--foreground) 30%, transparent); }
+.tool-paper .ta-a { fill: var(--ti); }
+.tool-paper .ta-s { stroke: var(--ti); stroke-linecap: round; stroke-linejoin: round; }
+.tool-paper .ta-k { stroke: var(--surface-2); stroke-linecap: round; stroke-linejoin: round; }
+.tool-paper .ta-paper { fill: var(--surface-2); }
+.tool-thumb { width: 32px; height: 41px; flex-shrink: 0; border-radius: 6px; transform: rotate(-4deg); }
+
+/* Sparkles and the cast burst */
+.tool-spark { position: absolute; z-index: 1; fill: var(--ti); pointer-events: none; animation: tool-twinkle 3.4s ease-in-out infinite; }
+.tool-spell:hover .tool-spark { animation-duration: 1.7s; }
+@keyframes tool-twinkle { 0%, 100% { opacity: 0.5; transform: scale(0.7) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+.tool-ring { position: absolute; left: 50%; top: 50%; width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 50%; pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px var(--ti); opacity: 0; transform: scale(0.4); }
+.is-casting .tool-ring { animation: tool-ring 0.42s ease-out; }
+.is-casting .tool-spark { animation: tool-burst 0.42s var(--ios-ease) forwards; }
+.is-casting .tool-art > .tool-paper:not(.tool-paper-back) { animation: tool-pop 0.42s var(--ios-ease); }
+@keyframes tool-ring { 0% { opacity: 0.9; transform: scale(0.4); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes tool-burst { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(var(--bx, 0), var(--by, -20px)) scale(1.5) rotate(90deg); } }
+@keyframes tool-pop { 0%, 100% { transform: translateY(-8px) rotate(-1deg) scale(1.04); } 45% { transform: translateY(-14px) rotate(0deg) scale(1.12); } }
+.tool-spell:hover .tool-cta .action-chip svg { animation: tool-wand 0.6s var(--ios-ease); }
+@keyframes tool-wand { 30% { transform: rotate(-18deg) scale(1.1); } 65% { transform: rotate(10deg); } }
+.tool-popular { color: var(--ti); background: color-mix(in oklab, var(--ti) 12%, transparent); }
+
+/* Hero: describe-it bar and a fan of the three popular papers */
+.tool-spellbar { background: var(--surface); box-shadow: 0 0 0 1px var(--hairline), inset 0 1px 2px oklch(0.2 0 0 / 0.03), 0 10px 26px -20px oklch(0.2 0 0 / 0.3); transition: box-shadow 0.2s ease; }
+.tool-spellbar:focus-within { box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 55%, transparent), 0 0 0 4px color-mix(in oklab, var(--primary) 16%, transparent), 0 10px 26px -20px oklch(0.2 0 0 / 0.3); }
+.tool-fan { position: absolute; left: 50%; top: 50%; width: 118px; height: 152px; margin: -76px 0 0 -59px; animation: tool-float 6s ease-in-out infinite; }
+.tool-fan > .tool-paper { position: absolute; inset: 0; border-radius: 12px; transition: transform 0.6s var(--ios-ease); }
+.tool-fan-0 { transform: translate(-64px, 12px) rotate(-12deg); }
+.tool-fan-1 { z-index: 2; transform: translate(0, -6px) rotate(-1deg); }
+.tool-fan-2 { z-index: 1; transform: translate(64px, 14px) rotate(11deg); }
+.tool-hero:hover .tool-fan-0 { transform: translate(-80px, 8px) rotate(-16deg); }
+.tool-hero:hover .tool-fan-1 { transform: translate(0, -14px) rotate(0deg) scale(1.04); }
+.tool-hero:hover .tool-fan-2 { transform: translate(80px, 10px) rotate(15deg); }
+@keyframes tool-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+.dark .tool-stage::before { background-image: radial-gradient(circle, oklch(1 0 0 / 0.11) 0.9px, transparent 1.4px); }
+.dark .tool-orbit ellipse { stroke: oklch(1 0 0 / 0.16); }
+.dark .tool-paper { background: linear-gradient(180deg, oklch(0.31 0.004 286), oklch(0.27 0.004 286)); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.1), 0 0 0 0.5px oklch(0 0 0 / 0.6), 0 18px 28px -14px oklch(0 0 0 / 0.8); }
+.dark .tool-paper::after { background: linear-gradient(115deg, transparent 30%, oklch(1 0 0 / 0.2) 48%, color-mix(in oklab, var(--ti) 20%, transparent) 54%, transparent 70%); }
+.dark .tool-paper .ta-k { stroke: oklch(0.29 0.004 286); }
+.dark .tool-paper .ta-paper { fill: oklch(0.29 0.004 286); }
+.dark .tool-spellbar { box-shadow: 0 0 0 1px var(--hairline), inset 0 1px 2px oklch(0 0 0 / 0.3), 0 10px 26px -18px oklch(0 0 0 / 0.8); }
+@media (prefers-reduced-motion: reduce) {
+  .tool-orbit, .tool-spark, .tool-fan, .tool-paper::after { animation: none !important; }
+  .tool-art > .tool-paper, .tool-fan > .tool-paper { transition: none; }
+}

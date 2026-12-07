@@ -59,10 +59,10 @@ export function ProjectsPage() {
     <>
       <SectionHead eyebrow={actor && !roles[actor.role].allProjects ? "Assigned to you" : "Work"} title="Projects"
         sub={`${list.length} project${list.length === 1 ? "" : "s"} · ${live} in progress`}
-        right={canCreate ? <button onClick={() => { haptic(); setWizard(true); }} className="type-subhead flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><Plus className="h-4 w-4" /> New project</button> : undefined} />
+        right={canCreate ? <button data-tour="projects-new" onClick={() => { haptic(); setWizard(true); }} className="type-subhead flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><Plus className="h-4 w-4" /> New project</button> : undefined} />
 
       {/* summary strip */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div data-tour="projects-summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           ["In progress", String(live), "Active or in review"],
           ["Open", String(dueSoon), "Not completed yet"],
@@ -75,12 +75,15 @@ export function ProjectsPage() {
         ))}
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        <Segmented id="projects" value={filter} onChange={setFilter} items={[...(["all", "active", "review", "planning", "completed"] as const).map((x) => ({ id: x, label: x === "all" ? "All" : statusLabel[x] })), ...(archivedCount ? [{ id: "archived" as const, label: `Archived · ${archivedCount}` }] : [])]} />
+      <div data-tour="projects-filter" className="mt-6 flex flex-wrap items-center gap-2">
+        <Segmented id="projects" value={filter} onChange={setFilter} items={[
+          ...(["all", "active", "review", "planning", "completed"] as const).map((x) => ({ id: x, label: x === "all" ? "All" : statusLabel[x] })),
+          ...(archivedCount || filter === "archived" ? [{ id: "archived" as const, label: `Archived · ${archivedCount}` }] : []),
+        ]} />
         <label className="capsule flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-4 sm:max-w-xs"><Search className="h-4 w-4 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search projects" className="type-subhead min-w-0 flex-1 bg-transparent outline-none" /></label>
       </div>
 
-      <div key={filter} className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      <div key={filter} data-tour="projects-grid" className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <AnimatePresence>{shown.map((p, i) => <ProjectCard key={p.id} p={p} i={i} onOpen={() => setOpenId(p.id)} />)}</AnimatePresence>
         {canCreate && filter !== "archived" && (
           <motion.button layout="position" {...reveal(shown.length)} onClick={() => setWizard(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">

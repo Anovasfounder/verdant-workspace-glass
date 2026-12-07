@@ -23,10 +23,12 @@ export const haptic = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* 
 
 const CLOSE_MS = 300;
 
-export function SheetProvider({ current, onNavigate, sheets, children }: {
+export function SheetProvider({ current, onNavigate, sheets, toolbar, children }: {
   current: string | null;
   onNavigate: (id: string | null, opts: { replace: boolean }) => void;
   sheets: SheetDef[];
+  /** The page's top bar (search, new, bell, profile), repeated in every sheet's header so it's always in reach. */
+  toolbar?: ReactNode;
   children: ReactNode;
 }) {
   const def = sheets.find((s) => s.id === current) ?? null;
@@ -76,7 +78,7 @@ export function SheetProvider({ current, onNavigate, sheets, children }: {
   return (
     <SheetCtx.Provider value={value}>
       {children}
-      <SheetHost def={def} onClose={close} />
+      <SheetHost def={def} onClose={close} toolbar={toolbar} />
     </SheetCtx.Provider>
   );
 }
@@ -86,7 +88,7 @@ export function SheetScene({ children, className = "" }: { children: ReactNode; 
   return <main className={`sheet-scene origin-[var(--scene-origin,50%_0)] ${className}`}>{children}</main>;
 }
 
-function SheetHost({ def, onClose }: { def: SheetDef | null; onClose: () => void }) {
+function SheetHost({ def, onClose, toolbar }: { def: SheetDef | null; onClose: () => void; toolbar?: ReactNode }) {
   const [shown, setShown] = useState<SheetDef | null>(def);
   const [closing, setClosing] = useState(false);
   const [ready, setReady] = useState<string | null>(null);
@@ -124,7 +126,7 @@ function SheetHost({ def, onClose }: { def: SheetDef | null; onClose: () => void
 
   // Drag the handle down to dismiss (plain pointer events; transform only).
   const onDown = (e: React.PointerEvent) => {
-    if ((e.target as HTMLElement).closest("button")) return;
+    if ((e.target as HTMLElement).closest("button, input, a, [data-no-drag]")) return;
     const el = panel.current; if (!el) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drag.current = { y: e.clientY, t: performance.now(), dy: 0 };
@@ -155,10 +157,12 @@ function SheetHost({ def, onClose }: { def: SheetDef | null; onClose: () => void
         <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
           className={`relative z-10 flex shrink-0 cursor-grab touch-none items-center gap-3 px-4 pb-2 pt-2.5 transition-[background-color,box-shadow] duration-200 active:cursor-grabbing sm:px-6 ${scrolled ? "bg-background/90 shadow-[0_1px_0_oklch(0.2_0_0/0.07)]" : ""}`}>
           <span aria-hidden className="absolute left-1/2 top-2 h-[5px] w-10 -translate-x-1/2 rounded-full bg-foreground/15" />
-          <div aria-hidden={!scrolled} className={`min-w-0 flex-1 pt-3 transition-[opacity,transform] duration-200 ${scrolled ? "translate-y-0 opacity-100" : "translate-y-1.5 opacity-0"}`}>
+          <div aria-hidden={!scrolled} className={`min-w-0 flex-1 pt-3 transition-[opacity,transform] duration-200 ${toolbar ? "max-sm:hidden" : ""} ${scrolled ? "translate-y-0 opacity-100" : "translate-y-1.5 opacity-0"}`}>
             <p className="truncate text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">{shown.eyebrow ?? "Workspace"}</p>
             <p className="truncate text-[15px] font-semibold tracking-[-0.01em]">{shown.title}</p>
           </div>
+          {/* on phones the theme switch sits in the top-left corner, so the bar starts after it */}
+          {toolbar && <div data-no-drag className="mt-3 flex min-w-0 flex-1 justify-end max-sm:pl-[66px] sm:flex-none">{toolbar}</div>}
           <button onClick={onClose} aria-label="Close" className="gloss-btn mt-3 grid h-9 w-9 shrink-0 place-items-center rounded-full transition-transform duration-150 active:scale-[0.88]"><X className="h-4 w-4" /></button>
         </div>
         <div ref={scroller} onScroll={(e) => { const s = e.currentTarget.scrollTop > 70; if (s !== scrolled) setScrolled(s); }}

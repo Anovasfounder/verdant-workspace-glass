@@ -190,6 +190,15 @@ For a card that pairs a summary with the thing to do next, split it into two par
 - **`text-sheen`** is the panel heading that fades from secondary to primary label. Use it once per panel and never for body text.
 - In use: the client Amount due card and Current project delivery, and the freelancer Active project cards. Use it for new summary and action cards. Don't use it for list rows or dense tables.
 
+### 7c. Generate cards (Tools)
+
+Tools are the one place where cards feel a little magical, without breaking the calm system:
+
+- Same shell as §7b: `nest-card glass`, header (caption group, headline name, two-line subhead), `Groove`, `NestSlot`. No coloured or gradient card fills.
+- The slot is a **stage**: a faded dot field, a slow dashed orbit with an accent moon, a back sheet and a `ToolPaper` (a drawing of that document on a 96×124 sheet), plus five sparkles. The tool's accent (`tc-*` → `--ti`) appears only in the drawing, the sparkles, the moon and the Popular tag.
+- The action is an `ActionPill` "Generate" with a wand chip, bottom right of the stage. Pressing it "casts" (paper pop, ring, sparkles fly out, 420ms) before the wizard opens; with reduced motion it opens straight away.
+- A new tool needs a drawing in `art` (`Tools.tsx`) using the `ta-*` classes, never fixed colours, so it works in both themes.
+
 ## 8. Lists and rows
 
 - Row: min height 56 (avatar 40–44), padding 12, gap 12 from avatar to text.
@@ -252,6 +261,7 @@ The thread is the product. It should read like a professional messenger, not a f
 - **Every form uses this kit**, not only the wizards: add/edit dialogs (Add a lead, Add payment method, Request withdrawal, the Tools document generator), side sheets (lead notes), inline quick-adds inside cards (plan a post, request a change, QuickDock task), the client e-sign and revision sheets, and login/signup (`Auth.tsx` `Field`/`Input` wrap `Label`/`fieldCls`). Dialogs with fields are `Modal` with Cancel (`GhostBtn`) on the left and the action (`InkBtn`) on the right in the footer. Wrap a set of buttons (`Chips`, `Options`, `Segmented`) in `Label group` so the label isn't a click target. Search bars and chat composers are separate controls and keep their own look.
 - **Locked section:** `SectionGuard` shows a centred `metal` lock tile, `type-title-2` heading, one callout line and a gloss "Back to home" button. Never hide a section silently when someone deep-links to it.
 - **Toast:** bottom centre above the dock, `capsule`, M height, one line plus an optional action. Auto-dismiss after 3–4s.
+- **Product tour** (`Tour.tsx`, steps in `data/tours.ts`): first visit to a page or sheet that has a tour. First a small **ask card** (`pop-glass`, radius 28, bottom-left beside the dock on desktop, above the tab bar on phones): a still `hello` Lee, "Want a quick tour?" in headline, "N stops around X, about N seconds" in subhead, then "Not now" (text) and "Show me" (ink, M). It doesn't dim, take focus or block the page. "Show me" dims the screen (`tour-spot`: the lit hole's own shadow, a 2px light rim, no blur) and walks the spot from element to element with a **tip card** (`pop-glass`, radius 28, `p-5`, 340 wide) placed under the element, else above, else beside, never off screen: "2 of 5" footnote and "Skip tour" on top, title in headline, one subhead line of help, then dots, Back (`gloss-btn`) and Next / Done (ink). Esc or a tap on the dim skips; ← → step; Tab stays in the card. Any answer counts: it never asks on that page again (per person, `lib/tour.ts`). Profile menu → "Take the tour" replays the one for where you are. 3–5 steps; each step targets `data-tour="…"` and is skipped when that element isn't on screen. Z 90, like `Pop`.
 
 ---
 
@@ -374,4 +384,16 @@ Every icon follows the **GlossLine** system: `.claude/skills/glossline-icons/SKI
 - **Section map:** Home `home`, Projects `folder`, Leads `analytics`, Chats/Messages `chat`, Marketing `megaphone`, Clients `briefcase`, Documents `documents`, Money/Payments `wallet`, Tools `wand`, Team `users`, Settings `settings`, Connections `connections`. Quick dock: Meetings `calendar`, Calculator `calculator`, To-do `todo` (26px in the 44px buttons; the active ink button adds `on-ink` so the dark rendering shows).
 - **New glass icon:** from `client/`, write a JSON spec in `scripts/glossline/specs/<name>.json` (the source of truth, per the skill), render with `python3 scripts/glossline/glyph.py scripts/glossline/specs/<name>.json --out <tmp>` once per theme (`--themes light`, `--themes dark`), copy the two SVGs to `public/glossline/`, and add the name to `glossIcons`. Never edit `glyph.py`.
 - **Small UI icons** (buttons, inputs, rows) stay lucide, drawn to the GlossLine Line spec: one weight (1.75), round caps and joins, set once in `styles.css` (`svg.lucide`). Don't pass `strokeWidth`; only emphasis ticks are heavier (any `strokeWidth` ≥ 2.5 renders at 2.6).
+
+## 20. Living avatars (workspace users only)
+
+The signed-in workspace user's avatar is a small 3D clay character in the top bar (and the profile menu, and My profile). It is built part by part in SVG and acts out what the user is doing. Full spec, anatomy and how to add parts: `.claude/skills/avatars/SKILL.md`. Code: `src/components/avatar/`.
+
+- **Who:** freelancers, agency owners and teammates. **Never in the client portal**: `ClientTopPill` keeps the letter badge.
+- **Moods have one meaning each:** idle (blinks, eyes follow the pointer), hello (pointer over it, a poke), typing (any field), thinking (search open), paying (Money sheet), celebrate (money moved), sleepy (no activity for the nap time, or the tab hidden: closed eyes, nodding, Z z z), wake (first activity after a nap), sneeze (three quick pokes). Trigger them with `useAvatarContext` or `avatarEngine.pulse`, not by passing `mood` from a feature.
+- **Look:** handsome and cool, never babyish: grown-up proportions (smaller head on a longer neck, a defined jaw), almond eyes with calm, slightly lowered lids, low straight brows and a half-smile at rest. The big expressions are kept for moods.
+- **Colour:** vibrant on purpose (three-colour outfit palettes, contrasting backdrops, detailed fabric) and the same in both themes, like gifts and the wallet. Only the ring around the top-bar button follows the theme.
+- **Size:** 40px in the top bar (face framing; effects scale up below 56px), 52px in the profile menu, bust framing from 56px up, the stage at up to 300px.
+- **Motion:** transform/opacity only; the pointer parallax is two CSS variables; thumbnails are `still`; at most two live avatars per view; nothing loops under reduced motion.
+- **Characters are original.** Take finish and colour from references, never a recognisable character.
 

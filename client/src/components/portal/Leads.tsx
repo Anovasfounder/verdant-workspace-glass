@@ -230,19 +230,19 @@ export function LeadsPage({ top }: { top: ReactNode }) {
         </motion.div>
       )}</AnimatePresence>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div data-tour="leads-summary" className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <PipelineCard leads={leads} />
         <SourcesCard leads={leads} active={src} onPick={setSrc} />
         <QualityStack leads={leads} active={q} onPick={setQ} />
       </div>
 
-      <div className="mt-8 flex flex-col gap-3 md:flex-row md:items-center">
+      <div data-tour="leads-tools" className="mt-8 flex flex-col gap-3 md:flex-row md:items-center">
         <Segmented id="q" value={q} onChange={setQ} fill className="w-full md:w-auto" items={[{ id: "all", label: `All · ${leads.length}` }, ...qualities.map((x) => { const I = qIcon[x.id]; return { id: x.id, label: <><I className="h-3.5 w-3.5" />{x.label}</> }; })]} />
         <label className="input-capsule flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-4 md:max-w-xs"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search leads" className="w-full min-w-0 bg-transparent text-[13px] outline-hidden" /></label>
         <motion.button whileTap={{ scale: 0.95 }} onClick={() => setAdding(true)} className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-ink px-5 text-[13px] font-medium text-ink-foreground md:ml-auto"><Plus className="h-4 w-4" /> Add lead</motion.button>
       </div>
 
-      <div className="-mx-4 mt-5 snap-x snap-mandatory scroll-px-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:snap-none sm:px-0">
+      <div data-tour="leads-board" className="-mx-4 mt-5 snap-x snap-mandatory scroll-px-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:snap-none sm:px-0">
         <div className="grid grid-cols-[repeat(4,minmax(244px,1fr))] gap-3">
           {stages.map((s, i) => {
             const col = shown.filter((l) => l.stage === s.id);

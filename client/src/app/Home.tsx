@@ -7,23 +7,26 @@ import { MobileBar, Sidebar, TopPill } from "@/components/portal/Shell";
 import { ActionStack, Hero, Notifications, Projects, StatGrid } from "@/components/portal/HomeSections";
 import { navigateSheet } from "@/lib/navigate-sheet";
 import { SheetProvider, SheetScene } from "@/components/portal/Sheet";
+import { Tour } from "@/components/portal/Tour";
 import { freelancerSheets } from "@/components/portal/sheets";
 import { ViewingAsBanner, useAccess, useMyProjects } from "@/components/portal/Workspace";
 import { useWorkspaceData } from "@/data/workspace";
 import { toCard } from "@/data/projects";
 import { roles, type SectionId } from "@/data/team";
 import { firstName } from "@/lib/session";
+import { useProfile } from "@/lib/profile";
 
 
 export default function Home() {
   const sheet = useSearchParams().get("sheet");
   return (
-    <SheetProvider current={sheet ?? null} onNavigate={navigateSheet} sheets={freelancerSheets}>
+    <SheetProvider current={sheet ?? null} onNavigate={navigateSheet} sheets={freelancerSheets} toolbar={<TopPill inSheet />}>
       <div className="min-h-screen overflow-x-clip">
         <Sidebar />
         <MobileBar />
         <ViewingAsBanner />
         <QuickDock storageKey="freelancer-todo" />
+        <Tour page="home" />
         <SheetScene className="home-frame px-4 pb-32 pt-[80px] sm:px-6 md:pb-[var(--section)] md:pl-[128px] md:pr-[100px] min-[1800px]:pl-[152px] min-[1800px]:pr-[124px]">
           <div className="mx-auto w-full max-w-[1960px]">
           <HomeBody />
@@ -47,7 +50,10 @@ const HomeBody = memo(function HomeBody() {
   const myStats = stats.filter((s) => can(statSection[s.id] ?? "home"));
   const myActions = actions.filter((a) => can(actionSection[a.kind] ?? "home"));
   const who = actor ?? null;
-  const name = firstName(who?.name || session?.name || "there");
+  const display = useProfile().displayName.trim();
+  // Viewing as a teammate shows their name; otherwise the name you chose in My profile.
+  const viewing = !!session?.actingAs && session.actingAs !== session.userId;
+  const name = firstName((viewing ? who?.name : display) || who?.name || session?.name || "there");
   const eyebrow = `${session?.workspace ?? "Workspace"} · ${session?.kind === "agency" ? (who && who.role !== "owner" ? roles[who.role].label : "Agency") : "Freelancer"}`;
   return (
     <>
@@ -63,9 +69,9 @@ const HomeBody = memo(function HomeBody() {
         </Hero>
       </div>
       <div className="gap-s mt-[var(--section)] flex flex-col">
-        {myStats.length > 0 && <StatGrid stats={myStats} />}
+        {myStats.length > 0 && <div data-tour="stats"><StatGrid stats={myStats} /></div>}
         <div className="gap-s grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 lg:gap-g">
-          {myActions.length > 0 && <div className="flex min-w-0 lg:col-span-7"><ActionStack key={who?.id ?? "me"} items={myActions} /></div>}
+          {myActions.length > 0 && <div data-tour="actions" className="flex min-w-0 lg:col-span-7"><ActionStack key={who?.id ?? "me"} items={myActions} /></div>}
           <div className={`flex min-w-0 ${myActions.length ? "lg:col-span-5" : "lg:col-span-12"}`}><Notifications items={notices} /></div>
         </div>
         {can("projects") && <Projects key={who?.id ?? "me"} items={cards} />}
