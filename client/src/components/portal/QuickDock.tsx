@@ -43,9 +43,11 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
     // Phones: the panel opens above the dock (which shrinks to the open tool's button).
     // Desktop: it opens beside the dock, bottom edges aligned, so a tall panel never runs off the top.
     <div ref={root} className="quick-dock fixed bottom-20 right-3 z-40 flex flex-col items-end gap-3 sm:right-6 md:bottom-8 md:flex-row md:items-end">
+      {/* Slide only, no scale: scaling a parent of the blurred glass makes the browser draw the
+          page behind it unblurred and enlarged for a frame. */}
       <AnimatePresence mode="wait">
         {open && (
-          <motion.div key={open} initial="hidden" animate="shown" exit="hidden" variants={{ hidden: { y: 14, scale: 0.96, transition: { duration: 0.15 } }, shown: { y: 0, scale: 1, transition: spring } }} className="origin-bottom-right">
+          <motion.div key={open} initial="hidden" animate="shown" exit="hidden" variants={{ hidden: { y: 14, transition: { duration: 0.15 } }, shown: { y: 0, transition: spring } }}>
             {open === "meet" ? <MeetingsPanel onClose={() => setOpen(null)} /> : open === "todo" ? <TodoPanel key={accountKey} storageKey={accountKey} onClose={() => setOpen(null)} /> : open === "calc" ? <CalcPanel onClose={() => setOpen(null)} /> : <AssistantPanel who={audience} />}
           </motion.div>
         )}
@@ -63,9 +65,11 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
 }
 
 function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () => void }) {
-  const [list, setList] = useState<Todo[]>(useWorkspaceData().todos);
+  const fallback = useWorkspaceData().todos;
+  // Read the saved list before the first paint: loading it in an effect drew the sample
+  // tasks for one frame, so the panel flashed taller with someone else's data, then shrank.
+  const [list, setList] = useState<Todo[]>(() => { try { const v = localStorage.getItem(storageKey); if (v) return JSON.parse(v) as Todo[]; } catch { /* ignore */ } return fallback; });
   const [text, setText] = useState("");
-  useEffect(() => { try { const v = localStorage.getItem(storageKey); if (v) setList(JSON.parse(v)); } catch { /* ignore */ } }, [storageKey]);
   useEffect(() => { localStorage.setItem(storageKey, JSON.stringify(list)); }, [list, storageKey]);
   const done = list.filter((t) => t.done).length;
   const pct = list.length ? Math.round((done / list.length) * 100) : 0;

@@ -135,7 +135,7 @@ export function Modal({ title, sub, icon, onClose, children, footer, wide, size,
             <div className="min-w-0 flex-1"><p className="type-callout truncate font-semibold">{title}</p>{sub && <p className="type-footnote truncate text-muted-foreground">{sub}</p>}</div>
             <button type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"><X className="h-4 w-4" /></button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-7 pt-5 [scrollbar-width:thin]">{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-7 pt-5">{children}</div>
           {footer && <div className="flex items-center gap-2 border-t border-[var(--hairline)] px-6 py-4">{footer}</div>}
         </motion.div>
       </motion.div>
