@@ -55,7 +55,7 @@ Both app pages are wrapped in `Gate`: signed out → `/login`. Who is signed in 
 | `team` | `Team.tsx` | Agency owner/admin only. Account switcher, people (edit role, section toggles, project assignment, profile, remove, view as), roles × sections matrix, invite member (role defaults, sections, projects, invite link) |
 | `documents` | `FreelancerDocuments.tsx` | Paper-stack filters by type, every doc with its draft→sent→viewed→signed/paid steps, Send / Nudge / copy link, "Latest" activity |
 | `money` | `Money.tsx` | Manual vs Automatic, wallet methods, revenue, requests, funds + withdraw |
-| `tools` | `Tools.tsx` | 12 document generators with a 5-step wizard |
+| `tools` | `Tools.tsx` | 12 document generators with a 5-step wizard: describe-it hero, nest cards with a drawn paper per tool |
 
 | Sheet (client, on `/client`) | Component | What it shows |
 |---|---|---|
@@ -108,7 +108,7 @@ Pure helpers are tested in `src/test/`. These shapes are meant to become the dat
 
 White/soft-grey glass with green primary (oklch). Key custom utilities:
 `glass`, `glass-thin`, `gloss-btn`, `capsule`, `capsule-done`, `ink-ball`, `metal`, `stat-card` + `stat-{mint,lime,peach,rose}`,
-`tool-card` + `tc-{green,sky,peach,lilac,rose,lime}`, `leather`, `money-tile`, `tag-*`, `folder-back-*`/`folder-front-*`, `notif-badge`, `notch`, `bg-success`, `bg-progress`, `input-capsule`,
+`tool-spell` (stage, `tool-paper`, sparkles) + `tc-{green,sky,peach,lilac,rose,lime}`, `leather`, `money-tile`, `tag-*`, `folder-back-*`/`folder-front-*`, `notif-badge`, `notch`, `bg-success`, `bg-progress`, `input-capsule`,
 and for the widget look: `widget` / `widget-inner` (double-rim cards), `paper-thumb`, `receipt-edge` (torn paper), `slide-track`, `shimmer-text`.
 Fluid scale for home pages: `t-xs` … `t-hero`, `gap-g`, `gap-s`, `p-pad` (sizes grow from 1440px to 2560px wide). `pop-glass` = frosted popover surface; `sec-label`, `tategaki`, `enso-*` = the Japanese-inspired touches.
 Font: SF Pro Display stack with Geist fallback. Text selection and pinch-zoom are disabled globally.

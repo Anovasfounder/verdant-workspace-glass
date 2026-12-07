@@ -190,6 +190,15 @@ For a card that pairs a summary with the thing to do next, split it into two par
 - **`text-sheen`** is the panel heading that fades from secondary to primary label. Use it once per panel and never for body text.
 - In use: the client Amount due card and Current project delivery, and the freelancer Active project cards. Use it for new summary and action cards. Don't use it for list rows or dense tables.
 
+### 7c. Generate cards (Tools)
+
+Tools are the one place where cards feel a little magical, without breaking the calm system:
+
+- Same shell as §7b: `nest-card glass`, header (caption group, headline name, two-line subhead), `Groove`, `NestSlot`. No coloured or gradient card fills.
+- The slot is a **stage**: a faded dot field, a slow dashed orbit with an accent moon, a back sheet and a `ToolPaper` (a drawing of that document on a 96×124 sheet), plus five sparkles. The tool's accent (`tc-*` → `--ti`) appears only in the drawing, the sparkles, the moon and the Popular tag.
+- The action is an `ActionPill` "Generate" with a wand chip, bottom right of the stage. Pressing it "casts" (paper pop, ring, sparkles fly out, 420ms) before the wizard opens; with reduced motion it opens straight away.
+- A new tool needs a drawing in `art` (`Tools.tsx`) using the `ta-*` classes, never fixed colours, so it works in both themes.
+
 ## 8. Lists and rows
 
 - Row: min height 56 (avatar 40–44), padding 12, gap 12 from avatar to text.
