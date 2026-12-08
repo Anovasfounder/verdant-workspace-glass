@@ -1,6 +1,6 @@
 ---
 name: avatars
-description: Build, extend or fix Quicklee's living profile avatars, the 3D clay characters that sit in the top bar and react to what the user does (nap when idle, get excited while typing, money mode on payments, cheer, sneeze when poked). Use when the user asks to add or change an avatar, a character, a hair style, outfit, hat, expression or mood, the profile studio ("My profile"), or anything about how the avatar behaves.
+description: Build, extend or fix Quicklee's living profile avatars, the 3D clay characters that sit in the top bar and react to what the user does (nap when idle, get excited while typing, money mode on payments, cheer, sneeze when poked). Use when the user asks to add or change an avatar, a character, a hair style, outfit, hat, expression or mood, the avatar picker in "My profile", or anything about how the avatar behaves.
 ---
 
 # Quicklee avatars
@@ -20,7 +20,7 @@ expression has one meaning.
 | `src/components/avatar/engine.ts` | The mood engine (activity, typing, tab hidden, contexts, pulses), the gaze loop (eyes follow the pointer) and key hops |
 | `src/components/avatar/MyAvatar.tsx` | `MyAvatar`: the signed-in user's avatar from the profile store, live |
 | `src/lib/profile.ts` | `profileStore` (localStorage, per account), `useProfile`, `updateProfile` |
-| `src/components/portal/Profile.tsx` | The **My profile** sheet: stage, mood tester, library, Make it yours, names and behaviour |
+| `src/components/portal/Profile.tsx` | The **My profile** sheet, kept minimal on purpose (Quicklee is a SaaS, not a social app): a summary row, a character picker (the 15 presets, no part-by-part customization), name, headline and an "Animated avatar" toggle. Don't add customization, streaks or badges back |
 | `src/styles.css` → "Avatars" block | Parallax, breathing, blinks, mood motion, FX keyframes, reduced motion |
 
 ## Who gets an avatar
@@ -148,26 +148,15 @@ stays `idle`. Under reduced motion nothing loops and the eyes stay centred; expr
 
 - Only transform and opacity animate. Gaze writes two CSS variables per frame and stops when the eyes
   settle; avatars inside the page behind an open sheet are skipped.
-- Thumbnails (library, option pickers) are `still`: no loops, no gaze. At most two live avatars per view
-  (top bar plus the studio stage).
+- Thumbnails (the character picker) are `still`: no loops, no gaze. At most two live avatars per view
+  (top bar plus the profile summary).
 - One blur filter per avatar (soft shadows). No `backdrop-filter`, no per-frame React renders.
 
-## Streak flame and revenue medal (rewards)
-
-| File | What it holds |
-|---|---|
-| `src/data/rewards.ts` | Pure: visit log → streak (`currentStreak`, `bestStreak`, `lastWeek`), 6 flames (Spark 1d, Kindle 3d, Blaze 7d, Wildfire 14d, Blue flame 30d, Aurora 100d), 6 medals by last month's revenue (Silver from the start, Jade ₹25k, Gold ₹50k, Sapphire ₹1L, Amethyst ₹2.5L, Sunfire ₹5L). Tested in `src/test/rewards.test.ts` |
-| `src/lib/streak.ts` | `streakStore` (per account, browser), `useRecordVisit` (top bar counts today; milestone days pulse `celebrate`), `useStreak`, `useRevenueTier` (last value of `money.revenue.series`) |
-| `src/components/avatar/Rewards.tsx` | `Flame` and `Medal`: glossy sticker SVGs. Below 40 px: no glow, rays or sparkles. `still` stops loops; `locked` greys a medal |
-
-- Placement: streak pill in the freelancer `TopPill` (opens My profile), medal pinned to `MyAvatar` with `badge` (top bar, profile menu, studio stage), a streak + badge line in the profile menu, and the **Streak & badges** card in My profile (`ProfileRewards.tsx`).
-- Every workspace has a medal (Silver at ₹0), so real accounts show it before money is connected. /demo seeds a 23-day streak (`sampleStoreSeeds`). Never in the client portal.
-- CSS: "Rewards" block in `styles.css` (transform/opacity only; sparkles and rays take the tier's glow colour in light theme).
 
 ## Checklist
 
 - [ ] Reads at 40 px (top bar) and at 300 px (stage); FX scale up below 56 px
-- [ ] Every mood checked with the mood tester in My profile
+- [ ] Every mood checked (trigger with `avatarEngine.pulse(mood)`)
 - [ ] Light and dark theme; reduced motion
 - [ ] Client portal still shows the letter badge
 - [ ] `bun run test` passes (preset ids, `pickMood`)
