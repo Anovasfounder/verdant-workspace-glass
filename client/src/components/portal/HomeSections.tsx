@@ -90,7 +90,7 @@ const actionIcon = { Invoice: FileText, Revision: RefreshCw, "Follow-up": Bell }
  * Everything waiting on you, as one calm list: each row reads left to right (what, then
  * the one button that does it). Nothing is stacked or hidden behind another card.
  */
-export function ActionStack({ items, no = "01", title = "Needs your action" }: { items: ActionItem[]; no?: string; title?: string }) {
+export function ActionStack({ items, no = "01", title = "Needs your action", onDo }: { items: ActionItem[]; no?: string; title?: string; /** Does the row's action (send, remind…); the row then leaves the list. */ onDo?: (id: string) => void }) {
   const [list, setList] = useState(items);
   const [later, setLater] = useState<string[]>([]);
   const dismiss = (id: string) => setList((l) => l.filter((x) => x.id !== id));
@@ -125,7 +125,7 @@ export function ActionStack({ items, no = "01", title = "Needs your action" }: {
                         className="gloss-btn t-xs flex h-[clamp(36px,0.8vw+26px,46px)] items-center gap-1.5 rounded-full px-3.5 font-medium text-muted-foreground transition-colors hover:text-foreground">
                         <Bell className="h-4 w-4" /> Later
                       </button>
-                      <motion.button whileTap={{ scale: 0.95 }} onClick={() => dismiss(a.id)}
+                      <motion.button whileTap={{ scale: 0.95 }} onClick={() => { onDo?.(a.id); dismiss(a.id); }}
                         className="bg-success t-xs flex h-[clamp(36px,0.8vw+26px,46px)] items-center gap-1.5 rounded-full px-4 font-semibold text-primary-foreground">
                         <Check className="h-4 w-4 shrink-0" strokeWidth={3} /> {a.cta}
                       </motion.button>

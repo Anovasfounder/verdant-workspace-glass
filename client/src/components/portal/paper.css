@@ -1,0 +1,58 @@
+/* Documents as paper: a real sheet with grain, a lifted corner and ink stamps (DocPaper.tsx). */
+.doc-paper {
+  position: relative;
+  background:
+    radial-gradient(120% 80% at 10% 0%, oklch(1 0 0 / 0.9), transparent 60%),
+    linear-gradient(180deg, oklch(0.995 0.004 85), oklch(0.975 0.008 80));
+  color: oklch(0.22 0.01 60);
+  border-radius: 6px 6px 22px 6px;
+  box-shadow:
+    0 1px 0 oklch(1 0 0 / 0.8) inset,
+    0 0 0 1px oklch(0.2 0.01 60 / 0.05),
+    0 2px 4px -2px oklch(0.2 0.01 60 / 0.12),
+    0 24px 48px -24px oklch(0.2 0.02 60 / 0.35);
+}
+.doc-paper::before { /* paper grain */
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0.35; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .45  0 0 0 0 .4  0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+/* The peeled corner, bottom right (lifts a little more on hover) */
+.doc-curl { position: absolute; right: 0; bottom: 0; width: 46px; height: 46px; pointer-events: none; transition: width .35s cubic-bezier(.3,1.4,.5,1), height .35s cubic-bezier(.3,1.4,.5,1); }
+.doc-curl::before { /* the page underneath */
+  content: ""; position: absolute; inset: 0; border-bottom-right-radius: 22px;
+  background: linear-gradient(315deg, var(--background) 50%, transparent 50%);
+}
+.doc-curl::after { /* the folded flap */
+  content: ""; position: absolute; inset: 0; border-top-left-radius: 70% 60%;
+  background: linear-gradient(315deg, transparent 49%, oklch(0.86 0.01 80) 50%, oklch(0.99 0.004 85) 62%, oklch(0.93 0.008 80) 100%);
+  box-shadow: -6px -6px 12px -6px oklch(0.2 0.02 60 / 0.25);
+}
+.doc-paper:hover .doc-curl { width: 60px; height: 60px; }
+.doc-serif { font-family: "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
+.doc-script { font-family: "Snell Roundhand", "Segoe Script", "Brush Script MT", "Caveat", cursive; }
+.doc-rule { border-color: oklch(0.2 0.01 60 / 0.1); }
+.doc-muted { color: oklch(0.45 0.01 60); }
+.doc-input { width: 100%; border-radius: 8px; background: oklch(0.2 0.01 60 / 0.045); padding: 4px 8px; outline: none; }
+.doc-input:focus { box-shadow: 0 0 0 2px oklch(0.68 0.15 150 / 0.45); }
+
+/* Ink stamps */
+.doc-stamp {
+  position: absolute; right: 28px; top: 110px; transform: rotate(-12deg); pointer-events: none;
+  border: 3px solid currentColor; border-radius: 10px; padding: 4px 14px; font-weight: 800; letter-spacing: 0.12em; font-size: 22px;
+  opacity: 0.72; mix-blend-mode: multiply; text-transform: uppercase;
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60'><filter id='r'><feTurbulence baseFrequency='.7' numOctaves='2'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.6'/></filter><rect width='100%' height='100%' filter='url(%23r)'/></svg>");
+}
+.doc-stamp-paid, .doc-stamp-signed { color: oklch(0.52 0.15 150); }
+.doc-stamp-void, .doc-stamp-declined { color: oklch(0.55 0.2 25); }
+.doc-stamp-draft { color: oklch(0.55 0.02 60); }
+.doc-stamp-changes { color: oklch(0.6 0.15 60); }
+
+.dark .doc-paper { box-shadow: 0 0 0 1px oklch(1 0 0 / 0.06), 0 30px 60px -24px oklch(0 0 0 / 0.7); }
+
+/* Download = print just the paper (the browser's "Save as PDF") */
+@media print {
+  html.print-doc body * { visibility: hidden !important; }
+  html.print-doc .doc-paper, html.print-doc .doc-paper * { visibility: visible !important; }
+  html.print-doc .doc-paper { position: fixed !important; inset: 0 !important; margin: 0 !important; max-width: none !important; box-shadow: none !important; border-radius: 0 !important; transform: none !important; }
+  html.print-doc .doc-curl, html.print-doc .doc-noprint { display: none !important; }
+}

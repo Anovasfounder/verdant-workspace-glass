@@ -19,6 +19,7 @@ export const storeKeys = {
   members: "verdant-members:v4", projects: "verdant-projects:v4", clients: "verdant-clients:v4",
   meetings: "verdant-meetings:v2", connections: "verdant-connections:v2", automations: "verdant-automations:v2",
   subscription: "verdant-subscription:v2", tickets: "verdant-tickets:v2",
+  pipeline: "verdant-pipeline:v1",
 } as const;
 export const emptySubscription: Subscription = { plan: "free", cycle: "monthly", renews: "", method: { kind: "upi", label: "No payment method yet" } };
 export const membersStore = persisted<Member[]>(storeKeys.members, [ownerMember]);

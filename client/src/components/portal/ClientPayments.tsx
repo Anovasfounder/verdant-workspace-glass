@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BadgeCheck, Building2, Check, ChevronDown, Copy, CreditCard, Download, IndianRupee, Landmark, MessageCircle, Printer, ShieldCheck, Smartphone } from "lucide-react";
 import { gstSplit, markPaid, payOptions, planSummary, type ClientPayment, type Instalment, type PayVia } from "@/data/clientPayments";
 import { useWorkspaceData } from "@/data/workspace";
@@ -11,6 +11,9 @@ import { Thumb } from "./TopMenus";
 import { EventRow, SectionHead, SlideToAct, Toast, WeekCalendar, Widget, ease } from "./Widgets";
 import { Celebrate, type Celebration } from "./Gifts";
 import { reveal } from "./reveal";
+import { pipe, docOpener, pipelineStore, usePipeline } from "@/lib/pipeline-store";
+const pipelineDocs = () => pipelineStore.get().docs;
+import { downloadCsv } from "@/lib/download";
 
 const viaMeta: Record<PayVia, { label: string; tag: string; Icon: typeof CreditCard; saved: string }> = {
   upi: { label: "UPI", tag: "tag-lime", Icon: Smartphone, saved: "UPI app" },
@@ -19,6 +22,12 @@ const viaMeta: Record<PayVia, { label: string; tag: string; Icon: typeof CreditC
   bank: { label: "Bank transfer", tag: "tag-peach", Icon: Building2, saved: "NEFT / IMPS" },
 };
 type PayState = "idle" | "busy" | "done";
+/** The receipt the paper trail issued for an invoice number, if any. */
+function receiptFor(invoice: string) {
+  const docs = pipelineDocs();
+  const inv = docs.find((d) => d.kind === "invoice" && d.number === invoice);
+  return inv ? docs.find((d) => d.kind === "receipt" && d.parentId === inv.id)?.id ?? null : null;
+}
 
 /** The open payment request and who it's paid to. Only used under PaymentView, which renders when both exist. */
 function usePayment() {
@@ -49,7 +58,7 @@ function PayWidget({ via, setVia, state, confirming, onPay }: { via: PayVia; set
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex h-[76px] items-center gap-3 rounded-[26px] bg-success px-4 text-primary-foreground">
               <motion.span initial={{ scale: 0 }} animate={{ scale: [0, 1.25, 1] }} className="grid h-11 w-11 place-items-center rounded-full bg-white/25"><Check className="h-6 w-6" strokeWidth={3} /></motion.span>
               <div className="min-w-0 flex-1"><p className="text-[15px] font-semibold">₹{inr(req.amount)} paid</p><p className="truncate text-[12px] opacity-85">Your receipt is on its way to {client.user.email || "your email"}</p></div>
-              <button aria-label="Download receipt" className="grid h-10 w-10 place-items-center rounded-full bg-white/25"><Download className="h-4 w-4" /></button>
+              <button aria-label="Open receipt" onClick={() => { const r = receiptFor(req.invoice); if (r) docOpener.open(r); }} className="grid h-10 w-10 place-items-center rounded-full bg-white/25"><Download className="h-4 w-4" /></button>
             </motion.div>
           ) : confirming ? (
             <div className="flex h-[76px] items-center gap-3 rounded-[26px] bg-[oklch(0.62_0.13_150/0.12)] px-5">
@@ -227,12 +236,20 @@ function ReceiptPrinter() {
 /* ---------- History (Latest-style list with receipt thumbnails) ---------- */
 function History({ items, gstRate }: { items: ClientPayment[]; gstRate: number }) {
   const [open, setOpen] = useState<string | null>(null);
+  const trail = usePipeline();
+  // The receipt is a real document in the paper trail when there is one; otherwise a one-line CSV.
+  const receipt = (p: ClientPayment) => {
+    const r = trail.docs.find((d) => d.kind === "receipt" && trail.docs.find((x) => x.id === d.parentId)?.number === p.invoice);
+    if (r) docOpener.open(r.id);
+    else downloadCsv(`${p.receipt}.csv`, [["Receipt", "Invoice", "Paid for", "Date", "Method", "Reference", "Amount (INR)"], [p.receipt, p.invoice, p.title, p.date, viaMeta[p.via].label, p.ref, p.amount]]);
+  };
+  const statement = () => downloadCsv(`payments-${new Date().toISOString().slice(0, 10)}.csv`, [["Date", "Invoice", "Paid for", "Method", "Reference", "Amount (INR)"], ...items.map((p) => [p.date, p.invoice, p.title, viaMeta[p.via].label, p.ref, p.amount])]);
   const total = items.reduce((a, p) => a + p.amount, 0);
   return (
     <Widget i={4} className="p-2" innerClassName="px-4 pb-1">
       <div className="flex items-center justify-between border-b border-border/70 py-3">
         <p className="text-[13px] text-muted-foreground">Payment history · ₹{inr(total)} paid</p>
-        <button className="flex items-center gap-1 text-[12.5px] font-medium text-primary"><Download className="h-3.5 w-3.5" />Statement</button>
+        <button onClick={statement} className="flex items-center gap-1 text-[12.5px] font-medium text-primary"><Download className="h-3.5 w-3.5" />Statement</button>
       </div>
       <ul>
         <AnimatePresence initial={false}>
@@ -253,7 +270,7 @@ function History({ items, gstRate }: { items: ClientPayment[]; gstRate: number }
                       {[["Invoice", p.invoice], ["Reference", p.ref], ["Receipt", p.receipt], ["GST included", `₹${inr(gstSplit(p.amount, gstRate).gst)}`]].map(([k, v]) => (
                         <div key={k} className="min-w-0"><p className="text-muted-foreground">{k}</p><p className="truncate font-medium">{v}</p></div>
                       ))}
-                      <button className="col-span-2 mt-1 flex h-9 items-center justify-center gap-1.5 rounded-full bg-background text-[12.5px] font-medium shadow-soft sm:col-span-4"><Download className="h-3.5 w-3.5" />Download receipt</button>
+                      <button onClick={() => receipt(p)} className="col-span-2 mt-1 flex h-9 items-center justify-center gap-1.5 rounded-full bg-background text-[12.5px] font-medium shadow-soft sm:col-span-4"><Download className="h-3.5 w-3.5" />Download receipt</button>
                     </div>
                   </motion.div>
                 )}
@@ -306,12 +323,18 @@ function PaymentView() {
   const [toast, setToast] = useState<string | null>(null);
   const [cele, setCele] = useState<Celebration | null>(null);
   const s = planSummary(plan);
+  const company = useWorkspaceData().client.user.company;
+  const trail = usePipeline();
+  const invoice = trail.docs.find((d) => d.kind === "invoice" && d.number === req.invoice && d.client.toLowerCase() === company.toLowerCase());
+  // Paid somewhere else (the Documents viewer, or the studio recorded it): show it as paid here too.
+  useEffect(() => { if (invoice?.stage === "paid" && state !== "done") { setState("done"); setConfirming(false); setPlan((p) => markPaid(p, req.invoice, "Paid")); } }, [invoice?.stage]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pay = () => {
     setState("busy");
     setTimeout(() => {
       if (via === "bank") { setState("idle"); setConfirming(true); setToast(`${studio} will confirm your transfer`); return; }
       setState("done");
+      if (invoice) pipe.pay(invoice.id, via);
       setPlan((p) => markPaid(p, req.invoice, "Today"));
       setItems((l) => [{ id: `pay-${Date.now()}`, invoice: req.invoice, title: req.title, amount: req.amount, via, viaDetail: viaMeta[via].saved, date: "Today", ref: via === "upi" ? "UPI 433510298841" : "TXN 90417736", receipt: `RCPT-${req.invoice.replace(/\D/g, "")}` }, ...l]);
       const after = planSummary(markPaid(plan, req.invoice, "Today"));

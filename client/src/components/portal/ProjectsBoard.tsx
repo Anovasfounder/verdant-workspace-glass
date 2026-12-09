@@ -10,6 +10,7 @@ import { createProject, deleteProject, newId, setProgress, setProjectTeam, toggl
 import { dayMonth, todayIso } from "@/lib/dates";
 import { membersStore, useClientsWithProjects } from "@/lib/session";
 import { uid } from "@/lib/store";
+import { takeProjectPrefill } from "./projectPrefill";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, Slider, StepBody, StepRail, TermsSlider, areaCls, fieldCls, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
 import { NestSlot, SectionHead, Segmented, Switch, Toast } from "./Widgets";
@@ -349,7 +350,18 @@ function blank(): Draft {
 function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated: (p: ProjectFull) => void }) {
   const { agency, actor } = useAccess();
   const clients = useClientsWithProjects();
-  const [d, setD] = useState<Draft>(blank);
+  const [d, setD] = useState<Draft>(() => {
+    // Started from a won lead: client, name, brief and the proposal's prices are filled in.
+    const pre = takeProjectPrefill();
+    const base = blank();
+    if (!pre) return base;
+    const known = clients.find((c) => c.company.toLowerCase() === pre.client.company.toLowerCase());
+    return {
+      ...base, name: pre.name, brief: pre.brief,
+      ...(known ? { clientId: known.id } : { newClient: { name: pre.client.name, company: pre.client.company, email: "", phone: "" } }),
+      ...(pre.items.length ? { items: pre.items.map((x) => ({ id: uid("q"), label: x.label, qty: 1, rate: x.amount })) } : {}),
+    };
+  });
   const [busy, setBusy] = useState(false);
   const [at, setAt] = useState(0);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));

@@ -8,6 +8,7 @@ import { haptic, useSheet } from "./Sheet";
 import { Thumb } from "./TopMenus";
 import { SectionHead, Segmented, Widget, springy } from "./Widgets";
 import { Composer } from "./Composer";
+import { downloadStandIn } from "@/lib/download";
 
 type Filter = "all" | "revision" | "payment" | "file";
 const filters: { id: Filter; label: string }[] = [{ id: "all", label: "All" }, { id: "revision", label: "Revisions" }, { id: "payment", label: "Payments" }, { id: "file", label: "Files" }];
@@ -39,7 +40,7 @@ function Bubble({ m, last }: { m: CMsg; last: boolean }) {
     <div className={`flex w-[min(340px,80vw)] items-center gap-3 rounded-[22px] bg-surface-2 p-3 shadow-soft ${me ? "rounded-br-md" : "rounded-bl-md"}`}>
       <Thumb kind="signed" />
       <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold">{m.text}</p><p className="truncate text-[11px] text-muted-foreground">{m.meta}</p></div>
-      <button aria-label="Download" className="gloss-btn grid h-9 w-9 shrink-0 place-items-center rounded-full"><Download className="h-4 w-4" /></button>
+      <button aria-label="Download" onClick={() => downloadStandIn(m.text, "your studio")} className="gloss-btn grid h-9 w-9 shrink-0 place-items-center rounded-full"><Download className="h-4 w-4" /></button>
     </div>
   );
   else if (m.kind === "revision") body = (
@@ -132,8 +133,8 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
           <p className="type-headline mt-3">{chatWith.name}</p>
           <p className="type-footnote text-muted-foreground">{chatWith.studio} · {chatWith.replies}</p>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <button aria-label="Call" className="gloss-btn type-footnote flex h-11 items-center justify-center gap-1.5 rounded-full font-medium"><Phone className="h-4 w-4" /> Call</button>
-            <button aria-label="Email" className="gloss-btn type-footnote flex h-11 items-center justify-center gap-1.5 rounded-full font-medium"><Mail className="h-4 w-4" /> Email</button>
+            <button aria-label="Call on WhatsApp" onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(`Hi ${chatWith.name.split(" ")[0]}, can we hop on a quick call?`)}`, "_blank", "noopener")} className="gloss-btn type-footnote flex h-11 items-center justify-center gap-1.5 rounded-full font-medium"><Phone className="h-4 w-4" /> Call</button>
+            <button aria-label="Email" onClick={() => { window.location.href = `mailto:?subject=${encodeURIComponent(`Question for ${chatWith.studio}`)}`; }} className="gloss-btn type-footnote flex h-11 items-center justify-center gap-1.5 rounded-full font-medium"><Mail className="h-4 w-4" /> Email</button>
           </div>
         </Widget>
         <Widget i={1} className="min-h-0 flex-1" innerClassName="p-4 overflow-y-auto">

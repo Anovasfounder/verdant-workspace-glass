@@ -1,119 +1,235 @@
-import { AnimatePresence, motion } from "framer-motion";
-import { useMemo, useState } from "react";
-import { Bell, Check, Download, Link2, Send, Wand2 } from "lucide-react";
-import { useWorkspaceData } from "@/data/workspace";
-import { docSteps, kindLabel, stageIndex, waitingOnClient, type FDoc, type FDocKind } from "@/data/freelancerDocs";
-import type { ActivityThumb } from "@/data/activity";
+import { AnimatePresence, motion, type PanInfo } from "framer-motion";
+import { useEffect, useMemo, useState } from "react";
+import { Bell, ChevronRight, FilePlus2, FileSignature, FileText, Handshake, Plus, Receipt, Search, Send, ShieldCheck, Sparkles, Wallet, Wand2 } from "lucide-react";
+import { ago, draftLines, kindName, kindPlural, money, isOverdue, paginate, signedKind, totals, type PDoc, type PKind } from "@/data/pipeline";
+import { docOpener, pipe, toast, useNow, usePipeline } from "@/lib/pipeline-store";
+import { clientsStore } from "@/lib/session";
+import { Lee } from "@/components/brand/Brand";
 import { inr } from "./useCountUp";
 import { haptic, useSheet } from "./Sheet";
 import { Thumb } from "./TopMenus";
-import { SectionHead, Segmented, Toast, Widget, springy } from "./Widgets";
+import type { ActivityThumb } from "@/data/activity";
+import { Pager, SectionHead, Segmented, Widget } from "./Widgets";
+import { Chips, GhostBtn, InkBtn, Label, Modal, fieldCls, intent } from "./Forms";
+import { DocSteps } from "./DocPaper";
 import { reveal } from "./reveal";
+import { Pop } from "./Pop";
 
-const kindTone: Record<FDocKind, string> = { proposal: "tag-sky", contract: "tag-lilac", invoice: "tag-lime", nda: "tag-peach" };
-const thumbFor = (d: FDoc): ActivityThumb => (d.kind === "invoice" ? "receipt" : d.stage === "signed" ? "signed" : "doc");
+type Status = "all" | "action" | "waiting" | "overdue" | "done";
+const PAGE = 8;
+const kindIcon: Record<PKind, typeof FileText> = { proposal: FileText, contract: Handshake, nda: ShieldCheck, invoice: Receipt, receipt: Wallet };
+const thumbFor = (d: PDoc): ActivityThumb => (d.kind === "invoice" || d.kind === "receipt" ? "receipt" : d.stage === "signed" ? "signed" : "doc");
+const statusOf = (d: PDoc, now: string): Exclude<Status, "all"> =>
+  isOverdue(d, now) ? "overdue" : d.stage === "draft" || d.stage === "changes" ? "action" : d.stage === "sent" || d.stage === "viewed" ? "waiting" : "done";
 
-/* Tiny paper pair for the filter capsule: it fans open when its filter is picked. */
-function MiniPaper({ kind, on }: { kind: FDocKind; on: boolean }) {
-  return (
-    <span className="relative mr-0.5 inline-block h-[15px] w-[12px]" aria-hidden>
-      {[1, 0].map((k) => (
-        <motion.span key={k} initial={false} animate={on ? { rotate: k ? 16 : -8, x: k ? 4 : -1, y: k ? -1 : 0 } : { rotate: k ? 6 : 0, x: k ? 1.5 : 0, y: 0 }}
-          transition={{ type: "spring", stiffness: 520, damping: 22 }}
-          className="paper-thumb absolute inset-0 flex flex-col gap-[2px] rounded-[2.5px] p-[2px] pt-[2.5px]" style={{ zIndex: 2 - k }}>
-          {k === 0 && <><span className={`tag ${kindTone[kind]} h-[3px] w-[6px] rounded-full p-0`} />{[100, 75, 90].map((w, j) => <span key={j} className="h-px rounded-full bg-muted-foreground/40" style={{ width: `${w}%` }} />)}</>}
-        </motion.span>
-      ))}
-    </span>
-  );
+/** The one thing to do with a row, for the button and the swipe. */
+function primary(d: PDoc): { label: string; icon: typeof Send; run: () => void } | null {
+  if (d.stage === "draft") return { label: "Send", icon: Send, run: () => { pipe.send(d.id); toast.show(`${d.number} sent to ${d.contact.split(" ")[0]}`); } };
+  if (d.stage === "sent" || d.stage === "viewed") return { label: "Remind", icon: Bell, run: () => { pipe.nudge(d.id); toast.show(`Reminder sent to ${d.contact.split(" ")[0]}`); } };
+  return null;
 }
 
-function Steps({ d }: { d: FDoc }) {
-  const steps = docSteps(d.kind); const at = stageIndex(d);
+function DocRow({ d, i, now }: { d: PDoc; i: number; now: string }) {
+  const [hint, setHint] = useState(false);
+  const act = primary(d);
+  const end = (_: unknown, info: PanInfo) => { setHint(false); if (info.offset.x > 90 && act) { haptic(14); act.run(); } };
   return (
-    <div className="flex items-center gap-1" title={steps.join(" → ")}>
-      {steps.map((s, i) => (
-        <motion.span key={s} layout className={`h-1.5 rounded-full ${i <= at ? (d.overdue && i === at ? "bg-[oklch(0.66_0.2_25)]" : "bg-[oklch(0.68_0.15_150)]") : "bg-muted"}`}
-          animate={{ width: i === at ? 22 : 8 }} transition={springy} />
-      ))}
-      <span className={`ml-1.5 whitespace-nowrap text-[11px] font-medium capitalize ${d.overdue ? "text-destructive" : "text-muted-foreground"}`}>{d.overdue ? "Overdue" : d.stage}{d.views ? ` · ${d.views}×` : ""}</span>
-    </div>
-  );
-}
-
-function DocRow({ d, i, onSend, onNudge, nudged, onCopy }: { d: FDoc; i: number; onSend: () => void; onNudge: () => void; nudged: boolean; onCopy: () => void }) {
-  const finished = d.stage === "signed" || d.stage === "paid";
-  return (
-    <motion.li layout="position" {...reveal(i)}
-      className="flex items-center gap-3 border-b border-border/60 py-3 last:border-0">
-      <Thumb kind={thumbFor(d)} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[14px] font-medium">{d.name}</p>
-        <p className="truncate text-[12px] text-muted-foreground">{d.client} · {d.date}{d.amount ? ` · ₹${inr(d.amount)}` : ""}</p>
-        <div className="mt-1.5"><Steps d={d} /></div>
-      </div>
-      <div className="flex shrink-0 items-center gap-1.5">
-        <motion.button whileTap={{ scale: 0.88 }} onClick={onCopy} aria-label="Copy share link" className="gloss-btn hidden h-9 w-9 place-items-center rounded-full sm:grid"><Link2 className="h-4 w-4" /></motion.button>
-        {d.stage === "draft" ? (
-          <motion.button whileTap={{ scale: 0.92 }} onClick={onSend} aria-label="Send" className="bg-success flex h-10 w-10 items-center justify-center gap-1.5 rounded-full text-[12.5px] font-medium text-primary-foreground sm:h-9 sm:w-auto sm:px-3.5"><Send className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden sm:inline">Send</span></motion.button>
-        ) : finished ? (
-          <motion.button whileTap={{ scale: 0.88 }} aria-label="Download" className="gloss-btn grid h-10 w-10 sm:h-9 sm:w-9 place-items-center rounded-full"><Download className="h-4 w-4" /></motion.button>
-        ) : (
-          <motion.button whileTap={{ scale: 0.92 }} disabled={nudged} onClick={onNudge} aria-label={nudged ? "Nudged" : "Nudge"} className={`flex h-10 w-10 items-center justify-center gap-1.5 rounded-full text-[12.5px] font-medium sm:h-9 sm:w-auto sm:px-3.5 ${nudged ? "bg-accent text-accent-foreground" : "bg-ink text-ink-foreground"}`}>
-            {nudged ? <><Check className="h-4 w-4 sm:h-3.5 sm:w-3.5" strokeWidth={3} /><span className="hidden sm:inline">Nudged</span></> : <><span className="anim-bell grid"><Bell className="h-4 w-4 sm:h-3.5 sm:w-3.5" /></span><span className="hidden sm:inline">Nudge</span></>}
+    <motion.li layout="position" {...reveal(i)} className="relative">
+      {/* Swipe right on a phone to do the row's main action */}
+      {act && <span className={`absolute inset-y-1 left-0 flex items-center gap-1.5 pl-3 text-[12px] font-medium text-primary transition-opacity ${hint ? "opacity-100" : "opacity-0"}`}><act.icon className="h-4 w-4" />{act.label}</span>}
+      <motion.div drag={act ? "x" : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={{ left: 0, right: 0.5 }} dragSnapToOrigin
+        onDrag={(_, info) => setHint(info.offset.x > 40)} onDragEnd={end} className="relative flex touch-pan-y items-center gap-3 border-b border-border/60 bg-[var(--widget-inner,transparent)] py-3 last:border-0">
+        <button type="button" onClick={() => docOpener.open(d.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+          <Thumb kind={thumbFor(d)} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[14px] font-medium">{d.title} <span className="font-normal text-muted-foreground">· {d.number}</span></span>
+            <span className="block truncate text-[12px] text-muted-foreground">{d.client} · {kindName[d.kind]}{d.kind !== "nda" ? ` · ₹${inr(totals(d).total)}` : ""}{d.needsSignature && d.stage !== "signed" ? " · signature" : ""}</span>
+            <span className="mt-1.5 block"><DocSteps d={d} now={now} /></span>
+          </span>
+        </button>
+        {act ? (
+          <motion.button whileTap={{ scale: 0.92 }} onClick={() => { haptic(); act.run(); }} aria-label={act.label}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-full text-[12.5px] font-medium sm:h-9 sm:w-auto sm:px-3.5 ${d.stage === "draft" ? "bg-success text-primary-foreground" : "bg-ink text-ink-foreground"}`}>
+            <act.icon className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden sm:inline">{act.label}</span>
           </motion.button>
-        )}
-      </div>
+        ) : <button type="button" onClick={() => docOpener.open(d.id)} aria-label="Open" className="gloss-btn grid h-9 w-9 shrink-0 place-items-center rounded-full"><ChevronRight className="h-4 w-4" /></button>}
+      </motion.div>
     </motion.li>
   );
 }
 
+/* ---------- new document: Lee prices it, you check it ---------- */
+const kinds: { id: PKind; label: string }[] = [{ id: "proposal", label: "Proposal" }, { id: "contract", label: "Contract" }, { id: "invoice", label: "Invoice" }, { id: "nda", label: "NDA" }];
+export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }) {
+  const p = usePipeline();
+  const clients = clientsStore.use();
+  const [kind, setKind] = useState<PKind>(start);
+  const [client, setClient] = useState("");
+  const [contact, setContact] = useState("");
+  const [title, setTitle] = useState("");
+  const [amount, setAmount] = useState("");
+  const [due, setDue] = useState(7);
+  const [sign, setSign] = useState(true);
+  // Everyone the studio already knows: clients, plus companies from leads and past documents.
+  const known = useMemo(() => {
+    const m = new Map<string, string>();
+    clients.forEach((c) => m.set(c.company, c.name));
+    p.leads.forEach((l) => { if (l.company && l.company !== "—" && !m.has(l.company)) m.set(l.company, l.name); });
+    p.docs.forEach((d) => { if (!m.has(d.client)) m.set(d.client, d.contact); });
+    return [...m.entries()];
+  }, [clients, p.leads, p.docs]);
+  const pickClient = (v: string) => { setClient(v); const hit = known.find(([c]) => c.toLowerCase() === v.toLowerCase()); if (hit && !contact) setContact(hit[1]); };
+  const ok = !!client.trim() && (kind === "nda" || Number(amount) > 0);
+  const create = () => {
+    if (!ok) return;
+    const value = Number(amount) || 0;
+    const d = pipe.create({
+      kind, client, contact: contact || client, title: title || (kind === "nda" ? "Mutual NDA" : kindName[kind]),
+      lines: kind === "nda" ? [] : kind === "invoice" ? [{ label: title || "Work completed", amount: value }] : draftLines(title || "project", value),
+      needsSignature: signedKind(kind) && sign,
+      ...(kind === "invoice" ? { due: new Date(Date.now() + due * 86_400_000).toISOString() } : kind === "proposal" ? { due: new Date(Date.now() + 14 * 86_400_000).toISOString() } : {}),
+    }, kind === "proposal" || kind === "contract" ? "lee" : "you");
+    onClose();
+    docOpener.open(d.id);
+  };
+  return (
+    <Modal label="New document" title={`New ${kindName[kind].toLowerCase()}`} sub="Lee lays it out; you check it and send" icon={<FilePlus2 />} onClose={onClose}
+      footer={<><GhostBtn onClick={onClose}>Cancel</GhostBtn><span className="flex-1" /><InkBtn type="submit" form="new-doc" disabled={!ok}><Sparkles className="h-4 w-4" />Create & review</InkBtn></>}>
+      <form id="new-doc" className="space-y-6" onSubmit={(e) => { e.preventDefault(); create(); }}>
+        <Label group label="What is it?"><Chips items={kinds} value={kind} onChange={setKind} /></Label>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
+          <Label label="Client"><input autoFocus list="known-clients" value={client} onChange={(e) => pickClient(e.target.value)} placeholder="Company or person" className={fieldCls} />
+            <datalist id="known-clients">{known.map(([c]) => <option key={c} value={c} />)}</datalist></Label>
+          <Label label="Contact" hint="Who signs or pays"><input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Full name" className={fieldCls} /></Label>
+        </div>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
+          <Label label={kind === "invoice" ? "For" : "Project"}><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={kind === "invoice" ? "Design milestone" : "Online store"} className={fieldCls} /></Label>
+          {kind !== "nda" && <Label label="Amount" hint="Before GST · Lee splits it into phases"><input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} placeholder="50000" className={fieldCls} /></Label>}
+        </div>
+        {kind === "invoice" && <Label group label="Due in"><Chips items={[{ id: "0", label: "On receipt" }, { id: "7", label: "7 days" }, { id: "15", label: "15 days" }, { id: "30", label: "30 days" }]} value={String(due)} onChange={(v) => setDue(Number(v))} /></Label>}
+        {signedKind(kind) ? (
+          <label className="capsule flex items-center gap-3 rounded-[18px] px-4 py-3 text-[13px]">
+            <input type="checkbox" checked={sign} onChange={(e) => setSign(e.target.checked)} className="h-4 w-4 accent-[oklch(0.6_0.15_150)]" />
+            <span>Client signs it<span className="block text-[11.5px] text-muted-foreground">With a one-time code. Turn off for a read-only document.</span></span>
+          </label>
+        ) : <p className="flex items-center gap-2 text-[12px] text-muted-foreground"><Wallet className="h-4 w-4" />Invoices are paid, not signed — the client gets a pay link.</p>}
+        <button type="submit" hidden />
+      </form>
+    </Modal>
+  );
+}
+
+/* ---------- page ---------- */
 export function FreelancerDocumentsPage() {
-  const data = useWorkspaceData();
-  const [docs, setDocs] = useState(data.documents);
-  const [kind, setKind] = useState<FDocKind | "all">("all");
-  const [nudged, setNudged] = useState<string[]>([]);
-  const [toast, setToast] = useState<string | null>(null);
+  const p = usePipeline();
+  const now = useNow();
   const { open } = useSheet();
-  const list = useMemo(() => docs.filter((d) => kind === "all" || d.kind === kind), [docs, kind]);
-  const waiting = waitingOnClient(docs).length;
-  const drafts = docs.filter((d) => d.stage === "draft").length;
-  const docActivity = data.activity.freelancer.filter((a) => a.sheet === "documents" || a.icon === "paid");
+  const [kind, setKind] = useState<PKind | "all">("all");
+  const [status, setStatus] = useState<Status>("all");
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
+  const [creating, setCreating] = useState<PKind | null>(null);
+  const [menu, setMenu] = useState(false);
+  const want = intent.use();
+  useEffect(() => {
+    if (want === "new-invoice" && intent.take("new-invoice")) setCreating("invoice");
+    if (want === "new-proposal" && intent.take("new-proposal")) setCreating("proposal");
+  }, [want]);
+  useEffect(() => setPage(1), [kind, status, q]);
+
+  const m = money(p, now);
+  const docs = p.docs;
+  const awaitingSig = docs.filter((d) => d.needsSignature && (d.stage === "sent" || d.stage === "viewed")).length;
+  const list = useMemo(() => docs.filter((d) => (kind === "all" || d.kind === kind) && (status === "all" || statusOf(d, now) === status) && d.stage !== "void"
+    && `${d.title} ${d.number} ${d.client} ${d.contact}`.toLowerCase().includes(q.toLowerCase())), [docs, kind, status, q, now]);
+  const { items, page: at, pages } = paginate(list, page, PAGE);
+  const late = docs.filter((d) => isOverdue(d, now));
+  const latest = useMemo(() => docs.flatMap((d) => d.history.map((h) => ({ ...h, d }))).filter((h) => h.who === "client").sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3), [docs]);
+  const count = (s: Status) => docs.filter((d) => d.stage !== "void" && (s === "all" || statusOf(d, now) === s)).length;
+
+  const tiles: { id: Status; label: string; value: string; note: string; tone: string }[] = [
+    { id: "waiting", label: "Waiting on clients", value: String(count("waiting")), note: `${awaitingSig} need a signature`, tone: "stat-card stat-mint" },
+    { id: "overdue", label: "Overdue", value: `₹${inr(m.overdue)}`, note: `${m.overdueCount} invoice${m.overdueCount === 1 ? "" : "s"}`, tone: m.overdueCount ? "stat-card stat-rose" : "stat-card stat-lime" },
+    { id: "action", label: "Your move", value: String(count("action")), note: "Drafts & change requests", tone: "stat-card stat-peach" },
+    { id: "done", label: "Collected this month", value: `₹${inr(m.collectedThisMonth)}`, note: `₹${inr(m.outstanding)} still out`, tone: "stat-card stat-lime" },
+  ];
 
   return (
     <>
-      <SectionHead eyebrow="Proposals · contracts · invoices" title="Documents" sub={`${waiting} waiting on clients · ${drafts} draft${drafts === 1 ? "" : "s"}`}
-        right={<motion.button whileTap={{ scale: 0.95 }} onClick={() => open("tools")} className="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[13px] font-medium text-ink-foreground"><Wand2 className="h-4 w-4" />Create new</motion.button>} />
+      <SectionHead eyebrow="Proposals · contracts · invoices" title="Documents" sub={`${count("waiting")} waiting on clients · ${count("action")} need you`}
+        right={
+          <div className="relative">
+            <motion.button whileTap={{ scale: 0.95 }} onClick={() => { haptic(); setMenu((v) => !v); }} aria-expanded={menu} className="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[13px] font-medium text-ink-foreground"><Plus className="h-4 w-4" />New</motion.button>
+            <Pop open={menu} onClose={() => setMenu(false)} width={280} label="New document">
+              <ul className="flex flex-col gap-0.5">
+                {kinds.map(({ id, label }) => { const I = kindIcon[id]; return (
+                  <li key={id}><button type="button" onClick={() => { setMenu(false); setCreating(id); }} className="flex w-full items-center gap-3 rounded-[16px] px-3 py-2.5 text-left hover:bg-muted/70">
+                    <span className="gloss-btn grid h-9 w-9 place-items-center rounded-[12px]"><I className="h-4 w-4" /></span>
+                    <span><span className="block text-[14px]">{label}</span><span className="block text-[11.5px] text-muted-foreground">{signedKind(id) ? "Client signs it" : "Client pays it"}</span></span>
+                  </button></li>); })}
+              </ul>
+              <button type="button" onClick={() => { setMenu(false); open("tools"); }} className="mt-2 flex h-12 w-full items-center justify-between rounded-[18px] bg-ink px-4 text-[13px] font-semibold text-ink-foreground">More generators<Wand2 className="h-4 w-4" /></button>
+            </Pop>
+          </div>
+        } />
+
       <div className="flex min-w-0 flex-col gap-5">
-        <Widget i={1} className="p-2" innerClassName="px-3 pb-1">
-          <p className="border-b border-border/70 px-1 py-3 text-[13px] text-muted-foreground">Latest</p>
-          <ul className="grid grid-cols-1 divide-y divide-border/60 md:grid-cols-3 md:divide-x md:divide-y-0">{docActivity.map((a) => (
-            <li key={a.id} className="flex items-center gap-3 px-1 py-3 md:px-4 md:first:pl-1 md:last:pr-1">
-              <div className="min-w-0 flex-1"><p className="truncate text-[14px]"><span className="font-medium">{a.subject}</span> <span className="text-muted-foreground">{a.verb}</span></p><p className="text-[12px] text-muted-foreground">{a.time}</p></div>
-              <Thumb kind={a.thumb} />
-            </li>))}
-          </ul>
-        </Widget>
-        <Segmented id="doc-kind" value={kind} onChange={setKind} className="w-fit"
-          items={[{ id: "all", label: `All · ${docs.length}` }, ...(Object.keys(kindLabel) as FDocKind[]).map((k) => ({ id: k, label: <><MiniPaper kind={k} on={kind === k} />{kindLabel[k]}<span className="opacity-60">{docs.filter((d) => d.kind === k).length}</span></> }))]} />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {tiles.map((t, i) => (
+            <motion.button key={t.id} {...reveal(i)} whileTap={{ scale: 0.97 }} onClick={() => setStatus(status === t.id ? "all" : t.id)} aria-pressed={status === t.id}
+              className={`${t.tone} relative rounded-[26px] p-4 text-left transition-shadow ${status === t.id ? "ring-2 ring-foreground/25" : ""}`}>
+              <p className="text-[12px] opacity-70">{t.label}</p><p className="display-num mt-1 text-[24px] leading-none sm:text-[28px]">{t.value}</p><p className="mt-1.5 truncate text-[11.5px] opacity-70">{t.note}</p>
+            </motion.button>
+          ))}
+        </div>
+
+        {late.length > 0 && (
+          <div className="capsule flex items-center gap-3 rounded-full py-1.5 pl-2 pr-1.5">
+            <Lee mood="searching" size={30} flat />
+            <p className="min-w-0 flex-1 truncate text-[12.5px]"><b className="font-semibold">{late.length} overdue</b> <span className="text-muted-foreground">· Lee has a polite reminder ready for each</span></p>
+            <button type="button" onClick={() => { late.forEach((d) => pipe.nudge(d.id)); haptic(14); toast.show(`${late.length} reminder${late.length > 1 ? "s" : ""} sent`); }} className="h-9 shrink-0 rounded-full bg-ink px-4 text-[12.5px] font-medium text-ink-foreground">Remind {late.length > 1 ? "all" : ""}</button>
+          </div>
+        )}
+
+        {latest.length > 0 && (
+          <Widget i={1} className="p-2" innerClassName="px-3 pb-1">
+            <p className="border-b border-border/70 px-1 py-3 text-[13px] text-muted-foreground">Latest from clients</p>
+            <ul className="grid grid-cols-1 divide-y divide-border/60 md:grid-cols-3 md:divide-x md:divide-y-0">{latest.map((h) => (
+              <li key={h.d.id + h.at}><button type="button" onClick={() => docOpener.open(h.d.id)} className="flex w-full items-center gap-3 px-1 py-3 text-left md:px-4">
+                <span className="min-w-0 flex-1"><span className="block truncate text-[14px]"><span className="font-medium">{h.d.number}</span> <span className="text-muted-foreground">{h.text.replace(" by client", "").toLowerCase()}</span></span><span className="block text-[12px] text-muted-foreground">{h.d.client} · {ago(h.at, now)}</span></span>
+                <Thumb kind={thumbFor(h.d)} />
+              </button></li>))}
+            </ul>
+          </Widget>
+        )}
+
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+          <Segmented id="doc-kind" value={kind} onChange={setKind} className="w-full md:w-auto"
+            items={[{ id: "all", label: `All · ${docs.filter((d) => d.stage !== "void").length}` }, ...(["proposal", "contract", "nda", "invoice", "receipt"] as PKind[]).map((k) => ({ id: k, label: <>{kindPlural[k]}<span className="opacity-60">{docs.filter((d) => d.kind === k && d.stage !== "void").length}</span></> }))]} />
+          <label className="input-capsule flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-4 md:ml-auto md:max-w-xs"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search number, client…" className="w-full min-w-0 bg-transparent text-[13px] outline-hidden" /></label>
+        </div>
+
         <Widget i={2} className="p-2" innerClassName="px-4 pb-1">
           <div className="flex items-center justify-between border-b border-border/70 py-3">
-            <p className="text-[13px] text-muted-foreground">{kind === "all" ? "All documents" : kindLabel[kind]} · {list.length}</p>
-            {kind !== "all" && <button onClick={() => setKind("all")} className="text-[12.5px] font-medium text-primary">Show all</button>}
+            <p className="text-[13px] text-muted-foreground">{status === "all" ? (kind === "all" ? "All documents" : kindPlural[kind]) : tiles.find((t) => t.id === status)?.label} · {list.length}</p>
+            {(status !== "all" || kind !== "all" || q) && <button type="button" onClick={() => { setStatus("all"); setKind("all"); setQ(""); }} className="text-[12.5px] font-medium text-primary">Show all</button>}
           </div>
-          <ul key={kind}>
-            <AnimatePresence>
-              {list.map((d, i) => (
-                <DocRow key={d.id} d={d} i={i} nudged={nudged.includes(d.id)}
-                  onSend={() => { haptic(14); setDocs((l) => l.map((x) => (x.id === d.id ? { ...x, stage: "sent", date: "Today" } : x))); setToast(`Sent to ${d.client}`); }}
-                  onNudge={() => { haptic(); setNudged((n) => [...n, d.id]); setToast(`Friendly reminder sent to ${d.client}`); }}
-                  onCopy={() => { navigator.clipboard?.writeText(`https://arjun.studio/d/${d.id}`).catch(() => {}); haptic(); setToast("Share link copied"); }} />
-              ))}
-            </AnimatePresence>
+          <ul key={`${kind}-${status}-${at}`}>
+            <AnimatePresence>{items.map((d, i) => <DocRow key={d.id} d={d} i={i} now={now} />)}</AnimatePresence>
           </ul>
+          {!list.length && (
+            <div className="flex flex-col items-center gap-3 py-12 text-center">
+              <Lee mood="snoozing" size={56} flat />
+              <p className="text-[13px] text-muted-foreground">{docs.length ? "Nothing matches." : "No documents yet. Start with a proposal — Lee will price it from a one-line brief."}</p>
+              {!docs.length && <InkBtn onClick={() => setCreating("proposal")}><FileSignature className="h-4 w-4" />New proposal</InkBtn>}
+            </div>
+          )}
+          <p className="hidden pb-2 pt-1 text-center text-[11px] text-muted-foreground max-sm:block">Swipe a row right to send or remind</p>
         </Widget>
+        <Pager page={at} pages={pages} onChange={setPage} />
       </div>
-      <Toast msg={toast} onDone={() => setToast(null)} />
+
+      <AnimatePresence>{creating && <NewDoc key="new" start={creating} onClose={() => setCreating(null)} />}</AnimatePresence>
     </>
   );
 }

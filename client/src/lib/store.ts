@@ -6,6 +6,9 @@ const scopeSubscribers = new Set<() => void>();
 const scopeSeeds = new Map<string, Record<string, unknown>>();
 /** Scopes whose seeded stores come from the database: kept in memory, never in localStorage. */
 const serverScopes = new Set<string>();
+/** Account scopes that read and write another scope's shared stores (the demo client sees the demo studio's paperwork). */
+const scopeAliases = new Map<string, string>();
+export function shareScope(from: string, to: string) { scopeAliases.set(from, to); }
 
 /**
  * Switches the stores to an account. `seeds` replace the stores' starting values; with
@@ -29,11 +32,19 @@ export function setAccountScope(accountId: string, seeds?: Record<string, unknow
 export const usesServerData = () => serverScopes.has(accountScope);
 const inServerScope = (key: string) => serverScopes.has(accountScope) && !!scopeSeeds.get(accountScope) && key in scopeSeeds.get(accountScope)!;
 
-export function persisted<T>(key: string, seed: T) {
+export function persisted<T>(key: string, seed: T, opts: { shared?: boolean } = {}) {
   let value = seed;
   let loadedKey: string | undefined;
   const subs = new Set<() => void>();
-  const storageKey = () => accountScope ? `${key}:account:${accountScope}` : key;
+  const scope = () => (opts.shared ? scopeAliases.get(accountScope) ?? accountScope : accountScope);
+  const storageKey = () => scope() ? `${key}:account:${scope()}` : key;
+  // Shared stores follow other tabs: a client signing in one tab shows up in the studio's tab at once.
+  let listening = false;
+  const listen = () => {
+    if (listening || !opts.shared || typeof window === "undefined") return;
+    listening = true;
+    window.addEventListener("storage", (e) => { if (e.key === storageKey()) { loadedKey = undefined; load(); subs.forEach((f) => f()); } });
+  };
   const load = () => {
     const currentKey = storageKey();
     if (loadedKey === currentKey || typeof window === "undefined") return;
@@ -50,6 +61,7 @@ export function persisted<T>(key: string, seed: T) {
     subs.forEach((f) => f());
   };
   const subscribe = (f: () => void) => {
+    listen();
     subs.add(f);
     scopeSubscribers.add(f);
     return () => { subs.delete(f); scopeSubscribers.delete(f); };

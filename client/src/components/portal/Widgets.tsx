@@ -307,3 +307,16 @@ export function EventRow({ color, title, sub, right, done }: { color: string; ti
     </div>
   );
 }
+
+/** "‹ Page 1/5 ›" pill under long lists. Hidden when everything fits on one page. */
+export function Pager({ page, pages, onChange, className = "" }: { page: number; pages: number; onChange: (p: number) => void; className?: string }) {
+  if (pages <= 1) return null;
+  const go = (p: number) => { if (p >= 1 && p <= pages && p !== page) { haptic(); onChange(p); } };
+  return (
+    <nav aria-label="Pages" className={`glass-thin pill-glass mx-auto flex h-11 w-fit items-center gap-1 rounded-full px-1.5 shadow-soft ${className}`}>
+      <button type="button" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Previous page" className="grid h-8 w-8 place-items-center rounded-full text-[18px] leading-none disabled:opacity-30 hover:bg-foreground/[0.06]">‹</button>
+      <span className="min-w-[78px] text-center text-[13px] tabular-nums" aria-live="polite">Page {page}/{pages}</span>
+      <button type="button" onClick={() => go(page + 1)} disabled={page >= pages} aria-label="Next page" className="grid h-8 w-8 place-items-center rounded-full text-[18px] leading-none disabled:opacity-30 hover:bg-foreground/[0.06]">›</button>
+    </nav>
+  );
+}

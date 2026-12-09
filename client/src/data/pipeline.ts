@@ -1,0 +1,397 @@
+// The studio's paper trail, end to end: lead → proposal → contract (+ NDA) → invoices → payments → receipts.
+//
+// One record set that both portals read. The freelancer sends; the client signs only the
+// documents that need a signature (proposals, contracts, NDAs) and pays invoices; every step
+// lands in the document's history, moves the lead, and shows up in Money.
+// Everything here is pure (state in, new state out) so the rules are tested in src/test/pipeline.test.ts.
+import type { Lead } from "./leads";
+
+export type PKind = "proposal" | "contract" | "nda" | "invoice" | "receipt";
+/** draft → sent → viewed → signed / paid. "changes" = the client asked for edits; "void" = cancelled. */
+export type PStage = "draft" | "sent" | "viewed" | "signed" | "changes" | "declined" | "paid" | "void";
+export type PWho = "you" | "client" | "lee";
+export type PayVia = "upi" | "card" | "netbanking" | "bank" | "cash";
+
+export interface PLine { id: string; label: string; amount: number }
+export interface PEvent { at: string; who: PWho; text: string }
+export interface PDoc {
+  id: string;
+  kind: PKind;
+  number: string;
+  title: string;
+  /** The company the document is for (matches the client portal's company). */
+  client: string;
+  /** The person who signs or pays. */
+  contact: string;
+  leadId?: string;
+  /** The document this one came from: a contract from its proposal, a receipt from its invoice. */
+  parentId?: string;
+  stage: PStage;
+  /** Only proposals, contracts and NDAs are signed. Invoices and receipts never ask for a signature. */
+  needsSignature: boolean;
+  /** Work lines before GST. */
+  lines: PLine[];
+  gstRate: number;
+  terms: string[];
+  created: string;
+  due?: string;
+  views: number;
+  signedBy?: string;
+  signedAt?: string;
+  paidAt?: string;
+  paidVia?: PayVia;
+  /** What the client asked to change, or why they declined. */
+  note?: string;
+  history: PEvent[];
+}
+export interface PPayment { id: string; docId: string; number: string; client: string; amount: number; via: PayVia; at: string }
+export interface Pipeline { leads: Lead[]; docs: PDoc[]; payments: PPayment[]; counters: Record<PKind, number> }
+
+export const emptyPipeline: Pipeline = { leads: [], docs: [], payments: [], counters: { proposal: 0, contract: 0, nda: 0, invoice: 0, receipt: 0 } };
+
+export const kindName: Record<PKind, string> = { proposal: "Proposal", contract: "Contract", nda: "NDA", invoice: "Invoice", receipt: "Receipt" };
+export const kindPlural: Record<PKind, string> = { proposal: "Proposals", contract: "Contracts", nda: "NDAs", invoice: "Invoices", receipt: "Receipts" };
+const prefix: Record<PKind, string> = { proposal: "PRO", contract: "CON", nda: "NDA", invoice: "INV", receipt: "RCT" };
+/** Signing is part of the document itself: only agreements are signed. */
+export const signedKind = (k: PKind) => k === "proposal" || k === "contract" || k === "nda";
+export const payVia: { id: PayVia; label: string }[] = [
+  { id: "upi", label: "UPI" }, { id: "bank", label: "Bank transfer" }, { id: "card", label: "Card" }, { id: "netbanking", label: "Net banking" }, { id: "cash", label: "Cash" },
+];
+
+const DAY = 86_400_000;
+const lineId = () => `ln-${Math.random().toString(36).slice(2, 9)}`;
+export const addDays = (iso: string, days: number) => new Date(Date.parse(iso) + days * DAY).toISOString();
+
+/* ---------- money ---------- */
+
+export function totals(d: Pick<PDoc, "lines" | "gstRate">) {
+  const sub = d.lines.reduce((s, l) => s + l.amount, 0);
+  const gst = Math.round(sub * d.gstRate);
+  return { sub, gst, total: sub + gst };
+}
+export const totalOf = (d: Pick<PDoc, "lines" | "gstRate">) => totals(d).total;
+
+/** Splits `value` into parts by weight; the parts are whole rupees and add up exactly. */
+export function splitByWeight(value: number, weights: number[]) {
+  const sum = weights.reduce((a, b) => a + b, 0) || 1;
+  const parts = weights.map((w) => Math.floor((value * w) / sum));
+  const rest = value - parts.reduce((a, b) => a + b, 0);
+  if (parts.length) parts[parts.length - 1]! += rest;
+  return parts;
+}
+
+/* ---------- Lee: drafts that save typing ---------- */
+
+const phasePlans: { test: RegExp; phases: [string, number][] }[] = [
+  { test: /store|shop|commerce|catalogue|catalog/i, phases: [["Discovery & product setup", 15], ["Store design", 30], ["Build, payments & shipping", 40], ["Launch & training", 15]] },
+  { test: /brand|identity|logo/i, phases: [["Research & moodboard", 25], ["Logo & identity system", 50], ["Brand guidelines", 25]] },
+  { test: /app|portal|booking|dashboard|platform/i, phases: [["Discovery & user flows", 15], ["UI design", 30], ["Build", 40], ["Testing & launch", 15]] },
+  { test: /audit|review|research/i, phases: [["Audit", 60], ["Report & recommendations", 40]] },
+  { test: /landing|website|site|web/i, phases: [["Discovery & content plan", 20], ["Design", 35], ["Build", 35], ["Launch", 10]] },
+];
+/** Lee splits an enquiry into priced phases, from what the lead needs. */
+export function draftLines(need: string, value: number): PLine[] {
+  const plan = phasePlans.find((p) => p.test.test(need))?.phases ?? [["Discovery", 20], ["Design & build", 65], ["Delivery & handover", 15]];
+  const amounts = splitByWeight(Math.max(0, Math.round(value)), plan.map(([, w]) => w));
+  return plan.map(([label], i) => ({ id: lineId(), label, amount: amounts[i] ?? 0 }));
+}
+
+export const defaultTerms: Record<PKind, string[]> = {
+  proposal: ["Valid for 14 days.", "Includes 2 rounds of revisions per phase.", "50% advance to start, 50% on delivery."],
+  contract: ["Work starts once the advance is paid.", "2 revision rounds included; extra rounds billed separately.", "You own the final files once paid in full.", "Either side can end the contract with 7 days' notice; finished work is billed."],
+  nda: ["Both sides keep each other's business information private.", "Lasts 2 years from signing.", "Doesn't cover information that's already public."],
+  invoice: ["Pay by UPI or bank transfer.", "Please quote the invoice number with your payment."],
+  receipt: ["Thank you. This receipt confirms your payment."],
+};
+
+/** A friendly (or, when it's late, firmer) reminder, ready to send. */
+export function leeReminder(d: PDoc, studio: string, now: string): string {
+  const first = d.contact.split(" ")[0] || d.contact;
+  const late = overdueDays(d, now);
+  if (d.kind === "invoice") {
+    const amt = "₹" + totalOf(d).toLocaleString("en-IN");
+    return late > 0
+      ? `Hi ${first}, invoice ${d.number} for ${amt} was due ${late} day${late === 1 ? "" : "s"} ago. Could you take a look today? You can pay by UPI from the link in one tap. Thanks! — ${studio}`
+      : `Hi ${first}, a gentle reminder that invoice ${d.number} for ${amt} is due${d.due ? ` on ${shortDate(d.due)}` : " soon"}. The pay link is ready whenever you are. — ${studio}`;
+  }
+  return d.views > 1
+    ? `Hi ${first}, I saw you had a look at the ${kindName[d.kind].toLowerCase()} — happy to walk through anything on a 10-minute call. Otherwise you can sign right from the link. — ${studio}`
+    : `Hi ${first}, sharing the ${kindName[d.kind].toLowerCase()} (${d.number}) again in case it got buried. It takes about a minute to review and sign. — ${studio}`;
+}
+
+/** First reply / follow-up for a lead, by where it stands. */
+export function leeFollowUp(l: Lead, studio: string): string {
+  const first = l.name.split(" ")[0] || l.name;
+  if (l.stage === "new") return `Hi ${first}, thanks for reaching out about ${l.need.toLowerCase()}! I'd love to learn more. Are you free for a 20-minute call this week? — ${studio}`;
+  if (l.stage === "contacted") return `Hi ${first}, great speaking with you. I'm putting together a proposal for ${l.need.toLowerCase()} and will share it shortly. — ${studio}`;
+  if (l.stage === "proposal") return `Hi ${first}, did you get a chance to look at the proposal? Happy to adjust scope or timing to fit. — ${studio}`;
+  return `Hi ${first}, excited to get started! I'll send the contract and advance invoice so we can kick off. — ${studio}`;
+}
+
+/** One line of advice for the document, when there's something worth saying. */
+export function leeInsight(d: PDoc, now: string): string | null {
+  const late = overdueDays(d, now);
+  if (d.stage === "void") return null;
+  if (d.kind === "invoice" && late > 0) return `${late} day${late === 1 ? "" : "s"} late. A short, friendly nudge today usually gets it paid this week.`;
+  if (d.stage === "changes") return `${d.contact.split(" ")[0]} asked for changes: “${d.note ?? ""}”. Edit and resend — it goes back as a new version.`;
+  if (d.stage === "viewed" && d.needsSignature && d.views >= 3) return `Opened ${d.views}× but not signed. That usually means a question — offer a quick call.`;
+  if (d.stage === "draft") return d.kind === "invoice" ? "Ready to send. The client can pay by UPI straight from the link." : "Ready to send. The client signs from the link with a one-time code.";
+  if (d.kind === "proposal" && d.stage === "signed") return "Accepted. Lee drafted the contract and advance invoice — send them together.";
+  return null;
+}
+
+/* ---------- dates ---------- */
+
+export function overdueDays(d: PDoc, now: string) {
+  if (d.kind !== "invoice" || !d.due || (d.stage !== "sent" && d.stage !== "viewed")) return 0;
+  return Math.max(0, Math.floor((Date.parse(now) - Date.parse(d.due)) / DAY));
+}
+export const isOverdue = (d: PDoc, now: string) => overdueDays(d, now) > 0;
+export function shortDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+}
+export function ago(iso: string, now: string) {
+  const s = Math.max(0, (Date.parse(now) - Date.parse(iso)) / 1000);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)}d ago`;
+  return shortDate(iso);
+}
+
+/* ---------- making documents ---------- */
+
+export interface DocDraft { kind: PKind; title: string; client: string; contact: string; lines: { label: string; amount: number }[]; gstRate?: number; due?: string; leadId?: string; parentId?: string; needsSignature?: boolean; terms?: string[] }
+
+export function createDoc(p: Pipeline, draft: DocDraft, now: string, who: PWho = "you"): [Pipeline, PDoc] {
+  const n = p.counters[draft.kind] + 1;
+  const doc: PDoc = {
+    id: `doc-${draft.kind}-${n}-${Date.parse(now).toString(36)}`,
+    kind: draft.kind,
+    number: `${prefix[draft.kind]}-${String(n).padStart(3, "0")}`,
+    title: draft.title.trim() || kindName[draft.kind],
+    client: draft.client.trim(),
+    contact: draft.contact.trim() || draft.client.trim(),
+    stage: draft.kind === "receipt" ? "paid" : "draft",
+    // Invoices and receipts never ask for a signature, whatever the caller says.
+    needsSignature: signedKind(draft.kind) && (draft.needsSignature ?? true),
+    lines: draft.lines.map((l) => ({ id: lineId(), label: l.label, amount: Math.max(0, Math.round(l.amount)) })),
+    gstRate: draft.gstRate ?? (draft.kind === "nda" ? 0 : 0.18),
+    terms: draft.terms ?? defaultTerms[draft.kind],
+    created: now,
+    views: 0,
+    history: [{ at: now, who, text: who === "lee" ? "Drafted by Lee" : "Created" }],
+    ...(draft.due ? { due: draft.due } : {}),
+    ...(draft.leadId ? { leadId: draft.leadId } : {}),
+    ...(draft.parentId ? { parentId: draft.parentId } : {}),
+  };
+  return [{ ...p, docs: [doc, ...p.docs], counters: { ...p.counters, [draft.kind]: n } }, doc];
+}
+
+/** Lee turns a lead into a priced proposal and moves the lead to "Proposal". */
+export function proposalFromLead(p: Pipeline, leadId: string, now: string): [Pipeline, PDoc | null] {
+  const lead = p.leads.find((l) => l.id === leadId);
+  if (!lead) return [p, null];
+  const existing = p.docs.find((d) => d.leadId === leadId && d.kind === "proposal" && d.stage !== "void" && d.stage !== "declined");
+  if (existing) return [p, existing];
+  const [next, doc] = createDoc(p, {
+    kind: "proposal", title: lead.need, client: lead.company === "—" ? lead.name : lead.company, contact: lead.name,
+    lines: draftLines(lead.need, lead.value), leadId, due: addDays(now, 14),
+  }, now, "lee");
+  return [updateLead(next, leadId, { stage: "proposal", next: "Send the proposal" }), doc];
+}
+
+export function updateLead(p: Pipeline, id: string, patch: Partial<Lead>): Pipeline {
+  return { ...p, leads: p.leads.map((l) => (l.id === id ? { ...l, ...patch } : l)) };
+}
+
+/* ---------- moving documents ---------- */
+
+const log = (d: PDoc, at: string, who: PWho, text: string): PDoc => ({ ...d, history: [...d.history, { at, who, text }] });
+const put = (p: Pipeline, d: PDoc): Pipeline => ({ ...p, docs: p.docs.map((x) => (x.id === d.id ? d : x)) });
+const find = (p: Pipeline, id: string) => p.docs.find((d) => d.id === id);
+
+export function editDoc(p: Pipeline, id: string, patch: Partial<Pick<PDoc, "title" | "lines" | "gstRate" | "due" | "terms" | "contact" | "needsSignature">>): Pipeline {
+  const d = find(p, id);
+  if (!d || (d.stage !== "draft" && d.stage !== "changes")) return p;
+  const next = { ...d, ...patch };
+  next.needsSignature = signedKind(d.kind) && next.needsSignature;
+  return put(p, next);
+}
+
+export function sendDoc(p: Pipeline, id: string, now: string, channel = "email"): Pipeline {
+  const d = find(p, id);
+  if (!d || (d.stage !== "draft" && d.stage !== "changes")) return p;
+  const resend = d.stage === "changes";
+  let next: Pipeline = put(p, log({ ...d, stage: "sent", views: 0 }, now, "you", `${resend ? "Revised and resent" : "Sent"} by ${channel}`));
+  if (d.leadId && d.kind === "proposal") next = updateLead(next, d.leadId, { stage: "proposal", next: "Waiting for them to review" });
+  return next;
+}
+
+export function viewDoc(p: Pipeline, id: string, now: string): Pipeline {
+  const d = find(p, id);
+  if (!d || (d.stage !== "sent" && d.stage !== "viewed")) return p;
+  return put(p, log({ ...d, stage: "viewed", views: d.views + 1 }, now, "client", "Opened by client"));
+}
+
+export function nudgeDoc(p: Pipeline, id: string, now: string, channel = "WhatsApp"): Pipeline {
+  const d = find(p, id);
+  if (!d || (d.stage !== "sent" && d.stage !== "viewed")) return p;
+  return put(p, log(d, now, "you", `Reminder sent on ${channel}`));
+}
+
+/**
+ * The client signs. A signed proposal wins the lead and Lee prepares the onboarding pack
+ * (contract + advance invoice) as drafts, so the studio reviews and sends them in one tap.
+ */
+export function signDoc(p: Pipeline, id: string, name: string, now: string): Pipeline {
+  const d = find(p, id);
+  if (!d || !d.needsSignature || (d.stage !== "sent" && d.stage !== "viewed")) return p;
+  let next = put(p, log({ ...d, stage: "signed", signedBy: name.trim(), signedAt: now }, now, "client", `Signed by ${name.trim()}`));
+  if (d.kind === "proposal") {
+    if (d.leadId) next = updateLead(next, d.leadId, { stage: "won", next: "Send contract & advance invoice" });
+    next = onboardingPack(next, id, now);
+  }
+  return next;
+}
+
+/** Contract + 50% advance invoice drafted from an accepted proposal (skipped if they already exist). */
+export function onboardingPack(p: Pipeline, proposalId: string, now: string): Pipeline {
+  const prop = find(p, proposalId);
+  if (!prop) return p;
+  let next = p;
+  const kids = p.docs.filter((d) => d.parentId === proposalId && d.stage !== "void");
+  if (!kids.some((d) => d.kind === "contract")) {
+    [next] = createDoc(next, { kind: "contract", title: prop.title, client: prop.client, contact: prop.contact, lines: prop.lines, gstRate: prop.gstRate, parentId: proposalId, ...(prop.leadId ? { leadId: prop.leadId } : {}) }, now, "lee");
+  }
+  if (!kids.some((d) => d.kind === "invoice")) {
+    const advance = Math.round(totals(prop).sub / 2);
+    [next] = createDoc(next, { kind: "invoice", title: `Advance · ${prop.title}`, client: prop.client, contact: prop.contact, lines: [{ label: `50% advance for ${prop.title}`, amount: advance }], gstRate: prop.gstRate, due: addDays(now, 7), parentId: proposalId, ...(prop.leadId ? { leadId: prop.leadId } : {}) }, now, "lee");
+  }
+  return next;
+}
+
+/** Drafts that came from the same accepted proposal (the onboarding pack). */
+export function packFor(p: Pipeline, proposalId: string) {
+  return p.docs.filter((d) => d.parentId === proposalId && d.stage !== "void");
+}
+
+export function requestChanges(p: Pipeline, id: string, note: string, now: string): Pipeline {
+  const d = find(p, id);
+  if (!d || (d.stage !== "sent" && d.stage !== "viewed")) return p;
+  let next = put(p, log({ ...d, stage: "changes", note: note.trim() }, now, "client", `Asked for changes: “${note.trim()}”`));
+  if (d.leadId && d.kind === "proposal") next = updateLead(next, d.leadId, { next: "Revise the proposal" });
+  return next;
+}
+
+export function declineDoc(p: Pipeline, id: string, reason: string, now: string): Pipeline {
+  const d = find(p, id);
+  if (!d || (d.stage !== "sent" && d.stage !== "viewed")) return p;
+  let next = put(p, log({ ...d, stage: "declined", note: reason.trim() }, now, "client", `Declined${reason.trim() ? `: “${reason.trim()}”` : ""}`));
+  if (d.leadId && d.kind === "proposal") next = updateLead(next, d.leadId, { stage: "lost", next: "Declined the proposal" });
+  return next;
+}
+
+/** An invoice is paid: the payment is recorded and a receipt is issued. */
+export function payDoc(p: Pipeline, id: string, via: PayVia, now: string, who: PWho = "client"): Pipeline {
+  const d = find(p, id);
+  if (!d || d.kind !== "invoice" || (d.stage !== "sent" && d.stage !== "viewed")) return p;
+  const amount = totalOf(d);
+  const label = payVia.find((v) => v.id === via)?.label ?? via;
+  let next = put(p, log({ ...d, stage: "paid", paidAt: now, paidVia: via }, now, who, who === "client" ? `Paid by ${label}` : `Payment recorded (${label})`));
+  next = { ...next, payments: [{ id: `pay-${d.id}`, docId: d.id, number: d.number, client: d.client, amount, via, at: now }, ...next.payments] };
+  const [withReceipt, receipt] = createDoc(next, { kind: "receipt", title: `Payment for ${d.number}`, client: d.client, contact: d.contact, lines: d.lines, gstRate: d.gstRate, parentId: d.id }, now, "lee");
+  return put(withReceipt, { ...receipt, paidAt: now, paidVia: via, history: [{ at: now, who: "lee", text: `Issued automatically for ${d.number}` }] });
+}
+
+/** The studio marks a document signed outside the app (paper or email). */
+export function markSigned(p: Pipeline, id: string, now: string): Pipeline {
+  const d = find(p, id);
+  if (!d || !d.needsSignature) return p;
+  const ready = d.stage === "sent" || d.stage === "viewed" ? p : sendDoc(p, id, now);
+  return signDoc(ready, id, `${d.contact} (offline)`, now);
+}
+
+export function voidDoc(p: Pipeline, id: string, now: string): Pipeline {
+  const d = find(p, id);
+  if (!d || d.stage === "paid" || d.stage === "signed" || d.stage === "void") return p;
+  return put(p, log({ ...d, stage: "void" }, now, "you", "Cancelled"));
+}
+
+export function duplicateDoc(p: Pipeline, id: string, now: string): [Pipeline, PDoc | null] {
+  const d = find(p, id);
+  if (!d || d.kind === "receipt") return [p, null];
+  return createDoc(p, { kind: d.kind, title: d.title, client: d.client, contact: d.contact, lines: d.lines, gstRate: d.gstRate, terms: d.terms, needsSignature: d.needsSignature }, now);
+}
+
+/* ---------- reading ---------- */
+
+/** What the client should do with a document: sign it, pay it, wait for the studio, or nothing. */
+export type ClientAction = "sign" | "pay" | "waiting" | "done" | "read";
+export function clientAction(d: PDoc): ClientAction {
+  if (d.stage === "sent" || d.stage === "viewed") return d.kind === "invoice" ? "pay" : d.needsSignature ? "sign" : "read";
+  if (d.stage === "changes") return "waiting";
+  if (d.stage === "signed" || d.stage === "paid") return "done";
+  return "read";
+}
+
+/** Documents the client can see: sent ones only (never drafts or cancelled ones). */
+export function docsForClient(p: Pipeline, company: string) {
+  const c = company.trim().toLowerCase();
+  return p.docs.filter((d) => d.client.trim().toLowerCase() === c && d.stage !== "draft" && d.stage !== "void");
+}
+
+export function money(p: Pipeline, now: string) {
+  const open = p.docs.filter((d) => d.kind === "invoice" && (d.stage === "sent" || d.stage === "viewed"));
+  const month = new Date(now).toISOString().slice(0, 7);
+  return {
+    outstanding: open.reduce((s, d) => s + totalOf(d), 0),
+    overdue: open.filter((d) => isOverdue(d, now)).reduce((s, d) => s + totalOf(d), 0),
+    openCount: open.length,
+    overdueCount: open.filter((d) => isOverdue(d, now)).length,
+    collectedThisMonth: p.payments.filter((x) => x.at.slice(0, 7) === month).reduce((s, x) => s + x.amount, 0),
+    collected: p.payments.reduce((s, x) => s + x.amount, 0),
+  };
+}
+
+/* ---------- autopilot: what needs doing next ---------- */
+
+export type Run =
+  | { type: "send"; id: string }
+  | { type: "sendPack"; ids: string[] }
+  | { type: "nudge"; id: string }
+  | { type: "nudgeAll"; ids: string[] }
+  | { type: "open"; id: string }
+  | { type: "draftProposal"; leadId: string }
+  | { type: "openLead"; leadId: string };
+export interface NextAction { id: string; tone: "urgent" | "money" | "ready" | "follow"; title: string; detail: string; cta: string; run: Run }
+
+/** The studio's to-do list, worked out from the paper trail. Most urgent first. */
+export function nextActions(p: Pipeline, now: string): NextAction[] {
+  const out: NextAction[] = [];
+  const late = p.docs.filter((d) => isOverdue(d, now));
+  if (late.length > 1) out.push({ id: "late-all", tone: "urgent", title: `${late.length} invoices overdue`, detail: `₹${late.reduce((s, d) => s + totalOf(d), 0).toLocaleString("en-IN")} waiting`, cta: "Remind all", run: { type: "nudgeAll", ids: late.map((d) => d.id) } });
+  else for (const d of late) out.push({ id: `late-${d.id}`, tone: "urgent", title: `${d.number} is ${overdueDays(d, now)}d late`, detail: `${d.client} · ₹${totalOf(d).toLocaleString("en-IN")}`, cta: "Remind", run: { type: "nudge", id: d.id } });
+
+  for (const prop of p.docs.filter((d) => d.kind === "proposal" && d.stage === "signed")) {
+    const pack = packFor(p, prop.id).filter((d) => d.stage === "draft");
+    if (pack.length) out.push({ id: `pack-${prop.id}`, tone: "ready", title: `${prop.client} said yes`, detail: `Send ${pack.map((d) => kindName[d.kind].toLowerCase()).join(" + ")}`, cta: "Send pack", run: { type: "sendPack", ids: pack.map((d) => d.id) } });
+  }
+  for (const d of p.docs.filter((x) => x.stage === "changes")) out.push({ id: `chg-${d.id}`, tone: "follow", title: `${d.client} asked for changes`, detail: `${d.number} · “${d.note ?? ""}”`, cta: "Revise", run: { type: "open", id: d.id } });
+  for (const d of p.docs.filter((x) => x.stage === "viewed" && x.needsSignature && x.views >= 2)) out.push({ id: `view-${d.id}`, tone: "follow", title: `${d.contact.split(" ")[0]} opened ${d.number} ${d.views}×`, detail: "Not signed yet", cta: "Nudge", run: { type: "nudge", id: d.id } });
+  const drafts = p.docs.filter((d) => d.stage === "draft" && !d.parentId);
+  for (const d of drafts.slice(0, 3)) out.push({ id: `draft-${d.id}`, tone: "ready", title: `${d.number} is ready`, detail: `${kindName[d.kind]} · ${d.client}`, cta: "Send", run: { type: "send", id: d.id } });
+  for (const l of p.leads.filter((x) => x.stage === "contacted" && !p.docs.some((d) => d.leadId === x.id && d.kind === "proposal")).slice(0, 2))
+    out.push({ id: `lead-${l.id}`, tone: "follow", title: `Proposal for ${l.company === "—" ? l.name : l.company}`, detail: `Lee can draft it from “${l.need}”`, cta: "Draft", run: { type: "draftProposal", leadId: l.id } });
+  for (const l of p.leads.filter((x) => x.stage === "new").slice(0, 2))
+    out.push({ id: `new-${l.id}`, tone: "follow", title: `Reply to ${l.name.split(" ")[0]}`, detail: l.need, cta: "Open", run: { type: "openLead", leadId: l.id } });
+  return out;
+}
+
+/* ---------- lists ---------- */
+
+export function paginate<T>(list: T[], page: number, size: number) {
+  const pages = Math.max(1, Math.ceil(list.length / size));
+  const at = Math.min(Math.max(1, page), pages);
+  return { items: list.slice((at - 1) * size, at * size), page: at, pages };
+}

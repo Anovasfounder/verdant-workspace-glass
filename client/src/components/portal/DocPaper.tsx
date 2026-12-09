@@ -1,0 +1,380 @@
+"use client";
+
+// One document viewer for both sides. The studio edits, sends, reminds, records signatures and
+// payments; the client reads, signs (only when the document needs a signature), asks for
+// changes, declines or pays. Every action goes through the shared paper trail (pipeline-store).
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Ban, Bell, Check, CopyPlus, Download, FileSignature, Link2, Mail, MessageCircle, PenLine, Plus, Send, Trash2, Wallet, X } from "lucide-react";
+import "./paper.css";
+import { Lee } from "@/components/brand/Brand";
+import {
+  ago, clientAction, kindName, leeInsight, leeReminder, overdueDays, packFor, payVia, shortDate, signedKind, totals,
+  type PDoc, type PayVia, type PStage,
+} from "@/data/pipeline";
+import { docOpener, pipe, pipelineStore, toast, useNow, usePipeline } from "@/lib/pipeline-store";
+import { usePortalBase } from "@/lib/portal-base";
+import { Layer, SlideToAct } from "./Widgets";
+import { haptic } from "./Sheet";
+
+const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
+const spring = { type: "spring", stiffness: 380, damping: 32 } as const;
+
+/** Opens the browser's print dialog with only the paper on it ("Save as PDF"). */
+export function printDoc() {
+  const html = document.documentElement;
+  html.classList.add("print-doc");
+  const done = () => { html.classList.remove("print-doc"); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  window.print();
+  setTimeout(done, 1500);
+}
+
+const stampFor: Partial<Record<PStage, string>> = { paid: "Paid", signed: "Signed", void: "Cancelled", declined: "Declined", draft: "Draft", changes: "Changes asked" };
+export const stageLabel = (d: PDoc, now: string): string => {
+  if (overdueDays(d, now) > 0) return `${overdueDays(d, now)}d overdue`;
+  return { draft: "Draft", sent: "Sent", viewed: d.views > 1 ? `Viewed ${d.views}×` : "Viewed", signed: "Signed", changes: "Changes asked", declined: "Declined", paid: "Paid", void: "Cancelled" }[d.stage];
+};
+
+/** The steps a document walks through, as dots: draft → sent → viewed → signed / paid. */
+export function DocSteps({ d, now }: { d: PDoc; now: string }) {
+  const steps: PStage[] = ["draft", "sent", "viewed", d.kind === "invoice" ? "paid" : "signed"];
+  const order: Record<PStage, number> = { draft: 0, changes: 0, sent: 1, viewed: 2, signed: 3, paid: 3, declined: 2, void: -1 };
+  const at = order[d.stage];
+  const bad = d.stage === "declined" || d.stage === "void" || overdueDays(d, now) > 0;
+  if (d.kind === "receipt") return <span className="text-[11px] font-medium text-[oklch(0.52_0.15_150)]">Issued {shortDate(d.created)}</span>;
+  return (
+    <div className="flex items-center gap-1" aria-label={stageLabel(d, now)}>
+      {steps.map((s, i) => (
+        <motion.span key={s} layout className={`h-1.5 rounded-full ${i <= at ? (bad && i === at ? "bg-[oklch(0.66_0.2_25)]" : "bg-[oklch(0.68_0.15_150)]") : "bg-muted"}`}
+          animate={{ width: i === at ? 22 : 8 }} transition={spring} />
+      ))}
+      <span className={`ml-1.5 whitespace-nowrap text-[11px] font-medium ${bad ? "text-destructive" : "text-muted-foreground"}`}>{stageLabel(d, now)}</span>
+    </div>
+  );
+}
+
+/* ---------- the paper itself ---------- */
+export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing: boolean }) {
+  const t = totals(d);
+  const stamp = stampFor[d.stage];
+  const setLine = (id: string, patch: { label?: string; amount?: number }) => pipe.edit(d.id, { lines: d.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) });
+  return (
+    <article className="doc-paper mx-auto w-full max-w-[620px] px-6 pb-12 pt-7 sm:px-10 sm:pt-9">
+      {stamp && <span className={`doc-stamp doc-stamp-${d.stage}`}>{stamp}</span>}
+      <header className="flex items-start justify-between gap-4">
+        <div><p className="text-[15px] font-semibold tracking-tight">{studio || "Your studio"}</p><p className="doc-muted text-[11px]">GSTIN 27ABCPM1234F1Z5</p></div>
+        <div className="text-right"><p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[oklch(0.52_0.15_150)]">{kindName[d.kind]}</p><p className="doc-muted text-[11.5px] tabular-nums">{d.number} · {shortDate(d.created)}</p></div>
+      </header>
+
+      <div className="mt-7 grid grid-cols-2 gap-4 text-[12px]">
+        <div><p className="doc-muted text-[10.5px] uppercase tracking-wider">{d.kind === "invoice" || d.kind === "receipt" ? "Billed to" : "Prepared for"}</p><p className="mt-0.5 font-medium">{d.contact}</p><p className="doc-muted">{d.client}</p></div>
+        {d.due && d.kind !== "receipt" && <div className="text-right"><p className="doc-muted text-[10.5px] uppercase tracking-wider">{d.kind === "invoice" ? "Due" : "Valid until"}</p><p className="mt-0.5 font-medium">{shortDate(d.due)}</p></div>}
+      </div>
+
+      {editing ? <input aria-label="Title" value={d.title} onChange={(e) => pipe.edit(d.id, { title: e.target.value })} className="doc-input doc-serif mt-6 text-[24px]" />
+        : <h2 className="doc-serif mt-6 text-[26px] leading-tight sm:text-[30px]">{d.title}</h2>}
+
+      {d.kind === "nda" ? (
+        <p className="doc-serif mt-4 text-[14px] leading-relaxed">This agreement keeps the business information that {studio || "the studio"} and {d.client} share while working together private.</p>
+      ) : (
+        <table className="mt-6 w-full text-[13px]">
+          <thead><tr className="doc-rule doc-muted border-b text-left text-[10.5px] uppercase tracking-wider"><th className="pb-2 font-medium">{d.kind === "proposal" ? "Phase" : "Item"}</th><th className="pb-2 text-right font-medium">Amount</th></tr></thead>
+          <tbody>
+            {d.lines.map((l) => (
+              <tr key={l.id} className="doc-rule border-b">
+                <td className="py-2.5 pr-3">{editing ? <input aria-label="Item" value={l.label} onChange={(e) => setLine(l.id, { label: e.target.value })} className="doc-input" /> : l.label}</td>
+                <td className="py-2.5 text-right tabular-nums">{editing ? (
+                  <span className="flex items-center justify-end gap-1">
+                    <input aria-label="Amount" inputMode="numeric" value={l.amount} onChange={(e) => setLine(l.id, { amount: Number(e.target.value.replace(/\D/g, "")) || 0 })} className="doc-input w-24 text-right" />
+                    <button type="button" aria-label="Remove line" onClick={() => pipe.edit(d.id, { lines: d.lines.filter((x) => x.id !== l.id) })} className="doc-noprint grid h-7 w-7 place-items-center rounded-full hover:bg-black/5"><Trash2 className="h-3.5 w-3.5" /></button>
+                  </span>) : inr(l.amount)}</td>
+              </tr>
+            ))}
+            {editing && <tr className="doc-noprint"><td colSpan={2} className="pt-2"><button type="button" onClick={() => pipe.edit(d.id, { lines: [...d.lines, { id: `ln-${Date.now()}`, label: "New item", amount: 0 }] })} className="flex items-center gap-1 text-[12px] font-medium text-[oklch(0.5_0.15_150)]"><Plus className="h-3.5 w-3.5" />Add a line</button></td></tr>}
+          </tbody>
+          <tfoot className="text-[12.5px]">
+            <tr><td className="doc-muted pt-3">Subtotal</td><td className="pt-3 text-right tabular-nums">{inr(t.sub)}</td></tr>
+            <tr><td className="doc-muted">{editing ? <label className="flex items-center gap-2"><input type="checkbox" checked={d.gstRate > 0} onChange={(e) => pipe.edit(d.id, { gstRate: e.target.checked ? 0.18 : 0 })} />GST 18%</label> : `GST ${Math.round(d.gstRate * 100)}%`}</td><td className="text-right tabular-nums">{inr(t.gst)}</td></tr>
+            <tr className="text-[16px] font-semibold"><td className="pt-2">{d.kind === "receipt" ? "Paid" : "Total"}</td><td className="pt-2 text-right tabular-nums">{inr(t.total)}</td></tr>
+          </tfoot>
+        </table>
+      )}
+
+      {d.terms.length > 0 && (
+        <section className="mt-7"><p className="doc-muted text-[10.5px] uppercase tracking-wider">Terms</p>
+          <ol className="mt-2 list-decimal space-y-1 pl-4 text-[12px] leading-relaxed">{d.terms.map((x) => <li key={x}>{x}</li>)}</ol>
+        </section>
+      )}
+
+      {d.needsSignature ? (
+        <section className="mt-9 grid grid-cols-2 gap-6 text-[11.5px]">
+          <div><p className="doc-script text-[24px] leading-none">{studio.split(" ")[0] || "Studio"}</p><p className="doc-rule mt-1 border-t pt-1.5 doc-muted">For {studio || "the studio"}</p></div>
+          <div>{d.signedBy ? <><p className="doc-script text-[24px] leading-none text-[oklch(0.35_0.1_250)]">{d.signedBy.replace(" (offline)", "")}</p><p className="doc-rule mt-1 border-t pt-1.5 doc-muted">Signed {d.signedAt ? shortDate(d.signedAt) : ""}{d.signedBy.includes("offline") ? " · on paper" : " · e-signed with OTP"}</p></>
+            : <><p className="flex h-6 items-end gap-1 text-[11px] text-[oklch(0.6_0.15_60)]"><PenLine className="h-3.5 w-3.5" />Signature needed</p><p className="doc-rule mt-1 border-t border-dashed pt-1.5 doc-muted">For {d.client}</p></>}</div>
+        </section>
+      ) : d.kind === "invoice" ? (
+        <p className="doc-muted mt-9 text-[11.5px]">{d.stage === "paid" ? `Paid ${d.paidAt ? shortDate(d.paidAt) : ""} by ${payVia.find((v) => v.id === d.paidVia)?.label ?? "transfer"}.` : "No signature needed — pay by UPI or bank transfer from the link."}</p>
+      ) : null}
+      <span className="doc-curl" aria-hidden />
+    </article>
+  );
+}
+
+/* ---------- side panel bits ---------- */
+function Btn({ children, onClick, tone = "glass", disabled, label }: { children: ReactNode; onClick?: () => void; tone?: "glass" | "ink" | "green" | "danger"; disabled?: boolean; label?: string }) {
+  const cls = { glass: "gloss-btn", ink: "bg-ink text-ink-foreground", green: "bg-success text-primary-foreground", danger: "gloss-btn text-destructive" }[tone];
+  return <motion.button type="button" whileTap={{ scale: 0.95 }} disabled={disabled} aria-label={label} onClick={onClick} className={`flex h-11 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-medium disabled:opacity-40 ${cls}`}>{children}</motion.button>;
+}
+function Choice<T extends string>({ items, value, onChange }: { items: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  return <div className="flex flex-wrap gap-1.5">{items.map((x) => <button key={x.id} type="button" onClick={() => onChange(x.id)} aria-pressed={value === x.id} className={`h-9 rounded-full px-3.5 text-[12.5px] font-medium transition-colors ${value === x.id ? "bg-ink text-ink-foreground" : "capsule"}`}>{x.label}</button>)}</div>;
+}
+function LeeSays({ text }: { text: string }) {
+  return (
+    <div className="flex items-start gap-2.5 rounded-[20px] bg-foreground/[0.04] p-3">
+      <Lee mood="thinking" size={30} flat />
+      <p className="text-[12.5px] leading-snug"><b className="font-semibold">Lee</b> <span className="text-muted-foreground">{text}</span></p>
+    </div>
+  );
+}
+function History({ d, now, audience }: { d: PDoc; now: string; audience: "studio" | "client" }) {
+  const items = [...d.history].reverse().filter((h) => audience === "studio" || h.who !== "lee");
+  return (
+    <section><p className="mb-2 text-[12px] font-medium text-muted-foreground">History</p>
+      <ol className="relative ml-1.5 border-l border-border pl-4">
+        {items.map((h, i) => (
+          <li key={i} className="relative pb-3 last:pb-0">
+            <span className={`absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full ring-2 ring-background ${h.who === "client" ? "bg-[oklch(0.62_0.13_250)]" : h.who === "lee" ? "bg-[oklch(0.7_0.15_80)]" : "bg-[oklch(0.68_0.15_150)]"}`} />
+            <p className="text-[12.5px]">{audience === "client" ? h.text.replace("Opened by client", "You opened it") : h.text}</p>
+            <p className="text-[11px] text-muted-foreground">{ago(h.at, now)}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/* ---------- studio actions ---------- */
+function StudioActions({ d, studio, now, onClose }: { d: PDoc; studio: string; now: string; onClose: () => void }) {
+  const p = usePipeline();
+  const base = usePortalBase();
+  const [mode, setMode] = useState<"none" | "remind" | "pay">("none");
+  const [channel, setChannel] = useState<"email" | "WhatsApp" | "link">("email");
+  const [msg, setMsg] = useState(() => leeReminder(d, studio, now));
+  const [via, setVia] = useState<PayVia>("upi");
+  const link = typeof window !== "undefined" ? `${window.location.origin}${base}/client?sheet=documents&doc=${d.id}` : "";
+  const copy = () => { navigator.clipboard?.writeText(link).catch(() => {}); haptic(); toast.show("Client link copied"); };
+  const pack = d.kind === "proposal" && d.stage === "signed" ? packFor(p, d.id) : [];
+  const open = d.stage === "sent" || d.stage === "viewed";
+
+  return (
+    <div className="flex flex-col gap-3">
+      {(d.stage === "draft" || d.stage === "changes") && (
+        <>
+          <p className="text-[12px] font-medium text-muted-foreground">Send it by</p>
+          <Choice items={[{ id: "email", label: "Email" }, { id: "WhatsApp", label: "WhatsApp" }, { id: "link", label: "Copy link" }]} value={channel} onChange={setChannel} />
+          {signedKind(d.kind) && (
+            <label className="capsule flex items-center gap-3 rounded-[18px] px-3.5 py-2.5 text-[12.5px]">
+              <input type="checkbox" checked={d.needsSignature} onChange={(e) => pipe.edit(d.id, { needsSignature: e.target.checked })} className="h-4 w-4 accent-[oklch(0.6_0.15_150)]" />
+              <span className="flex-1">Ask {d.contact.split(" ")[0]} to sign<span className="block text-[11px] text-muted-foreground">One-time code to their email. Turn off for documents they only need to read.</span></span>
+            </label>
+          )}
+          <Btn tone="green" onClick={() => { pipe.send(d.id, channel); if (channel === "link") copy(); else toast.show(`${d.number} sent to ${d.contact.split(" ")[0]} by ${channel}`); haptic(14); }}><Send className="h-4 w-4" />{d.stage === "changes" ? "Resend new version" : `Send ${kindName[d.kind].toLowerCase()}`}</Btn>
+        </>
+      )}
+
+      {open && mode === "none" && (
+        <div className="grid grid-cols-2 gap-2">
+          <Btn tone="ink" onClick={() => { setMsg(leeReminder(d, studio, now)); setMode("remind"); }}><Bell className="h-4 w-4" />Remind</Btn>
+          <Btn onClick={copy}><Link2 className="h-4 w-4" />Copy link</Btn>
+          {d.kind === "invoice" && <Btn tone="green" onClick={() => setMode("pay")}><Wallet className="h-4 w-4" />Record payment</Btn>}
+          {d.needsSignature && <Btn onClick={() => { pipe.markSigned(d.id); toast.show("Marked as signed on paper"); }}><FileSignature className="h-4 w-4" />Signed offline</Btn>}
+        </div>
+      )}
+      <AnimatePresence initial={false}>
+        {mode === "remind" && (
+          <motion.div key="remind" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="flex flex-col gap-2 overflow-hidden">
+            <p className="flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground"><Lee mood="done" size={18} flat />Lee wrote this — edit if you like</p>
+            <textarea rows={5} value={msg} onChange={(e) => setMsg(e.target.value)} className="form-field w-full resize-none px-3.5 py-3 text-[13px]" />
+            <div className="flex gap-2">
+              <Btn onClick={() => setMode("none")}>Back</Btn>
+              <Btn tone="ink" onClick={() => { pipe.nudge(d.id, "WhatsApp"); window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener"); setMode("none"); toast.show("Reminder ready in WhatsApp"); }}><MessageCircle className="h-4 w-4" />WhatsApp</Btn>
+              <Btn tone="ink" onClick={() => { pipe.nudge(d.id, "email"); window.location.href = `mailto:?subject=${encodeURIComponent(`${d.number} · ${d.title}`)}&body=${encodeURIComponent(msg)}`; setMode("none"); toast.show("Reminder logged"); }}><Mail className="h-4 w-4" />Email</Btn>
+            </div>
+          </motion.div>
+        )}
+        {mode === "pay" && (
+          <motion.div key="pay" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="flex flex-col gap-2 overflow-hidden">
+            <p className="text-[12px] font-medium text-muted-foreground">How did {d.contact.split(" ")[0]} pay {inr(totals(d).total)}?</p>
+            <Choice items={payVia} value={via} onChange={setVia} />
+            <div className="flex gap-2"><Btn onClick={() => setMode("none")}>Back</Btn><Btn tone="green" onClick={() => { pipe.pay(d.id, via, "you"); setMode("none"); toast.show("Payment recorded · receipt sent"); haptic(20); }}><Check className="h-4 w-4" />Mark paid</Btn></div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {pack.length > 0 && (
+        <div className="rounded-[20px] bg-foreground/[0.04] p-3">
+          <p className="text-[12.5px] font-semibold">Onboarding pack</p>
+          <ul className="mt-2 flex flex-col gap-1.5">{pack.map((x) => (
+            <li key={x.id}><button type="button" onClick={() => docOpener.open(x.id)} className="flex w-full items-center gap-2 text-left text-[12.5px]"><span className={`h-2 w-2 rounded-full ${x.stage === "draft" ? "bg-[oklch(0.75_0.12_80)]" : "bg-[oklch(0.68_0.15_150)]"}`} /><span className="flex-1 truncate">{x.number} · {kindName[x.kind]}</span><span className="text-muted-foreground">{stageLabel(x, now)}</span></button></li>
+          ))}</ul>
+          {pack.some((x) => x.stage === "draft") && <div className="mt-3"><Btn tone="ink" onClick={() => { pack.filter((x) => x.stage === "draft").forEach((x) => pipe.send(x.id)); toast.show("Contract and advance invoice sent"); }}><Send className="h-4 w-4" />Send both</Btn></div>}
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        <Btn onClick={printDoc}><Download className="h-4 w-4" />PDF</Btn>
+        {d.kind !== "receipt" && <Btn onClick={() => { const c = pipe.duplicate(d.id); if (c) { docOpener.open(c.id); toast.show(`Copied as ${c.number}`); } }}><CopyPlus className="h-4 w-4" />Duplicate</Btn>}
+        {d.stage !== "paid" && d.stage !== "signed" && d.stage !== "void" && d.kind !== "receipt" && (
+          <Btn tone="danger" onClick={() => { const before = p; pipe.void(d.id); toast.show(`${d.number} cancelled`, () => pipelineStore.set(before)); onClose(); }}><Ban className="h-4 w-4" />Cancel</Btn>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- client actions: sign only when it's needed, pay invoices ---------- */
+function ClientActions({ d, signerName, email }: { d: PDoc; signerName: string; email: string }) {
+  const act = clientAction(d);
+  const [step, setStep] = useState<"read" | "code" | "changes" | "decline">("read");
+  const [name, setName] = useState(signerName);
+  const [agree, setAgree] = useState(false);
+  const [code, setCode] = useState("");
+  const [note, setNote] = useState("");
+  const [via, setVia] = useState<PayVia>("upi");
+  const [payState, setPayState] = useState<"idle" | "busy" | "done">("idle");
+
+  if (act === "done") return (
+    <div className="flex items-center gap-3 rounded-[20px] bg-foreground/[0.04] p-3">
+      <span className="bg-success grid h-10 w-10 place-items-center rounded-full text-primary-foreground"><Check className="h-5 w-5" strokeWidth={3} /></span>
+      <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">{d.stage === "paid" ? "Paid — thank you" : "Signed"}</p><p className="text-[12px] text-muted-foreground">{d.stage === "paid" ? "Your receipt is in Documents." : "A copy was sent to your email."}</p></div>
+      <Btn onClick={printDoc} label="Download"><Download className="h-4 w-4" /></Btn>
+    </div>
+  );
+  if (act === "waiting") return <LeeSays text="You asked for changes. You'll get the new version here as soon as it's ready." />;
+  if (act === "read") return <div className="flex justify-end"><Btn onClick={printDoc}><Download className="h-4 w-4" />Download</Btn></div>;
+
+  if (act === "pay") return (
+    <div className="flex flex-col gap-3">
+      <p className="text-[12px] font-medium text-muted-foreground">Pay {inr(totals(d).total)} with</p>
+      <Choice items={payVia.filter((v) => v.id !== "cash")} value={via} onChange={setVia} />
+      <SlideToAct label={`Slide to pay ${inr(totals(d).total)}`} doneLabel="Paid" busyLabel="Paying…" state={payState}
+        onComplete={() => { setPayState("busy"); setTimeout(() => { pipe.pay(d.id, via); setPayState("done"); haptic(24); toast.show("Payment sent · receipt in Documents"); }, 900); }} />
+      <p className="text-center text-[11px] text-muted-foreground">No signature needed for invoices.</p>
+    </div>
+  );
+
+  // sign
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      {step === "read" && (
+        <motion.div key="read" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: -16 }} className="flex flex-col gap-3">
+          <label className="flex flex-col gap-1.5"><span className="text-[12px] font-medium text-muted-foreground">Type your full name to sign</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="form-field doc-script h-12 w-full px-3.5 text-[22px]" /></label>
+          <button type="button" role="checkbox" aria-checked={agree} onClick={() => setAgree((v) => !v)} className="form-field flex h-12 w-full items-center gap-3 px-3.5 text-left text-[13px]">
+            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-[6px] ${agree ? "bg-ink text-ink-foreground" : "shadow-[inset_0_0_0_1.5px_var(--border)]"}`}>{agree && <Check className="h-3 w-3" strokeWidth={3} />}</span>I've read the {kindName[d.kind].toLowerCase()} and agree
+          </button>
+          <Btn tone="ink" disabled={!agree || name.trim().length < 2} onClick={() => setStep("code")}><FileSignature className="h-4 w-4" />Sign with a code</Btn>
+          <div className="flex gap-2"><button type="button" onClick={() => setStep("changes")} className="h-9 flex-1 rounded-full text-[12.5px] font-medium hover:bg-muted">Ask for changes</button><button type="button" onClick={() => setStep("decline")} className="h-9 flex-1 rounded-full text-[12.5px] font-medium text-destructive hover:bg-muted">Decline</button></div>
+        </motion.div>
+      )}
+      {step === "code" && (
+        <motion.form key="code" initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex flex-col gap-3"
+          onSubmit={(e) => { e.preventDefault(); if (code.length === 6) { pipe.sign(d.id, name); haptic(24); toast.show(`${d.number} signed`); } }}>
+          <label className="flex flex-col gap-1.5"><span className="text-[12px] font-medium text-muted-foreground">6-digit code sent to {email || "your email"} <span className="opacity-70">(demo: any 6 digits)</span></span>
+            <input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="••••••" className="form-field h-12 w-full px-3.5 text-center text-[18px] tracking-[0.5em]" /></label>
+          <div className="flex gap-2"><Btn onClick={() => setStep("read")}>Back</Btn><Btn tone="green" disabled={code.length !== 6}><Check className="h-4 w-4" />Sign</Btn></div>
+        </motion.form>
+      )}
+      {(step === "changes" || step === "decline") && (
+        <motion.form key={step} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="flex flex-col gap-3"
+          onSubmit={(e) => { e.preventDefault(); if (!note.trim()) return; if (step === "changes") { pipe.changes(d.id, note); toast.show("Sent. You'll get a new version here"); } else { pipe.decline(d.id, note); toast.show("Declined"); } }}>
+          <label className="flex flex-col gap-1.5"><span className="text-[12px] font-medium text-muted-foreground">{step === "changes" ? "What should change?" : "Mind sharing why?"}</span>
+            <textarea autoFocus rows={4} value={note} onChange={(e) => setNote(e.target.value)} placeholder={step === "changes" ? "e.g. Split the payment into three parts" : "e.g. Went with another option"} className="form-field w-full resize-none px-3.5 py-3 text-[13px]" /></label>
+          <div className="flex gap-2"><Btn onClick={() => setStep("read")}>Back</Btn><Btn tone={step === "changes" ? "ink" : "danger"} disabled={!note.trim()}>{step === "changes" ? "Send request" : "Decline"}</Btn></div>
+        </motion.form>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/* ---------- the viewer ---------- */
+export function DocViewer({ id, audience, studio, signer, onClose }: { id: string; audience: "studio" | "client"; studio: string; signer?: { name: string; email: string }; onClose: () => void }) {
+  const p = usePipeline();
+  const now = useNow();
+  const d = p.docs.find((x) => x.id === id);
+  const [editing, setEditing] = useState(false);
+  const viewed = useRef(false);
+  // The client opening a sent document counts as a view (once per opening).
+  useEffect(() => { if (audience === "client" && d && !viewed.current && (d.stage === "sent" || d.stage === "viewed")) { viewed.current = true; pipe.view(d.id); } }, [audience, d]);
+  if (!d) return null;
+  const canEdit = audience === "studio" && (d.stage === "draft" || d.stage === "changes");
+  const insight = audience === "studio" ? leeInsight(d, now) : null;
+  const act = clientAction(d);
+
+  return (
+    <Layer onClose={onClose}>
+      <motion.div className="modal-scrim fixed inset-0 z-[86] overflow-y-auto overscroll-contain" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+        <motion.div role="dialog" aria-modal="true" aria-label={`${kindName[d.kind]} ${d.number}`} onClick={(e) => e.stopPropagation()}
+          initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={spring}
+          className="mx-auto grid min-h-full w-full max-w-[1080px] grid-cols-1 items-start gap-5 p-3 pb-40 sm:p-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:pb-6">
+          <div className="flex items-center justify-between gap-2 lg:col-span-2">
+            <div className="min-w-0"><p className="truncate text-[13px] font-medium text-white/90">{d.number} · {d.client}</p><DocSteps d={d} now={now} /></div>
+            <div className="flex items-center gap-2">
+              {canEdit && <button type="button" onClick={() => setEditing((v) => !v)} className={`h-10 rounded-full px-4 text-[13px] font-medium ${editing ? "bg-success text-primary-foreground" : "gloss-btn"}`}>{editing ? "Done editing" : "Edit"}</button>}
+              <button type="button" onClick={onClose} aria-label="Close" className="gloss-btn grid h-10 w-10 place-items-center rounded-full"><X className="h-4 w-4" /></button>
+            </div>
+          </div>
+
+          <Paper d={d} studio={studio} editing={editing && canEdit} />
+
+          {/* Actions: a side panel on wide screens, a bottom tray in thumb reach on phones */}
+          <aside className="modal-card fixed inset-x-2 bottom-2 z-[2] flex max-h-[52dvh] flex-col gap-4 overflow-y-auto rounded-[28px] p-4 [scrollbar-width:none] lg:sticky lg:inset-auto lg:top-6 lg:max-h-[calc(100dvh-48px)] lg:p-5">
+            <div className="flex items-center justify-between gap-2">
+              <div><p className="text-[15px] font-semibold">{d.title}</p><p className="text-[12px] text-muted-foreground">{kindName[d.kind]} · {inr(totals(d).total)}{!d.needsSignature && signedKind(d.kind) ? " · read only" : ""}</p></div>
+              {audience === "client" && (act === "sign" || act === "pay") && <span className="notif-badge relative rounded-full px-2.5 py-1 text-[11px] font-medium">{act === "sign" ? "Needs your signature" : "To pay"}</span>}
+            </div>
+            {insight && <LeeSays text={insight} />}
+            {audience === "studio"
+              ? <StudioActions key={d.stage} d={d} studio={studio} now={now} onClose={onClose} />
+              : <ClientActions key={d.stage} d={d} signerName={signer?.name ?? ""} email={signer?.email ?? ""} />}
+            <div className="hidden lg:block"><History d={d} now={now} audience={audience} /></div>
+            <details className="lg:hidden"><summary className="cursor-pointer text-[12px] font-medium text-muted-foreground">History · {d.history.length}</summary><div className="mt-3"><History d={d} now={now} audience={audience} /></div></details>
+          </aside>
+        </motion.div>
+      </motion.div>
+    </Layer>
+  );
+}
+
+/** Mount once per portal: shows whichever document someone asked to open (docOpener.open(id)). */
+export function DocHost({ audience, studio, signer }: { audience: "studio" | "client"; studio: string; signer?: { name: string; email: string } }) {
+  const id = docOpener.use();
+  return <AnimatePresence>{id && <DocViewer key={id} id={id} audience={audience} studio={studio} {...(signer ? { signer } : {})} onClose={docOpener.close} />}</AnimatePresence>;
+}
+
+/** The toast any action can raise, with Undo when the action can be taken back. */
+export function GlobalToast() {
+  const t = toast.use();
+  useEffect(() => { if (!t) return; const h = setTimeout(toast.clear, t.undo ? 5000 : 2600); return () => clearTimeout(h); }, [t]);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted) return null;
+  return createPortal(
+    <div className="ui-scale contents">
+      <AnimatePresence>
+        {t && (
+          <motion.div key={t.key} initial={{ y: -60, opacity: 0, scale: 0.9 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -40, opacity: 0, scale: 0.95 }} transition={spring}
+            role="status" className="fixed left-1/2 top-4 z-[95] flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink py-2 pl-2.5 pr-2 text-[13px] font-medium text-ink-foreground shadow-[0_16px_30px_-12px_oklch(0.2_0_0/0.3)]">
+            <span className="bg-success grid h-5 w-5 place-items-center rounded-full"><Check className="h-3 w-3" strokeWidth={3} /></span>
+            <span className="max-w-[60vw] truncate">{t.text}</span>
+            {t.undo ? <button type="button" onClick={() => { t.undo?.(); toast.clear(); }} className="ml-1 rounded-full bg-ink-foreground/15 px-3 py-1 text-[12px]">Undo</button> : <span className="w-1.5" />}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>,
+    document.body,
+  );
+}
+

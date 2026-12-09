@@ -117,7 +117,7 @@ function Upcoming({ list, now, onNew }: { list: Meeting[]; now: Date; onNew: () 
                             <p className="text-[12px] text-muted-foreground">{m.company} · {modeLabel[m.mode]} · {dayLabel(m.start, now)}, {timeLabel(m.start)}</p>
                             <p className={`mt-1.5 text-[12.5px] ${m.notes ? "" : "text-muted-foreground"}`}>{m.notes || "No notes."}</p>
                             <div className="mt-3 flex gap-2">
-                              {(m.mode === "meet" || m.mode === "zoom") && <button className={`flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold ${live ? "bg-success text-primary-foreground" : "gloss-btn"}`}><Video className="h-3.5 w-3.5" />Join</button>}
+                              {(m.mode === "meet" || m.mode === "zoom") && <button onClick={() => window.open(m.mode === "meet" ? "https://meet.google.com/new" : "https://zoom.us/join", "_blank", "noopener")} className={`flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold ${live ? "bg-success text-primary-foreground" : "gloss-btn"}`}><Video className="h-3.5 w-3.5" />Join</button>}
                               <button onClick={() => set(m.id, "done")} className="capsule flex h-8 items-center gap-1.5 px-3 text-[12px] font-medium"><Check className="h-3.5 w-3.5" />Mark held</button>
                               <button onClick={() => set(m.id, "cancelled")} className="ml-auto flex h-8 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground hover:text-destructive"><X className="h-3.5 w-3.5" />Cancel</button>
                             </div>

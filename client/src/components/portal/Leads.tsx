@@ -1,9 +1,15 @@
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
-import { useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Flame, Globe, Hand, Instagram, Linkedin, Plus, Search, Snowflake, Sun, UserPlus, Users, X, Briefcase } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, FileText, Flame, FolderPlus, Globe, Hand, Instagram, Linkedin, MessageCircle, Plus, Search, Snowflake, Sun, UserPlus, Users, X, Briefcase } from "lucide-react";
 import { Layer, SectionHead, Segmented } from "./Widgets";
-import { Chips, GhostBtn, InkBtn, Label, Modal, areaCls, fieldCls } from "./Forms";
-import { useWorkspaceData } from "@/data/workspace";
+import { Chips, GhostBtn, InkBtn, Label, Modal, areaCls, fieldCls, intent } from "./Forms";
+import { Lee } from "@/components/brand/Brand";
+import { kindName, leeFollowUp, packFor, totals, type PDoc } from "@/data/pipeline";
+import { docOpener, leadOpener, pipe, toast, useNow, usePipeline } from "@/lib/pipeline-store";
+import { useSession } from "@/lib/session";
+import { DocSteps } from "./DocPaper";
+import { setProjectPrefill } from "./projectPrefill";
+import { haptic, useSheet } from "./Sheet";
 import { nextStage, pipelineValue, prevStage, qualities, sources, stages, type Lead, type LeadQuality, type LeadSource } from "@/data/leads";
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
@@ -180,6 +186,7 @@ function LeadDetail({ lead, onClose, onChange }: { lead: Lead; onClose: () => vo
         <p className="mt-2 text-[15px] font-semibold">{lead.name}</p><p className="text-[12px] text-muted-foreground">{lead.company} · added {lead.added}</p>
         <p className="display-num mt-3 text-[28px] leading-none">{inr(lead.value)}</p><p className="text-[11.5px] text-muted-foreground">{lead.need}</p>
       </div>
+      <NextStep lead={lead} onChange={onChange} />
       <p className="mt-5 text-[12px] font-medium">Progress {lead.stage === "lost" && <span className="tag tag-peach ml-1 rounded-full px-2 py-0.5 text-[10.5px]">Archived</span>}</p>
       <div className="mt-2 grid grid-cols-4 gap-1.5">
         {stages.map((s, i) => (
@@ -202,18 +209,75 @@ function LeadDetail({ lead, onClose, onChange }: { lead: Lead; onClose: () => vo
   );
 }
 
+
+/* ---------- Lee's next step for a lead: the message, the document, the hand-off ---------- */
+function NextStep({ lead, onChange }: { lead: Lead; onChange: (l: Lead) => void }) {
+  const p = usePipeline();
+  const now = useNow();
+  const studio = useSession()?.workspace ?? "Studio";
+  const { open } = useSheet();
+  const proposal = p.docs.find((d) => d.leadId === lead.id && d.kind === "proposal" && d.stage !== "void");
+  const pack = proposal ? packFor(p, proposal.id) : [];
+  const [msg, setMsg] = useState(() => leeFollowUp(lead, studio));
+  useEffect(() => setMsg(leeFollowUp(lead, studio)), [lead.stage, lead, studio]);
+  const [copied, setCopied] = useState(false);
+  const draft = () => { const d = pipe.draftProposal(lead.id); if (d) { haptic(14); docOpener.open(d.id); toast.show("Lee drafted the proposal from the enquiry"); } };
+  const setUp = () => {
+    setProjectPrefill({ name: lead.need, brief: lead.note ?? lead.need, client: { name: lead.name, company: lead.company === "—" ? lead.name : lead.company }, items: proposal ? proposal.lines.map((l) => ({ label: l.label, amount: l.amount })) : [] });
+    intent.set("new-project"); open("projects");
+  };
+  const DocLine = ({ d }: { d: PDoc }) => (
+    <button type="button" onClick={() => docOpener.open(d.id)} className="flex w-full items-center gap-3 rounded-[16px] px-2 py-2 text-left hover:bg-foreground/[0.04]">
+      <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+      <span className="min-w-0 flex-1"><span className="block truncate text-[12.5px] font-medium">{d.number} · {kindName[d.kind]}</span><DocSteps d={d} now={now} /></span>
+      <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">{inr(totals(d).total)}</span>
+    </button>
+  );
+  if (lead.stage === "lost") return null;
+  return (
+    <section className="mt-5 rounded-[24px] bg-foreground/[0.04] p-3.5">
+      <p className="flex items-center gap-2 text-[12.5px] font-semibold"><Lee mood={lead.stage === "won" ? "celebrate" : "thinking"} size={24} flat />Next step</p>
+      {lead.stage !== "won" && (
+        <>
+          <textarea rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} aria-label="Message to send" className="form-field mt-2.5 w-full resize-none px-3 py-2.5 text-[12.5px]" />
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={() => { navigator.clipboard?.writeText(msg).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); }} className="capsule flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium">{copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}{copied ? "Copied" : "Copy"}</button>
+            <button type="button" onClick={() => { window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener"); if (lead.stage === "new") onChange({ ...lead, stage: "contacted", next: "Wait for their reply" }); }} className="capsule flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium"><MessageCircle className="h-3.5 w-3.5" />WhatsApp</button>
+            {lead.stage === "new" && <button type="button" onClick={() => onChange({ ...lead, stage: "contacted", next: "Book a discovery call" })} className="ml-auto h-9 rounded-full bg-ink px-3.5 text-[12px] font-medium text-ink-foreground">Mark contacted</button>}
+          </div>
+        </>
+      )}
+      {(lead.stage === "contacted" || lead.stage === "proposal") && !proposal && (
+        <button type="button" onClick={draft} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-medium text-ink-foreground"><FileText className="h-4 w-4" />Draft the proposal with Lee</button>
+      )}
+      {proposal && <div className="mt-2">{[proposal, ...pack].map((d) => <DocLine key={d.id} d={d} />)}</div>}
+      {lead.stage === "won" && (
+        <div className="mt-2 flex flex-col gap-2">
+          {pack.some((d) => d.stage === "draft") && <button type="button" onClick={() => { pack.filter((d) => d.stage === "draft").forEach((d) => pipe.send(d.id)); toast.show("Contract and advance invoice sent"); }} className="flex h-11 items-center justify-center gap-2 rounded-full bg-success text-[13px] font-medium text-primary-foreground">Send contract & advance invoice</button>}
+          <button type="button" onClick={setUp} className="flex h-11 items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-medium text-ink-foreground"><FolderPlus className="h-4 w-4" />Set up client & project</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 /* ---------- Page ---------- */
 export function LeadsPage({ top }: { top: ReactNode }) {
-  const [leads, setLeads] = useState<Lead[]>(useWorkspaceData().leads);
+  // Leads live in the shared paper trail, so a signed proposal wins its lead everywhere.
+  const leads = usePipeline().leads;
+  const want = intent.use();
+  const asked = leadOpener.use();
   const [q, setQ] = useState<LeadQuality | "all">("all");
   const [src, setSrc] = useState<LeadSource | null>(null);
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [tip, setTip] = useState(true);
+  useEffect(() => { if (want === "new-lead" && intent.take("new-lead")) setAdding(true); }, [want]);
+  useEffect(() => { if (asked) { const id = leadOpener.take(); if (id) setOpenId(id); } }, [asked]);
 
   const shown = useMemo(() => leads.filter((l) => (q === "all" || l.quality === q) && (!src || l.source === src) && (`${l.name} ${l.company} ${l.need}`.toLowerCase().includes(search.toLowerCase()))), [leads, q, src, search]);
-  const move = (id: string, dir: 1 | -1) => setLeads((ls) => ls.map((l) => (l.id === id ? { ...l, stage: dir === 1 ? nextStage(l.stage) : prevStage(l.stage) } : l)));
+  const move = (id: string, dir: 1 | -1) => { const l = leads.find((x) => x.id === id); if (l) pipe.saveLead({ ...l, stage: dir === 1 ? nextStage(l.stage) : prevStage(l.stage) }); };
   const open = leads.find((l) => l.id === openId);
   const archived = leads.filter((l) => l.stage === "lost").length;
 
@@ -269,8 +333,8 @@ export function LeadsPage({ top }: { top: ReactNode }) {
       {archived > 0 && <p className="mt-3 text-[11.5px] text-muted-foreground">{archived} archived lead{archived > 1 ? "s" : ""} hidden from the board.</p>}
 
       <AnimatePresence>
-        {adding && <AddLead key="add" onClose={() => setAdding(false)} onAdd={(l) => { setLeads((ls) => [l, ...ls]); setAdding(false); }} />}
-        {open && <LeadDetail key="detail" lead={open} onClose={() => setOpenId(null)} onChange={(n) => setLeads((ls) => ls.map((l) => (l.id === n.id ? n : l)))} />}
+        {adding && <AddLead key="add" onClose={() => setAdding(false)} onAdd={(l) => { pipe.addLead(l); setAdding(false); setOpenId(l.id); }} />}
+        {open && <LeadDetail key="detail" lead={open} onClose={() => setOpenId(null)} onChange={pipe.saveLead} />}
       </AnimatePresence>
     </>
   );
