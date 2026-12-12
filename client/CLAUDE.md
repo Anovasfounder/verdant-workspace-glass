@@ -73,6 +73,12 @@ Read `AGENTS.md` (Lovable rules + project conventions), `PROJECT_GUIDE.md` (what
 - Client portal: `app.portal_meetings` returns that client's meetings (client-safe fields; the link only while scheduled). Overview shows **Next meeting** with Join; the **Meetings** sheet has Upcoming and History (with "what was agreed"). Meeting notes and outcomes are visible to the client. `DevicePortal` refreshes the list every 30s.
 - Env: `QUICKLEE_TOKEN_KEY`, `GOOGLE_OAUTH_CLIENT_ID/SECRET` (scopes `openid email calendar.events`; redirect URI above), `ZOOM_CLIENT_ID/SECRET` (scopes `user:read:user`, `meeting:write:meeting`, `meeting:delete:meeting`). Without them Connect says the app "isn't set up on this server yet".
 
+## Lee's brain (Gemini, `/api/lee`)
+- Phase 1 is read-only. The panel (`AssistantPanel`) builds a plain-text snapshot of what the person can already see (`src/data/lee-snapshot.ts`: money, projects, leads, documents, unread counts; a client gets only their own portal). It POSTs the snapshot, question and last turns to `/api/lee`, which calls Gemini through the AI SDK (`src/server/lee.ts`) and returns the panel's `AiReply` shape.
+- Only a signed-in user or an approved client device may call it (401 otherwise, so `/demo` keeps the built-in keyword answers in `src/data/assistant.ts`). Limits: 10/min and 150/day per caller, 30/min per IP, `LEE_DAILY_CAP` (default 400) per server. A 429 or any failure falls back to the built-in answer with a note, and drops its card button.
+- Chat message text is never sent to Lee (chats are end-to-end encrypted): only unread counts. Lee can't act yet. Drafts come back as cards with a real **Copy draft** button. Next: tools wrapping the server actions, each behind a confirm card; then scheduled reminders.
+- Env: `GOOGLE_GENERATIVE_AI_API_KEY`, `LEE_MODEL` (default `gemini-3.6-flash`), optional `LEE_MODEL_DEEP`, `LEE_DAILY_CAP`. On Gemini's free tier, Google may use prompts to improve its products; move to a paid tier before real customer data goes through Lee.
+
 ## Current state
 Supabase auth; Neon for projects, clients, team and messages (see above); teammates sign in through invite links. Other sections (money, documents, meetings, settings) still run on browser storage. Next for the client portal: documents (move the paper trail to Neon), then files (Cloudflare R2), then online payment (each freelancer's own Razorpay keys). Use `bun` (lockfile is `bun.lock`); `bun run test` runs the Bun test suite.
        

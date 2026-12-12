@@ -7,7 +7,8 @@ import type { WorkspaceData } from "./workspace";
 
 export type Audience = "freelancer" | "client";
 export type AiModel = { id: string; label: string; hint: string };
-export type AiCard = { kind: "invoice" | "draft" | "project" | "file"; title: string; meta: string; cta: string; body?: string };
+/** `cta` is the card's button; a card without one is just information. `copy` makes the button copy `body` (Lee's drafts). */
+export type AiCard = { kind: "invoice" | "draft" | "project" | "file"; title: string; meta: string; cta?: string; body?: string; copy?: boolean };
 /** `mood` is how Lee looks once the answer lands (BRAND.md: the mascot always means something). Default "done". */
 export type AiReply = { tag: string; text: string; steps?: string[]; card?: AiCard; prompts?: string[]; mood?: LeeMood };
 

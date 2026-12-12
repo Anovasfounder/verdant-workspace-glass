@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, Check, ChevronDown, Maximize2, Minimize2, SquarePen } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { aiEntities, aiGreeting, aiModels, aiPrompts, aiReply, leeTips, leeVerbs, type AiCard, type AiContext, type AiReply, type Audience } from "@/data/assistant";
+import { leeSnapshot } from "@/data/lee-snapshot";
+import { askLee } from "@/data/lee-client";
 import { toCard } from "@/data/projects";
 import { useWorkspaceData } from "@/data/workspace";
 import { useSession } from "@/lib/session";
@@ -16,7 +18,8 @@ import { glassFade } from "./Pop";
  * timeline down to an attached card); and a compact capsule composer at the bottom.
  * Lee acts out what is happening (DESIGN_SYSTEM.md §18): he waves hello, dashes (Quick) or
  * thinks (Deep) while working with a live status line, shows each answer's mood, cheers
- * when you act on a card, and naps if the panel sits idle. Replies: data/assistant.ts.
+ * when you act on a card, and naps if the panel sits idle. Replies come from Gemini through
+ * /api/lee (data/lee-client.ts); in /demo or when that fails, from data/assistant.ts.
  */
 type Msg = { id: string; from: "me"; text: string } | { id: string; from: "ai"; pending: boolean; ms: number; reply?: AiReply };
 
@@ -33,7 +36,7 @@ export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
   const [text, setText] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const timers = useRef<number[]>([]);
+  const aborts = useRef<AbortController[]>([]);
   const busy = msgs.some((m) => m.from === "ai" && m.pending);
   const [napping, setNapping] = useState(false);
   const [tip] = useState(() => leeTips[who][Math.floor(Math.random() * leeTips[who].length)]);
@@ -48,7 +51,7 @@ export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
   }), [who, session, data, mine]);
   const entities = useMemo(() => aiEntities(data), [data]);
 
-  useEffect(() => { input.current?.focus(); return () => timers.current.forEach(clearTimeout); }, []);
+  useEffect(() => { input.current?.focus(); return () => aborts.current.forEach((c) => c.abort()); }, []);
   // Lee naps after a minute with nothing happening; any typing or message wakes him.
   useEffect(() => {
     setNapping(false);
@@ -61,12 +64,19 @@ export function AssistantPanel({ who = "freelancer" }: { who?: Audience }) {
   const ask = (q: string) => {
     const t = q.trim(); if (!t || busy) return;
     const id = crypto.randomUUID();
-    const ms = model.id === "deep" ? 1800 : 900;
-    setMsgs((m) => [...m, { id: `${id}-q`, from: "me", text: t }, { id, from: "ai", pending: true, ms }]);
+    const history = msgs.flatMap((m): { from: "me" | "ai"; text: string }[] => (m.from === "me" ? [{ from: "me", text: m.text }] : m.reply ? [{ from: "ai", text: m.reply.text }] : [])).slice(-10);
+    setMsgs((m) => [...m, { id: `${id}-q`, from: "me", text: t }, { id, from: "ai", pending: true, ms: 0 }]);
     setText("");
-    timers.current.push(window.setTimeout(() => setMsgs((m) => m.map((x): Msg => (x.id === id ? { id, from: "ai", pending: false, ms, reply: aiReply(t, who, ctx) } : x))), ms));
+    const ctrl = new AbortController();
+    aborts.current.push(ctrl);
+    const start = performance.now();
+    askLee({ question: t, who, model: model.id, snapshot: leeSnapshot(who, ctx), history }, ctrl.signal, () => aiReply(t, who, ctx)).then((reply) => {
+      if (ctrl.signal.aborted) return;
+      const ms = performance.now() - start;
+      setMsgs((m) => m.map((x): Msg => (x.id === id ? { id, from: "ai", pending: false, ms, reply } : x)));
+    });
   };
-  const reset = () => { timers.current.forEach(clearTimeout); setMsgs([]); setText(""); input.current?.focus(); };
+  const reset = () => { aborts.current.forEach((c) => c.abort()); aborts.current = []; setMsgs([]); setText(""); input.current?.focus(); };
 
   return (
     <motion.div layout transition={spring} className={`relative ${wide ? "w-[min(460px,calc(100vw-24px))]" : "w-[min(360px,calc(100vw-24px))]"}`}>
@@ -201,6 +211,10 @@ function Answer({ msg, model, live, napping, onPick }: { msg: Extract<Msg, { fro
 
 function Card({ card, onDone }: { card: AiCard; onDone: () => void }) {
   const [done, setDone] = useState(false);
+  const act = () => {
+    if (card.copy && card.body) void navigator.clipboard?.writeText(card.body).catch(() => undefined);
+    setDone(true); onDone();
+  };
   return (
     <div className="mt-4">
       <div className="flex items-center gap-3.5">
@@ -211,10 +225,12 @@ function Card({ card, onDone }: { card: AiCard; onDone: () => void }) {
         </div>
       </div>
       {card.body && <p className="type-footnote mt-3 rounded-[18px] bg-foreground/[0.04] px-3.5 py-2.5 italic text-muted-foreground">“{card.body}”</p>}
-      <button onClick={() => { setDone(true); onDone(); }} disabled={done}
-        className={`type-footnote mt-3 flex h-8 items-center gap-1.5 rounded-full px-3 font-medium transition-colors ${done ? "capsule-done" : "gloss-btn"}`}>
-        {done ? <><Check className="h-3.5 w-3.5" strokeWidth={2.6} /> Done</> : <>{card.cta}<ArrowRight className="h-3.5 w-3.5" /></>}
-      </button>
+      {card.cta && (
+        <button onClick={act} disabled={done}
+          className={`type-footnote mt-3 flex h-8 items-center gap-1.5 rounded-full px-3 font-medium transition-colors ${done ? "capsule-done" : "gloss-btn"}`}>
+          {done ? <><Check className="h-3.5 w-3.5" strokeWidth={2.6} /> {card.copy ? "Copied" : "Done"}</> : <>{card.cta}<ArrowRight className="h-3.5 w-3.5" /></>}
+        </button>
+      )}
     </div>
   );
 }
