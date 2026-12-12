@@ -3,6 +3,14 @@ import { emptyMarketing } from "@/data/marketing";
 import { storeKeys } from "./session";
 import { saveRecords } from "@/app/actions/records";
 import { toast } from "sonner";
+import { useSyncExternalStore } from "react";
+
+/** What the database sync is doing right now, for "Saving… / Saved" labels. `cloud` is false when records live only in this browser (/demo, no database). */
+export type SyncState = { cloud: boolean; saving: boolean; savedAt: number | null; failed: boolean };
+let sync: SyncState = { cloud: false, saving: false, savedAt: null, failed: false };
+const syncSubs = new Set<() => void>();
+const setSync = (patch: Partial<SyncState>) => { sync = { ...sync, ...patch }; syncSubs.forEach((f) => f()); };
+export const useSync = () => useSyncExternalStore((f) => { syncSubs.add(f); return () => syncSubs.delete(f); }, () => sync, () => sync);
 
 export type Stored = {
   bucket: string;
@@ -91,6 +99,7 @@ export function cloudStore(workspace: string, rows: Stored[]) {
     if (!changes.length) return;
     const batch = changes;
     saving++;
+    setSync({ saving: true });
     queue = queue.then(async () => {
       const keys = batch.map((r) => index(r.bucket, r.id));
       if (
@@ -98,9 +107,11 @@ export function cloudStore(workspace: string, rows: Stored[]) {
         (await saveRecords(workspace, batch).catch(() => false))
       ) {
         saving--;
+        setSync({ saving: saving > 0, savedAt: Date.now() });
         return;
       }
       saving--;
+      setSync({ saving: saving > 0, failed: true });
       keys.forEach((k) => blocked.add(k));
       toast.error(
         "Changes weren’t saved. Check your access or reload to see the latest records.",
@@ -131,5 +142,6 @@ export function cloudStore(workspace: string, rows: Stored[]) {
   }
   const cloud = { seeds, change, absorb };
   active = cloud;
+  setSync({ cloud: true, saving: false, savedAt: null, failed: false });
   return cloud;
 }

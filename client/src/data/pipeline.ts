@@ -246,11 +246,19 @@ const log = (d: PDoc, at: string, who: PWho, text: string): PDoc => ({ ...d, his
 const put = (p: Pipeline, d: PDoc): Pipeline => ({ ...p, docs: p.docs.map((x) => (x.id === d.id ? d : x)) });
 const find = (p: Pipeline, id: string) => p.docs.find((d) => d.id === id);
 
-export function editDoc(p: Pipeline, id: string, patch: Partial<Pick<PDoc, "title" | "lines" | "gstRate" | "due" | "terms" | "contact" | "needsSignature" | "intro" | "sections" | "template">>): Pipeline {
+export type DocPatch = Partial<Pick<PDoc, "title" | "lines" | "gstRate" | "due" | "terms" | "contact" | "needsSignature" | "intro" | "sections" | "template" | "client" | "clientId" | "billTo" | "payTo">>;
+/** Edits a draft (or a document the client asked to change). A portal recipient, once set, never changes. Empty optional fields are removed. */
+export function editDoc(p: Pipeline, id: string, patch: DocPatch): Pipeline {
   const d = find(p, id);
   if (!d || (d.stage !== "draft" && d.stage !== "changes")) return p;
-  const next = { ...d, ...patch };
+  if (patch.clientId !== undefined && d.clientId && patch.clientId !== d.clientId) return p;
+  const next: PDoc = { ...d, ...patch };
   next.needsSignature = signedKind(d.kind) && next.needsSignature;
+  if (next.billTo && !Object.values(next.billTo).some((v) => v?.trim())) delete next.billTo;
+  if (!next.intro?.trim()) delete next.intro;
+  if (next.sections && !next.sections.length) delete next.sections;
+  if (next.payTo && (d.kind !== "invoice" || !next.payTo.length)) delete next.payTo;
+  if (!next.due) delete next.due;
   return put(p, next);
 }
 

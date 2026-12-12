@@ -82,4 +82,13 @@ describe("documents keep what the tool wrote", () => {
     const out = writes.parse([{ bucket: "docs", id: d.id, previous: null, revision: crypto.randomUUID(), payload: JSON.parse(JSON.stringify(d)) }]);
     expect(out[0]!.payload).toMatchObject({ tool: "brief", template: "classic", sections: [{ heading: "Need", items: ["Logo"] }], billTo: { email: "a@b.co" } });
   });
+  test("autosave edits keep a draft in step, but never move it to another client's portal", () => {
+    const [p, d] = createDoc(emptyPipeline, { kind: "invoice", tool: "invoice", title: "A", client: "Asha Foods", contact: "Asha", clientId: "c1", lines: [{ label: "x", amount: 1 }], billTo: { gstin: "29A" } }, now);
+    const moved = editDoc(p, d.id, { clientId: "c2", client: "Other" });
+    expect(moved.docs[0]!.client).toBe("Asha Foods");
+    const next = editDoc(p, d.id, { title: "B", intro: "", billTo: {}, sections: [], payTo: ["m1"] }).docs[0]!;
+    expect(next.title).toBe("B");
+    expect(next.payTo).toEqual(["m1"]);
+    expect("intro" in next || "billTo" in next || "sections" in next).toBe(false);
+  });
 });
