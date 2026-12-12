@@ -17,6 +17,7 @@ import { kindMeta, type ChatKind, type ChatMsg, type Thread } from "@/data/chats
 import { SectionHead, Segmented } from "./Widgets";
 import { Composer, ComposerChip } from "./Composer";
 import { reveal } from "./reveal";
+import { FullScreenChat, useIsPhone } from "./FullScreenChat";
 
 type Tab = ChatKind | "all";
 const tabs: Tab[] = ["all", "normal", "revision", "update", "payment"];
@@ -135,7 +136,7 @@ function Bubble({ m, t, first, last, onToggle, arrived, edit }: { m: ChatMsg; t:
 }
 
 type LocalChange = { op: "edit"; id: string; text: string } | { op: "delete"; id: string };
-function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat, live = false }: {chat:ReturnType<typeof useLiveChat>; live?: boolean; t: Thread; tab: Tab; onBack: () => void; onSend: (k: ChatKind, text: string) => void; onToggle: (id: string) => void; onLocal?: ((c: LocalChange) => void) | undefined }) {
+function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat, live = false, full = false }: {chat:ReturnType<typeof useLiveChat>; live?: boolean; full?: boolean; t: Thread; tab: Tab; onBack: () => void; onSend: (k: ChatKind, text: string) => void; onToggle: (id: string) => void; onLocal?: ((c: LocalChange) => void) | undefined }) {
   const [view, setView] = useState<Tab>(tab);
   const [menu, setMenu] = useState(false);
   const [kind, setKind] = useState<ChatKind>(tab === "all" ? "normal" : tab);
@@ -162,9 +163,10 @@ function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat, live = 
   const sameRun = (a?: ChatMsg, b?: ChatMsg) => !!a && !!b && a.from === b.from && a.kind !== "update" && b.kind !== "update";
 
   return (
-    <motion.section key={t.id} initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ type: "spring", stiffness: 300, damping: 32 }} className="flex h-full min-h-0 flex-col overflow-hidden rounded-[30px] bg-pane shadow-[0_0_0_1px_var(--hairline),0_20px_40px_-30px_oklch(0.2_0_0/0.14)]">
+    <motion.section key={t.id} initial={full ? false : { opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ type: "spring", stiffness: 300, damping: 32 }}
+      className={`flex h-full min-h-0 flex-col overflow-hidden bg-pane ${full ? "" : "rounded-[30px] shadow-[0_0_0_1px_var(--hairline),0_20px_40px_-30px_oklch(0.2_0_0/0.14)]"}`}>
       <header className="flex min-h-[72px] items-center gap-3 border-b border-foreground/[0.06] bg-surface px-4 py-3 sm:px-6">
-        <button onClick={onBack} aria-label="Back to chats" className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full lg:hidden"><ArrowLeft className="h-4 w-4" /></button>
+        <button onClick={onBack} aria-label="Back to chats" className={`gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full ${full ? "" : "lg:hidden"}`}><ArrowLeft className="h-4 w-4" /></button>
         <Avatar t={t} size={44} />
         <div className="min-w-0 flex-1"><p className="type-headline truncate">{t.name}</p><p className="type-footnote truncate text-muted-foreground">{t.online ? <><span className="text-primary">Online</span> · </> : ""}{t.company} · {t.project}</p></div>
         {openRev > 0 && <span className="tag tag-peach type-footnote hidden rounded-full px-3 py-1.5 font-medium sm:inline">{openRev} open revision{openRev > 1 ? "s" : ""}</span>}
@@ -185,7 +187,7 @@ function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat, live = 
         </div>
       </header>
       <div className="relative min-h-0 flex-1">
-        <div ref={box} className="h-full overflow-y-auto overscroll-contain px-3 pb-6 pt-2 sm:px-6 lg:px-8">
+        <div ref={box} data-chat-scroll className="h-full overflow-y-auto overscroll-contain px-3 pb-6 pt-2 sm:px-6 lg:px-8">
           {!loading && (
             <motion.div {...threadReveal}>
               {chat.older && <button type="button" onClick={() => void chat.older?.()} className="capsule type-footnote mx-auto mt-3 flex h-8 items-center rounded-full px-3.5 font-medium">Load earlier messages</button>}
@@ -202,10 +204,12 @@ function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat, live = 
         )}</AnimatePresence>
       </div>
       <ChatProblem error={chat.error} retry={chat.retry} />
+      <div className={full ? "pb-[env(safe-area-inset-bottom)]" : "contents"}>
       <Composer upload={chat.upload} value={text} onChange={setText} onSend={send} label={`Message ${t.name}`}
         placeholder={kind === "normal" ? `Message ${t.name.split(" ")[0]}…` : kind === "revision" ? "Describe the change that was requested…" : "Share how the project is going…"}
         tools={(["normal", "revision", "update"] as ChatKind[]).map((k) => { const I = kIcon[k]; return (
           <ComposerChip key={k} on={kind === k} onClick={() => setKind(k)} icon={<I className="h-3.5 w-3.5" />}>{k === "normal" ? "Message" : k === "revision" ? "Log revision" : "Share update"}</ComposerChip>); })} />
+      </div>
     </motion.section>
   );
 }
@@ -230,6 +234,9 @@ export function ChatsPage({ top }: { top: ReactNode }) {
     if(live && openId) setThreads(ts=>ts.map(t=>t.id===openId?{...t,messages:chat.messages.map(m=>asChat(m,false,openId))}:t));
   },[live,openId,chat.messages]);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Phones: the list stays and the thread slides over it full-screen. Tablets: the thread replaces the list.
+  const phone = useIsPhone();
+  const cover = mobileOpen && !phone;
   // Live: the list shows a skeleton until the first inbox (last message, unread, pins) is in.
   const [listReady, setListReady] = useState(!live);
   const lastSeq=[...chat.messages].reverse().find(m=>!m.pending)?.seq;
@@ -270,13 +277,17 @@ export function ChatsPage({ top }: { top: ReactNode }) {
   useEffect(() => { if (wanted && threads.some((t) => t.id === wanted)) { setOpenId(wanted); setMobileOpen(true); } }, [wanted, threads.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = threads.find((t) => t.id === openId);
   const patch = (id: string, f: (t: Thread) => Thread) => setThreads((ts) => ts.map((t) => (t.id === id ? f(t) : t)));
+  const convo = (full: boolean) => open && <Conversation chat={chat} live={live} key={open.id} t={open} tab={tab} onBack={() => setMobileOpen(false)}
+            onSend={(k, text) => live ? void chat.send(text,k) : patch(open.id, (x) => ({ ...x, messages: [...x.messages, { id: `m${Date.now()}`, from: "me", kind: k, text, time: now(), ...(k === "revision" ? { status: "open" as const, round: x.messages.filter((m) => m.kind === "revision").reduce((r, m) => Math.max(r, m.round ?? 0), 0) + 1 } : {}) }] }))}
+            onLocal={live ? undefined : (c) => patch(open.id, (x) => ({ ...x, messages: c.op === "delete" ? x.messages.filter((m) => m.id !== c.id) : x.messages.map((m) => (m.id === c.id ? { ...m, text: c.text } : m)) }))}
+            onToggle={(id) => live ? void chat.run?.({op:"resolve",id,done:!chat.messages.find(m=>m.id===id)?.done}) : patch(open.id, (x) => ({ ...x, messages: x.messages.map((m) => (m.id === id ? { ...m, status: m.status === "done" ? "open" : "done" } : m)) }))} full={full} />;
 
   return (
     <>
       {top}
-      <div className={mobileOpen ? "hidden lg:block" : undefined}><SectionHead eyebrow="Conversations" title="Chats" sub={`${counts.all} unread · ${counts.revision} open revision${counts.revision === 1 ? "" : "s"} · talk, revisions, updates and payments in one place`} /></div>
+      <div className={cover ? "hidden lg:block" : undefined}><SectionHead eyebrow="Conversations" title="Chats" sub={`${counts.all} unread · ${counts.revision} open revision${counts.revision === 1 ? "" : "s"} · talk, revisions, updates and payments in one place`} /></div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:h-[calc(100dvh-clamp(240px,9vw+130px,340px))] lg:min-h-[560px] lg:grid-cols-[minmax(0,1fr)_clamp(340px,25vw,460px)]">
-        <aside className={`min-h-0 flex-col lg:order-2 ${mobileOpen ? "hidden lg:flex" : "flex"}`}>
+        <aside className={`min-h-0 flex-col lg:order-2 ${cover ? "hidden lg:flex" : "flex"}`}>
           <FolderTabs value={tab} onChange={setTab} counts={counts} />
           <div className="flex min-h-0 flex-1 flex-col rounded-[28px] bg-background p-3 shadow-soft">
             <label className="flex h-11 items-center gap-2 rounded-full bg-muted/70 px-4"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search chats" placeholder="Search people or projects" className="type-subhead w-full min-w-0 bg-transparent outline-hidden" /></label>
@@ -297,14 +308,12 @@ export function ChatsPage({ top }: { top: ReactNode }) {
             </ul>
           </div>
         </aside>
-        <div className={`min-h-0 lg:order-1 ${mobileOpen ? "block h-[calc(100dvh-180px)] min-h-[440px] lg:h-auto" : "hidden lg:block"}`}>
-          {open ? <Conversation chat={chat} live={live} key={open.id} t={open} tab={tab} onBack={() => setMobileOpen(false)}
-            onSend={(k, text) => live ? void chat.send(text,k) : patch(open.id, (x) => ({ ...x, messages: [...x.messages, { id: `m${Date.now()}`, from: "me", kind: k, text, time: now(), ...(k === "revision" ? { status: "open" as const, round: x.messages.filter((m) => m.kind === "revision").reduce((r, m) => Math.max(r, m.round ?? 0), 0) + 1 } : {}) }] }))}
-            onLocal={live ? undefined : (c) => patch(open.id, (x) => ({ ...x, messages: c.op === "delete" ? x.messages.filter((m) => m.id !== c.id) : x.messages.map((m) => (m.id === c.id ? { ...m, text: c.text } : m)) }))}
-            onToggle={(id) => live ? void chat.run?.({op:"resolve",id,done:!chat.messages.find(m=>m.id===id)?.done}) : patch(open.id, (x) => ({ ...x, messages: x.messages.map((m) => (m.id === id ? { ...m, status: m.status === "done" ? "open" : "done" } : m)) }))} />
+        {!phone && <div className={`min-h-0 lg:order-1 ${cover ? "block h-[calc(100dvh-180px)] min-h-[440px] lg:h-auto" : "hidden lg:block"}`}>
+          {open ? convo(false)
             : <div className="type-subhead grid h-full place-items-center rounded-[30px] bg-pane text-muted-foreground">Pick a chat to start</div>}
-        </div>
+        </div>}
       </div>
+      <FullScreenChat open={phone && mobileOpen && !!open} label={open ? `Chat with ${open.name}` : "Chat"}>{open && convo(true)}</FullScreenChat>
     </>
   );
 }

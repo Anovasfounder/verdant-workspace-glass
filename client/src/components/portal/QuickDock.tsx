@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "@/lib/session";
 import { useSheet } from "./Sheet";
 import { AssistantPanel } from "./AssistantPanel";
+import { FullScreenChat, useIsPhone } from "./FullScreenChat";
 import type { Audience } from "@/data/assistant";
 import { Check, CircleCheck, Plus, Trash2 } from "lucide-react";
 import { Lee } from "@/components/brand/Brand";
@@ -22,12 +23,14 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
   const [open, setOpen] = useState<Tool | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const { current, open: openSheet } = useSheet();
+  // Phones: Lee takes the whole screen (FullScreenChat) instead of a floating panel.
+  const phone = useIsPhone();
   // Close on an outside tap, on Escape, and whenever a sheet opens or closes.
   useEffect(() => { setOpen(null); }, [current]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null); };
-    const onDown = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(null); };
+    const onDown = (e: PointerEvent) => { const t = e.target as Element; if (!root.current?.contains(t) && !t.closest?.("[data-fullchat]")) setOpen(null); };
     window.addEventListener("keydown", onKey);
     window.addEventListener("pointerdown", onDown, true);
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown, true); };
@@ -48,12 +51,17 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
       {/* Slide only, no scale: scaling a parent of the blurred glass makes the browser draw the
           page behind it unblurred and enlarged for a frame. */}
       <AnimatePresence mode="wait">
-        {open && (
+        {open && !(phone && open === "ai") && (
           <motion.div key={open} initial="hidden" animate="shown" exit="hidden" variants={{ hidden: { y: 14, transition: { duration: 0.15 } }, shown: { y: 0, transition: spring } }}>
             {open === "meet" ? <MeetingsPanel onClose={() => setOpen(null)} /> : open === "todo" ? <TodoPanel key={accountKey} storageKey={accountKey} onClose={() => setOpen(null)} /> : open === "calc" ? <CalcPanel onClose={() => setOpen(null)} /> : <AssistantPanel who={audience} todoKey={accountKey} />}
           </motion.div>
         )}
       </AnimatePresence>
+      {phone && (
+        <FullScreenChat open={open === "ai"} label="Ask Lee">
+          <AssistantPanel who={audience} todoKey={accountKey} full onClose={() => setOpen(null)} />
+        </FullScreenChat>
+      )}
       <nav data-tour="quick" className="glass flex flex-col gap-2 rounded-full p-2" aria-label="Quick tools">
         {tools.map((t) => (
           <button key={t.id} onClick={() => {

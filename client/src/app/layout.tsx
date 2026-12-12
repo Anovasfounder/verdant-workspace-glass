@@ -14,7 +14,9 @@ export const metadata = {
   robots: siteLocked ? { index: false, follow: false } : undefined,
 };
 
-export const viewport = { themeColor: "#0B1A12" };
+// maximumScale 1: iOS Safari zooms into any field under 16px when it gets focus and leaves the
+// page zoomed. This stops that auto-zoom (iOS still allows pinch zoom for accessibility).
+export const viewport = { themeColor: "#0B1A12", width: "device-width", initialScale: 1, maximumScale: 1 };
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (

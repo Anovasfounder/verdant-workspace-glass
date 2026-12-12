@@ -6,7 +6,7 @@ import { useLiveChat,asChat } from "@/lib/live-chat";
 import { useSession } from "@/lib/session";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, CheckCheck, Clock, Download, Eye, FileText, Lock, Mail, Phone, PenLine, Wallet } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, Clock, Download, Eye, FileText, Lock, Mail, Phone, PenLine, Wallet } from "lucide-react";
 import { EncryptionNotice, noticeIndex } from "./EncryptionNotice";
 import { quickReplies, type CMsg } from "@/data/clientMessages";
 import { useWorkspaceData } from "@/data/workspace";
@@ -18,6 +18,7 @@ import { usePortalLive } from "./useMessages";
 import { dayLabel } from "@/lib/messages";
 import { Composer, ComposerChip } from "./Composer";
 import { downloadStandIn } from "@/lib/download";
+import { FullScreenChat, useIsPhone } from "./FullScreenChat";
 
 type Filter = "all" | "revision" | "payment" | "file";
 const filters: { id: Filter; label: string }[] = [{ id: "all", label: "All" }, { id: "revision", label: "Revisions" }, { id: "payment", label: "Payments" }, { id: "file", label: "Files" }];
@@ -104,6 +105,10 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  // Phones: the thread opens full-screen over the sheet; Back slides it away, then closes the sheet.
+  const phone = useIsPhone();
+  const { close } = useSheet();
+  const [shown, setShown] = useState(true);
   const list = useMemo(() => msgs.filter((m) => match(m, filter)), [msgs, filter]);
   const loading = !!cid && chat.loading;
   const arrived = useArrivals(msgs.map((m) => m.id), !loading);
@@ -134,19 +139,17 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
   const lastMine = [...list].reverse().find((m) => m.from === "me")?.id;
   const note = noticeIndex(list);
   const notice = (since: boolean) => cid && <li key={`e2e-${since}`} className="self-center"><EncryptionNotice chat={cid} portal other={chatWith.studio} since={since} /></li>;
-  return (
-    <>
-    <div className="hidden lg:block"><SectionHead eyebrow={chatWith.studio} title="Messages" sub={`Talk to ${chatWith.name} · revisions, payments and files stay in this thread`} /></div>
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:h-[calc(100dvh-clamp(240px,9vw+130px,340px))] lg:min-h-[560px] lg:grid-cols-[minmax(0,1fr)_clamp(280px,20vw,380px)]">
-      {/* The conversation is the main thing: it takes the wide column, the profile sits beside it. */}
-      <section className="flex h-[calc(100dvh-180px)] min-h-[440px] flex-col overflow-hidden rounded-[30px] bg-pane shadow-[0_0_0_1px_var(--hairline),0_20px_40px_-30px_oklch(0.2_0_0/0.14)] lg:h-full">
+  const thread = (full: boolean) => (
+    <section className={`flex min-h-0 flex-col overflow-hidden bg-pane ${full ? "h-full" : "h-[calc(100dvh-180px)] min-h-[440px] rounded-[30px] shadow-[0_0_0_1px_var(--hairline),0_20px_40px_-30px_oklch(0.2_0_0/0.14)] lg:h-full"}`}>
+
         <header className="flex min-h-[72px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-foreground/[0.06] bg-surface px-4 py-3 sm:px-6">
+          {full && <button onClick={() => setShown(false)} aria-label="Back" className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full"><ArrowLeft className="h-4 w-4" /></button>}
           <div className="relative"><span className="bg-success grid h-11 w-11 place-items-center rounded-[15px] text-[17px] font-semibold text-primary-foreground">{chatWith.name[0]?.toUpperCase()}</span>{chatWith.online && <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-surface bg-[oklch(0.72_0.18_150)]" />}</div>
           <div className="min-w-0 flex-1"><p className="type-headline truncate">{chatWith.name}</p><p className="type-footnote truncate text-muted-foreground"><span className="text-primary">{typing ? "typing…" : cid ? "Messages" : "Online"}</span> · {chatWith.replies}</p></div>
           <Segmented id="client-messages" size="sm" value={filter} onChange={setFilter} items={filters} className="order-last w-full sm:order-none sm:w-auto" />
         </header>
         <div className="relative min-h-0 flex-1">
-          <div ref={box} className="h-full overflow-y-auto overscroll-contain px-3 py-5 sm:px-6 lg:px-8">
+          <div ref={box} data-chat-scroll className="h-full overflow-y-auto overscroll-contain px-3 py-5 sm:px-6 lg:px-8">
             {!loading && (
               <motion.ul {...threadReveal} className="flex flex-col gap-3">
                 {chat.older && <li className="self-center"><button type="button" onClick={() => void chat.older?.()} className="capsule type-footnote flex h-8 items-center rounded-full px-3.5 font-medium">Load earlier messages</button></li>}
@@ -173,9 +176,19 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
           )}</AnimatePresence>
         </div>
         <ChatProblem error={chat.error} retry={chat.retry} />
+        <div className={full ? "pb-[env(safe-area-inset-bottom)]" : "contents"}>
         <Composer tools={canRevise && <ComposerChip on={revision} onClick={()=>setRevision(v=>!v)} icon={<PenLine size={16}/>}>Revision</ComposerChip>} upload={chat.upload} value={text} onChange={setText} onSend={() => send(text)} label={`Message ${chatWith.name}`} placeholder={`Message ${chatWith.name.split(" ")[0]}…`}
           above={quickReplies.map((q) => <motion.button key={q} type="button" whileTap={{ scale: 0.94 }} onClick={() => send(q)} className="capsule type-footnote h-8 shrink-0 rounded-full px-3.5 font-medium">{q}</motion.button>)} />
+        </div>
       </section>
+  );
+  return (
+    <>
+    {phone && <FullScreenChat open={shown} onExitComplete={close} label={`Messages with ${chatWith.name}`}>{thread(true)}</FullScreenChat>}
+    <div className="hidden lg:block"><SectionHead eyebrow={chatWith.studio} title="Messages" sub={`Talk to ${chatWith.name} · revisions, payments and files stay in this thread`} /></div>
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:h-[calc(100dvh-clamp(240px,9vw+130px,340px))] lg:min-h-[560px] lg:grid-cols-[minmax(0,1fr)_clamp(280px,20vw,380px)]">
+      {/* The conversation is the main thing: it takes the wide column, the profile sits beside it. */}
+      {!phone && thread(false)}
 
       <aside className="hidden min-h-0 flex-col gap-4 lg:flex">
         <Widget i={0} innerClassName="p-5 text-center">
