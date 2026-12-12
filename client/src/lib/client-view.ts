@@ -18,6 +18,7 @@ export interface ClientViewProject {
   quote: Quote | null; milestones: PayMilestone[] | null; paymentTerms: string | null;
 }
 export interface ClientView {
+  documents?: import("@/data/pipeline").PDoc[];
   studio: string;
   permissions: string[];
   client: { id: string; name: string; company: string; email: string };
@@ -95,7 +96,7 @@ export function toClientWorkspace(v: ClientView, now = new Date()): WorkspaceDat
       ...(p?.stageDetails && { requirements }),
       deliverables: [],
     },
-    // Messages are loaded live by the Messages sheet (usePortalMessages); this names who they're with.
+    // Messages are loaded live by the Messages sheet (useLiveChat); this names who they're with.
     clientMessages: {
       ...emptyWorkspace.clientMessages,
       with: v.permissions.includes("messages") ? { name: p?.lead || studio, studio, online: false, replies: "Replies here in your portal" } : null,

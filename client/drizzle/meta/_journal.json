@@ -68,15 +68,43 @@
     {
       "idx": 9,
       "version": "7",
-      "when": 1797074657330,
-      "tag": "0009_messages",
+      "when": 1797075397904,
+      "tag": "0009_workspace",
       "breakpoints": true
     },
     {
       "idx": 10,
       "version": "7",
-      "when": 1797074657635,
-      "tag": "0010_messages_security",
+      "when": 1797075685005,
+      "tag": "0010_portal_documents",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797076735482,
+      "tag": "0011_chat_attachments",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797076735483,
+      "tag": "0012_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797076735484,
+      "tag": "0013_messages_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797076735485,
+      "tag": "0014_unify_chat",
       "breakpoints": true
     }
   ]

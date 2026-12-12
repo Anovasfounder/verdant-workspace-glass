@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AccessRequestPrompts } from "./ClientAccess";
 import type { Session } from "@/lib/identity";
 import { clientsStore, membersStore, projectsStore, SessionContext, storeKeys } from "@/lib/session";
+import { cloudStore } from "@/lib/records";
 import { setAccountScope } from "@/lib/store";
 import type { WorkspaceData } from "@/server/data";
 
@@ -15,18 +16,19 @@ import type { WorkspaceData } from "@/server/data";
  * - `seeds`: starting values kept in the browser (used by /demo).
  * - neither: the stores start empty and are kept in the browser (database not connected yet).
  */
-export function Gate({ session, seeds, data, children }: { session: Session; seeds?: Record<string, unknown>; data?: WorkspaceData | null; children: ReactNode }) {
+export function Gate({ session, seeds, data, device, children }: { session: Session; device?: boolean; seeds?: Record<string, unknown>; data?: WorkspaceData | null; children: ReactNode }) {
   const { accountId, kind, name, email } = session;
   const [readyAccount, setReadyAccount] = useState("");
   const [actingAs, setActingAs] = useState<string | null>(null);
   const fromServer = !!data;
+  const cloud = useMemo(()=>data?cloudStore(data.workspaceId,data.records):null,[data]);
   const start = useMemo(
-    () => (data ? { [storeKeys.projects]: data.projects, [storeKeys.clients]: data.clients, [storeKeys.members]: data.members } : seeds),
-    [data, seeds],
+    () => (data ? { ...cloud?.seeds, [storeKeys.projects]: data.projects, [storeKeys.clients]: data.clients, [storeKeys.members]: data.members } : seeds),
+    [data, seeds, cloud],
   );
 
   useEffect(() => {
-    setAccountScope(accountId, start, fromServer);
+    setAccountScope(accountId, start, fromServer||device,cloud?.change);
     if (data) {
       // A fresh page load brings fresh data; replace whatever this tab still held.
       projectsStore.set(data.projects);
@@ -41,7 +43,7 @@ export function Gate({ session, seeds, data, children }: { session: Session; see
       }
     }
     setReadyAccount(accountId);
-  }, [accountId, kind, name, email, start, fromServer, data]);
+  }, [accountId, kind, name, email, start, fromServer, data,cloud,device]);
 
   if (readyAccount !== accountId) return null;
   return (

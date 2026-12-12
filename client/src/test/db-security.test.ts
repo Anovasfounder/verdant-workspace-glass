@@ -62,6 +62,29 @@ describe.skipIf(!sql)("database security (RLS)", () => {
     await expect(as(userA, q`insert into members (workspace_id, id, user_id, name, email, role, title) values (app.workspace_id(), 'm-x', ${userB}, 'X', 'x@x.in', 'admin', 'X')`)).rejects.toThrow();
   });
 
+  it("isolates record writes and refuses stale versions",async()=>{
+    const item={id:"lead",bucket:"leads",previous:null,revision:crypto.randomUUID(),payload:{name:"A"}};
+    const save=(row:unknown)=>q`select app.write_records(${JSON.stringify([row])}::jsonb)`;
+    await as(userA,save(item));
+    const [hidden]=await as(userB,q`select * from app.read_records()`);
+    expect(hidden).toEqual([]);
+    await expect(as(userA,save({...item,previous:crypto.randomUUID()}))).rejects.toThrow();
+    await as(userA,save({...item,previous:item.revision,payload:null}));
+    const [rows]=await as(userA,q`select * from app.read_records()`);
+    expect(rows).toEqual([]);
+  });
+
+  it("deduplicates chat retries and denies foreign workspaces and unapproved devices",async()=>{
+    const cid="c-"+tag;
+    const msg={op:"send",kind:"normal",text:"hello",id:crypto.randomUUID()};
+    const send=q`select app.chat(${cid},null,${JSON.stringify(msg)}::jsonb) as page`;
+    await as(userA,send);
+    const [again]=await as(userA,send);
+    expect(again![0]!["page"].messages).toHaveLength(1);
+    await expect(as(userB,send)).rejects.toThrow();
+    await expect(sql!`select app.chat(${cid},'bad','{"op":"read"}')`).rejects.toThrow();
+  });
+
   it("sees nothing at all without a verified user", async () => {
     expect(await sql!`select id from projects`).toEqual([]);
   });
@@ -120,6 +143,16 @@ describe.skipIf(!sql)("teammate invites (RLS)", () => {
     // No new link for someone who already joined.
     await expect(as(owner, q`insert into member_invites (workspace_id, id, member_id, token, token_hash, expires_at)
       values (app.workspace_id(), 'i-2', 'm-mate', 't2', ${`${hash}-2`}, now() + interval '7 days')`)).rejects.toThrow();
+  });
+
+  it("applies changes to section access on the next transaction",async()=>{
+    const change=JSON.stringify([{bucket:"leads",id:"l",revision:crypto.randomUUID(),payload:{id:"l"}}]);
+    await expect(as(mate,q`select app.write_records(${change}::jsonb)`)).rejects.toThrow();
+    await as(owner,q`update members set sections=array['leads'] where id='m-mate'`);
+    await as(mate,q`select app.write_records(${change}::jsonb)`);
+    await as(owner,q`update members set sections='{}' where id='m-mate'`);
+    const [hidden]=await as(mate,q`select * from app.read_records()`);
+    expect(hidden).toEqual([]);
   });
 
   it("ends access when the owner removes them", async () => {

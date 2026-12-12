@@ -1,3 +1,6 @@
+-- The messages branch may have applied this before the workspace migrations.
+DO $merge$ BEGIN
+IF to_regprocedure('app.client_messages(text)') IS NULL THEN
 -- Messages: who can read and write a client's conversation.
 --
 -- Studio side (app_user under RLS): the roles that have Chats (owner, admin, manager,
@@ -13,7 +16,7 @@
 CREATE FUNCTION app.can_chat() RETURNS boolean
 LANGUAGE sql STABLE SET search_path = '' AS $$
   SELECT app.has_role('owner', 'admin', 'manager', 'designer', 'developer', 'sales')
-$$;--> statement-breakpoint
+$$;
 
 CREATE FUNCTION app.message_defaults() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
@@ -38,8 +41,8 @@ BEGIN
   NEW.read_at := NULL;
   RETURN NEW;
 END
-$$;--> statement-breakpoint
-CREATE TRIGGER messages_defaults BEFORE INSERT ON public.messages FOR EACH ROW EXECUTE FUNCTION app.message_defaults();--> statement-breakpoint
+$$;
+CREATE TRIGGER messages_defaults BEFORE INSERT ON public.messages FOR EACH ROW EXECUTE FUNCTION app.message_defaults();
 
 -- The studio opened a thread: the client's messages in it are now read.
 CREATE FUNCTION app.mark_thread_read(p_client text) RETURNS void
@@ -49,7 +52,7 @@ BEGIN
   UPDATE public.messages m SET read_at = now()
     WHERE m.workspace_id = app.workspace_id() AND m.client_id = p_client AND m.sender = 'client' AND m.read_at IS NULL;
 END
-$$;--> statement-breakpoint
+$$;
 
 /* ---------------- client side (devices) ---------------- */
 
@@ -64,13 +67,13 @@ BEGIN
   IF NOT (perm = ANY (s.permissions)) THEN RAISE EXCEPTION 'not_allowed'; END IF;
   workspace_id := s.workspace_id; client_id := s.client_id; permissions := s.permissions;
 END
-$$;--> statement-breakpoint
+$$;
 
 CREATE FUNCTION app.message_json(m public.messages) RETURNS jsonb
 LANGUAGE sql STABLE SET search_path = '' AS $$
   SELECT jsonb_build_object('id', m.id, 'sender', m.sender, 'author', m.author, 'kind', m.kind, 'body', m.body,
     'round', m.round, 'status', m.status, 'createdAt', m.created_at, 'readAt', m.read_at)
-$$;--> statement-breakpoint
+$$;
 
 -- The client's conversation: the latest 200 messages, oldest first.
 CREATE FUNCTION app.client_messages(p_session_hash text) RETURNS jsonb
@@ -86,7 +89,7 @@ BEGIN
     ) x
   ), '[]'::jsonb);
 END
-$$;--> statement-breakpoint
+$$;
 
 -- The client writes. kind: text, or revision (needs the "revisions" permission).
 -- At most 30 messages per client in 10 minutes.
@@ -110,7 +113,7 @@ BEGIN
     RETURNING * INTO row;
   RETURN app.message_json(row);
 END
-$$;--> statement-breakpoint
+$$;
 
 -- The client opened Messages: the studio's messages are now read.
 CREATE FUNCTION app.client_mark_read(p_session_hash text) RETURNS void
@@ -122,22 +125,25 @@ BEGIN
   UPDATE public.messages m SET read_at = now()
     WHERE m.workspace_id = d.workspace_id AND m.client_id = d.client_id AND m.sender = 'studio' AND m.read_at IS NULL;
 END
-$$;--> statement-breakpoint
+$$;
 
 REVOKE ALL ON FUNCTION app.can_chat(), app.message_defaults(), app.mark_thread_read(text), app.device_client(text, text),
-  app.message_json(public.messages), app.client_messages(text), app.client_send_message(text, text, text, text), app.client_mark_read(text) FROM PUBLIC;--> statement-breakpoint
+  app.message_json(public.messages), app.client_messages(text), app.client_send_message(text, text, text, text), app.client_mark_read(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app.can_chat(), app.mark_thread_read(text), app.client_messages(text),
-  app.client_send_message(text, text, text, text), app.client_mark_read(text) TO app_user;--> statement-breakpoint
+  app.client_send_message(text, text, text, text), app.client_mark_read(text) TO app_user;
 
 /* ---------------- studio side (RLS) ---------------- */
 
-GRANT SELECT, INSERT ON public.messages TO app_user;--> statement-breakpoint
-GRANT UPDATE (status) ON public.messages TO app_user;--> statement-breakpoint
-ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+GRANT SELECT, INSERT ON public.messages TO app_user;
+GRANT UPDATE (status) ON public.messages TO app_user;
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 CREATE POLICY messages_select ON public.messages FOR SELECT TO app_user
-  USING (workspace_id = (SELECT app.workspace_id()) AND (SELECT app.can_chat()));--> statement-breakpoint
+  USING (workspace_id = (SELECT app.workspace_id()) AND (SELECT app.can_chat()));
 CREATE POLICY messages_insert ON public.messages FOR INSERT TO app_user
-  WITH CHECK (workspace_id = (SELECT app.workspace_id()) AND (SELECT app.can_chat()) AND sender = 'studio' AND member_id = (SELECT app.member_id()));--> statement-breakpoint
+  WITH CHECK (workspace_id = (SELECT app.workspace_id()) AND (SELECT app.can_chat()) AND sender = 'studio' AND member_id = (SELECT app.member_id()));
 CREATE POLICY messages_update ON public.messages FOR UPDATE TO app_user
   USING (workspace_id = (SELECT app.workspace_id()) AND (SELECT app.can_chat()) AND kind = 'revision')
   WITH CHECK (workspace_id = (SELECT app.workspace_id()));
+
+END IF;
+END $merge$;

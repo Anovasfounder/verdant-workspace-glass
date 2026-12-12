@@ -1,11 +1,13 @@
+import { Attachment } from "./Attachment";
+import { MessageActions } from "./MessageActions";
+import { inboxAction } from "@/app/actions/chat";
+import { useLiveChat,asChat } from "@/lib/live-chat";
+import { usesServerData } from "@/lib/store";
+import { useClientsWithProjects } from "@/lib/session";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform, type PanInfo } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Check, CheckCheck, ChevronDown, Flag, IndianRupee, MessageCircle, Pin, RefreshCcw, Search, X } from "lucide-react";
 import { useWorkspaceData } from "@/data/workspace";
-import { listThreadsAction } from "@/app/actions/messages";
-import { toThread } from "@/lib/messages";
-import { usesServerData } from "@/lib/store";
-import { useStudioThreads } from "./useMessages";
 import { kindMeta, type ChatKind, type ChatMsg, type Thread } from "@/data/chats";
 import { SectionHead, Segmented } from "./Widgets";
 import { Composer, ComposerChip } from "./Composer";
@@ -86,12 +88,13 @@ function Bubble({ m, t, first, last, onToggle }: { m: ChatMsg; t: Thread; first:
     </motion.div>);
 
   let body: ReactNode;
-  if (m.kind === "normal") body = (
+  if(m.attachment) body=<div className={`min-w-0 rounded-[22px] p-3 ${me?"bg-ink text-ink-foreground":"bg-surface-2"}`}><Attachment file={m.attachment}/>{m.text!==m.attachment.name&&<p>{m.text}</p>}</div>;
+  else if (m.kind === "normal") body = (
     <div className={`type-body rounded-[22px] px-4 py-2.5 ${tail} ${me ? "bg-ink text-ink-foreground" : `bg-surface-2 ${ring}`}`}>{m.text}</div>);
   else if (m.kind === "revision") body = (
     <div className={`w-[min(440px,100%)] rounded-[22px] bg-surface-2 p-4 sm:p-5 ${tail} ${ring}`}>
       <div className="flex items-center gap-2">
-        <span className="tag tag-peach type-footnote flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium"><RefreshCcw className="h-3.5 w-3.5" />Revision · round {m.round}</span>
+        <span className="tag tag-peach type-footnote flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium"><RefreshCcw className="h-3.5 w-3.5" />Revision{m.round ? " · round "+m.round : ""}</span>
       </div>
       <p className={`type-body mt-3 ${m.status === "done" ? "text-muted-foreground line-through" : ""}`}>{m.text}</p>
       <motion.button whileTap={{ scale: 0.96 }} onClick={onToggle} aria-pressed={m.status === "done"} className={`type-footnote mt-4 flex h-8 items-center gap-1.5 rounded-full px-3 font-medium ${m.status === "done" ? "capsule-done" : "capsule"}`}>
@@ -101,7 +104,7 @@ function Bubble({ m, t, first, last, onToggle }: { m: ChatMsg; t: Thread; first:
   else body = (
     <div className={`leather w-[min(320px,100%)] rounded-[22px] p-5 text-ink-foreground ${tail}`}>
       <p className="type-caption opacity-70">{m.text}</p>
-      <p className="display-num mt-2 text-[30px] leading-none text-ink-foreground">{inr(m.amount ?? 0)}</p>
+      {m.amount!==undefined && <p className="display-num mt-2 text-[30px] leading-none text-ink-foreground">{inr(m.amount)}</p>}
     </div>);
 
   return (
@@ -110,11 +113,11 @@ function Bubble({ m, t, first, last, onToggle }: { m: ChatMsg; t: Thread; first:
         {!me && (last ? <Avatar t={t} size={32} /> : <span aria-hidden className="w-8 shrink-0" />)}
         <div className={`flex min-w-0 max-w-[min(620px,75%)] ${me ? "justify-end" : ""}`}>{body}</div>
       </div>
-      {last && <p className={`type-footnote mt-1.5 flex items-center gap-1 text-muted-foreground ${me ? "justify-end pr-1" : "pl-11"}`}>{m.time}{me && <CheckCheck className="h-3.5 w-3.5 text-primary" />}</p>}
+      {last && <p className={`type-footnote mt-1.5 flex items-center gap-1 text-muted-foreground ${me ? "justify-end pr-1" : "pl-11"}`}>{m.author && me && m.author+" · "}{m.time}{me && <CheckCheck className="h-3.5 w-3.5 text-primary" />}</p>}
     </motion.div>);
 }
 
-function Conversation({ t, tab, onBack, onSend, onToggle }: { t: Thread; tab: Tab; onBack: () => void; onSend: (k: ChatKind, text: string) => void; onToggle: (id: string) => void }) {
+function Conversation({ t, tab, onBack, onSend, onToggle,chat }: {chat:ReturnType<typeof useLiveChat>; t: Thread; tab: Tab; onBack: () => void; onSend: (k: ChatKind, text: string) => void; onToggle: (id: string) => void }) {
   const [view, setView] = useState<Tab>(tab);
   const [menu, setMenu] = useState(false);
   const [kind, setKind] = useState<ChatKind>(tab === "all" ? "normal" : tab);
@@ -122,7 +125,8 @@ function Conversation({ t, tab, onBack, onSend, onToggle }: { t: Thread; tab: Ta
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { setView(tab); setKind(tab === "all" ? "normal" : tab); }, [tab, t.id]);
   const msgs = view === "all" ? t.messages : t.messages.filter((m) => m.kind === view);
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs.length, t.id]);
+  const lastId=msgs.at(-1)?.id;
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [lastId, t.id]);
   const openRev = t.messages.filter((m) => m.kind === "revision" && m.status === "open").length;
   const send = () => { if (!text.trim()) return; onSend(kind, text.trim()); setText(""); };
   // A run ends when the sender changes or a project update breaks the flow.
@@ -152,18 +156,12 @@ function Conversation({ t, tab, onBack, onSend, onToggle }: { t: Thread; tab: Ta
         </div>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-2 sm:px-6 lg:px-8">
-        <AnimatePresence initial={false}>{msgs.map((m, i) => {
-          const day = m.day ?? "Today";
-          const sep = i === 0 || day !== (msgs[i - 1]!.day ?? "Today");
-          return [
-            sep && <motion.p layout="position" key={`d-${m.id}`} className="type-caption mx-auto mt-4 w-fit rounded-full bg-surface-2 px-3 py-1 text-muted-foreground shadow-soft">{day}</motion.p>,
-            <Bubble key={m.id} m={m} t={t} first={sep || !sameRun(msgs[i - 1], m)} last={!sameRun(m, msgs[i + 1]) || (msgs[i + 1]?.day ?? "Today") !== day} onToggle={() => onToggle(m.id)} />,
-          ];
-        })}</AnimatePresence>
+        <p className="type-caption mx-auto mt-4 w-fit rounded-full bg-surface-2 px-3 py-1 text-muted-foreground shadow-soft">{msgs[0]?.day ?? "Today"}</p>
+        <AnimatePresence initial={false}>{msgs.map((m, i) => <div key={m.id}>{i>0 && m.day && m.day!==msgs[i-1]?.day && <p className="type-caption my-4 text-center text-muted-foreground">{m.day}</p>}<Bubble m={m} t={t} first={!sameRun(msgs[i - 1], m)} last={!sameRun(m, msgs[i + 1])} onToggle={() => onToggle(m.id)} />{chat.run && chat.messages.some(row=>row.id===m.id&&row.mine) && <MessageActions run={chat.run} id={m.id} text={m.text}/>}</div>)}</AnimatePresence>
         {!msgs.length && <p className="type-subhead py-12 text-center text-muted-foreground">No {kindMeta[view].label.toLowerCase()} with {t.name.split(" ")[0]} yet.</p>}
         <div ref={end} />
       </div>
-      <Composer value={text} onChange={setText} onSend={send} label={`Message ${t.name}`}
+      <Composer upload={chat.upload} value={text} onChange={setText} onSend={send} label={`Message ${t.name}`}
         placeholder={kind === "normal" ? `Message ${t.name.split(" ")[0]}…` : kind === "revision" ? "Describe the change that was requested…" : "Share how the project is going…"}
         tools={(["normal", "revision", "update"] as ChatKind[]).map((k) => { const I = kIcon[k]; return (
           <ComposerChip key={k} on={kind === k} onClick={() => setKind(k)} icon={<I className="h-3.5 w-3.5" />}>{k === "normal" ? "Message" : k === "revision" ? "Log revision" : "Share update"}</ComposerChip>); })} />
@@ -172,17 +170,38 @@ function Conversation({ t, tab, onBack, onSend, onToggle }: { t: Thread; tab: Ta
 }
 
 export function ChatsPage({ top }: { top: ReactNode }) {
-  const seed = useWorkspaceData().threads;
-  // Signed-in studios: real conversations with each client. /demo: the sample threads, kept here.
-  const server = usesServerData();
-  const live = useStudioThreads(listThreadsAction, server);
-  const [local, setLocal] = useState<Thread[]>(seed);
-  const [pins, setPins] = useState<Set<string>>(() => new Set(seed.filter((t) => t.pinned).map((t) => t.id)));
-  const threads = useMemo(() => (server ? (live.threads ?? []).map(toThread) : local).map((t) => ({ ...t, pinned: pins.has(t.id) })), [server, live.threads, local, pins]);
+  const demo = useWorkspaceData().threads;
+  const clients=useClientsWithProjects();
+  const live=usesServerData();
+  const seed:Thread[]=live?clients.map(c=>({id:c.id,name:c.name,company:c.company,project:c.project?.name??"Client",tint:c.tint,unread:0,messages:[]})):demo;
+  const [threads, setThreads] = useState<Thread[]>(seed);
   const [tab, setTab] = useState<Tab>("all");
   const [q, setQ] = useState("");
-  const [openId, setOpenId] = useState<string | null>(server ? null : seed[0]?.id ?? null);
+  const [openId, setOpenId] = useState<string | null>(seed[0]?.id ?? null);
+  const chat=useLiveChat(live?openId:null);
+  useEffect(()=>{
+    if(live && openId) setThreads(ts=>ts.map(t=>t.id===openId?{...t,messages:chat.messages.map(m=>asChat(m,false,openId))}:t));
+  },[live,openId,chat.messages]);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const lastSeq=chat.messages.at(-1)?.seq;
+  useEffect(()=>{
+    if(!live) return;
+    let stopped=false;
+    async function sync(){
+      if(document.hidden) return;
+      const read=openId&&lastSeq&&(mobileOpen||window.matchMedia("(min-width:1024px)").matches);
+      const inbox=await inboxAction(read?{id:openId!,seen:lastSeq!}:{}).catch(()=>null);
+      if(!inbox||stopped)return;
+      setThreads(ts=>ts.map(t=>{
+        const row=inbox[t.id];
+        if(!row)return t;
+        return {...t,pinned:row.pinned,unread:row.unread,messages:t.id===openId?t.messages:row.last?[asChat(row.last)]:[]};
+      }));
+    }
+    const timer=setTimeout(sync,400);
+    const interval=setInterval(sync,15000);
+    return ()=>{stopped=true;clearTimeout(timer);clearInterval(interval);};
+  },[live,openId,lastSeq,mobileOpen]);
   const [tip, setTip] = useState(true);
 
   const counts = useMemo(() => Object.fromEntries(tabs.map((t) => [t, t === "all" ? threads.reduce((s, x) => s + x.unread, 0) : threads.reduce((s, x) => s + x.messages.filter((m) => m.kind === t && (t !== "revision" || m.status === "open")).length, 0)])) as Record<Tab, number>, [threads]);
@@ -190,24 +209,14 @@ export function ChatsPage({ top }: { top: ReactNode }) {
     .filter((t) => (tab === "all" || t.messages.some((m) => m.kind === tab)) && `${t.name} ${t.company} ${t.project}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.unread - a.unread), [threads, tab, q]);
   const open = threads.find((t) => t.id === openId);
-  const patch = (id: string, f: (t: Thread) => Thread) => setLocal((ts) => ts.map((t) => (t.id === id ? f(t) : t)));
-  const pin = (id: string) => setPins((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const read = (id: string) => (server ? live.markRead(id) : patch(id, (x) => ({ ...x, unread: 0 })));
-  const send = (id: string, k: ChatKind, text: string) => {
-    if (server) { void live.send(id, k === "normal" ? "text" : k === "payment" ? "text" : k, text); return; }
-    patch(id, (x) => ({ ...x, messages: [...x.messages, { id: `m${Date.now()}`, from: "me", kind: k, text, time: now(), ...(k === "revision" ? { status: "open" as const, round: x.messages.filter((m) => m.kind === "revision").reduce((r, m) => Math.max(r, m.round ?? 0), 0) + 1 } : {}) }] }));
-  };
-  const toggle = (id: string, msgId: string) => {
-    const status = threads.find((t) => t.id === id)?.messages.find((m) => m.id === msgId)?.status;
-    if (server) { void live.setRevision(id, msgId, status === "done" ? "open" : "done"); return; }
-    patch(id, (x) => ({ ...x, messages: x.messages.map((m) => (m.id === msgId ? { ...m, status: m.status === "done" ? "open" : "done" } : m)) }));
-  };
-  // An open conversation is a read one: new messages that arrive while it's showing count as seen.
-  useEffect(() => { if (openId && open?.unread) read(openId); });
+  const patch = (id: string, f: (t: Thread) => Thread) => setThreads((ts) => ts.map((t) => (t.id === id ? f(t) : t)));
 
   return (
     <>
       {top}
+      {chat.retry && <button onClick={chat.retry}>Retry change</button>}
+      {chat.error && <p role="alert">{chat.error}</p>}
+      {chat.older && <button onClick={chat.older}>Load earlier messages</button>}
       <div className={mobileOpen ? "hidden lg:block" : undefined}><SectionHead eyebrow="Conversations" title="Chats" sub={`${counts.all} unread · ${counts.revision} open revision${counts.revision === 1 ? "" : "s"} · talk, revisions, updates and payments in one place`} /></div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:h-[calc(100dvh-clamp(240px,9vw+130px,340px))] lg:min-h-[560px] lg:grid-cols-[minmax(0,1fr)_clamp(340px,25vw,460px)]">
         <aside className={`min-h-0 flex-col lg:order-2 ${mobileOpen ? "hidden lg:flex" : "flex"}`}>
@@ -223,16 +232,17 @@ export function ChatsPage({ top }: { top: ReactNode }) {
             )}</AnimatePresence>
             <ul className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1 pb-2 pt-0.5">
               <AnimatePresence initial={false}>
-                {list.map((t, n) => <ThreadRow key={t.id} t={t} i={n} tab={tab} active={t.id === openId} onOpen={() => { setOpenId(t.id); setMobileOpen(true); read(t.id); }}
-                  onPin={() => pin(t.id)} onRead={() => read(t.id)} />)}
+                {list.map((t, n) => <ThreadRow key={t.id} t={t} i={n} tab={tab} active={t.id === openId} onOpen={() => { setOpenId(t.id); setMobileOpen(true); patch(t.id, (x) => ({ ...x, unread: 0 })); }}
+                  onPin={() => {if(live)void inboxAction({id:t.id,pin:!t.pinned});patch(t.id, (x) => ({ ...x, pinned: !x.pinned }));}} onRead={() => {if(live)void inboxAction({id:t.id,seen:Number.MAX_SAFE_INTEGER});patch(t.id, (x) => ({ ...x, unread: 0 }));}} />)}
               </AnimatePresence>
-              {!list.length && <li className="type-subhead py-12 text-center text-muted-foreground">{server && !live.threads ? "Loading…" : server && !threads.length ? "Add a client to start a conversation." : "No chats here."}</li>}
+              {!list.length && <li className="type-subhead py-12 text-center text-muted-foreground">No chats here.</li>}
             </ul>
           </div>
         </aside>
         <div className={`min-h-0 lg:order-1 ${mobileOpen ? "block h-[calc(100dvh-180px)] min-h-[440px] lg:h-auto" : "hidden lg:block"}`}>
-          {open ? <Conversation t={open} tab={tab} onBack={() => setMobileOpen(false)}
-            onSend={(k, text) => send(open.id, k, text)} onToggle={(msgId) => toggle(open.id, msgId)} />
+          {open ? <Conversation chat={chat} key={open.id} t={open} tab={tab} onBack={() => setMobileOpen(false)}
+            onSend={(k, text) => live ? void chat.send(text,k) : patch(open.id, (x) => ({ ...x, messages: [...x.messages, { id: `m${Date.now()}`, from: "me", kind: k, text, time: now(), ...(k === "revision" ? { status: "open" as const, round: x.messages.filter((m) => m.kind === "revision").reduce((r, m) => Math.max(r, m.round ?? 0), 0) + 1 } : {}) }] }))}
+            onToggle={(id) => live ? void chat.run?.({op:"resolve",id,done:!chat.messages.find(m=>m.id===id)?.done}) : patch(open.id, (x) => ({ ...x, messages: x.messages.map((m) => (m.id === id ? { ...m, status: m.status === "done" ? "open" : "done" } : m)) }))} />
             : <div className="type-subhead grid h-full place-items-center rounded-[30px] bg-pane text-muted-foreground">Pick a chat to start</div>}
         </div>
       </div>

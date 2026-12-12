@@ -179,6 +179,7 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
                   ) : st === "done" ? (
                     <button onClick={() => { setEditing(m.id); setNote(""); }} className="mt-1 text-[12px] font-medium text-primary">+ Add what was agreed</button>
                   ) : null}
+                  <button className="type-footnote ml-2 text-destructive" onClick={()=>{if(confirm("Delete this meeting from history?"))meetingsStore.set(list=>list.filter(item=>item.id!==m.id));}}>Delete meeting</button>
                 </li>
               );
             })}

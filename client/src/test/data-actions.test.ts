@@ -10,7 +10,7 @@ let projectSaveArgs: unknown[] = [];
 const respond = (name: string) => async () => { calls.push(name); return next; };
 mock.module("@/app/actions/data", () => ({
   createProjectAction: respond("createProject"), updateProjectAction: (...args: unknown[]) => { projectSaveArgs = args; return respond("updateProject")(); }, setRequirementAction: respond("setRequirement"),
-  setProjectTeamAction: respond("setProjectTeam"), deleteProjectAction: respond("deleteProject"), createClientAction: respond("createClient"),
+  setProjectTeamAction: respond("setProjectTeam"), deleteClientAction: respond("deleteClient"), deleteProjectAction: respond("deleteProject"), createClientAction: respond("createClient"),
   updateClientAction: respond("updateClient"), createMemberAction: respond("createMember"), updateMemberAction: respond("updateMember"),
   deleteMemberAction: respond("deleteMember"),
 }));

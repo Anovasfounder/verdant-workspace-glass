@@ -235,7 +235,22 @@ function StudioActions({ d, studio, now, onClose }: { d: PDoc; studio: string; n
 }
 
 /* ---------- client actions: sign only when it's needed, pay invoices ---------- */
+import { useSession as useDocSession } from "@/lib/session";
+import { currentGeneration } from "@/lib/store";
+import { respondToDocument } from "@/app/actions/documents";
+
+async function portalResponse(id:string,op:"sign"|"view"|"decline"|"changes",note=""){
+  const scope=currentGeneration();
+  const docs=await respondToDocument(id,op,note).catch(()=>null);
+  if(!docs){toast.show("Couldn't save. Reload and check your access.");return;}
+  if(currentGeneration()===scope){
+    pipelineStore.set(p=>({...p,docs}));
+    if(op!=="view")toast.show("Response saved");
+  }
+}
+
 function ClientActions({ d, signerName, email }: { d: PDoc; signerName: string; email: string }) {
+  const portal=useDocSession()?.accountId.startsWith("portal-");
   const act = clientAction(d);
   const [step, setStep] = useState<"read" | "code" | "changes" | "decline">("read");
   const [name, setName] = useState(signerName);
@@ -245,10 +260,19 @@ function ClientActions({ d, signerName, email }: { d: PDoc; signerName: string; 
   const [via, setVia] = useState<PayVia>("upi");
   const [payState, setPayState] = useState<"idle" | "busy" | "done">("idle");
 
+  if(portal && act==="pay") return <p>Contact your studio to arrange payment. The studio will confirm it here.</p>;
+  if(portal && act==="sign") return <div className="grid gap-3">
+    <input className="capsule p-3" aria-label="Full name" value={name} maxLength={150} onChange={e=>setName(e.target.value)}/>
+    <label><input type="checkbox" checked={agree} onChange={e=>setAgree(e.target.checked)}/> I agree to the terms and sign as {name}.</label>
+    <button className="capsule p-3" disabled={!agree||!name.trim()} onClick={()=>void portalResponse(d.id,"sign",name)}>Sign document</button>
+    <textarea placeholder="Describe changes or give a reason for declining" value={note} maxLength={3000} onChange={e=>setNote(e.target.value)}/>
+    <button disabled={!note.trim()} onClick={()=>void portalResponse(d.id,"changes",note)}>Request changes</button>
+    <button disabled={!note.trim()} onClick={()=>void portalResponse(d.id,"decline",note)}>Decline</button>
+  </div>;
   if (act === "done") return (
     <div className="flex items-center gap-3 rounded-[20px] bg-foreground/[0.04] p-3">
       <span className="bg-success grid h-10 w-10 place-items-center rounded-full text-primary-foreground"><Check className="h-5 w-5" strokeWidth={3} /></span>
-      <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">{d.stage === "paid" ? "Paid — thank you" : "Signed"}</p><p className="text-[12px] text-muted-foreground">{d.stage === "paid" ? "Your receipt is in Documents." : "A copy was sent to your email."}</p></div>
+      <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">{d.stage === "paid" ? "Paid — thank you" : "Signed"}</p><p className="text-[12px] text-muted-foreground">{d.stage === "paid" ? "Your receipt is in Documents." : portal ? "Your signature was recorded." : "A copy was sent to your email."}</p></div>
       <Btn onClick={printDoc} label="Download"><Download className="h-4 w-4" /></Btn>
     </div>
   );
@@ -307,7 +331,8 @@ export function DocViewer({ id, audience, studio, signer, onClose }: { id: strin
   const [editing, setEditing] = useState(false);
   const viewed = useRef(false);
   // The client opening a sent document counts as a view (once per opening).
-  useEffect(() => { if (audience === "client" && d && !viewed.current && (d.stage === "sent" || d.stage === "viewed")) { viewed.current = true; pipe.view(d.id); } }, [audience, d]);
+  const device=useDocSession()?.accountId.startsWith("portal-");
+  useEffect(() => { if (audience === "client" && d && !viewed.current && (d.stage === "sent" || d.stage === "viewed")) { viewed.current = true; if(device) void portalResponse(d.id,'view'); else pipe.view(d.id); } }, [audience, d,device]);
   if (!d) return null;
   const canEdit = audience === "studio" && (d.stage === "draft" || d.stage === "changes");
   const insight = audience === "studio" ? leeInsight(d, now) : null;

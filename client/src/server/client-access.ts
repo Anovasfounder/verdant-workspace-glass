@@ -136,6 +136,7 @@ export async function deviceState(secret: string): Promise<{ status: DeviceStatu
 }
 
 export async function clientView(secret: string): Promise<ClientView | null> {
-  const r = await db().execute(sql`select app.client_view(${await sha256(secret)}) as view`);
+  const hash=await sha256(secret);
+  const r = await db().execute(sql`select app.client_view(${hash}) || jsonb_build_object('documents',app.portal_documents(${hash})) as view`);
   return ((r.rows[0] as { view: ClientView | null } | undefined)?.view) ?? null;
 }

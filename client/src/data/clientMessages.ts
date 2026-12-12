@@ -2,6 +2,7 @@
 
 export type CMsgKind = "text" | "delivery" | "payment" | "revision" | "file";
 export interface CMsg {
+  attachment?: import("@/lib/attachments").DisplayAttachment;
   id: string; from: "me" | "them"; kind: CMsgKind; text: string; time: string; day: string;
   title?: string; amount?: number; invoice?: string; round?: number; status?: "requested" | "in progress" | "done"; meta?: string;
 }

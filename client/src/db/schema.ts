@@ -155,7 +155,7 @@ export const projectMembers = pgTable("project_members", {
 /**
  * The conversation between the studio and one client (Chats, Clients → Chat, and the client
  * portal's Messages). Studio members write under RLS; clients only through the
- * app.client_* functions in drizzle/0010_messages_security.sql.
+ * app.client_* functions in drizzle/0013_messages_security.sql.
  */
 export const messages = pgTable("messages", {
   workspaceId: uuid("workspace_id").notNull(),

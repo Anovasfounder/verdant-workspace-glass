@@ -6,7 +6,7 @@ import type { Message, MessageKind, ThreadData } from "@/lib/messages";
 import { sha256 } from "./client-access";
 import { Forbidden } from "./data";
 
-// Messages (see drizzle/0010_messages_security.sql). The studio reads and writes under RLS;
+// Messages (see drizzle/0013_messages_security.sql). The studio reads and writes under RLS;
 // a client's device only through the app.client_* functions.
 
 const mine = sql`(select app.workspace_id())`;
