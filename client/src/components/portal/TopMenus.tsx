@@ -152,6 +152,7 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
     { Icon: User, label: "My profile", badge: true, ...(profile ? { onClick: () => { haptic(); setOpen(false); openSheet("profile"); } } : {}) },
     ...(settings ? [
       { Icon: Settings, label: "Settings", hint: "Connections, plan, help", onClick: () => go("connections") },
+      { Icon: Wand2, label: "Branding", hint: "Name and logo clients see", onClick: () => go("branding") },
       { Icon: Asterisk, label: "Plan & billing", muted: true, onClick: () => go("plan") },
     ] : []),
     // Replays the walkthrough for the page or sheet you're on (the menu closes first).

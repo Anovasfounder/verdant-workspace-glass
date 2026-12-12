@@ -22,7 +22,7 @@ export const demoWorkspace: WorkspaceData = {
   money: { methods: r.methods, revenue: r.revenue, funds: r.funds, requests: r.requests, sent: r.sent, payments: r.payments, withdrawals: r.withdrawals },
   tools: { clients: r.toolClients, projects: r.toolProjects, recent: r.recentDocs },
   client: {
-    user: { ...r.clientUser, email: "asha@ashafoods.in" },
+    user: { ...r.clientUser, email: "asha@ashafoods.in", logo: "/demo/studio-logo.svg" },
     meetings: toClientMeetings(seedMeetings().map((m) => (m.mode === "meet" && m.status === "scheduled" ? { ...m, link: "https://meet.google.com/abc-defg-hij" } : m)), "asha"),
     today: r.clientToday,
     stats: r.clientStats,
