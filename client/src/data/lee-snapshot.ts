@@ -5,17 +5,57 @@
 import type { AiContext, Audience } from "./assistant";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
-const MAX = 12_000;
+const MAX = 15_000;
 
 const section = (title: string, rows: string[], empty: string) =>
   `## ${title}\n${rows.length ? rows.join("\n") : empty}`;
 const list = <T>(xs: T[], n: number, f: (x: T) => string) =>
   xs.slice(0, n).map((x) => `- ${f(x)}`);
 
-function freelancer({ data, projects }: AiContext): string[] {
+function freelancer({
+  data,
+  projects,
+  clients = [],
+  meetings = [],
+}: AiContext): string[] {
   const { money, home, leads, documents, threads } = data;
+  const now = Date.now();
+  const upcoming = meetings
+    .filter(
+      (m) => m.status === "scheduled" && new Date(m.start).getTime() > now,
+    )
+    .sort((a, b) => a.start.localeCompare(b.start));
+  const when = (iso: string) =>
+    new Date(iso).toLocaleString("en-IN", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
   const open = money.requests.reduce((s, r) => s + r.amount, 0);
   return [
+    section(
+      "Clients (use the id in actions)",
+      list(
+        clients.filter((c) => c.status !== "past"),
+        40,
+        (c) =>
+          `${c.company || c.name} · contact ${c.name} [id: ${c.id}]${c.outstanding ? ` · owes ${inr(c.outstanding)}` : ""}`,
+      ),
+      "No clients yet",
+    ),
+    section(
+      "Upcoming meetings",
+      list(
+        upcoming,
+        12,
+        (m) =>
+          `${when(m.start)} · ${m.minutes} min · ${m.title} with ${m.company || m.clientName}`,
+      ),
+      "None booked",
+    ),
     section(
       "Goal this month",
       home.goal.target
@@ -176,7 +216,12 @@ export function leeSnapshot(who: Audience, ctx: AiContext): string {
     month: "long",
     year: "numeric",
   });
-  const head = `Today is ${today}. Signed in: ${ctx.name || "unknown"} (${who === "client" ? "a client of the studio" : "the freelancer/studio"}).`;
+  const time = new Date().toLocaleTimeString("en-IN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
+  const head = `Today is ${today}, ${time} local time. Signed in: ${ctx.name || "unknown"} (${who === "client" ? "a client of the studio" : "the freelancer/studio"}).`;
   const text = [
     head,
     ...(who === "client" ? client(ctx) : freelancer(ctx)),

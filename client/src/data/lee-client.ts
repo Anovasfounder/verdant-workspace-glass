@@ -3,6 +3,7 @@
 //   401 (not signed in, e.g. /demo) or 503 (no key on this server) → the built-in answer, as before
 //   429 (Lee's daily energy is used up) or any failure → the built-in answer with a short note,
 //        and its card button removed, so a real workspace never shows a button that does nothing.
+import type { LeeAction, RawAction } from "@/lib/lee-actions";
 import type { AiCard, AiReply, Audience } from "./assistant";
 
 export interface LeeAsk {
@@ -24,9 +25,19 @@ type Wire = {
   };
   prompts?: string[];
   mood?: AiReply["mood"];
+  action?: RawAction;
 };
 
-function fromWire(r: Wire): AiReply {
+function fromWire(
+  r: Wire,
+  prepare: (raw: RawAction) => LeeAction | null,
+): AiReply {
+  const action = r.action ? prepare(r.action) : null;
+  // Lee proposed something that doesn't check out (unknown client, no access): say so plainly.
+  const text =
+    r.action && !action
+      ? `${r.text} (I couldn't set that up for you: check the client is in your list and that you can use that section.)`
+      : r.text;
   const c = r.card;
   const card: AiCard | undefined =
     c &&
@@ -42,10 +53,10 @@ function fromWire(r: Wire): AiReply {
       : { kind: c.kind, title: c.title, meta: c.meta });
   return {
     tag: r.tag || "Lee",
-    text: r.text,
+    text,
     mood: r.mood ?? "done",
     ...(r.steps?.length ? { steps: r.steps } : {}),
-    ...(card ? { card } : {}),
+    ...(action ? { action } : card ? { card } : {}),
     ...(r.prompts?.length ? { prompts: r.prompts } : {}),
   };
 }
@@ -71,6 +82,7 @@ export async function askLee(
   ask: LeeAsk,
   signal: AbortSignal,
   fallback: () => AiReply,
+  prepare: (raw: RawAction) => LeeAction | null,
 ): Promise<AiReply> {
   try {
     const res = await fetch("/api/lee", {
@@ -90,7 +102,7 @@ export async function askLee(
       );
     if (!res.ok) throw new Error(String(res.status));
     const { reply } = (await res.json()) as { reply: Wire };
-    return fromWire(reply);
+    return fromWire(reply, prepare);
   } catch {
     return withNote(
       fallback(),

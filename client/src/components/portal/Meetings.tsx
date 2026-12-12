@@ -9,7 +9,8 @@ import {
 import { integrationName } from "@/data/settings";
 import { automationsStore, clientsStore, meetingsStore } from "@/lib/session";
 import { useConnections, useOAuthState, refreshConnections } from "@/lib/connections";
-import { cancelMeetingAction, createMeetingAction } from "@/app/actions/meetings";
+import { cancelMeetingAction } from "@/app/actions/meetings";
+import { makeMeeting } from "@/lib/book-meeting";
 import { uid, usesServerData } from "@/lib/store";
 import { DockPanel } from "./DockPanel";
 import { Chips, InkBtn, Label, QuickPicks, areaCls, fieldCls, intent } from "./Forms";
@@ -244,14 +245,11 @@ function Scheduler({ now, list, onBack, onBooked }: { now: Date; list: Meeting[]
     let m: Meeting = { id: uid("m"), clientId: c.id, clientName: c.name, company: c.company, title: d.title.trim() || "Catch-up", start: draftStart(d)!.toISOString(), minutes: d.minutes, mode: d.mode, notes: d.notes.trim(), status: "scheduled" };
     // A real workspace makes the meeting on the connected accounts first: no link, no booking.
     if (link) m.link = link;
-    else if (real && (d.mode === "meet" || d.mode === "zoom" || toCalendar)) {
+    else {
       setBusy(true);
-      const email = c.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email) ? c.email : null;
-      const r = await createMeetingAction({ mode: m.mode, title: m.title, start: m.start, minutes: m.minutes, notes: m.notes, client: { name: c.name, email }, calendar: toCalendar })
-        .catch(() => null).finally(() => setBusy(false));
-      if (!r) { setFailure("Lost connection. Check your calendar before trying again."); return; }
+      const r = await makeMeeting(m, c, { real, toCalendar }).finally(() => setBusy(false));
       if (!r.ok) { setFailure(r.message); return; }
-      m = { ...m, ...(r.data.link && { link: r.data.link }), ...(r.data.googleEventId && { googleEventId: r.data.googleEventId }), ...(r.data.zoomId && { zoomId: r.data.zoomId }), ...(r.data.invited && { invited: true }) };
+      m = r.meeting;
     }
     meetingsStore.set((l) => [...l, m]);
     haptic(16); onBooked(m);

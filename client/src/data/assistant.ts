@@ -2,7 +2,10 @@
 // Front end only: replies are matched by keyword and built from the portal's own data
 // (WorkspaceData + the projects store), so they are empty-safe and work the same in /demo.
 import type { LeeMood } from "@/components/brand/Brand";
+import type { LeeAction } from "@/lib/lee-actions";
 import type { Project } from "./home";
+import type { ClientProfile } from "./clients";
+import type { Meeting } from "./meetings";
 import type { WorkspaceData } from "./workspace";
 
 export type Audience = "freelancer" | "client";
@@ -10,7 +13,8 @@ export type AiModel = { id: string; label: string; hint: string };
 /** `cta` is the card's button; a card without one is just information. `copy` makes the button copy `body` (Lee's drafts). */
 export type AiCard = { kind: "invoice" | "draft" | "project" | "file"; title: string; meta: string; cta?: string; body?: string; copy?: boolean };
 /** `mood` is how Lee looks once the answer lands (BRAND.md: the mascot always means something). Default "done". */
-export type AiReply = { tag: string; text: string; steps?: string[]; card?: AiCard; prompts?: string[]; mood?: LeeMood };
+/** `action` is something Lee prepared for you to confirm (src/lib/lee-actions.ts); only real AI answers carry one. */
+export type AiReply = { tag: string; text: string; steps?: string[]; card?: AiCard; prompts?: string[]; mood?: LeeMood; action?: LeeAction };
 
 export const aiModels: [AiModel, ...AiModel[]] = [
   { id: "quick", label: "Lee Quick", hint: "Fast answers from your records" },
@@ -44,7 +48,8 @@ export const leeTips: Record<Audience, string[]> = {
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 /** What Lee knows about: the signed-in person, the portal data and the projects they can see. */
-export interface AiContext { name: string; data: WorkspaceData; projects: Project[] }
+/** `clients` and `meetings` (freelancer only) let Lee name a client exactly and avoid clashes when he proposes an action. */
+export interface AiContext { name: string; data: WorkspaceData; projects: Project[]; clients?: ClientProfile[]; meetings?: Meeting[] }
 
 const freelancerPrompts = ["Who owes me money?", "Draft a follow-up", "Plan my day", "How's this month?"];
 const clientPrompts = ["When will my project be done?", "What do I owe right now?", "How many revisions are left?", "Summarise the contract"];
