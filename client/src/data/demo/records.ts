@@ -14,7 +14,6 @@ import type { Post, ReviewAsk, Testimonial } from "../marketing";
 import type { ClientRequest, Payment, PayMethod, SentItem, Withdrawal } from "../money";
 import type { Commitments, ProjectFull } from "../projects";
 import { roles, type Member } from "../team";
-import type { RecentDoc, ToolClient, ToolProject } from "../tools";
 import type { Moment } from "../welcome";
 
 // ---- from activity.ts
@@ -402,27 +401,6 @@ export const seedMembers: Member[] = [
   { id: "m-sana", name: "Sana Iqbal", email: "sana@arjunstudio.in", role: "designer", title: "Product designer", sections: roles.designer.sections, projects: ["p2", "p3"], status: "active", tint: "rose", joined: "Jul 2025" },
   { id: "m-kabir", name: "Kabir Shah", email: "kabir@arjunstudio.in", role: "sales", title: "Growth & sales", sections: roles.sales.sections, projects: [], status: "active", tint: "lime", joined: "Feb 2026" },
   { id: "m-neha", name: "Neha Kulkarni", email: "neha@arjunstudio.in", role: "finance", title: "Accounts", sections: roles.finance.sections, projects: [], status: "invited", tint: "peach", joined: "Invited 2 Dec" },
-];
-
-// ---- from tools.ts
-export const toolClients: ToolClient[] = [
-  { id: "c1", name: "Asha Rao", company: "Asha Foods", email: "asha@ashafoods.in" },
-  { id: "c2", name: "Meera Iyer", company: "Bloom Studio", email: "meera@bloom.studio" },
-  { id: "c3", name: "Kabir Shah", company: "Northwind Tea", email: "kabir@northwind.co" },
-  { id: "c4", name: "Ritu Verma", company: "Pixel & Co", email: "ritu@pixelco.in" },
-];
-
-export const toolProjects: ToolProject[] = [
-  { id: "p1", clientId: "c1", name: "Website redesign", budget: 60000, due: "20 Dec" },
-  { id: "p2", clientId: "c1", name: "Menu photography", budget: 18000, due: "8 Jan" },
-  { id: "p3", clientId: "c2", name: "Brand identity", budget: 45000, due: "15 Dec" },
-  { id: "p4", clientId: "c3", name: "Packaging design", budget: 32000, due: "30 Dec" },
-  { id: "p5", clientId: "c4", name: "Social media kit", budget: 22000, due: "12 Jan" },
-];
-export const recentDocs: RecentDoc[] = [
-  { id: "r1", tool: "Invoice", title: "INV-015 · Website redesign", client: "Asha Foods", when: "2h ago", status: "Sent" },
-  { id: "r2", tool: "Contract", title: "Contract v2 · Website redesign", client: "Asha Foods", when: "Yesterday", status: "Waiting" },
-  { id: "r3", tool: "Proposal", title: "Brand identity proposal", client: "Bloom Studio", when: "3 days ago", status: "Accepted" },
 ];
 
 // ---- from welcome.ts

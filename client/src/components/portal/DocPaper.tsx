@@ -11,8 +11,8 @@ import "./paper.css";
 import type { PayMethod } from "@/data/money";
 import { Lee } from "@/components/brand/Brand";
 import {
-  ago, clientAction, kindName, leeInsight, leeReminder, overdueDays, packFor, payVia, shortDate, signedKind, totals,
-  type PDoc, type PayVia, type PStage,
+  ago, clientAction, docLabel, leeInsight, leeReminder, overdueDays, packFor, payVia, shortDate, signedKind, totals,
+  type PDoc, type PayVia, type PSection, type PStage,
 } from "@/data/pipeline";
 import { docOpener, pipe, pipelineStore, toast, useNow, usePipeline } from "@/lib/pipeline-store";
 import { usePortalBase } from "@/lib/portal-base";
@@ -71,32 +71,93 @@ function payLine(d: PDoc, all: PayMethod[]) {
 }
 
 /* ---------- the paper itself ---------- */
+/** Lines are shown for anything priced; NDAs and note-style documents (brief, handover) have none. */
+const showsLines = (d: PDoc) => d.kind === "invoice" || d.kind === "receipt" || d.lines.length > 0;
+
+/** Sections as headed lists. While editing, each section is a heading and one item per line. */
+function Sections({ d, editing, serif }: { d: PDoc; editing: boolean; serif: boolean }) {
+  const list = d.sections ?? [];
+  if (!list.length && !editing) return null;
+  const set = (next: PSection[]) => pipe.edit(d.id, { sections: next });
+  return (
+    <div className="mt-6 space-y-5">
+      {list.map((x, i) => editing ? (
+        <div key={i} className="space-y-1.5">
+          <span className="flex items-center gap-1">
+            <input aria-label="Section heading" value={x.heading} onChange={(e) => set(list.map((y, j) => (j === i ? { ...y, heading: e.target.value } : y)))} className="doc-input text-[12px] font-semibold uppercase tracking-wider" />
+            <button type="button" aria-label="Remove section" onClick={() => set(list.filter((_, j) => j !== i))} className="doc-noprint grid h-7 w-7 shrink-0 place-items-center rounded-full hover:bg-black/5"><Trash2 className="h-3.5 w-3.5" /></button>
+          </span>
+          <textarea aria-label={`${x.heading} items`} rows={Math.max(2, x.items.length + 1)} value={x.items.join("\n")} onChange={(e) => set(list.map((y, j) => (j === i ? { ...y, items: e.target.value.split("\n") } : y)))} className="doc-input resize-y text-[12.5px] leading-relaxed" />
+        </div>
+      ) : (
+        <section key={i}>
+          <p className={serif ? "doc-serif text-[15px] font-semibold" : "doc-muted text-[10.5px] font-semibold uppercase tracking-wider"}>{x.heading}</p>
+          <ul className="mt-1.5 space-y-1 text-[12.5px] leading-relaxed">{x.items.filter((it) => it.trim()).map((it, k) => <li key={k} className="flex gap-2"><span aria-hidden className="doc-muted">–</span><span>{it}</span></li>)}</ul>
+        </section>
+      ))}
+      {editing && <button type="button" onClick={() => set([...list, { heading: "New section", items: [] }])} className="doc-noprint flex items-center gap-1 text-[12px] font-medium text-[oklch(0.5_0.15_150)]"><Plus className="h-3.5 w-3.5" />Add a section</button>}
+    </div>
+  );
+}
+
 export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing: boolean }) {
   const t = totals(d);
   const invoiceMethods = methodsStore.use();
   const stamp = stampFor[d.stage];
+  const look = d.template ?? "modern";
+  const serif = look === "classic";
+  const label = docLabel(d);
   const setLine = (id: string, patch: { label?: string; amount?: number }) => pipe.edit(d.id, { lines: d.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) });
+  const meta = `${d.number} · ${shortDate(d.created)}`;
+  const title = editing ? <input aria-label="Title" value={d.title} onChange={(e) => pipe.edit(d.id, { title: e.target.value })} className={`doc-input doc-serif text-[24px] ${look === "bold" ? "doc-input-dark" : ""}`} />
+    : <h2 className={`doc-serif text-[26px] leading-tight sm:text-[30px] ${look === "classic" ? "text-center" : ""}`}>{d.title}</h2>;
   return (
-    <article className="doc-paper mx-auto w-full max-w-[620px] px-6 pb-12 pt-7 sm:px-10 sm:pt-9">
-      {stamp && <span className={`doc-stamp doc-stamp-${d.stage}`}>{stamp}</span>}
-      <header className="flex items-start justify-between gap-4">
-        <div><p className="text-[15px] font-semibold tracking-tight">{studio || "Your studio"}</p></div>
-        <div className="text-right"><p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[oklch(0.52_0.15_150)]">{kindName[d.kind]}</p><p className="doc-muted text-[11.5px] tabular-nums">{d.number} · {shortDate(d.created)}</p></div>
-      </header>
+    <article className={`doc-paper doc-${look} mx-auto w-full max-w-[620px] px-6 pb-12 pt-7 sm:px-10 sm:pt-9`}>
+      {look === "bold" ? (
+        <header className="doc-band -mx-6 -mt-7 px-6 pb-7 pt-7 sm:-mx-10 sm:-mt-9 sm:px-10 sm:pt-9">
+          <div className="flex items-start justify-between gap-4">
+            <p className="text-[14px] font-semibold tracking-tight">{studio || "Your studio"}</p>
+            <p className="text-right text-[11.5px] tabular-nums opacity-70">{meta}</p>
+          </div>
+          <p className="mt-8 text-[11px] font-semibold uppercase tracking-[0.18em] opacity-70">{label}</p>
+          <div className="mt-1.5">{title}</div>
+        </header>
+      ) : look === "classic" ? (
+        <header className="text-center">
+          <p className="doc-serif text-[22px] tracking-tight">{studio || "Your studio"}</p>
+          <div className="doc-double mx-auto mt-3" />
+          <p className="mt-3 text-[10.5px] font-semibold uppercase tracking-[0.22em]">{label}</p>
+          <p className="doc-muted text-[11.5px] tabular-nums">{meta}</p>
+        </header>
+      ) : (
+        <header className="flex items-start justify-between gap-4">
+          <div><p className="text-[15px] font-semibold tracking-tight">{studio || "Your studio"}</p></div>
+          <div className="text-right"><p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[oklch(0.52_0.15_150)]">{label}</p><p className="doc-muted text-[11.5px] tabular-nums">{meta}</p></div>
+        </header>
+      )}
 
-      <div className="mt-7 grid grid-cols-2 gap-4 text-[12px]">
-        <div><p className="doc-muted text-[10.5px] uppercase tracking-wider">{d.kind === "invoice" || d.kind === "receipt" ? "Billed to" : "Prepared for"}</p><p className="mt-0.5 font-medium">{d.contact}</p><p className="doc-muted">{d.client}</p></div>
+      <div className={`grid grid-cols-2 gap-4 text-[12px] ${look === "bold" ? "mt-6" : "mt-7"} ${look === "classic" ? "doc-rule border-y py-3" : ""}`}>
+        <div>
+          <p className="doc-muted text-[10.5px] uppercase tracking-wider">{d.kind === "invoice" || d.kind === "receipt" ? "Billed to" : "Prepared for"}</p>
+          <p className="mt-0.5 font-medium">{d.contact}</p><p className="doc-muted">{d.client}</p>
+          {d.billTo?.address && <p className="doc-muted whitespace-pre-line">{d.billTo.address}</p>}
+          {d.billTo?.gstin && <p className="doc-muted">GSTIN {d.billTo.gstin}</p>}
+          {d.billTo?.email && <p className="doc-muted">{d.billTo.email}</p>}
+        </div>
         {d.due && d.kind !== "receipt" && <div className="text-right"><p className="doc-muted text-[10.5px] uppercase tracking-wider">{d.kind === "invoice" ? "Due" : "Valid until"}</p><p className="mt-0.5 font-medium">{shortDate(d.due)}</p></div>}
       </div>
 
-      {editing ? <input aria-label="Title" value={d.title} onChange={(e) => pipe.edit(d.id, { title: e.target.value })} className="doc-input doc-serif mt-6 text-[24px]" />
-        : <h2 className="doc-serif mt-6 text-[26px] leading-tight sm:text-[30px]">{d.title}</h2>}
+      {look !== "bold" && <div className="mt-6">{title}</div>}
 
-      {d.kind === "nda" ? (
-        <p className="doc-serif mt-4 text-[14px] leading-relaxed">This agreement keeps the business information that {studio || "the studio"} and {d.client} share while working together private.</p>
-      ) : (
-        <table className="mt-6 w-full text-[13px]">
-          <thead><tr className="doc-rule doc-muted border-b text-left text-[10.5px] uppercase tracking-wider"><th className="pb-2 font-medium">{d.kind === "proposal" ? "Phase" : "Item"}</th><th className="pb-2 text-right font-medium">Amount</th></tr></thead>
+      {editing ? <textarea aria-label="Introduction" rows={3} value={d.intro ?? ""} placeholder="A line or two about this document (optional)" onChange={(e) => pipe.edit(d.id, { intro: e.target.value })} className="doc-input doc-serif mt-4 resize-y text-[14px] leading-relaxed" />
+        : d.intro ? <p className="doc-serif mt-4 whitespace-pre-line text-[14px] leading-relaxed">{d.intro}</p>
+        : d.kind === "nda" ? <p className="doc-serif mt-4 text-[14px] leading-relaxed">This agreement keeps the business information that {studio || "the studio"} and {d.client} share while working together private.</p> : null}
+
+      <Sections d={d} editing={editing} serif={serif} />
+
+      {(showsLines(d) || (editing && d.kind !== "nda")) && (
+        <table className={`mt-6 w-full text-[13px] ${serif ? "doc-serif" : ""}`}>
+          <thead><tr className={`doc-muted text-left text-[10.5px] uppercase tracking-wider ${look === "bold" ? "doc-thead-bold" : "doc-rule border-b"}`}><th className={`pb-2 font-medium ${look === "bold" ? "pl-2 pt-2" : ""}`}>{d.kind === "proposal" && !d.tool ? "Phase" : "Item"}</th><th className={`pb-2 text-right font-medium ${look === "bold" ? "pr-2 pt-2" : ""}`}>Amount</th></tr></thead>
           <tbody>
             {d.lines.map((l) => (
               <tr key={l.id} className="doc-rule border-b">
@@ -113,13 +174,13 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
           <tfoot className="text-[12.5px]">
             <tr><td className="doc-muted pt-3">Subtotal</td><td className="pt-3 text-right tabular-nums">{inr(t.sub)}</td></tr>
             <tr><td className="doc-muted">{editing ? <label className="flex items-center gap-2"><input type="checkbox" checked={d.gstRate > 0} onChange={(e) => pipe.edit(d.id, { gstRate: e.target.checked ? 0.18 : 0 })} />GST 18%</label> : `GST ${Math.round(d.gstRate * 100)}%`}</td><td className="text-right tabular-nums">{inr(t.gst)}</td></tr>
-            <tr className="text-[16px] font-semibold"><td className="pt-2">{d.kind === "receipt" ? "Paid" : "Total"}</td><td className="pt-2 text-right tabular-nums">{inr(t.total)}</td></tr>
+            <tr className={`text-[16px] font-semibold ${look === "bold" ? "doc-total-bold" : ""}`}><td className={look === "bold" ? "py-2 pl-2" : "pt-2"}>{d.kind === "receipt" ? "Paid" : "Total"}</td><td className={`text-right tabular-nums ${look === "bold" ? "py-2 pr-2" : "pt-2"}`}>{inr(t.total)}</td></tr>
           </tfoot>
         </table>
       )}
 
       {d.terms.length > 0 && (
-        <section className="mt-7"><p className="doc-muted text-[10.5px] uppercase tracking-wider">Terms</p>
+        <section className="mt-7"><p className={serif ? "doc-serif text-[15px] font-semibold" : "doc-muted text-[10.5px] uppercase tracking-wider"}>Terms</p>
           <ol className="mt-2 list-decimal space-y-1 pl-4 text-[12px] leading-relaxed">{d.terms.map((x) => <li key={x}>{x}</li>)}</ol>
         </section>
       )}
@@ -133,6 +194,7 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
       ) : d.kind === "invoice" ? (
         <p className="doc-muted mt-9 text-[11.5px]">{d.stage === "paid" ? `Paid ${d.paidAt ? shortDate(d.paidAt) : ""} by ${payVia.find((v) => v.id === d.paidVia)?.label ?? "transfer"}.` : `No signature needed. ${payLine(d, invoiceMethods)}`}</p>
       ) : null}
+      {stamp && <div className="mt-8 flex justify-end pr-2"><span className={`doc-stamp doc-stamp-${d.stage}`}>{stamp}</span></div>}
       <span className="doc-curl" aria-hidden />
     </article>
   );
@@ -219,7 +281,7 @@ function StudioActions({ d, studio, now, onClose }: { d: PDoc; studio: string; n
               <span className="flex-1">Ask {d.contact.split(" ")[0]} to sign<span className="block text-[11px] text-muted-foreground">One-time code to their email. Turn off for documents they only need to read.</span></span>
             </label>
           )}
-          <Btn tone="green" onClick={() => { pipe.send(d.id, channel); if (channel === "link") copy(); else toast.show(`${d.number} sent to ${d.contact.split(" ")[0]} by ${channel}`); haptic(14); }}><Send className="h-4 w-4" />{d.stage === "changes" ? "Resend new version" : `Send ${kindName[d.kind].toLowerCase()}`}</Btn>
+          <Btn tone="green" onClick={() => { pipe.send(d.id, channel); if (channel === "link") copy(); else toast.show(`${d.number} sent to ${d.contact.split(" ")[0]} by ${channel}`); haptic(14); }}><Send className="h-4 w-4" />{d.stage === "changes" ? "Resend new version" : `Send ${docLabel(d).toLowerCase()}`}</Btn>
         </>
       )}
 
@@ -256,7 +318,7 @@ function StudioActions({ d, studio, now, onClose }: { d: PDoc; studio: string; n
         <div className="rounded-[20px] bg-foreground/[0.04] p-3">
           <p className="text-[12.5px] font-semibold">Onboarding pack</p>
           <ul className="mt-2 flex flex-col gap-1.5">{pack.map((x) => (
-            <li key={x.id}><button type="button" onClick={() => docOpener.open(x.id)} className="flex w-full items-center gap-2 text-left text-[12.5px]"><span className={`h-2 w-2 rounded-full ${x.stage === "draft" ? "bg-[oklch(0.75_0.12_80)]" : "bg-[oklch(0.68_0.15_150)]"}`} /><span className="flex-1 truncate">{x.number} · {kindName[x.kind]}</span><span className="text-muted-foreground">{stageLabel(x, now)}</span></button></li>
+            <li key={x.id}><button type="button" onClick={() => docOpener.open(x.id)} className="flex w-full items-center gap-2 text-left text-[12.5px]"><span className={`h-2 w-2 rounded-full ${x.stage === "draft" ? "bg-[oklch(0.75_0.12_80)]" : "bg-[oklch(0.68_0.15_150)]"}`} /><span className="flex-1 truncate">{x.number} · {docLabel(x)}</span><span className="text-muted-foreground">{stageLabel(x, now)}</span></button></li>
           ))}</ul>
           {pack.some((x) => x.stage === "draft") && <div className="mt-3"><Btn tone="ink" onClick={() => { pack.filter((x) => x.stage === "draft").forEach((x) => pipe.send(x.id)); toast.show("Contract and advance invoice sent"); }}><Send className="h-4 w-4" />Send both</Btn></div>}
         </div>
@@ -327,7 +389,7 @@ function ClientActions({ d, signerName, email }: { d: PDoc; signerName: string; 
           <label className="flex flex-col gap-1.5"><span className="text-[12px] font-medium text-muted-foreground">Type your full name to sign</span>
             <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="form-field doc-script h-12 w-full px-3.5 text-[22px]" /></label>
           <button type="button" role="checkbox" aria-checked={agree} onClick={() => setAgree((v) => !v)} className="form-field flex h-12 w-full items-center gap-3 px-3.5 text-left text-[13px]">
-            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-[6px] ${agree ? "bg-ink text-ink-foreground" : "shadow-[inset_0_0_0_1.5px_var(--border)]"}`}>{agree && <Check className="h-3 w-3" strokeWidth={3} />}</span>I've read the {kindName[d.kind].toLowerCase()} and agree
+            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-[6px] ${agree ? "bg-ink text-ink-foreground" : "shadow-[inset_0_0_0_1.5px_var(--border)]"}`}>{agree && <Check className="h-3 w-3" strokeWidth={3} />}</span>I've read the {docLabel(d).toLowerCase()} and agree
           </button>
           <Btn tone="ink" disabled={!agree || name.trim().length < 2} onClick={() => setStep("code")}><FileSignature className="h-4 w-4" />Sign with a code</Btn>
           <div className="flex gap-2"><button type="button" onClick={() => setStep("changes")} className="h-9 flex-1 rounded-full text-[12.5px] font-medium hover:bg-muted">Ask for changes</button><button type="button" onClick={() => setStep("decline")} className="h-9 flex-1 rounded-full text-[12.5px] font-medium text-destructive hover:bg-muted">Decline</button></div>
@@ -371,7 +433,7 @@ export function DocViewer({ id, audience, studio, signer, onClose }: { id: strin
   return (
     <Layer onClose={onClose}>
       <motion.div className="modal-scrim fixed inset-0 z-[86] overflow-y-auto overscroll-contain" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-        <motion.div role="dialog" aria-modal="true" aria-label={`${kindName[d.kind]} ${d.number}`} onClick={(e) => e.stopPropagation()}
+        <motion.div role="dialog" aria-modal="true" aria-label={`${docLabel(d)} ${d.number}`} onClick={(e) => e.stopPropagation()}
           initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} transition={spring}
           className="mx-auto grid min-h-full w-full max-w-[1080px] grid-cols-1 items-start gap-5 p-3 pb-40 sm:p-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:pb-6">
           <div className="flex items-center justify-between gap-2 lg:col-span-2">
@@ -387,7 +449,7 @@ export function DocViewer({ id, audience, studio, signer, onClose }: { id: strin
           {/* Actions: a side panel on wide screens, a bottom tray in thumb reach on phones */}
           <aside className="modal-card fixed inset-x-2 bottom-2 z-[2] flex max-h-[52dvh] flex-col gap-4 overflow-y-auto rounded-[28px] p-4 [scrollbar-width:none] lg:sticky lg:inset-auto lg:top-6 lg:max-h-[calc(100dvh-48px)] lg:p-5">
             <div className="flex items-center justify-between gap-2">
-              <div><p className="text-[15px] font-semibold">{d.title}</p><p className="text-[12px] text-muted-foreground">{kindName[d.kind]} · {inr(totals(d).total)}{!d.needsSignature && signedKind(d.kind) ? " · read only" : ""}</p></div>
+              <div><p className="text-[15px] font-semibold">{d.title}</p><p className="text-[12px] text-muted-foreground">{docLabel(d)}{showsLines(d) ? ` · ${inr(totals(d).total)}` : ""}{!d.needsSignature && signedKind(d.kind) ? " · read only" : ""}</p></div>
               {audience === "client" && (act === "sign" || act === "pay") && <span className="notif-badge relative rounded-full px-2.5 py-1 text-[11px] font-medium">{act === "sign" ? "Needs your signature" : "To pay"}</span>}
             </div>
             {insight && <LeeSays text={insight} />}

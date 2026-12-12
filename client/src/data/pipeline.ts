@@ -13,6 +13,12 @@ export type PWho = "you" | "client" | "lee";
 export type PayVia = "upi" | "card" | "netbanking" | "bank" | "cash";
 
 export interface PLine { id: string; label: string; amount: number }
+/** A titled list on the paper: deliverables, milestones, exclusions, a checklist. */
+export interface PSection { heading: string; items: string[] }
+/** The paper's layout. Missing = "modern" (documents made before layouts existed). */
+export type PTemplate = "modern" | "classic" | "bold";
+/** The client's billing details, copied onto the document when it is made. */
+export interface PBillTo { email?: string; address?: string; gstin?: string }
 export interface PEvent { at: string; who: PWho; text: string }
 export interface PDoc {
   clientId?: string;
@@ -45,6 +51,13 @@ export interface PDoc {
   payTo?: string[];
   /** What the client asked to change, or why they declined. */
   note?: string;
+  /** The Tools generator that made it ("sow", "retainer"…); names the paper when set. */
+  tool?: string;
+  /** Opening paragraph under the title. */
+  intro?: string;
+  sections?: PSection[];
+  template?: PTemplate;
+  billTo?: PBillTo;
   /** The client says an open invoice is paid; it stays open until the studio confirms it. */
   claim?: PayClaim;
   history: PEvent[];
@@ -57,8 +70,12 @@ export interface Pipeline { leads: Lead[]; docs: PDoc[]; payments: PPayment[]; c
 export const emptyPipeline: Pipeline = { leads: [], docs: [], payments: [], counters: { proposal: 0, contract: 0, nda: 0, invoice: 0, receipt: 0 } };
 
 export const kindName: Record<PKind, string> = { proposal: "Proposal", contract: "Contract", nda: "NDA", invoice: "Invoice", receipt: "Receipt" };
+/** Tools that write onto a base kind under their own name (a scope of work is a contract the client signs). */
+export const toolLabel: Record<string, string> = { quote: "Quotation", sow: "Scope of work", change: "Change request", brief: "Onboarding brief", handover: "Handover note", retainer: "Retainer agreement" };
+/** What the paper is called: the tool's name when a tool made it, else its kind. */
+export const docLabel = (d: Pick<PDoc, "kind" | "tool">) => (d.tool && toolLabel[d.tool]) || kindName[d.kind];
 export const kindPlural: Record<PKind, string> = { proposal: "Proposals", contract: "Contracts", nda: "NDAs", invoice: "Invoices", receipt: "Receipts" };
-const prefix: Record<PKind, string> = { proposal: "PRO", contract: "CON", nda: "NDA", invoice: "INV", receipt: "RCT" };
+export const kindPrefix: Record<PKind, string> = { proposal: "PRO", contract: "CON", nda: "NDA", invoice: "INV", receipt: "RCT" };
 /** Signing is part of the document itself: only agreements are signed. */
 export const signedKind = (k: PKind) => k === "proposal" || k === "contract" || k === "nda";
 export const payVia: { id: PayVia; label: string }[] = [
@@ -168,14 +185,18 @@ export function ago(iso: string, now: string) {
 
 /* ---------- making documents ---------- */
 
-export interface DocDraft { clientId?: string; kind: PKind; title: string; client: string; contact: string; lines: { label: string; amount: number }[]; gstRate?: number; due?: string; leadId?: string; parentId?: string; needsSignature?: boolean; terms?: string[]; payTo?: string[] }
+export interface DocDraft { clientId?: string; kind: PKind; title: string; client: string; contact: string; lines: { label: string; amount: number }[]; gstRate?: number; due?: string; leadId?: string; parentId?: string; needsSignature?: boolean; terms?: string[]; payTo?: string[]; tool?: string; intro?: string; sections?: PSection[]; template?: PTemplate; billTo?: PBillTo }
+
+/** Sections without a heading or items are dropped; blank items too. */
+export const cleanSections = (list: PSection[] = []) =>
+  list.map((x) => ({ heading: x.heading.trim(), items: x.items.map((i) => i.trim()).filter(Boolean) })).filter((x) => x.heading && x.items.length);
 
 export function createDoc(p: Pipeline, draft: DocDraft, now: string, who: PWho = "you"): [Pipeline, PDoc] {
   const n = p.counters[draft.kind] + 1;
   const doc: PDoc = {
     id: `doc-${draft.kind}-${n}-${Date.parse(now).toString(36)}`,
     kind: draft.kind,
-    number: `${prefix[draft.kind]}-${String(n).padStart(3, "0")}`,
+    number: `${kindPrefix[draft.kind]}-${String(n).padStart(3, "0")}`,
     title: draft.title.trim() || kindName[draft.kind],
     client: draft.client.trim(),
     ...(draft.clientId ? {clientId:draft.clientId} : {}),
@@ -193,6 +214,11 @@ export function createDoc(p: Pipeline, draft: DocDraft, now: string, who: PWho =
     ...(draft.leadId ? { leadId: draft.leadId } : {}),
     ...(draft.parentId ? { parentId: draft.parentId } : {}),
     ...(draft.kind === "invoice" && draft.payTo?.length ? { payTo: [...new Set(draft.payTo)] } : {}),
+    ...(draft.tool ? { tool: draft.tool } : {}),
+    ...(draft.intro?.trim() ? { intro: draft.intro.trim() } : {}),
+    ...(cleanSections(draft.sections).length ? { sections: cleanSections(draft.sections) } : {}),
+    ...(draft.template && draft.template !== "modern" ? { template: draft.template } : {}),
+    ...(draft.billTo && Object.values(draft.billTo).some((v) => v?.trim()) ? { billTo: Object.fromEntries(Object.entries(draft.billTo).filter(([, v]) => v?.trim()).map(([k, v]) => [k, v!.trim()])) as PBillTo } : {}),
   };
   return [{ ...p, docs: [doc, ...p.docs], counters: { ...p.counters, [draft.kind]: n } }, doc];
 }
@@ -220,7 +246,7 @@ const log = (d: PDoc, at: string, who: PWho, text: string): PDoc => ({ ...d, his
 const put = (p: Pipeline, d: PDoc): Pipeline => ({ ...p, docs: p.docs.map((x) => (x.id === d.id ? d : x)) });
 const find = (p: Pipeline, id: string) => p.docs.find((d) => d.id === id);
 
-export function editDoc(p: Pipeline, id: string, patch: Partial<Pick<PDoc, "title" | "lines" | "gstRate" | "due" | "terms" | "contact" | "needsSignature">>): Pipeline {
+export function editDoc(p: Pipeline, id: string, patch: Partial<Pick<PDoc, "title" | "lines" | "gstRate" | "due" | "terms" | "contact" | "needsSignature" | "intro" | "sections" | "template">>): Pipeline {
   const d = find(p, id);
   if (!d || (d.stage !== "draft" && d.stage !== "changes")) return p;
   const next = { ...d, ...patch };
@@ -368,7 +394,10 @@ export function voidDoc(p: Pipeline, id: string, now: string): Pipeline {
 export function duplicateDoc(p: Pipeline, id: string, now: string): [Pipeline, PDoc | null] {
   const d = find(p, id);
   if (!d || d.kind === "receipt") return [p, null];
-  return createDoc(p, { ...(d.clientId ? { clientId: d.clientId } : {}), kind: d.kind, title: d.title, client: d.client, contact: d.contact, lines: d.lines, gstRate: d.gstRate, terms: d.terms, needsSignature: d.needsSignature }, now);
+  return createDoc(p, {
+    ...(d.clientId ? { clientId: d.clientId } : {}), kind: d.kind, title: d.title, client: d.client, contact: d.contact, lines: d.lines, gstRate: d.gstRate, terms: d.terms, needsSignature: d.needsSignature,
+    ...(d.tool ? { tool: d.tool } : {}), ...(d.intro ? { intro: d.intro } : {}), ...(d.sections ? { sections: d.sections } : {}), ...(d.template ? { template: d.template } : {}), ...(d.billTo ? { billTo: d.billTo } : {}), ...(d.payTo ? { payTo: d.payTo } : {}),
+  }, now);
 }
 
 /* ---------- reading ---------- */

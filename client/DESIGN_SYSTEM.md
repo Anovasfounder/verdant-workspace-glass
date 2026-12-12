@@ -196,8 +196,10 @@ Tools is kept deliberately plain so it never tires the eye:
 
 - One `Widget` holding a flat list of documents: a 40px muted tile with a small lucide icon, the name (callout), one line of description (footnote, muted), the group and a chevron. Hairline dividers, no drawings, sparkles, orbits, accent fills or hero art.
 - A search field and the group `Segmented` sit above the list; Enter in search opens the first match.
-- Picking a document opens its generator **in place on the page**, never in a popup: "All tools" back link, a small header, the steps as a vertical numbered list on the left (desktop) or the `StepRail` (phones), and the form in one `Widget` with Back / Next at its foot. The list and the generator swap with `tabSwap`.
-- Generating shows one quiet line ("Writing your …"); the draft then appears in the same card with Edit, Regenerate, Download and Send.
+- Picking a document opens its tool **in place on the page**, never in a popup: "All tools" back link and a small header, then two columns on desktop: the form in one `Widget` as numbered blocks (For, Content, Price, Terms, Look) and, beside it, the real document paper (`Paper`) as a sticky live preview. Phones switch between Details and Preview with a `Segmented`. The list and the tool swap with `tabSwap`.
+- A sticky pill at the foot holds the total (or what's still missing) with Save draft and Review & send. Saving writes a draft into Documents and opens it in the document viewer; there is no fake "generating" step.
+- Layout cards (Modern, Classic, Bold) are drawn in paper colours, not theme colours, so they read in dark mode.
+- Receipt and Reminder act on documents already sent: a list of open invoices / waiting documents as selectable rows, then one action block.
 
 ## 8. Lists and rows
 

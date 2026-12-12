@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWorkspaceData, type NotchItem } from "@/data/workspace";
-import { clientAction, docsForClient, isOverdue, kindName, money, nextActions, totalOf, type NextAction } from "@/data/pipeline";
+import { clientAction, docLabel, docsForClient, isOverdue, money, nextActions, totalOf, type NextAction } from "@/data/pipeline";
 import { docOpener, runAction, useNow, usePipeline } from "@/lib/pipeline-store";
 import { navigateSheet } from "@/lib/navigate-sheet";
 import { usePortalBase } from "@/lib/portal-base";
@@ -57,7 +57,7 @@ export function Notch() {
     if (!isClient) return nextActions(p, now);
     const mine = docsForClient(p, data.client.user.company);
     return mine.filter((d) => clientAction(d) === "sign" || clientAction(d) === "pay").map((d) => ({
-      id: d.id, tone: clientAction(d) === "pay" ? "money" : "ready", title: clientAction(d) === "pay" ? `${d.number} to pay` : `${kindName[d.kind]} to sign`,
+      id: d.id, tone: clientAction(d) === "pay" ? "money" : "ready", title: clientAction(d) === "pay" ? `${d.number} to pay` : `${docLabel(d)} to sign`,
       detail: clientAction(d) === "pay" ? `${inr(totalOf(d))}${isOverdue(d, now) ? " · overdue" : ""}` : d.title, cta: clientAction(d) === "pay" ? "Pay" : "Sign", run: { type: "open", id: d.id },
     }));
   }, [isClient, p, now, data.client.user.company]);

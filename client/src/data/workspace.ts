@@ -16,7 +16,6 @@ import type { ActionItem, Notice, Stat } from "./home";
 import type { Lead } from "./leads";
 import type { Post, PublicPage, ReviewAsk, Testimonial } from "./marketing";
 import type { ClientRequest, Funds, PayMethod, Payment, Revenue, SentItem, Withdrawal } from "./money";
-import type { RecentDoc, ToolClient, ToolProject } from "./tools";
 import type { Moment } from "./welcome";
 import type { ClientMeeting } from "./meetings";
 
@@ -40,7 +39,6 @@ export interface WorkspaceData {
   documents: FDoc[];
   marketing: { page: PublicPage; posts: Record<number, Post[]>; testimonials: Testimonial[]; reviewAsks: ReviewAsk[] };
   money: { methods: PayMethod[]; revenue: Revenue; funds: Funds; requests: ClientRequest[]; sent: SentItem[]; payments: Payment[]; withdrawals: Withdrawal[] };
-  tools: { clients: ToolClient[]; projects: ToolProject[]; recent: RecentDoc[] };
 
   /** Client portal. */
   client: {
@@ -91,7 +89,6 @@ export const emptyWorkspace: WorkspaceData = {
     funds: { available: 0, incoming: 0, change: 0, series: [] },
     requests: [], sent: [], payments: [], withdrawals: [],
   },
-  tools: { clients: [], projects: [], recent: [] },
   client: {
     user: { name: "", company: "", freelancer: "", email: "" },
     meetings: [],

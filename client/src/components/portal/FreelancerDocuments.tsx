@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { Bell, Building2, ChevronRight, QrCode, Smartphone, FilePlus2, FileSignature, FileText, Handshake, Plus, Receipt, Search, Send, ShieldCheck, Sparkles, Wallet, Wand2 } from "lucide-react";
-import { ago, draftLines, kindName, kindPlural, money, isOverdue, paginate, signedKind, totals, type PDoc, type PKind } from "@/data/pipeline";
+import { ago, docLabel, draftLines, kindName, kindPlural, money, isOverdue, paginate, signedKind, totals, type PDoc, type PKind } from "@/data/pipeline";
 import { docOpener, pipe, toast, useNow, usePipeline } from "@/lib/pipeline-store";
 import { clientsStore, methodsStore, useSession } from "@/lib/session";
 import { useWorkspaceData } from "@/data/workspace";
@@ -45,7 +45,7 @@ function DocRow({ d, i, now }: { d: PDoc; i: number; now: string }) {
           <Thumb kind={thumbFor(d)} />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[14px] font-medium">{d.title} <span className="font-normal text-muted-foreground">· {d.number}</span></span>
-            <span className="block truncate text-[12px] text-muted-foreground">{d.client} · {kindName[d.kind]}{d.kind !== "nda" ? ` · ₹${inr(totals(d).total)}` : ""}{d.needsSignature && d.stage !== "signed" ? " · signature" : ""}</span>
+            <span className="block truncate text-[12px] text-muted-foreground">{d.client} · {docLabel(d)}{d.lines.length || d.kind === "invoice" ? ` · ₹${inr(totals(d).total)}` : ""}{d.needsSignature && d.stage !== "signed" ? " · signature" : ""}</span>
             <span className="mt-1.5 block"><DocSteps d={d} now={now} /></span>
           </span>
         </button>
@@ -71,7 +71,7 @@ const methodIcon: Record<Exclude<MethodKind, "card">, typeof Smartphone> = { upi
 const methodName = (m: PayMethod) => (m.kind === "bank" ? "Bank" : m.kind === "qr" ? "QR" : "UPI");
 
 /** Pick which of your UPI / bank / QR details go on the invoice; add one here if there are none yet. */
-function PayOptions({ methods, value, onChange }: { methods: PayMethod[]; value: string[]; onChange: (ids: string[]) => void }) {
+export function PayOptions({ methods, value, onChange }: { methods: PayMethod[]; value: string[]; onChange: (ids: string[]) => void }) {
   const holder = useSession()?.name ?? "";
   const [kind, setKind] = useState<"upi" | "bank" | "qr">("upi");
   const [label, setLabel] = useState("");

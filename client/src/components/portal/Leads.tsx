@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, FileText, Flame, Fold
 import { Layer, SectionHead, Segmented } from "./Widgets";
 import { Chips, GhostBtn, InkBtn, Label, Modal, areaCls, fieldCls, intent } from "./Forms";
 import { Lee } from "@/components/brand/Brand";
-import { kindName, leeFollowUp, packFor, totals, type PDoc } from "@/data/pipeline";
+import { docLabel, leeFollowUp, packFor, totals, type PDoc } from "@/data/pipeline";
 import { docOpener, leadOpener, pipe, toast, useNow, usePipeline } from "@/lib/pipeline-store";
 import { useSession } from "@/lib/session";
 import { DocSteps } from "./DocPaper";
@@ -232,7 +232,7 @@ function NextStep({ lead, onChange }: { lead: Lead; onChange: (l: Lead) => void 
   const DocLine = ({ d }: { d: PDoc }) => (
     <button type="button" onClick={() => docOpener.open(d.id)} className="flex w-full items-center gap-3 rounded-[16px] px-2 py-2 text-left hover:bg-foreground/[0.04]">
       <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-      <span className="min-w-0 flex-1"><span className="block truncate text-[12.5px] font-medium">{d.number} · {kindName[d.kind]}</span><DocSteps d={d} now={now} /></span>
+      <span className="min-w-0 flex-1"><span className="block truncate text-[12.5px] font-medium">{d.number} · {docLabel(d)}</span><DocSteps d={d} now={now} /></span>
       <span className="shrink-0 text-[12px] tabular-nums text-muted-foreground">{inr(totals(d).total)}</span>
     </button>
   );
