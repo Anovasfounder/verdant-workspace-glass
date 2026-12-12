@@ -1,10 +1,12 @@
 import { Attachment } from "./Attachment";
-import { MessageActions } from "./MessageActions";
+import { ChatProblem, MessageEditor, MessageMenu } from "./MessageActions";
+import { bubbleIn, threadReveal, useArrivals, useStickToBottom } from "./chatMotion";
+import { ChatSkeleton } from "./Skeleton";
 import { useLiveChat,asChat } from "@/lib/live-chat";
 import { useSession } from "@/lib/session";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, CheckCheck, Download, Eye, FileText, Mail, Phone, PenLine, Wallet } from "lucide-react";
+import { Check, CheckCheck, Clock, Download, Eye, FileText, Mail, Phone, PenLine, Wallet } from "lucide-react";
 import { quickReplies, type CMsg } from "@/data/clientMessages";
 import { useWorkspaceData } from "@/data/workspace";
 import { inr } from "./useCountUp";
@@ -20,12 +22,15 @@ type Filter = "all" | "revision" | "payment" | "file";
 const filters: { id: Filter; label: string }[] = [{ id: "all", label: "All" }, { id: "revision", label: "Revisions" }, { id: "payment", label: "Payments" }, { id: "file", label: "Files" }];
 const match = (m: CMsg, f: Filter) => f === "all" || m.kind === f || (f === "file" && m.kind === "delivery");
 
-function Bubble({ m, last }: { m: CMsg; last: boolean }) {
+type Edit = { canEdit: boolean; onEdit: (text: string) => void; onDelete: () => void };
+function Bubble({ m, last, arrived, edit }: { m: CMsg; last: boolean; arrived: boolean; edit?: Edit | undefined }) {
   const { open } = useSheet();
   const me = m.from === "me";
+  const [editing, setEditing] = useState(false);
   const base = `max-w-[min(560px,82%)] ${me ? "ml-auto" : ""}`;
   let body;
-  if(m.attachment) body=<div className="min-w-0 max-w-full rounded-[22px] bg-surface-2 p-3 shadow-soft"><Attachment file={m.attachment}/>{m.text!==m.attachment.name&&<p>{m.text}</p>}</div>;
+  if (editing && edit) body = <MessageEditor text={m.text} onCancel={() => setEditing(false)} onSave={(text) => { setEditing(false); edit.onEdit(text); }} />;
+  else if(m.attachment) body=<div className="min-w-0 max-w-full rounded-[22px] bg-surface-2 p-3 shadow-soft"><Attachment file={m.attachment}/>{m.text!==m.attachment.name&&<p>{m.text}</p>}</div>;
   else if (m.kind === "payment") body = (
     <div className={`money-tile w-[min(300px,80vw)] overflow-hidden rounded-[22px] p-4 ${me ? "rounded-br-md" : "rounded-bl-md"}`}>
       <p className="text-[11px] font-semibold uppercase tracking-[0.1em] opacity-70">Payment request · {m.invoice}</p>
@@ -60,12 +65,19 @@ function Bubble({ m, last }: { m: CMsg; last: boolean }) {
       <p className="mt-1.5 text-[11px] capitalize opacity-70">{m.status}</p>
     </div>
   );
-  else body = <p className={`rounded-[22px] px-4 py-2.5 text-[14px] leading-relaxed ${me ? "bg-success rounded-br-md text-primary-foreground" : "rounded-bl-md bg-surface-2 shadow-soft"}`}>{m.text}</p>;
+  else body = <p className={`whitespace-pre-wrap break-words rounded-[22px] px-4 py-2.5 text-[14px] leading-relaxed ${me ? "bg-success rounded-br-md text-primary-foreground" : "rounded-bl-md bg-surface-2 shadow-soft"}`}>{m.text}</p>;
 
+  const enter = bubbleIn(me, arrived);
+  const menu = edit && !editing && !m.pending && (
+    <MessageMenu align={me ? "right" : "left"} text={m.attachment ? undefined : m.text}
+      onEdit={edit.canEdit && !m.attachment ? () => setEditing(true) : undefined} onDelete={edit.onDelete} />);
   return (
-    <motion.li layout="position" initial={{ opacity: 0, y: 16, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={springy} className={`${base} flex flex-col ${me ? "items-end" : "items-start"}`} style={{ transformOrigin: me ? "bottom right" : "bottom left" }}>
-      {body}
-      <span className="mt-1 flex items-center gap-1 px-2 text-[10.5px] text-muted-foreground">{m.time}{me && last && <CheckCheck className="h-3 w-3 text-primary" />}</span>
+    <motion.li layout="position" {...enter} style={{ transformOrigin: me ? "bottom right" : "bottom left" }} className={`group/msg flex flex-col ${editing ? "w-full max-w-[560px] self-end" : base} ${me ? "items-end" : "items-start"}`}>
+      <div className={`flex max-w-full items-center gap-1 ${me ? "justify-end" : ""} ${editing ? "w-full" : ""}`}>
+        {me && menu}
+        <div className={`min-w-0 transition-opacity duration-300 ${editing ? "w-full" : ""} ${m.pending ? "opacity-60" : ""}`}>{body}</div>
+      </div>
+      {!editing && <span className="mt-1 flex items-center gap-1 px-2 text-[10.5px] text-muted-foreground">{m.pending ? "Sending…" : m.time}{me && last && (m.pending ? <Clock className="h-3 w-3" /> : <CheckCheck className="h-3 w-3 text-primary" />)}</span>}
     </motion.li>
   );
 }
@@ -89,10 +101,18 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
   const [filter, setFilter] = useState<Filter>("all");
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const list = useMemo(() => msgs.filter((m) => match(m, filter)), [msgs, filter]);
-  const lastId=list.at(-1)?.id;
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [lastId, typing]);
+  const loading = !!cid && chat.loading;
+  const arrived = useArrivals(msgs.map((m) => m.id), !loading);
+  const newest = list.at(-1);
+  useStickToBottom(box, `${newest?.id}${typing ? "-typing" : ""}`, !loading, newest?.from === "me");
+  const mine = useMemo(() => new Set(chat.messages.filter((r) => r.mine && !r.pending).map((r) => r.id)), [chat.messages]);
+  const editFor = (m: CMsg): Edit | undefined => {
+    const run = chat.run;
+    if (!run || !mine.has(m.id)) return undefined;
+    return { canEdit: true, onEdit: (text) => void run({ op: "edit", id: m.id, text }), onDelete: () => void run({ op: "delete", id: m.id }) };
+  };
 
   const send = (t: string) => {
     if (!t.trim()) return;
@@ -112,36 +132,40 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
   const lastMine = [...list].reverse().find((m) => m.from === "me")?.id;
   return (
     <>
-    {chat.retry && <button onClick={chat.retry}>Retry change</button>}
-    {chat.error && <p role="alert">{chat.error}</p>}
-    {chat.older && <button onClick={chat.older}>Load earlier messages</button>}
     <div className="hidden lg:block"><SectionHead eyebrow={chatWith.studio} title="Messages" sub={`Talk to ${chatWith.name} · revisions, payments and files stay in this thread`} /></div>
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:h-[calc(100dvh-clamp(240px,9vw+130px,340px))] lg:min-h-[560px] lg:grid-cols-[minmax(0,1fr)_clamp(280px,20vw,380px)]">
       {/* The conversation is the main thing: it takes the wide column, the profile sits beside it. */}
       <section className="flex h-[calc(100dvh-180px)] min-h-[440px] flex-col overflow-hidden rounded-[30px] bg-pane shadow-[0_0_0_1px_var(--hairline),0_20px_40px_-30px_oklch(0.2_0_0/0.14)] lg:h-full">
         <header className="flex min-h-[72px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-foreground/[0.06] bg-surface px-4 py-3 sm:px-6">
-          <div className="relative"><span className="bg-success grid h-11 w-11 place-items-center rounded-[15px] text-[17px] font-semibold text-primary-foreground">A</span><span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-surface bg-[oklch(0.72_0.18_150)]" /></div>
+          <div className="relative"><span className="bg-success grid h-11 w-11 place-items-center rounded-[15px] text-[17px] font-semibold text-primary-foreground">{chatWith.name[0]?.toUpperCase()}</span>{chatWith.online && <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-surface bg-[oklch(0.72_0.18_150)]" />}</div>
           <div className="min-w-0 flex-1"><p className="type-headline truncate">{chatWith.name}</p><p className="type-footnote truncate text-muted-foreground"><span className="text-primary">{typing ? "typing…" : cid ? "Messages" : "Online"}</span> · {chatWith.replies}</p></div>
           <Segmented id="client-messages" size="sm" value={filter} onChange={setFilter} items={filters} className="order-last w-full sm:order-none sm:w-auto" />
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-5 sm:px-6 lg:px-8">
-          <ul className="flex flex-col gap-3">
-            {list.map((m) => {
-              const sep = m.day !== lastDay ? m.day : null; lastDay = m.day;
-              return [
-                sep && <li key={`d-${m.id}`} className="type-caption my-2 self-center rounded-full bg-surface-2 px-3 py-1 text-muted-foreground shadow-soft">{sep}</li>,
-                <Bubble key={m.id} m={m} last={m.id === lastMine} />,
-                chat.run && m.from==="me" && <li key={"edit-"+m.id}><MessageActions run={chat.run} id={m.id} text={m.text}/></li>,
-              ];
-            })}
-            <AnimatePresence>{typing && (
-              <motion.li initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} className="flex w-16 gap-1 rounded-[20px] bg-surface-2 px-4 py-3 shadow-soft">
-                {[0, 1, 2].map((d) => <span key={d} className="anim-dot h-1.5 w-1.5 rounded-full bg-muted-foreground" style={{ animationDelay: `${d * 0.12}s` }} />)}
-              </motion.li>)}</AnimatePresence>
-            {!list.length && <li className="type-subhead py-10 text-center text-muted-foreground">Nothing here yet.</li>}
-          </ul>
-          <div ref={end} />
+        <div className="relative min-h-0 flex-1">
+          <div ref={box} className="h-full overflow-y-auto overscroll-contain px-3 py-5 sm:px-6 lg:px-8">
+            {!loading && (
+              <motion.ul {...threadReveal} className="flex flex-col gap-3">
+                {chat.older && <li className="self-center"><button type="button" onClick={() => void chat.older?.()} className="capsule type-footnote flex h-8 items-center rounded-full px-3.5 font-medium">Load earlier messages</button></li>}
+                {list.map((m) => {
+                  const sep = m.day !== lastDay ? m.day : null; lastDay = m.day;
+                  return [
+                    sep && <li key={`d-${m.id}`} className="type-caption my-2 self-center rounded-full bg-surface-2 px-3 py-1 text-muted-foreground shadow-soft">{sep}</li>,
+                    <Bubble key={m.id} m={m} last={m.id === lastMine} arrived={arrived(m.id)} edit={editFor(m)} />,
+                  ];
+                })}
+                <AnimatePresence>{typing && (
+                  <motion.li initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} className="flex w-16 gap-1 rounded-[20px] bg-surface-2 px-4 py-3 shadow-soft">
+                    {[0, 1, 2].map((d) => <span key={d} className="anim-dot h-1.5 w-1.5 rounded-full bg-muted-foreground" style={{ animationDelay: `${d * 0.12}s` }} />)}
+                  </motion.li>)}</AnimatePresence>
+                {!list.length && <li className="type-subhead py-10 text-center text-muted-foreground">{filter === "all" ? `No messages yet. Say hello to ${chatWith.name.split(" ")[0]}.` : "Nothing here yet."}</li>}
+              </motion.ul>
+            )}
+          </div>
+          <AnimatePresence>{loading && (
+            <motion.div key="loading" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.22 } }} className="absolute inset-0 bg-pane"><ChatSkeleton /></motion.div>
+          )}</AnimatePresence>
         </div>
+        <ChatProblem error={chat.error} retry={chat.retry} />
         <Composer tools={canRevise && <ComposerChip on={revision} onClick={()=>setRevision(v=>!v)} icon={<PenLine size={16}/>}>Revision</ComposerChip>} upload={chat.upload} value={text} onChange={setText} onSend={() => send(text)} label={`Message ${chatWith.name}`} placeholder={`Message ${chatWith.name.split(" ")[0]}…`}
           above={quickReplies.map((q) => <motion.button key={q} type="button" whileTap={{ scale: 0.94 }} onClick={() => send(q)} className="capsule type-footnote h-8 shrink-0 rounded-full px-3.5 font-medium">{q}</motion.button>)} />
       </section>

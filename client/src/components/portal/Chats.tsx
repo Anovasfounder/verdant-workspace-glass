@@ -1,12 +1,14 @@
 import { Attachment } from "./Attachment";
-import { MessageActions } from "./MessageActions";
+import { ChatProblem, MessageEditor, MessageMenu } from "./MessageActions";
+import { bubbleIn, bubbleSpring, threadReveal, useArrivals, useStickToBottom } from "./chatMotion";
+import { ChatSkeleton, ThreadsSkeleton } from "./Skeleton";
 import { inboxAction } from "@/app/actions/chat";
 import { useLiveChat,asChat } from "@/lib/live-chat";
 import { usesServerData } from "@/lib/store";
 import { useClientsWithProjects } from "@/lib/session";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform, type PanInfo } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Check, CheckCheck, ChevronDown, Flag, IndianRupee, MessageCircle, Pin, RefreshCcw, Search, X } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, ChevronDown, Clock, Flag, IndianRupee, MessageCircle, Pin, RefreshCcw, Search, X } from "lucide-react";
 import { useWorkspaceData } from "@/data/workspace";
 import { kindMeta, type ChatKind, type ChatMsg, type Thread } from "@/data/chats";
 import { SectionHead, Segmented } from "./Widgets";
@@ -71,15 +73,19 @@ function ThreadRow({ t, i = 0, tab, active, onOpen, onPin, onRead }: { t: Thread
 }
 
 /* One message. `first`/`last` mark its place in a run from the same sender: only the last
-   bubble of a run gets the tail corner, the avatar (theirs) and the timestamp. */
+   bubble of a run gets the tail corner, the avatar (theirs) and the timestamp. `arrived` is true
+   for messages that came in while the thread was open (they animate; history doesn't). `edit`
+   is given for your own messages in a live chat: "…" menu with edit / copy / delete. */
 const ring = "shadow-[0_0_0_1px_var(--hairline),0_4px_12px_-8px_oklch(0.2_0_0/0.088)]";
-function Bubble({ m, t, first, last, onToggle }: { m: ChatMsg; t: Thread; first: boolean; last: boolean; onToggle: () => void }) {
+type Edit = { canEdit: boolean; onEdit: (text: string) => void; onDelete: () => void };
+function Bubble({ m, t, first, last, onToggle, arrived, edit }: { m: ChatMsg; t: Thread; first: boolean; last: boolean; onToggle: () => void; arrived: boolean; edit?: Edit | undefined }) {
   const me = m.from === "me";
+  const [editing, setEditing] = useState(false);
   const tail = last ? (me ? "rounded-br-md" : "rounded-bl-md") : "";
-  const enter = { initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { type: "spring" as const, stiffness: 420, damping: 32 } };
+  const enter = bubbleIn(me, arrived);
 
   if (m.kind === "update") return (
-    <motion.div layout="position" {...enter} className="my-6 flex justify-center">
+    <motion.div layout="position" initial={enter.initial} {...(arrived ? { animate: { opacity: 1, y: 0, scale: 1 }, transition: bubbleSpring } : {})} className="my-6 flex justify-center">
       <div className="type-footnote flex max-w-[min(560px,92%)] items-center gap-2 rounded-full bg-accent/70 px-4 py-2 text-accent-foreground">
         <Flag className="h-3.5 w-3.5 shrink-0" />
         <p className="min-w-0"><b className="font-semibold">Update</b> · {m.text}</p>
@@ -88,16 +94,17 @@ function Bubble({ m, t, first, last, onToggle }: { m: ChatMsg; t: Thread; first:
     </motion.div>);
 
   let body: ReactNode;
-  if(m.attachment) body=<div className={`min-w-0 rounded-[22px] p-3 ${me?"bg-ink text-ink-foreground":"bg-surface-2"}`}><Attachment file={m.attachment}/>{m.text!==m.attachment.name&&<p>{m.text}</p>}</div>;
+  if (editing && edit) body = <MessageEditor text={m.text} onCancel={() => setEditing(false)} onSave={(text) => { setEditing(false); edit.onEdit(text); }} />;
+  else if(m.attachment) body=<div className={`min-w-0 rounded-[22px] p-3 ${me?"bg-ink text-ink-foreground":"bg-surface-2"}`}><Attachment file={m.attachment}/>{m.text!==m.attachment.name&&<p>{m.text}</p>}</div>;
   else if (m.kind === "normal") body = (
-    <div className={`type-body rounded-[22px] px-4 py-2.5 ${tail} ${me ? "bg-ink text-ink-foreground" : `bg-surface-2 ${ring}`}`}>{m.text}</div>);
+    <div className={`type-body whitespace-pre-wrap break-words rounded-[22px] px-4 py-2.5 ${tail} ${me ? "bg-ink text-ink-foreground" : `bg-surface-2 ${ring}`}`}>{m.text}</div>);
   else if (m.kind === "revision") body = (
     <div className={`w-[min(440px,100%)] rounded-[22px] bg-surface-2 p-4 sm:p-5 ${tail} ${ring}`}>
       <div className="flex items-center gap-2">
         <span className="tag tag-peach type-footnote flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium"><RefreshCcw className="h-3.5 w-3.5" />Revision{m.round ? " · round "+m.round : ""}</span>
       </div>
-      <p className={`type-body mt-3 ${m.status === "done" ? "text-muted-foreground line-through" : ""}`}>{m.text}</p>
-      <motion.button whileTap={{ scale: 0.96 }} onClick={onToggle} aria-pressed={m.status === "done"} className={`type-footnote mt-4 flex h-8 items-center gap-1.5 rounded-full px-3 font-medium ${m.status === "done" ? "capsule-done" : "capsule"}`}>
+      <p className={`type-body mt-3 whitespace-pre-wrap break-words ${m.status === "done" ? "text-muted-foreground line-through" : ""}`}>{m.text}</p>
+      <motion.button whileTap={{ scale: 0.96 }} onClick={onToggle} disabled={m.pending} aria-pressed={m.status === "done"} className={`type-footnote mt-4 flex h-8 items-center gap-1.5 rounded-full px-3 font-medium disabled:opacity-40 ${m.status === "done" ? "capsule-done" : "capsule"}`}>
         <Check className="h-3.5 w-3.5" />{m.status === "done" ? "Done" : "Mark as done"}
       </motion.button>
     </div>);
@@ -107,26 +114,42 @@ function Bubble({ m, t, first, last, onToggle }: { m: ChatMsg; t: Thread; first:
       {m.amount!==undefined && <p className="display-num mt-2 text-[30px] leading-none text-ink-foreground">{inr(m.amount)}</p>}
     </div>);
 
+  const menu = edit && !editing && !m.pending && (
+    <MessageMenu align={me ? "right" : "left"} text={m.attachment ? undefined : m.text}
+      onEdit={edit.canEdit && !m.attachment ? () => setEditing(true) : undefined} onDelete={edit.onDelete} />);
   return (
-    <motion.div layout="position" {...enter} className={first ? "mt-5" : "mt-1"}>
-      <div className={`flex items-end gap-2 ${me ? "justify-end" : ""}`}>
+    <motion.div layout="position" {...enter} className={`group/msg ${first ? "mt-5" : "mt-1"}`}>
+      <div className={`flex items-end gap-1.5 sm:gap-2 ${me ? "justify-end" : ""}`}>
         {!me && (last ? <Avatar t={t} size={32} /> : <span aria-hidden className="w-8 shrink-0" />)}
-        <div className={`flex min-w-0 max-w-[min(620px,75%)] ${me ? "justify-end" : ""}`}>{body}</div>
+        {me && menu}
+        <div className={`flex min-w-0 transition-opacity duration-300 ${editing ? "w-full max-w-[620px]" : "max-w-[min(620px,82%)] sm:max-w-[min(620px,75%)]"} ${me ? "justify-end" : ""} ${m.pending ? "opacity-60" : ""}`}>{body}</div>
+        {!me && menu}
       </div>
-      {last && <p className={`type-footnote mt-1.5 flex items-center gap-1 text-muted-foreground ${me ? "justify-end pr-1" : "pl-11"}`}>{m.author && me && m.author+" · "}{m.time}{me && <CheckCheck className="h-3.5 w-3.5 text-primary" />}</p>}
+      {last && !editing && <p className={`type-footnote mt-1.5 flex items-center gap-1 text-muted-foreground ${me ? "justify-end pr-1" : "pl-11"}`}>{m.author && me && m.author+" · "}{m.pending ? "Sending…" : m.time}{me && (m.pending ? <Clock className="h-3.5 w-3.5" /> : <CheckCheck className="h-3.5 w-3.5 text-primary" />)}</p>}
     </motion.div>);
 }
 
-function Conversation({ t, tab, onBack, onSend, onToggle,chat }: {chat:ReturnType<typeof useLiveChat>; t: Thread; tab: Tab; onBack: () => void; onSend: (k: ChatKind, text: string) => void; onToggle: (id: string) => void }) {
+type LocalChange = { op: "edit"; id: string; text: string } | { op: "delete"; id: string };
+function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat }: {chat:ReturnType<typeof useLiveChat>; t: Thread; tab: Tab; onBack: () => void; onSend: (k: ChatKind, text: string) => void; onToggle: (id: string) => void; onLocal?: ((c: LocalChange) => void) | undefined }) {
   const [view, setView] = useState<Tab>(tab);
   const [menu, setMenu] = useState(false);
   const [kind, setKind] = useState<ChatKind>(tab === "all" ? "normal" : tab);
   const [text, setText] = useState("");
-  const end = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => { setView(tab); setKind(tab === "all" ? "normal" : tab); }, [tab, t.id]);
   const msgs = view === "all" ? t.messages : t.messages.filter((m) => m.kind === view);
-  const lastId=msgs.at(-1)?.id;
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [lastId, t.id]);
+  const loading = chat.loading;
+  const arrived = useArrivals(t.messages.map((m) => m.id), !loading);
+  const newest = msgs.at(-1);
+  useStickToBottom(box, newest?.id, !loading, newest?.from === "me");
+  // Your own messages get the "…" menu: in a live chat the ones you wrote, on /demo all of "me".
+  const mine = useMemo(() => new Set(chat.messages.filter((r) => r.mine && !r.pending).map((r) => r.id)), [chat.messages]);
+  const editFor = (m: ChatMsg): Edit | undefined => {
+    const run = chat.run;
+    if (run) return mine.has(m.id) ? { canEdit: true, onEdit: (text) => void run({ op: "edit", id: m.id, text }), onDelete: () => void run({ op: "delete", id: m.id }) } : undefined;
+    if (onLocal && m.from === "me") return { canEdit: true, onEdit: (text) => onLocal({ op: "edit", id: m.id, text }), onDelete: () => onLocal({ op: "delete", id: m.id }) };
+    return undefined;
+  };
   const openRev = t.messages.filter((m) => m.kind === "revision" && m.status === "open").length;
   const send = () => { if (!text.trim()) return; onSend(kind, text.trim()); setText(""); };
   // A run ends when the sender changes or a project update breaks the flow.
@@ -155,12 +178,22 @@ function Conversation({ t, tab, onBack, onSend, onToggle,chat }: {chat:ReturnTyp
           )}</AnimatePresence>
         </div>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-2 sm:px-6 lg:px-8">
-        <p className="type-caption mx-auto mt-4 w-fit rounded-full bg-surface-2 px-3 py-1 text-muted-foreground shadow-soft">{msgs[0]?.day ?? "Today"}</p>
-        <AnimatePresence initial={false}>{msgs.map((m, i) => <div key={m.id}>{i>0 && m.day && m.day!==msgs[i-1]?.day && <p className="type-caption my-4 text-center text-muted-foreground">{m.day}</p>}<Bubble m={m} t={t} first={!sameRun(msgs[i - 1], m)} last={!sameRun(m, msgs[i + 1])} onToggle={() => onToggle(m.id)} />{chat.run && chat.messages.some(row=>row.id===m.id&&row.mine) && <MessageActions run={chat.run} id={m.id} text={m.text}/>}</div>)}</AnimatePresence>
-        {!msgs.length && <p className="type-subhead py-12 text-center text-muted-foreground">No {kindMeta[view].label.toLowerCase()} with {t.name.split(" ")[0]} yet.</p>}
-        <div ref={end} />
+      <div className="relative min-h-0 flex-1">
+        <div ref={box} className="h-full overflow-y-auto overscroll-contain px-3 pb-6 pt-2 sm:px-6 lg:px-8">
+          {!loading && (
+            <motion.div {...threadReveal}>
+              {chat.older && <button type="button" onClick={() => void chat.older?.()} className="capsule type-footnote mx-auto mt-3 flex h-8 items-center rounded-full px-3.5 font-medium">Load earlier messages</button>}
+              {msgs.length > 0 && <p className="type-caption mx-auto mt-4 w-fit rounded-full bg-surface-2 px-3 py-1 text-muted-foreground shadow-soft">{msgs[0]?.day ?? "Today"}</p>}
+              {msgs.map((m, i) => <div key={m.id}>{i>0 && m.day && m.day!==msgs[i-1]?.day && <p className="type-caption my-6 text-center text-muted-foreground">{m.day}</p>}<Bubble m={m} t={t} arrived={arrived(m.id)} edit={editFor(m)} first={!sameRun(msgs[i - 1], m)} last={!sameRun(m, msgs[i + 1])} onToggle={() => onToggle(m.id)} /></div>)}
+              {!msgs.length && <p className="type-subhead py-12 text-center text-muted-foreground">{view === "all" ? `No messages with ${t.name.split(" ")[0]} yet. Say hello.` : `No ${kindMeta[view].label.toLowerCase()} with ${t.name.split(" ")[0]} yet.`}</p>}
+            </motion.div>
+          )}
+        </div>
+        <AnimatePresence>{loading && (
+          <motion.div key="loading" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.22 } }} className="absolute inset-0 bg-pane"><ChatSkeleton /></motion.div>
+        )}</AnimatePresence>
       </div>
+      <ChatProblem error={chat.error} retry={chat.retry} />
       <Composer upload={chat.upload} value={text} onChange={setText} onSend={send} label={`Message ${t.name}`}
         placeholder={kind === "normal" ? `Message ${t.name.split(" ")[0]}…` : kind === "revision" ? "Describe the change that was requested…" : "Share how the project is going…"}
         tools={(["normal", "revision", "update"] as ChatKind[]).map((k) => { const I = kIcon[k]; return (
@@ -183,7 +216,9 @@ export function ChatsPage({ top }: { top: ReactNode }) {
     if(live && openId) setThreads(ts=>ts.map(t=>t.id===openId?{...t,messages:chat.messages.map(m=>asChat(m,false,openId))}:t));
   },[live,openId,chat.messages]);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const lastSeq=chat.messages.at(-1)?.seq;
+  // Live: the list shows a skeleton until the first inbox (last message, unread, pins) is in.
+  const [listReady, setListReady] = useState(!live);
+  const lastSeq=[...chat.messages].reverse().find(m=>!m.pending)?.seq;
   useEffect(()=>{
     if(!live) return;
     let stopped=false;
@@ -191,7 +226,9 @@ export function ChatsPage({ top }: { top: ReactNode }) {
       if(document.hidden) return;
       const read=openId&&lastSeq&&(mobileOpen||window.matchMedia("(min-width:1024px)").matches);
       const inbox=await inboxAction(read?{id:openId!,seen:lastSeq!}:{}).catch(()=>null);
-      if(!inbox||stopped)return;
+      if(stopped)return;
+      setListReady(true);
+      if(!inbox)return;
       setThreads(ts=>ts.map(t=>{
         const row=inbox[t.id];
         if(!row)return t;
@@ -214,9 +251,6 @@ export function ChatsPage({ top }: { top: ReactNode }) {
   return (
     <>
       {top}
-      {chat.retry && <button onClick={chat.retry}>Retry change</button>}
-      {chat.error && <p role="alert">{chat.error}</p>}
-      {chat.older && <button onClick={chat.older}>Load earlier messages</button>}
       <div className={mobileOpen ? "hidden lg:block" : undefined}><SectionHead eyebrow="Conversations" title="Chats" sub={`${counts.all} unread · ${counts.revision} open revision${counts.revision === 1 ? "" : "s"} · talk, revisions, updates and payments in one place`} /></div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:h-[calc(100dvh-clamp(240px,9vw+130px,340px))] lg:min-h-[560px] lg:grid-cols-[minmax(0,1fr)_clamp(340px,25vw,460px)]">
         <aside className={`min-h-0 flex-col lg:order-2 ${mobileOpen ? "hidden lg:flex" : "flex"}`}>
@@ -231,17 +265,19 @@ export function ChatsPage({ top }: { top: ReactNode }) {
               </motion.div>
             )}</AnimatePresence>
             <ul className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1 pb-2 pt-0.5">
-              <AnimatePresence initial={false}>
+              {!listReady && <ThreadsSkeleton />}
+              {listReady && <AnimatePresence>
                 {list.map((t, n) => <ThreadRow key={t.id} t={t} i={n} tab={tab} active={t.id === openId} onOpen={() => { setOpenId(t.id); setMobileOpen(true); patch(t.id, (x) => ({ ...x, unread: 0 })); }}
                   onPin={() => {if(live)void inboxAction({id:t.id,pin:!t.pinned});patch(t.id, (x) => ({ ...x, pinned: !x.pinned }));}} onRead={() => {if(live)void inboxAction({id:t.id,seen:Number.MAX_SAFE_INTEGER});patch(t.id, (x) => ({ ...x, unread: 0 }));}} />)}
-              </AnimatePresence>
-              {!list.length && <li className="type-subhead py-12 text-center text-muted-foreground">No chats here.</li>}
+              </AnimatePresence>}
+              {listReady && !list.length && <li className="type-subhead py-12 text-center text-muted-foreground">No chats here.</li>}
             </ul>
           </div>
         </aside>
         <div className={`min-h-0 lg:order-1 ${mobileOpen ? "block h-[calc(100dvh-180px)] min-h-[440px] lg:h-auto" : "hidden lg:block"}`}>
           {open ? <Conversation chat={chat} key={open.id} t={open} tab={tab} onBack={() => setMobileOpen(false)}
             onSend={(k, text) => live ? void chat.send(text,k) : patch(open.id, (x) => ({ ...x, messages: [...x.messages, { id: `m${Date.now()}`, from: "me", kind: k, text, time: now(), ...(k === "revision" ? { status: "open" as const, round: x.messages.filter((m) => m.kind === "revision").reduce((r, m) => Math.max(r, m.round ?? 0), 0) + 1 } : {}) }] }))}
+            onLocal={live ? undefined : (c) => patch(open.id, (x) => ({ ...x, messages: c.op === "delete" ? x.messages.filter((m) => m.id !== c.id) : x.messages.map((m) => (m.id === c.id ? { ...m, text: c.text } : m)) }))}
             onToggle={(id) => live ? void chat.run?.({op:"resolve",id,done:!chat.messages.find(m=>m.id===id)?.done}) : patch(open.id, (x) => ({ ...x, messages: x.messages.map((m) => (m.id === id ? { ...m, status: m.status === "done" ? "open" : "done" } : m)) }))} />
             : <div className="type-subhead grid h-full place-items-center rounded-[30px] bg-pane text-muted-foreground">Pick a chat to start</div>}
         </div>

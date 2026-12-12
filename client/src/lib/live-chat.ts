@@ -1,5 +1,5 @@
 ﻿import { dayLabel } from "./messages";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { fileUrl, mediaMimes } from "./attachments";
 import {
@@ -25,7 +25,7 @@ function transport() {
 }
 let socket: ReturnType<typeof transport>;
 export function asChat(
-  m: Message,
+  m: LiveMessage,
   portal = false,
   clientId?: string | null,
 ): ChatMsg {
@@ -47,10 +47,39 @@ export function asChat(
       minute: "2-digit",
     }),
     ...(m.kind === "revision" ? { status: m.done ? "done" : "open" } : {}),
+    ...(m.pending ? { pending: true } : {}),
   };
 }
 
-const empty: Message[] = [];
+/** A message as shown: `pending` while it is still on its way to the server. */
+export type LiveMessage = Message & { pending?: boolean };
+type Change = { chat: string; at: string; cmd: Exclude<Command, { op: "read" }> };
+
+/**
+ * Lays the changes still waiting for the server over the last page it sent, so a send, edit,
+ * delete or "done" shows at once. Each change drops off when its request settles: by then the
+ * page already holds the server's version (or, if it failed, the original comes back).
+ */
+export function withChanges(
+  ms: Message[],
+  changes: Change[],
+  chat: string,
+  portal: boolean,
+): LiveMessage[] {
+  let out: LiveMessage[] = ms;
+  for (const { chat: c, at, cmd } of changes) {
+    if (c !== chat) continue;
+    if (cmd.op === "send") {
+      if (!out.some((m) => m.id === cmd.id))
+        out = [...out, { id: cmd.id, seq: Number.MAX_SAFE_INTEGER, mine: true, client: portal, sent: at, kind: cmd.kind, text: cmd.text, done: false, pending: true }];
+    } else if (cmd.op === "edit") out = out.map((m) => (m.id === cmd.id ? { ...m, text: cmd.text } : m));
+    else if (cmd.op === "delete") out = out.filter((m) => m.id !== cmd.id);
+    else out = out.map((m) => (m.id === cmd.id ? { ...m, done: cmd.done } : m));
+  }
+  return out;
+}
+
+const empty: LiveMessage[] = [];
 export function useLiveChat(id: string | null, portal = false) {
   const uploaded = useRef(
     new WeakMap<File, { client: string; message: string }>(),
@@ -166,8 +195,27 @@ export function useLiveChat(id: string | null, portal = false) {
       if (channel) void client?.removeChannel(channel);
     };
   }, [id, portal]);
+  const [changes, setChanges] = useState<Change[]>([]);
   const active = state.id === id;
-  const run = api?.id === id ? api?.run : undefined;
+  const shown = useMemo(
+    () => (active ? withChanges(state.messages, changes, id!, portal) : empty),
+    [active, state.messages, changes, id, portal],
+  );
+  const raw = api?.id === id ? api?.run : undefined;
+  // Every change but a read (and a file send, which shows its own progress) shows at once.
+  const run =
+    raw && id
+      ? async (cmd: Command) => {
+          if (cmd.op === "read" || (cmd.op === "send" && cmd.upload)) return raw(cmd);
+          const change: Change = { chat: id, at: new Date().toISOString(), cmd };
+          setChanges((l) => [...l, change]);
+          try {
+            await raw(cmd);
+          } finally {
+            setChanges((l) => l.filter((x) => x !== change));
+          }
+        }
+      : undefined;
   return {
     upload:
       id && run
@@ -221,7 +269,9 @@ export function useLiveChat(id: string | null, portal = false) {
           }
         : undefined,
     retry: failed?.id === id && failed ? () => run?.(failed.cmd) : null,
-    messages: active ? state.messages : empty,
+    messages: shown,
+    /** True until the first page of this conversation arrives (or fails). */
+    loading: !!id && !active,
     error: active ? state.error : "",
     run,
     older:

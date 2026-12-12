@@ -1,5 +1,5 @@
 export type ChatKind = "normal" | "revision" | "update" | "payment";
-export interface ChatMsg { day?: string; author?: string; attachment?: import("@/lib/attachments").DisplayAttachment; id: string; from: "me" | "them"; kind: ChatKind; text: string; time: string; status?: "open" | "done"; round?: number; amount?: number }
+export interface ChatMsg { day?: string; author?: string; attachment?: import("@/lib/attachments").DisplayAttachment; id: string; from: "me" | "them"; kind: ChatKind; text: string; time: string; status?: "open" | "done"; round?: number; amount?: number; pending?: boolean }
 export interface Thread { id: string; name: string; company: string; project: string; online?: boolean; pinned?: boolean; unread: number; tint: "mint" | "lime" | "peach" | "rose"; messages: ChatMsg[] }
 
 export const kindMeta: Record<ChatKind | "all", { label: string; hint: string }> = {

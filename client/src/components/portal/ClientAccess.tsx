@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Link2, MonitorSmartphone, RefreshCw, Share2, ShieldCheck, X } from "lucide-react";
+import { Check, Copy, Link2, Loader2, MonitorSmartphone, RefreshCw, Share2, ShieldCheck, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -11,7 +11,7 @@ import type { ActionResult } from "@/lib/action-result";
 import { setClientPortal } from "@/lib/data-actions";
 import { timeAgo } from "@/lib/dates";
 import { usesServerData } from "@/lib/store";
-import type { ClientAccess, DeviceInfo } from "@/server/client-access";
+import type { AccessRequest, ClientAccess, DeviceInfo } from "@/server/client-access";
 import { GhostBtn, InkBtn, Panel } from "./Forms";
 import { haptic } from "./Sheet";
 
@@ -143,20 +143,55 @@ export function AccessRequestPrompts() {
       if (shown.current.has(d.id)) continue;
       shown.current.add(d.id);
       haptic(14);
-      const decide = async (allow: boolean) => {
-        const res = await decideDeviceAction(d.id, allow);
-        if (!res.ok) toast.error(res.message);
-        else if (allow) toast.success(`${d.company} can open their portal on ${d.label}`);
-      };
-      toast(`${d.company} wants portal access`, {
-        id: d.id, duration: Infinity, icon: <ShieldCheck className="h-4 w-4" />,
-        description: `${d.label}${d.place ? ` · ${d.place}` : ""} · code ${d.code ?? ""}. Allow only if your client sees the same code.`,
-        action: { label: "Allow", onClick: () => void decide(true) },
-        cancel: { label: "Deny", onClick: () => void decide(false) },
-      });
+      toast.custom((t) => <AccessRequestCard request={d} onDone={() => toast.dismiss(t)} />, { id: d.id, duration: Infinity });
     }
   }, []);
   useEffect(() => { void check(); }, [check]);
   usePoll(check, 10_000, on);
   return null;
+}
+
+/**
+ * The access request that pops up anywhere in the dashboard (a custom Sonner toast, so it takes
+ * the portal's glass look instead of Sonner's default buttons). The 4-digit code is the thing to
+ * check, so it gets the most weight; Allow is the one primary action.
+ */
+function AccessRequestCard({ request: d, onDone }: { request: AccessRequest; onDone: () => void }) {
+  const [busy, setBusy] = useState<"allow" | "deny" | null>(null);
+  const decide = async (allow: boolean) => {
+    if (busy) return;
+    haptic(10);
+    setBusy(allow ? "allow" : "deny");
+    const res = await decideDeviceAction(d.id, allow);
+    setBusy(null);
+    if (!res.ok) { toast.error(res.message); return; }
+    onDone();
+    if (allow) toast.success(`${d.company} can open their portal on ${d.label}`);
+  };
+  const title = `${d.company} wants portal access`;
+  return (
+    <div role="alertdialog" aria-label={title} className="pop-glass w-full rounded-[28px] p-4 text-foreground">
+      <div className="flex items-start gap-3">
+        <span className="metal grid h-10 w-10 shrink-0 place-items-center rounded-[13px]"><ShieldCheck className="h-[18px] w-[18px]" /></span>
+        <div className="min-w-0 flex-1 pt-0.5">
+          <p className="type-callout font-semibold leading-snug">{title}</p>
+          <p className="type-footnote mt-0.5 truncate text-muted-foreground">{d.label}{d.place ? ` · ${d.place}` : ""} · asked {timeAgo(d.createdAt).toLowerCase()}</p>
+        </div>
+        <button type="button" onClick={onDone} aria-label="Hide for now" className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground"><X className="h-4 w-4" /></button>
+      </div>
+      <div className="mt-3.5 flex items-center justify-between gap-3 rounded-[18px] bg-foreground/[0.045] px-4 py-3">
+        <span className="type-footnote text-muted-foreground">Code on their screen</span>
+        <span className="display-num text-[24px] font-semibold leading-none tracking-[0.28em] tabular-nums">{d.code}</span>
+      </div>
+      <p className="type-footnote mt-2.5 px-1 text-muted-foreground">Allow only if your client sees the same code.</p>
+      <div className="mt-3.5 grid grid-cols-2 gap-2">
+        <button type="button" disabled={!!busy} onClick={() => void decide(false)} className="gloss-btn type-subhead flex h-11 items-center justify-center gap-1.5 rounded-full font-medium disabled:opacity-40">
+          {busy === "deny" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Deny"}
+        </button>
+        <button type="button" disabled={!!busy} onClick={() => void decide(true)} className="type-subhead flex h-11 items-center justify-center gap-1.5 rounded-full bg-ink font-medium text-ink-foreground transition-opacity disabled:opacity-40">
+          {busy === "allow" ? <Loader2 className="h-4 w-4 animate-spin" /> : <><Check className="h-4 w-4" />Allow</>}
+        </button>
+      </div>
+    </div>
+  );
 }

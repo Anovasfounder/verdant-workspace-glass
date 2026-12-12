@@ -114,3 +114,39 @@ export class SectionBoundary extends Component<{ children: ReactNode; onRetry?: 
     );
   }
 }
+
+/* ---------- Chat skeletons (shown while a live thread or the chat list loads) ---------- */
+const bubbles: [number, boolean][] = [[56, false], [38, false], [48, true], [64, false], [34, true], [52, true], [44, false]];
+
+/** A conversation loading: date pill and alternating bubbles, newest at the bottom. */
+export function ChatSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Loading messages" className="relative flex h-full flex-col overflow-hidden px-3 pb-6 pt-5 sm:px-6 lg:px-8">
+      <div className="mx-auto h-6 w-20 rounded-full bg-skeleton" />
+      <div className="mt-auto flex flex-col gap-2.5 pt-6">
+        {bubbles.map(([w, me], i) => (
+          <div key={i} className={`flex items-end gap-2 ${me ? "justify-end" : ""}`}>
+            {!me && <div className="h-8 w-8 shrink-0 rounded-full bg-skeleton" />}
+            <div style={{ width: `${w}%` }} className={`h-11 max-w-[420px] rounded-[22px] ${me ? "rounded-br-md bg-skeleton" : "rounded-bl-md bg-skeleton-2"}`} />
+          </div>
+        ))}
+      </div>
+      <div aria-hidden className="skeleton-sweep" />
+    </div>
+  );
+}
+
+/** The chat list loading: thread rows shaped like the real ones. */
+export function ThreadsSkeleton({ n = 5 }: { n?: number }) {
+  return (
+    <li aria-busy="true" aria-label="Loading chats" className="relative flex flex-col gap-2 overflow-hidden">
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} className="flex min-h-[72px] items-center gap-3 rounded-[20px] bg-surface/60 px-3 py-3">
+          <div className="h-11 w-11 shrink-0 rounded-full bg-skeleton" />
+          <div className="min-w-0 flex-1 space-y-2"><B c="h-3 w-1/2" /><B c="h-2.5 w-4/5" /><B c="h-2 w-1/3" /></div>
+        </div>
+      ))}
+      <div aria-hidden className="skeleton-sweep" />
+    </li>
+  );
+}
