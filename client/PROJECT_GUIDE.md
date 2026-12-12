@@ -56,7 +56,7 @@ Both app pages are wrapped in `Gate`: signed out → `/login`. Who is signed in 
 | `team` | `Team.tsx` | Agency owner/admin only. Account switcher, people (edit role, section toggles, project assignment, profile, remove, view as), roles × sections matrix, add member (role defaults, sections, projects) → **Invite** tab with a real `/join/<token>` link (copy, WhatsApp, email, turn off). Members show "Not joined" until they accept |
 | `documents` | `FreelancerDocuments.tsx` | Paper-stack filters by type, every doc with its draft→sent→viewed→signed/paid steps, Send / Nudge / copy link, "Latest" activity |
 | `money` | `Money.tsx` | Manual vs Automatic, wallet methods, revenue, requests, funds + withdraw |
-| `tools` | `Tools.tsx` | 12 document generators with a 5-step wizard: describe-it hero, nest cards with a drawn paper per tool |
+| `tools` | `Tools.tsx` | 12 document generators: a plain searchable list; picking one opens its 5 steps in place on the page (no popup) |
 
 | Sheet (client, on `/client`) | Component | What it shows |
 |---|---|---|
