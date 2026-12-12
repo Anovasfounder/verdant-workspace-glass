@@ -15,7 +15,8 @@ import { requireDbActor } from "@/server/auth";
 import { hit } from "@/lib/rate-limit";
 import { id } from "@/server/schemas";
 
-const text = z.string().trim().min(1).max(4000),
+// Sealed (end-to-end encrypted) text: 4000 characters of text can be up to ~21,400 sealed.
+const text = z.string().trim().min(1).max(24000),
   uuid = z.uuid();
 const command = z.discriminatedUnion("op", [
   z.object({

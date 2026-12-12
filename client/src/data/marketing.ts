@@ -25,8 +25,23 @@ export function sourceStats(leads: Lead[]): SourceStat[] {
 
 /** A real account's marketing (saved with the workspace): planned posts, who was asked for a review, page and referral switches. */
 export interface PlannedPost { id: string; platform: Platform; title: string; day: string; time: string }
-export interface MarketingState { posts: PlannedPost[]; asked: string[]; available: boolean; referral: { on: boolean; reward: number } }
-export const emptyMarketing: MarketingState = { posts: [], asked: [], available: true, referral: { on: false, reward: 1000 } };
+/** The public studio page (/p/<slug>). The slug itself is claimed on the server (app.pages). */
+export interface PageSettings { slug: string; tagline: string; city: string; services: string[]; published: boolean }
+export interface MarketingState {
+  posts: PlannedPost[]; asked: string[]; available: boolean; referral: { on: boolean; reward: number };
+  page?: PageSettings;
+  /** Review ids kept off the public page. */
+  hidden?: string[];
+}
+export const emptyPage: PageSettings = { slug: "", tagline: "", city: "", services: [], published: false };
+export const emptyMarketing: MarketingState = { posts: [], asked: [], available: true, referral: { on: false, reward: 1000 }, page: emptyPage, hidden: [] };
+
+/** A review a client wrote through their review link (written only by the server). */
+export interface Review { id: string; clientId: string; name: string; company: string; rating: number; quote: string; at: string }
+
+/** Public page links: 3–40 lowercase letters, numbers or dashes, not starting or ending with a dash. */
+export const slugRe = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/;
+export const toSlug = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
 
 /** "YYYY-MM-DD" in local time. */
 export const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

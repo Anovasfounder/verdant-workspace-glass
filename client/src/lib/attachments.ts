@@ -15,7 +15,8 @@ export type Attachment = {
   size: number;
   type: "image" | "video" | "file";
 };
-export type DisplayAttachment = Attachment & { url: string };
+/** `secret`: the file is end-to-end encrypted; the browser fetches and decrypts it with this key. */
+export type DisplayAttachment = Attachment & { url: string; secret?: import("./e2e/crypto").FileSecret };
 export const readableSize = (size: number) =>
   size < 1024
     ? size + " B"

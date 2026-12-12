@@ -8,7 +8,7 @@ import type { Meeting } from "@/data/meetings";
 import type { AutomationId, Connection, IntegrationId, Subscription, Ticket } from "@/data/settings";
 import type { Session } from "./identity";
 import type { PayMethod } from "@/data/money";
-import { emptyMarketing, type MarketingState } from "@/data/marketing";
+import { emptyMarketing, type MarketingState, type Review } from "@/data/marketing";
 
 export { firstName } from "./identity";
 
@@ -22,6 +22,7 @@ export const storeKeys = {
   meetings: "verdant-meetings:v2", connections: "verdant-connections:v2", automations: "verdant-automations:v2",
   subscription: "verdant-subscription:v2", tickets: "verdant-tickets:v2",
   pipeline: "verdant-pipeline:v1", methods: "verdant-pay-methods:v1", marketing: "verdant-marketing:v1",
+  reviews: "verdant-reviews:v1",
 } as const;
 export const emptySubscription: Subscription = { plan: "free", cycle: "monthly", renews: "", method: { kind: "upi", label: "No payment method yet" } };
 export const membersStore = persisted<Member[]>(storeKeys.members, [ownerMember]);
@@ -36,6 +37,8 @@ export const ticketsStore = persisted<Ticket[]>(storeKeys.tickets, []);
 export const methodsStore = persisted<PayMethod[]>(storeKeys.methods, []);
 /** Marketing on a real account: planned posts, review asks, page and referral switches. */
 export const marketingStore = persisted<MarketingState>(storeKeys.marketing, emptyMarketing);
+/** Reviews clients wrote through their review links. Read-only here: only the server writes them. */
+export const reviewsStore = persisted<Review[]>(storeKeys.reviews, []);
 
 export const SessionContext = createContext<{
   session: Session | null;

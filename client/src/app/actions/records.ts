@@ -20,13 +20,13 @@ export async function saveRecords(workspace: string, input: unknown) {
   }
 }
 
-/** The workspace's documents as saved now, to pick up what clients did in their portals. */
+/** The workspace's documents, leads and reviews as saved now, to pick up what clients and page visitors did. */
 export async function latestDocs() {
   try {
     const { userId } = await requireDbActor();
     const [result] = await asUser(userId, (d) => [
       d.execute(
-        sql`select bucket,id,revision,payload from app.read_records() where bucket='docs'`,
+        sql`select bucket,id,revision,payload from app.read_records() where bucket in ('docs','leads','reviews')`,
       ),
     ]);
     return result.rows as {

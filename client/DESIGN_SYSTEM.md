@@ -227,6 +227,7 @@ The thread is the product. It should read like a professional messenger, not a f
 - **Their avatar:** 32px, beside the last bubble of their group (bottom aligned). Earlier bubbles in the group are indented by the same 32 + 8px.
 - **Rich messages** (revision, invoice, file, delivery): same tail rules, width `min(440px, 85%)`, padding 16–20, header row = tag (footnote 500) + time on the right, title in callout 500, actions S/M.
 - **System events** (project updates): centred, `max-w-[560px]`, footnote, `bg-accent/70` pill with an icon. No tail, no avatar.
+- **Encryption notice** (`EncryptionNotice`): the first item of every live conversation (or above the first encrypted message when older plain ones exist). Centred footnote on `bg-muted/70` with a lock; tapping opens a `Pop` with who can read the chat and the security code. Messages this browser can't open yet show as a muted italic bubble with a lock.
 - **Header:** 64–72px tall. Avatar 40, name `type-headline`, status footnote muted, actions M on the right.
 - **Composer:** mode chips S above the field (8px gap). Field L (44+) with `type-subhead`/`type-body` text. Attach and emoji as M icon buttons. Send is an L circle, disabled at 40% until there's text. Footer padding 12/16.
 - **Scroll:** opens at the newest message. New messages scroll into view smoothly. The page itself never scrolls behind the thread on desktop.

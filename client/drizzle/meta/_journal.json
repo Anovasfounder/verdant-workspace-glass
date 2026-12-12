@@ -120,6 +120,20 @@
       "when": 1797076735487,
       "tag": "0016_branding_meetings",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797076735488,
+      "tag": "0017_chat_e2e",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797076735489,
+      "tag": "0018_marketing_page",
+      "breakpoints": true
     }
   ]
 }

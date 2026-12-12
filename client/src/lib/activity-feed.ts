@@ -6,11 +6,14 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { chatTopicsAction, inboxAction } from "@/app/actions/chat";
+import { keepChatKeys } from "@/lib/e2e/chat-keys";
 import { latestDocs } from "@/app/actions/records";
 import { activeCloud } from "@/lib/records";
 import type { PDoc } from "@/data/pipeline";
 import { happenings, notifications, type Happening, type UnreadThread } from "@/data/live-activity";
-import { clientsStore } from "@/lib/session";
+import { clientsStore, reviewsStore } from "@/lib/session";
+import type { Lead } from "@/data/leads";
+import type { Review } from "@/data/marketing";
 import { pipe, pipelineStore, usePipeline } from "@/lib/pipeline-store";
 import { persisted, usesServerData } from "@/lib/store";
 
@@ -42,10 +45,28 @@ function foldDocs(rows: NonNullable<Awaited<ReturnType<typeof latestDocs>>>) {
   }
 }
 
+/** Enquiries from the public page arrive as new leads; reviews from review links. */
+function foldNew(rows: NonNullable<Awaited<ReturnType<typeof latestDocs>>>) {
+  const cloud = activeCloud();
+  if (!cloud) return;
+  cloud.absorb("leads", rows, (byId) => pipelineStore.set((p) => {
+    const known = new Set(p.leads.map((l) => l.id));
+    const added = [...byId].filter(([id]) => !known.has(id)).map(([, v]) => v as Lead);
+    return { ...p, leads: [...added, ...p.leads.map((l) => (byId.get(l.id) as Lead | undefined) ?? l)] };
+  }));
+  cloud.absorb("reviews", rows, (byId) => reviewsStore.set((list) => {
+    const known = new Set(list.map((r) => r.id));
+    const added = [...byId].filter(([id]) => !known.has(id)).map(([, v]) => v as Review);
+    return [...added, ...list.map((r) => (byId.get(r.id) as Review | undefined) ?? r)];
+  }));
+}
+
 async function pull() {
   if (typeof document !== "undefined" && document.hidden) return;
+  // Hand chat keys to client devices and teammates waiting for one (at most once a minute).
+  void keepChatKeys();
   const [inbox, docs] = await Promise.all([inboxAction().catch(() => null), latestDocs().catch(() => null)]);
-  if (docs) foldDocs(docs);
+  if (docs) { foldDocs(docs); foldNew(docs); }
   if (!inbox) return;
   unread = Object.entries(inbox).map(([clientId, row]) => ({ clientId, unread: row.unread, at: row.last?.sent ?? new Date(0).toISOString() }));
   subs.forEach((f) => f());

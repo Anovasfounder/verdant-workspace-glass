@@ -12,6 +12,7 @@ import { portalMeetingsAction } from "@/app/actions/device";
 import type { ClientMeeting } from "@/data/meetings";
 import { PortalLive } from "./useMessages";
 import { Gate } from "./Gate";
+import { syncChatKeys } from "@/lib/e2e/chat-keys";
 
 /** The client portal for a device allowed in through a shared link (no Supabase account). */
 export function DevicePortal({ view, children }: { view: ClientView; children: ReactNode }) {
@@ -29,11 +30,26 @@ export function DevicePortal({ view, children }: { view: ClientView; children: R
         <WorkspaceDataContext.Provider value={data}>
           <DocsRefresh />
           <MeetingsRefresh initial={view.meetings ?? []} onChange={setMeetings} />
+          {session.clientId && view.permissions.includes("messages") && <ChatKeys clientId={session.clientId} />}
           {children}
         </WorkspaceDataContext.Provider>
       </PortalLive.Provider>
     </Gate>
   );
+}
+
+/**
+ * Keeps this device in the conversation's end-to-end encryption while the portal is open: it gets
+ * keys the studio wrapped for it, and hands its keys to studio browsers that are waiting for one.
+ */
+function ChatKeys({ clientId }: { clientId: string }) {
+  useEffect(() => {
+    const sync = () => { if (!document.hidden) void syncChatKeys(clientId, true); };
+    sync();
+    const timer = setInterval(sync, 60_000);
+    return () => clearInterval(timer);
+  }, [clientId]);
+  return null;
 }
 
 /** Picks up what the studio sent or confirmed (a new invoice, a payment confirmed) while the portal is open. */

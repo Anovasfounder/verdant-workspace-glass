@@ -3,6 +3,7 @@
 import { chatAction } from "@/app/actions/chat";
 import { usePortalLive } from "@/components/portal/useMessages";
 import { pingChat } from "@/lib/live-chat";
+import { sealMessage } from "@/lib/e2e/chat-keys";
 import { useSession } from "@/lib/session";
 
 /**
@@ -19,7 +20,10 @@ export function useRevisionRequest(): { live: boolean; send: ((text: string) => 
   return {
     live: true,
     send: async (text) => {
-      const page = await chatAction(clientId, true, { op: "send", id: crypto.randomUUID(), text, kind: "revision" }).catch(() => null);
+      const id = crypto.randomUUID();
+      // End-to-end encrypted like every chat message.
+      const sealed = await sealMessage(clientId, true, id, { t: text }).catch(() => null);
+      const page = sealed ? await chatAction(clientId, true, { op: "send", id, text: sealed, kind: "revision" }).catch(() => null) : null;
       if (page?.topic) pingChat(page.topic);
       return !!page;
     },

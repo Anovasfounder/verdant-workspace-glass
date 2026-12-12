@@ -19,9 +19,10 @@ const mapping: Record<string, string> = {
   [storeKeys.automations]: "automations",
   [storeKeys.methods]: "methods",
   [storeKeys.marketing]: "marketing",
+  [storeKeys.reviews]: "reviews",
 };
 const pipeline = ["leads", "docs", "payments", "counters"];
-const many = new Set(["leads", "docs", "payments", "meetings", "tickets"]);
+const many = new Set(["leads", "docs", "payments", "meetings", "tickets", "reviews"]);
 const index = (b: string, id: string) => JSON.stringify([b, id]);
 
 type Cloud = { absorb(bucket: string, fresh: Stored[], set: (byId: Map<string, unknown>) => void): boolean };

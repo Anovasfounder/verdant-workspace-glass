@@ -9,7 +9,7 @@ import { addClient, deleteClient, updateClient } from "@/lib/data-actions";
 import { useClientsWithProjects,useSignedInMember,useSession } from "@/lib/session";
 import { useWorkspaceData } from "@/data/workspace";
 import { statusLabel, type ClientProfile, type ClientStatus } from "@/data/clients";
-import { reveal } from "./reveal";
+import { reveal, tabSwap } from "./reveal";
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 const initials = (s: string) => s.split(" ").map((w) => w[0]).slice(0, 2).join("");
@@ -144,6 +144,7 @@ function Overview({ c }: { c: ClientProfile }) {
 import { Composer } from "./Composer";
 import { Attachment } from "./Attachment";
 import { useLiveChat,asChat } from "@/lib/live-chat";
+import { EncryptionNotice } from "./EncryptionNotice";
 import { useHappenings } from "@/lib/activity-feed";
 import { forClient } from "@/data/live-activity";
 import { timeAgo } from "@/lib/dates";
@@ -153,21 +154,21 @@ function Chat({ c, onSend }: { c: ClientProfile; onSend: (t: string) => void }) 
   const end = useRef<HTMLDivElement>(null);
   const live=cloudEnabled();
   const chat=useLiveChat(live?c.id:null);
-  const messages: (ClientProfile["chat"][number] & {attachment?:import("@/lib/attachments").DisplayAttachment})[]=live?chat.messages.map(m=>asChat(m,false,c.id)):c.chat;
+  const messages: (ClientProfile["chat"][number] & {attachment?:import("@/lib/attachments").DisplayAttachment;locked?:"waiting"|"broken"})[]=live?chat.messages.map(m=>asChat(m,false,c.id)):c.chat;
   const lastId=messages.at(-1)?.id;
   useEffect(()=>{end.current?.scrollIntoView({block:"end"});},[lastId]);
   const send = () => { if (!v.trim()) return; if(live) void chat.send(v.trim()); else onSend(v.trim()); setV(""); setTimeout(() => end.current?.scrollIntoView({ behavior: "smooth" }), 40); };
   return (
     <div className="flex h-full flex-col">
       <div className="flex-1 space-y-2.5 overflow-y-auto pb-3">
-        <p className="mx-auto w-fit rounded-full bg-muted px-2.5 py-0.5 text-[10.5px] text-muted-foreground">Chat with {c.name.split(" ")[0]}</p>
+        {live ? <EncryptionNotice chat={c.id} portal={false} other={c.name} compact /> : <p className="mx-auto w-fit rounded-full bg-muted px-2.5 py-0.5 text-[10.5px] text-muted-foreground">Chat with {c.name.split(" ")[0]}</p>}
         {chat.retry && <button onClick={chat.retry}>Retry change</button>}
         {chat.error && <p role="alert">{chat.error}</p>}
         {chat.older && <button onClick={chat.older}>Load earlier messages</button>}
         {messages.map((m) => (
           <motion.div key={m.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={`flex ${m.from === "me" ? "justify-end" : ""}`}>
             <div className={`max-w-[80%] rounded-[20px] px-3.5 py-2 text-[13px] ${m.from === "me" ? "bg-ink text-ink-foreground" : "capsule"}`}>
-              {m.attachment?<Attachment file={m.attachment}/>:m.text}<span className={`ml-2 text-[10px] ${m.from === "me" ? "text-ink-foreground/60" : "text-muted-foreground"}`}>{m.time}</span>
+              {m.attachment?<Attachment file={m.attachment}/>:m.locked?<i className="text-muted-foreground">{m.text}</i>:m.text}<span className={`ml-2 text-[10px] ${m.from === "me" ? "text-ink-foreground/60" : "text-muted-foreground"}`}>{m.time}</span>
             </div>
           </motion.div>
         ))}
@@ -250,7 +251,7 @@ function Profile({ c, tab, setTab, onClose, onSend }: { c: ClientProfile; tab: T
           items={(["overview", "chat", "updates", "portal"] as Tab[]).map((t) => ({ id: t, label: `${t[0]!.toUpperCase()}${t.slice(1)}${t === "chat" && !cloudEnabled() ? ` · ${c.chat.length}` : ""}` }))} /></div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <AnimatePresence mode="wait">
-            <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }} className="h-full">
+            <motion.div key={tab} {...tabSwap} className="h-full">
               {tab === "overview" ? <><Overview c={c} />
               {cloudEnabled() && (solo||member?.role==="admin"||member?.role==="owner") && <button className="type-footnote mt-5 text-destructive" onClick={()=>{
                 if(confirm("Delete this client, their portal access and chat history? Linked projects must be removed first.")) void deleteClient(c.id).then(ok=>{if(ok)onClose();});

@@ -2,14 +2,16 @@ import { Attachment } from "./Attachment";
 import { ChatProblem, MessageEditor, MessageMenu } from "./MessageActions";
 import { bubbleIn, bubbleSpring, threadReveal, useArrivals, useStickToBottom } from "./chatMotion";
 import { ChatSkeleton, ThreadsSkeleton } from "./Skeleton";
-import { inboxAction } from "@/app/actions/chat";
+import { inboxAction, type Message as LiveRow } from "@/app/actions/chat";
+import { EncryptionNotice, noticeIndex } from "./EncryptionNotice";
+import { keepChatKeys, openMessage } from "@/lib/e2e/chat-keys";
 import { useLiveChat,asChat } from "@/lib/live-chat";
 import { usesServerData } from "@/lib/store";
 import { useClientsWithProjects } from "@/lib/session";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform, type PanInfo } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Check, CheckCheck, ChevronDown, Clock, Flag, IndianRupee, MessageCircle, Pin, RefreshCcw, Search, X } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, ChevronDown, Clock, Flag, IndianRupee, Lock, MessageCircle, Pin, RefreshCcw, Search, X } from "lucide-react";
 import { useWorkspaceData } from "@/data/workspace";
 import { kindMeta, type ChatKind, type ChatMsg, type Thread } from "@/data/chats";
 import { SectionHead, Segmented } from "./Widgets";
@@ -96,6 +98,8 @@ function Bubble({ m, t, first, last, onToggle, arrived, edit }: { m: ChatMsg; t:
 
   let body: ReactNode;
   if (editing && edit) body = <MessageEditor text={m.text} onCancel={() => setEditing(false)} onSave={(text) => { setEditing(false); edit.onEdit(text); }} />;
+  else if (m.locked) body = (
+    <div className={`type-body flex items-start gap-2 rounded-[22px] px-4 py-2.5 italic text-muted-foreground ${tail} bg-surface-2 ${ring}`}><Lock className="mt-1 h-3.5 w-3.5 shrink-0" />{m.text}</div>);
   else if(m.attachment) body=<div className={`min-w-0 rounded-[22px] p-3 ${me?"bg-ink text-ink-foreground":"bg-surface-2"}`}><Attachment file={m.attachment}/>{m.text!==m.attachment.name&&<p>{m.text}</p>}</div>;
   else if (m.kind === "normal") body = (
     <div className={`type-body whitespace-pre-wrap break-words rounded-[22px] px-4 py-2.5 ${tail} ${me ? "bg-ink text-ink-foreground" : `bg-surface-2 ${ring}`}`}>{m.text}</div>);
@@ -116,8 +120,8 @@ function Bubble({ m, t, first, last, onToggle, arrived, edit }: { m: ChatMsg; t:
     </div>);
 
   const menu = edit && !editing && !m.pending && (
-    <MessageMenu align={me ? "right" : "left"} text={m.attachment ? undefined : m.text}
-      onEdit={edit.canEdit && !m.attachment ? () => setEditing(true) : undefined} onDelete={edit.onDelete} />);
+    <MessageMenu align={me ? "right" : "left"} text={m.attachment || m.locked ? undefined : m.text}
+      onEdit={edit.canEdit && !m.attachment && !m.locked ? () => setEditing(true) : undefined} onDelete={edit.onDelete} />);
   return (
     <motion.div layout="position" {...enter} className={`group/msg ${first ? "mt-5" : "mt-1"}`}>
       <div className={`flex items-end gap-1.5 sm:gap-2 ${me ? "justify-end" : ""}`}>
@@ -131,7 +135,7 @@ function Bubble({ m, t, first, last, onToggle, arrived, edit }: { m: ChatMsg; t:
 }
 
 type LocalChange = { op: "edit"; id: string; text: string } | { op: "delete"; id: string };
-function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat }: {chat:ReturnType<typeof useLiveChat>; t: Thread; tab: Tab; onBack: () => void; onSend: (k: ChatKind, text: string) => void; onToggle: (id: string) => void; onLocal?: ((c: LocalChange) => void) | undefined }) {
+function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat, live = false }: {chat:ReturnType<typeof useLiveChat>; live?: boolean; t: Thread; tab: Tab; onBack: () => void; onSend: (k: ChatKind, text: string) => void; onToggle: (id: string) => void; onLocal?: ((c: LocalChange) => void) | undefined }) {
   const [view, setView] = useState<Tab>(tab);
   const [menu, setMenu] = useState(false);
   const [kind, setKind] = useState<ChatKind>(tab === "all" ? "normal" : tab);
@@ -139,6 +143,7 @@ function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat }: {chat
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { setView(tab); setKind(tab === "all" ? "normal" : tab); }, [tab, t.id]);
   const msgs = view === "all" ? t.messages : t.messages.filter((m) => m.kind === view);
+  const note = noticeIndex(msgs);
   const loading = chat.loading;
   const arrived = useArrivals(t.messages.map((m) => m.id), !loading);
   const newest = msgs.at(-1);
@@ -185,7 +190,9 @@ function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat }: {chat
             <motion.div {...threadReveal}>
               {chat.older && <button type="button" onClick={() => void chat.older?.()} className="capsule type-footnote mx-auto mt-3 flex h-8 items-center rounded-full px-3.5 font-medium">Load earlier messages</button>}
               {msgs.length > 0 && <p className="type-caption mx-auto mt-4 w-fit rounded-full bg-surface-2 px-3 py-1 text-muted-foreground shadow-soft">{msgs[0]?.day ?? "Today"}</p>}
-              {msgs.map((m, i) => <div key={m.id}>{i>0 && m.day && m.day!==msgs[i-1]?.day && <p className="type-caption my-6 text-center text-muted-foreground">{m.day}</p>}<Bubble m={m} t={t} arrived={arrived(m.id)} edit={editFor(m)} first={!sameRun(msgs[i - 1], m)} last={!sameRun(m, msgs[i + 1])} onToggle={() => onToggle(m.id)} /></div>)}
+              {live && note.at === 0 && <EncryptionNotice chat={t.id} portal={false} other={t.name} />}
+              {msgs.map((m, i) => <div key={m.id}>{i>0 && m.day && m.day!==msgs[i-1]?.day && <p className="type-caption my-6 text-center text-muted-foreground">{m.day}</p>}{live && i > 0 && note.at === i && <EncryptionNotice chat={t.id} portal={false} other={t.name} since />}<Bubble m={m} t={t} arrived={arrived(m.id)} edit={editFor(m)} first={!sameRun(msgs[i - 1], m)} last={!sameRun(m, msgs[i + 1])} onToggle={() => onToggle(m.id)} /></div>)}
+              {live && msgs.length > 0 && note.at === msgs.length && <EncryptionNotice chat={t.id} portal={false} other={t.name} since />}
               {!msgs.length && <p className="type-subhead py-12 text-center text-muted-foreground">{view === "all" ? `No messages with ${t.name.split(" ")[0]} yet. Say hello.` : `No ${kindMeta[view].label.toLowerCase()} with ${t.name.split(" ")[0]} yet.`}</p>}
             </motion.div>
           )}
@@ -201,6 +208,12 @@ function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat }: {chat
           <ComposerChip key={k} on={kind === k} onClick={() => setKind(k)} icon={<I className="h-3.5 w-3.5" />}>{k === "normal" ? "Message" : k === "revision" ? "Log revision" : "Share update"}</ComposerChip>); })} />
     </motion.section>
   );
+}
+
+/** A chat list preview: the last message opened, or "Encrypted message" until this browser has its key. */
+async function preview(clientId: string, last: LiveRow): Promise<LiveRow & { sealed?: boolean }> {
+  const o = await openMessage(clientId, false, last.id, last.text, { fetchKeys: false });
+  return { ...last, text: o.payload?.t ?? "Encrypted message", sealed: o.sealed };
 }
 
 export function ChatsPage({ top }: { top: ReactNode }) {
@@ -227,13 +240,19 @@ export function ChatsPage({ top }: { top: ReactNode }) {
       if(document.hidden) return;
       const read=openId&&lastSeq&&(mobileOpen||window.matchMedia("(min-width:1024px)").matches);
       const inbox=await inboxAction(read?{id:openId!,seen:lastSeq!}:{}).catch(()=>null);
+      // Last messages arrive sealed: open them with the keys this browser holds.
+      const lasts:Record<string,ChatMsg>={};
+      if(inbox){
+        await keepChatKeys();
+        await Promise.all(Object.entries(inbox).map(async([id,row])=>{if(row.last)lasts[id]=asChat(await preview(id,row.last));}));
+      }
       if(stopped)return;
       setListReady(true);
       if(!inbox)return;
       setThreads(ts=>ts.map(t=>{
         const row=inbox[t.id];
         if(!row)return t;
-        return {...t,pinned:row.pinned,unread:row.unread,messages:t.id===openId?t.messages:row.last?[asChat(row.last)]:[]};
+        return {...t,pinned:row.pinned,unread:row.unread,messages:t.id===openId?t.messages:lasts[t.id]?[lasts[t.id]!]:[]};
       }));
     }
     const timer=setTimeout(sync,400);
@@ -279,7 +298,7 @@ export function ChatsPage({ top }: { top: ReactNode }) {
           </div>
         </aside>
         <div className={`min-h-0 lg:order-1 ${mobileOpen ? "block h-[calc(100dvh-180px)] min-h-[440px] lg:h-auto" : "hidden lg:block"}`}>
-          {open ? <Conversation chat={chat} key={open.id} t={open} tab={tab} onBack={() => setMobileOpen(false)}
+          {open ? <Conversation chat={chat} live={live} key={open.id} t={open} tab={tab} onBack={() => setMobileOpen(false)}
             onSend={(k, text) => live ? void chat.send(text,k) : patch(open.id, (x) => ({ ...x, messages: [...x.messages, { id: `m${Date.now()}`, from: "me", kind: k, text, time: now(), ...(k === "revision" ? { status: "open" as const, round: x.messages.filter((m) => m.kind === "revision").reduce((r, m) => Math.max(r, m.round ?? 0), 0) + 1 } : {}) }] }))}
             onLocal={live ? undefined : (c) => patch(open.id, (x) => ({ ...x, messages: c.op === "delete" ? x.messages.filter((m) => m.id !== c.id) : x.messages.map((m) => (m.id === c.id ? { ...m, text: c.text } : m)) }))}
             onToggle={(id) => live ? void chat.run?.({op:"resolve",id,done:!chat.messages.find(m=>m.id===id)?.done}) : patch(open.id, (x) => ({ ...x, messages: x.messages.map((m) => (m.id === id ? { ...m, status: m.status === "done" ? "open" : "done" } : m)) }))} />

@@ -19,6 +19,7 @@ const shapes = {
     next: str,
     added: str,
     note: str.optional(),
+    addedAt: z.string().max(40).optional(),
   }),
   docs: z.object({
     id: key,
@@ -92,6 +93,16 @@ const shapes = {
     asked: z.array(key).max(2000),
     available: z.boolean(),
     referral: z.object({ on: z.boolean(), reward: z.int().min(0).max(1000000) }),
+    page: z
+      .object({
+        slug: z.string().max(40),
+        tagline: z.string().max(160),
+        city: z.string().max(80),
+        services: z.array(z.string().max(40)).max(12),
+        published: z.boolean(),
+      })
+      .optional(),
+    hidden: z.array(key).max(2000).optional(),
   }),
   methods: z
     .array(

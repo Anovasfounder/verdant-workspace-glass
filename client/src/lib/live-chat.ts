@@ -1,7 +1,9 @@
-﻿import { dayLabel } from "./messages";
+import { dayLabel, MAX_MESSAGE } from "./messages";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
-import { fileUrl, mediaMimes } from "./attachments";
+import { fileUrl, MAX_BYTES, mediaMimes, type DisplayAttachment } from "./attachments";
+import { encryptFile, type FileSecret } from "./e2e/crypto";
+import { openMessage, sealMessage, syncChatKeys, useKeysVersion } from "./e2e/chat-keys";
 import {
   chatAction,
   prepareUpload,
@@ -31,12 +33,12 @@ export function asChat(
 ): ChatMsg {
   return {
     ...(m.attachment && clientId
-      ? {
-          attachment: { ...m.attachment, url: fileUrl(clientId, portal, m.id) },
-        }
+      ? { attachment: shownFile(m, fileUrl(clientId, portal, m.id)) }
       : {}),
     id: m.id,
-    text: m.text,
+    text: m.locked ? lockedText(m.locked, portal) : m.text,
+    ...(m.locked ? { locked: m.locked } : {}),
+    ...(m.sealed ? { sealed: true } : {}),
     day: dayLabel(m.sent),
     ...(m.name ? {author:m.name} : {}),
     ...(m.round ? {round:m.round} : {}),
@@ -51,9 +53,40 @@ export function asChat(
   };
 }
 
-/** A message as shown: `pending` while it is still on its way to the server. */
-export type LiveMessage = Message & { pending?: boolean };
-type Change = { chat: string; at: string; cmd: Exclude<Command, { op: "read" }> };
+/** An encrypted file shows under its real name and type, which only the sealed message knows. */
+function shownFile(m: LiveMessage, url: string): DisplayAttachment {
+  const f = m.secret;
+  if (!f) return { ...m.attachment!, url };
+  return { name: f.n, size: f.s, type: mediaMimes.includes(f.m) ? (f.m.startsWith("video/") ? "video" : "image") : "file", url, secret: f };
+}
+
+/** What a sealed message this browser can't open yet says instead. */
+export function lockedText(problem: "waiting" | "broken", portal: boolean) {
+  if (problem === "broken") return "This message couldn't be decrypted on this device.";
+  return portal
+    ? "Waiting for this message. It appears once your studio is next online."
+    : "Waiting for this message. It appears once someone who has it opens this chat.";
+}
+
+/**
+ * A message as shown: `pending` while it is still on its way to the server; `sealed` when it is
+ * end-to-end encrypted (its text is already opened here), `locked` when this browser can't open it
+ * yet, `secret` for an encrypted file's key.
+ */
+export type LiveMessage = Message & { pending?: boolean; sealed?: boolean; locked?: "waiting" | "broken"; secret?: FileSecret };
+/** A change as the screen asks for it: plain text (and a file's key), sealed just before it is sent. */
+export type ChatCommand = Command & { file?: FileSecret };
+type Change = { chat: string; at: string; cmd: Exclude<ChatCommand, { op: "read" }> };
+
+/** Opens every sealed message of a page that this browser has the key for. */
+async function decode(chat: string, portal: boolean, rows: Message[]): Promise<LiveMessage[]> {
+  return Promise.all(rows.map(async (m) => {
+    const o = await openMessage(chat, portal, m.id, m.text);
+    if (!o.sealed) return m;
+    if (!o.payload) return { ...m, sealed: true, locked: o.problem ?? "waiting", text: "" };
+    return { ...m, sealed: true, text: o.payload.t, ...(o.payload.f ? { secret: o.payload.f } : {}) };
+  }));
+}
 
 /**
  * Lays the changes still waiting for the server over the last page it sent, so a send, edit,
@@ -71,7 +104,7 @@ export function withChanges(
     if (c !== chat) continue;
     if (cmd.op === "send") {
       if (!out.some((m) => m.id === cmd.id))
-        out = [...out, { id: cmd.id, seq: Number.MAX_SAFE_INTEGER, mine: true, client: portal, sent: at, kind: cmd.kind, text: cmd.text, done: false, pending: true }];
+        out = [...out, { id: cmd.id, seq: Number.MAX_SAFE_INTEGER, mine: true, client: portal, sent: at, kind: cmd.kind, text: cmd.text, done: false, pending: true, sealed: true }];
     } else if (cmd.op === "edit") out = out.map((m) => (m.id === cmd.id ? { ...m, text: cmd.text } : m));
     else if (cmd.op === "delete") out = out.filter((m) => m.id !== cmd.id);
     else out = out.map((m) => (m.id === cmd.id ? { ...m, done: cmd.done } : m));
@@ -82,9 +115,11 @@ export function withChanges(
 const empty: LiveMessage[] = [];
 export function useLiveChat(id: string | null, portal = false) {
   const uploaded = useRef(
-    new WeakMap<File, { client: string; message: string }>(),
+    new WeakMap<File, { client: string; message: string; upload: { name: string; size: number }; secret: FileSecret }>(),
   );
-  const [failed, retry] = useState<{ id: string; cmd: Command } | null>(null);
+  const [failed, retry] = useState<{ id: string; cmd: ChatCommand } | null>(null);
+  // Files' keys by message id, so an edited caption keeps its file readable.
+  const secrets = useRef(new Map<string, FileSecret>());
   const [state, set] = useState<{
     id: string;
     messages: Message[];
@@ -93,7 +128,7 @@ export function useLiveChat(id: string | null, portal = false) {
   }>({ id: "", messages: [], error: "", more: false });
   const [api, bind] = useState<{
     id: string;
-    run: (cmd: Command) => Promise<void>;
+    run: (cmd: ChatCommand) => Promise<void>;
   }>();
   useEffect(() => {
     if (!id) return;
@@ -111,7 +146,7 @@ export function useLiveChat(id: string | null, portal = false) {
         if (!closed && !document.hidden) void run({ op: "read" });
       }, 150);
     }
-    async function run(cmd: Command) {
+    async function run(cmd: ChatCommand) {
       const read = cmd.op === "read",
         older = read && cmd.before !== undefined;
       if (closed && !(cmd.op === "send" && cmd.upload)) return;
@@ -121,11 +156,22 @@ export function useLiveChat(id: string | null, portal = false) {
       }
       const previousVersion = version;
       if (read) reading = true;
-      const page = await chatAction(
-        id!,
-        portal,
-        read && !older && version >= 0 ? { op: "read", version } : cmd,
-      ).catch(() => null);
+      // Text leaves this browser only sealed with the conversation's key.
+      let wire: Command | null = cmd;
+      if (cmd.op === "send" || cmd.op === "edit") {
+        const { file, ...rest } = cmd;
+        const secret = file ?? secrets.current.get(cmd.id);
+        wire = cmd.text.length > MAX_MESSAGE ? null : await sealMessage(id!, portal, cmd.id, { t: cmd.text, ...(secret ? { f: secret } : {}) })
+          .then((text) => ({ ...rest, text }) as Command)
+          .catch(() => null);
+      }
+      const page = wire
+        ? await chatAction(
+            id!,
+            portal,
+            read && !older && version >= 0 ? { op: "read", version } : wire,
+          ).catch(() => null)
+        : null;
       if (read) {
         reading = false;
         if (pending) {
@@ -181,6 +227,8 @@ export function useLiveChat(id: string | null, portal = false) {
       }));
     }
     bind({ id, run });
+    // Join the conversation's encryption (and hand keys to anyone waiting) while the page loads.
+    void syncChatKeys(id, portal);
     void run({ op: "read" });
     let ticks = 0;
     const interval = setInterval(() => {
@@ -196,16 +244,35 @@ export function useLiveChat(id: string | null, portal = false) {
     };
   }, [id, portal]);
   const [changes, setChanges] = useState<Change[]>([]);
-  const active = state.id === id;
+  // Pages arrive sealed; open them here (again when new keys arrive for messages still waiting).
+  const keys = useKeysVersion();
+  const [opened, setOpened] = useState<{ id: string; rows: Message[]; messages: LiveMessage[] }>({ id: "", rows: [], messages: [] });
+  useEffect(() => {
+    if (!id || state.id !== id) return;
+    let alive = true;
+    void decode(id, portal, state.messages).then((messages) => {
+      if (!alive) return;
+      for (const m of messages) if (m.secret) secrets.current.set(m.id, m.secret);
+      setOpened({ id, rows: state.messages, messages });
+    });
+    return () => { alive = false; };
+  }, [id, portal, state.id, state.messages, keys]);
+  const waiting = opened.messages.some((m) => m.locked === "waiting");
+  useEffect(() => {
+    if (!id || !waiting) return;
+    const t = setInterval(() => void syncChatKeys(id, portal), 20000);
+    return () => clearInterval(t);
+  }, [id, portal, waiting]);
+  const active = state.id === id && opened.id === id;
   const shown = useMemo(
-    () => (active ? withChanges(state.messages, changes, id!, portal) : empty),
-    [active, state.messages, changes, id, portal],
+    () => (active ? withChanges(opened.messages, changes, id!, portal) : empty),
+    [active, opened.messages, changes, id, portal],
   );
   const raw = api?.id === id ? api?.run : undefined;
   // Every change but a read (and a file send, which shows its own progress) shows at once.
   const run =
     raw && id
-      ? async (cmd: Command) => {
+      ? async (cmd: ChatCommand) => {
           if (cmd.op === "read" || (cmd.op === "send" && cmd.upload)) return raw(cmd);
           const change: Change = { chat: id, at: new Date().toISOString(), cmd };
           setChanges((l) => [...l, change]);
@@ -220,30 +287,22 @@ export function useLiveChat(id: string | null, portal = false) {
     upload:
       id && run
         ? async (file: File, progress: (percent: number) => void) => {
-            const upload = { name: file.name, size: file.size };
             const previous = uploaded.current.get(file);
             if (previous?.client === id) {
-              await run({
-                op: "send",
-                id: previous.message,
-                text: file.name,
-                kind: "normal",
-                upload,
-              });
+              await run({ op: "send", id: previous.message, text: file.name, kind: "normal", upload: previous.upload, file: previous.secret });
               uploaded.current.delete(file);
               return;
             }
+            // The file is encrypted here with its own key; the server stores only ciphertext.
+            const { blob, secret } = await encryptFile(await file.arrayBuffer(), file.type, file.name);
+            if (blob.size > MAX_BYTES) throw Error("That file is over 25 MB.");
+            const upload = { name: "encrypted-file", size: blob.size };
             const grant = await prepareUpload(id, portal, upload);
             if (!grant.url) throw Error(grant.error);
             await new Promise<void>((resolve, reject) => {
               const req = new XMLHttpRequest();
               req.open("PUT", grant.url);
-              req.setRequestHeader(
-                "Content-Type",
-                mediaMimes.includes(file.type)
-                  ? file.type
-                  : "application/octet-stream",
-              );
+              req.setRequestHeader("Content-Type", "application/octet-stream");
               req.setRequestHeader("Cache-Control", "max-age=0");
               req.timeout = 300000;
               req.upload.onprogress = (e) => {
@@ -255,16 +314,10 @@ export function useLiveChat(id: string | null, portal = false) {
               req.onerror = req.ontimeout = req.onabort = fail;
               req.onload = () =>
                 req.status >= 200 && req.status < 300 ? resolve() : fail();
-              req.send(file);
+              req.send(blob);
             });
-            uploaded.current.set(file, { client: id, message: grant.id });
-            await run({
-              op: "send",
-              id: grant.id,
-              text: file.name,
-              kind: "normal",
-              upload,
-            });
+            uploaded.current.set(file, { client: id, message: grant.id, upload, secret });
+            await run({ op: "send", id: grant.id, text: file.name, kind: "normal", upload, file: secret });
             uploaded.current.delete(file);
           }
         : undefined,

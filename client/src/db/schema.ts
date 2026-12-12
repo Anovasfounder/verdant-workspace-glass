@@ -182,7 +182,7 @@ export const messages = pgTable("messages", {
   primaryKey({ columns: [t.workspaceId, t.id] }),
   foreignKey({ columns: [t.workspaceId, t.clientId], foreignColumns: [clients.workspaceId, clients.id] }).onDelete("cascade"),
   index("messages_thread_idx").on(t.workspaceId, t.clientId, t.createdAt),
-  check("messages_body_length", sql`char_length(${t.body}) between 1 and 4000`),
+  check("messages_body_length", sql`char_length(${t.body}) between 1 and 24000`),
   check("messages_revision_fields", sql`(${t.kind} = 'revision') = (${t.round} is not null and ${t.status} is not null)`),
 ]);
 

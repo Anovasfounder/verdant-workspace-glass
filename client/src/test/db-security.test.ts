@@ -8,6 +8,10 @@ const url = process.env["DATABASE_URL_TEST"];
 const sql = url ? neon(url) : null;
 const userA = crypto.randomUUID(), userB = crypto.randomUUID();
 const tag = crypto.randomUUID().slice(0, 8);
+// Chat bodies must be sealed with one of the conversation's keys (drizzle/0017_chat_e2e.sql).
+const devKey = "K".repeat(87);
+const newKey = (cid: string, keyId: string) => q`select app.chat_e2e(${cid}, null, ${JSON.stringify({ op: "share", publicKey: devKey, create: keyId, keys: [] })}::jsonb)`;
+const sealed = (keyId: string) => `e2e1.${keyId}.${"A".repeat(16)}.${"B".repeat(32)}`;
 
 /** Runs statements as one transaction for `user`, like the app does. Returns each result's rows. */
 async function as(user: string, ...queries: ReturnType<NonNullable<typeof sql>>[]) {
@@ -75,8 +79,10 @@ describe.skipIf(!sql)("database security (RLS)", () => {
   });
 
   it("deduplicates chat retries and denies foreign workspaces and unapproved devices",async()=>{
-    const cid="c-"+tag;
-    const msg={op:"send",kind:"normal",text:"hello",id:crypto.randomUUID()};
+    const cid="c-"+tag, keyId=crypto.randomUUID();
+    await as(userA,newKey(cid,keyId));
+    await expect(as(userA,q`select app.chat(${cid},null,${JSON.stringify({op:"send",kind:"normal",text:"hello",id:crypto.randomUUID()})}::jsonb)`)).rejects.toThrow(/message_not_encrypted/);
+    const msg={op:"send",kind:"normal",text:sealed(keyId),id:crypto.randomUUID()};
     const send=q`select app.chat(${cid},null,${JSON.stringify(msg)}::jsonb) as page`;
     await as(userA,send);
     const [again]=await as(userA,send);
@@ -167,15 +173,15 @@ describe.skipIf(!sql)("teammate invites (RLS)", () => {
 
 describe.skipIf(!sql)("messages (RLS)", () => {
   const studio = crypto.randomUUID(), outsider = crypto.randomUUID();
-  const client = `c-msg-${tag}`;
+  const client = `c-msg-${tag}`, msgKey = crypto.randomUUID();
 
   it("lets the studio write only as itself, and fills in what it shouldn't choose", async () => {
     await as(studio, q`select app.ensure_workspace('Arjun', ${`arjun-${tag}@example.com`}, 'Arjun Studio')`,
-      q`insert into clients (workspace_id, id, name, company) values (app.workspace_id(), ${client}, 'Asha', 'Asha Foods')`);
+      q`insert into clients (workspace_id, id, name, company) values (app.workspace_id(), ${client}, 'Asha', 'Asha Foods')`, newKey(client, msgKey));
     const [sent] = await as(studio, q`insert into messages (workspace_id, id, client_id, sender, member_id, author, kind, body, read_at)
-      values (app.workspace_id(), ${`m1-${tag}`}, ${client}, 'studio', app.member_id(), 'Someone else', 'revision', 'Bigger logo', now()) returning author, round, status, read_at`);
+      values (app.workspace_id(), ${`m1-${tag}`}, ${client}, 'studio', app.member_id(), 'Someone else', 'revision', ${sealed(msgKey)}, now()) returning author, round, status, read_at`);
     expect(sent).toEqual([{ author: "Arjun", round: 1, status: "open", read_at: null }]);
-    await expect(as(studio, q`insert into messages (workspace_id, id, client_id, sender, member_id, kind, body) values (app.workspace_id(), ${`m2-${tag}`}, ${client}, 'client', app.member_id(), 'text', 'x')`)).rejects.toThrow();
+    await expect(as(studio, q`insert into messages (workspace_id, id, client_id, sender, member_id, kind, body) values (app.workspace_id(), ${`m2-${tag}`}, ${client}, 'client', app.member_id(), 'text', ${sealed(msgKey)})`)).rejects.toThrow();
   });
 
   it("never edits, deletes or fakes read receipts", async () => {

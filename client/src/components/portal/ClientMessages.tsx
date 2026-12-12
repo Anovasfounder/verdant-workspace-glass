@@ -6,7 +6,8 @@ import { useLiveChat,asChat } from "@/lib/live-chat";
 import { useSession } from "@/lib/session";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, CheckCheck, Clock, Download, Eye, FileText, Mail, Phone, PenLine, Wallet } from "lucide-react";
+import { Check, CheckCheck, Clock, Download, Eye, FileText, Lock, Mail, Phone, PenLine, Wallet } from "lucide-react";
+import { EncryptionNotice, noticeIndex } from "./EncryptionNotice";
 import { quickReplies, type CMsg } from "@/data/clientMessages";
 import { useWorkspaceData } from "@/data/workspace";
 import { inr } from "./useCountUp";
@@ -30,6 +31,7 @@ function Bubble({ m, last, arrived, edit }: { m: CMsg; last: boolean; arrived: b
   const base = `max-w-[min(560px,82%)] ${me ? "ml-auto" : ""}`;
   let body;
   if (editing && edit) body = <MessageEditor text={m.text} onCancel={() => setEditing(false)} onSave={(text) => { setEditing(false); edit.onEdit(text); }} />;
+  else if (m.locked) body = <p className={`flex items-start gap-2 rounded-[22px] bg-surface-2 px-4 py-2.5 text-[14px] italic leading-relaxed text-muted-foreground shadow-soft ${me ? "rounded-br-md" : "rounded-bl-md"}`}><Lock className="mt-1 h-3.5 w-3.5 shrink-0" />{m.text}</p>;
   else if(m.attachment) body=<div className="min-w-0 max-w-full rounded-[22px] bg-surface-2 p-3 shadow-soft"><Attachment file={m.attachment}/>{m.text!==m.attachment.name&&<p>{m.text}</p>}</div>;
   else if (m.kind === "payment") body = (
     <div className={`money-tile w-[min(300px,80vw)] overflow-hidden rounded-[22px] p-4 ${me ? "rounded-br-md" : "rounded-bl-md"}`}>
@@ -69,8 +71,8 @@ function Bubble({ m, last, arrived, edit }: { m: CMsg; last: boolean; arrived: b
 
   const enter = bubbleIn(me, arrived);
   const menu = edit && !editing && !m.pending && (
-    <MessageMenu align={me ? "right" : "left"} text={m.attachment ? undefined : m.text}
-      onEdit={edit.canEdit && !m.attachment ? () => setEditing(true) : undefined} onDelete={edit.onDelete} />);
+    <MessageMenu align={me ? "right" : "left"} text={m.attachment || m.locked ? undefined : m.text}
+      onEdit={edit.canEdit && !m.attachment && !m.locked ? () => setEditing(true) : undefined} onDelete={edit.onDelete} />);
   return (
     <motion.li layout="position" {...enter} style={{ transformOrigin: me ? "bottom right" : "bottom left" }} className={`group/msg flex flex-col ${editing ? "w-full max-w-[560px] self-end" : base} ${me ? "items-end" : "items-start"}`}>
       <div className={`flex max-w-full items-center gap-1 ${me ? "justify-end" : ""} ${editing ? "w-full" : ""}`}>
@@ -130,6 +132,8 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
 
   let lastDay = "";
   const lastMine = [...list].reverse().find((m) => m.from === "me")?.id;
+  const note = noticeIndex(list);
+  const notice = (since: boolean) => cid && <li key={`e2e-${since}`} className="self-center"><EncryptionNotice chat={cid} portal other={chatWith.studio} since={since} /></li>;
   return (
     <>
     <div className="hidden lg:block"><SectionHead eyebrow={chatWith.studio} title="Messages" sub={`Talk to ${chatWith.name} · revisions, payments and files stay in this thread`} /></div>
@@ -146,10 +150,12 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
             {!loading && (
               <motion.ul {...threadReveal} className="flex flex-col gap-3">
                 {chat.older && <li className="self-center"><button type="button" onClick={() => void chat.older?.()} className="capsule type-footnote flex h-8 items-center rounded-full px-3.5 font-medium">Load earlier messages</button></li>}
-                {list.map((m) => {
+                {note.at === 0 && notice(false)}
+                {list.map((m, i) => {
                   const sep = m.day !== lastDay ? m.day : null; lastDay = m.day;
                   return [
                     sep && <li key={`d-${m.id}`} className="type-caption my-2 self-center rounded-full bg-surface-2 px-3 py-1 text-muted-foreground shadow-soft">{sep}</li>,
+                    i > 0 && note.at === i && notice(true),
                     <Bubble key={m.id} m={m} last={m.id === lastMine} arrived={arrived(m.id)} edit={editFor(m)} />,
                   ];
                 })}
@@ -157,6 +163,7 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
                   <motion.li initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} className="flex w-16 gap-1 rounded-[20px] bg-surface-2 px-4 py-3 shadow-soft">
                     {[0, 1, 2].map((d) => <span key={d} className="anim-dot h-1.5 w-1.5 rounded-full bg-muted-foreground" style={{ animationDelay: `${d * 0.12}s` }} />)}
                   </motion.li>)}</AnimatePresence>
+                {list.length > 0 && note.at === list.length && notice(true)}
                 {!list.length && <li className="type-subhead py-10 text-center text-muted-foreground">{filter === "all" ? `No messages yet. Say hello to ${chatWith.name.split(" ")[0]}.` : "Nothing here yet."}</li>}
               </motion.ul>
             )}
