@@ -1,5 +1,5 @@
-import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { haptic } from "./Sheet";
@@ -78,9 +78,14 @@ export function ThumbStack({ fills, size = 56 }: { fills: string[]; size?: numbe
  * The one segmented filter used on every page (Leads, Clients, Tools, Documents, Messages,
  * Marketing…): a capsule track with an ink ball that glides to the picked option.
  * Same size, spring and colours everywhere; `fill` stretches the options to equal widths.
+ *
+ * The ball is one element inside the track, placed from the picked option's offsetLeft/width,
+ * so it only ever slides left ↔ right. Don't switch it back to a framer `layoutId`: that tracks
+ * screen position, so a scroll, a sheet sliding up, content above changing height or two
+ * controls sharing an id made the ball fly in from above or below.
  */
 export const segSpring = { type: "spring", stiffness: 420, damping: 34 } as const;
-export function Segmented<T extends string | number>({ value, onChange, items, id, size = "md", fill, className = "" }: {
+export function Segmented<T extends string | number>({ value, onChange, items, size = "md", fill, className = "" }: {
   value: T; onChange: (v: T) => void; items: { id: T; label: ReactNode }[]; id: string; size?: "sm" | "md"; fill?: boolean; className?: string;
 }) {
   // When the options don't fit (narrow columns, phones) the track scrolls sideways. Keep every
@@ -108,6 +113,27 @@ export function Segmented<T extends string | number>({ value, onChange, items, i
     const el = track.current?.querySelector<HTMLElement>('[aria-selected="true"]');
     el?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
   }, [value]);
+  // The ink ball: horizontal position and width only, measured inside the track.
+  const reduce = useReducedMotion();
+  const ballX = useMotionValue(0), ballW = useMotionValue(0);
+  const [ballOn, setBallOn] = useState(false);
+  const placed = useRef(false);
+  const placeBall = (glide: boolean) => {
+    const el = track.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!el) { setBallOn(false); return; }
+    const x = el.offsetLeft, w = el.offsetWidth;
+    if (glide && placed.current && !reduce) { animate(ballX, x, segSpring); animate(ballW, w, segSpring); }
+    else { ballX.jump(x); ballW.jump(w); }
+    placed.current = true; setBallOn(true);
+  };
+  const placeRef = useRef(placeBall); placeRef.current = placeBall;
+  useLayoutEffect(() => { placeBall(true); }); // every render: a new pick glides, anything else is a no-op move
+  useEffect(() => {
+    const el = track.current; if (!el) return;
+    const ro = new ResizeObserver(() => placeRef.current(false)); // fonts, resizes: snap, never glide
+    el.querySelectorAll("button").forEach((b) => ro.observe(b));
+    return () => ro.disconnect();
+  }, [items.length]);
   const pick = (v: T) => { if (v !== value) { haptic(); onChange(v); } };
   const onKey = (e: ReactKeyboardEvent) => {
     const at = items.findIndex((it) => it.id === value);
@@ -120,13 +146,13 @@ export function Segmented<T extends string | number>({ value, onChange, items, i
   return (
     <div className={`capsule min-w-0 max-w-full p-1 ${className}`}>
     <div ref={track} role="tablist" onScroll={measure} onKeyDown={onKey}
-      className="flex gap-1 overflow-x-auto rounded-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ maskImage: fade, WebkitMaskImage: fade }}>
+      className="relative flex gap-1 overflow-x-auto rounded-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ maskImage: fade, WebkitMaskImage: fade }}>
+      <motion.span aria-hidden className="ink-ball pointer-events-none absolute inset-y-0 left-0 rounded-full" style={{ x: ballX, width: ballW, opacity: ballOn ? 1 : 0 }} />
       {items.map((it) => {
         const on = value === it.id;
         return (
           <button key={String(it.id)} type="button" role="tab" aria-selected={on} tabIndex={on ? 0 : -1} onClick={() => pick(it.id)}
             className={`relative rounded-full font-medium transition-colors ${size === "sm" ? "h-8 text-[12px]" : "h-9 text-[12.5px]"} ${fill ? "min-w-fit flex-1 px-2.5" : size === "sm" ? "shrink-0 px-3" : "shrink-0 px-4"} ${on ? "text-ink-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-            {on && <motion.span layoutId={`segmented-${id}`} className="ink-ball absolute inset-0 rounded-full" transition={segSpring} />}
             <span className="relative flex items-center justify-center gap-1.5 whitespace-nowrap">{it.label}</span>
           </button>
         );

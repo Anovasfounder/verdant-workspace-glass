@@ -12,7 +12,7 @@ import { docOpener, pipe, pipelineStore, toast, useNow, usePipeline } from "@/li
 import { downloadCsv } from "@/lib/download";
 import { intent } from "./Forms";
 import { useSheet } from "./Sheet";
-import { reveal } from "./reveal";
+import { reveal, tabSwap } from "./reveal";
 import { avatarEngine } from "@/components/avatar/engine";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -377,7 +377,7 @@ export function MoneyPage({ top }: { top: ReactNode }) {
 
       <div className="flex flex-col gap-6">
         <AnimatePresence mode="wait">
-          <motion.div key={mode} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.3, ease }} className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-3">
+          <motion.div key={mode} {...tabSwap} className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-3">
             {mode === "manual" ? (<>
               <RevenueHero />
               <SourceStack />

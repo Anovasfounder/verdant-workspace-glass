@@ -1,5 +1,6 @@
 import { useRevisionRequest } from "@/lib/portal-revision";
 import { AnimatePresence, motion } from "framer-motion";
+import { tabSwap } from "./reveal";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { BellRing, Check, MessageCircle, PenLine, Send, X } from "lucide-react";
@@ -67,7 +68,7 @@ function Journey() {
       </div>
       )}
       <AnimatePresence mode="wait">
-        <motion.div key={phase.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }} className="mt-3 rounded-[22px] bg-muted/50 p-4">
+        <motion.div key={phase.id} {...tabSwap} className="mt-3 rounded-[22px] bg-muted/50 p-4">
           <div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{phase.name}</p><p className="text-[12.5px] text-muted-foreground">{phase.summary}</p></div>
             <span className={`${phaseChip[phase.status]} shrink-0 px-2.5 py-1 text-[11px] font-semibold capitalize`}>{phaseLabel(phase)}{phase.stageLabel && ` · ${phaseProgress(phase)}%`}</span></div>
           <TaskList tasks={phase.tasks} />

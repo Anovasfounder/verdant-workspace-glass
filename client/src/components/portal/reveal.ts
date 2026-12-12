@@ -20,3 +20,13 @@ export function reveal(i = 0) {
     exit: { opacity: 0, scale: 0.985, transition: { duration: 0.16, ease: "easeOut" as const } },
   };
 }
+
+/* ---------- Tab swap ----------
+ * The one transition for content that changes when a Segmented tab is picked: it slides in
+ * left → right and leaves the same way, never up or down (matches the ink ball's slide).
+ *   <AnimatePresence mode="wait"><motion.div key={tab} {...tabSwap}>…</motion.div></AnimatePresence> */
+export const tabSwap = {
+  initial: { opacity: 0, x: -14 },
+  animate: { opacity: 1, x: 0, transition: { duration: 0.22, ease: REVEAL_EASE } },
+  exit: { opacity: 0, x: 14, transition: { duration: 0.14, ease: "easeIn" as const } },
+};

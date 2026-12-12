@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
+import { tabSwap } from "./reveal";
 import { Check, X } from "lucide-react";
 import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { Layer, Switch } from "./Widgets";
@@ -165,7 +166,7 @@ export function StepRail({ steps, at, onPick }: { steps: string[]; at: number; o
 export function StepBody({ k, children }: { k: string | number; children: ReactNode }) {
   return (
     <AnimatePresence mode="wait" initial={false}>
-      <motion.div key={k} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>{children}</motion.div>
+      <motion.div key={k} {...tabSwap}>{children}</motion.div>
     </AnimatePresence>
   );
 }

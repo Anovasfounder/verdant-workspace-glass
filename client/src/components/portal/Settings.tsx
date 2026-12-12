@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
+import { tabSwap } from "./reveal";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Check, ChevronDown, CircleCheck, Download, LifeBuoy, Loader2, Mail, MessageCircle, Plug, Search, Send, Smartphone, Zap } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
@@ -65,7 +66,7 @@ export function SettingsPage() {
       <SectionHead eyebrow="Account" title="Settings" sub={meta.sub}
         right={<Segmented id="settings-tabs" value={tab} onChange={setTab} items={tabs.map((t) => ({ id: t.id, label: t.label }))} />} />
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
+        <motion.div key={tab} {...tabSwap}>
           {tab === "connections" ? <Connections onToast={setToast} /> : tab === "branding" ? <Branding onToast={setToast} /> : tab === "plan" ? <Billing onToast={setToast} /> : <Support onToast={setToast} />}
         </motion.div>
       </AnimatePresence>

@@ -13,7 +13,7 @@ import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, fieldCls } from "./Forms"
 import { haptic } from "./Sheet";
 import { SectionHead, Segmented, Switch, Toast } from "./Widgets";
 import { AccountSwitcher, MemberAvatar, useAccess } from "./Workspace";
-import { reveal } from "./reveal";
+import { reveal, tabSwap } from "./reveal";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const ownerOnly: SectionId[] = ["team"];
@@ -49,7 +49,7 @@ export function TeamPage() {
           <Segmented id="team-view" value={view} onChange={setView} className="mb-4" items={[{ id: "people", label: "People" }, { id: "roles", label: "Roles & access" }]} />
           <AnimatePresence mode="wait" initial={false}>
             {view === "people" ? (
-              <motion.ul key="p" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
+              <motion.ul key="p" {...tabSwap} className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
                 {members.map((m, i) => {
                   const count = roles[m.role].allProjects ? projects.length : m.projects.length;
                   return (
@@ -71,7 +71,7 @@ export function TeamPage() {
                 <li><button onClick={() => setInviting(true)} className="glass flex h-full min-h-[72px] w-full items-center justify-center gap-2 rounded-[28px] text-muted-foreground hover:text-foreground"><UserPlus className="h-4 w-4" /><span className="type-subhead font-medium">Add someone</span></button></li>
               </motion.ul>
             ) : (
-              <motion.div key="r" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}><RoleMatrix /></motion.div>
+              <motion.div key="r" {...tabSwap}><RoleMatrix /></motion.div>
             )}
           </AnimatePresence>
         </div>
