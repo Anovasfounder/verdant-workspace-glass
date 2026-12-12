@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, LayoutList, MonitorSmartphone, Palette, Rocket, ScanSearch, ShoppingCart, Sparkles, ZoomIn, ZoomOut } from "lucide-react";
-import { phaseProgress, type Phase } from "@/data/clientProjects";
+import { phaseLabel, phaseProgress, type Phase } from "@/data/clientProjects";
 import { clampPan, flowLayout } from "@/lib/flow";
 import { haptic } from "./Sheet";
 
@@ -23,15 +23,15 @@ function Tag({ p }: { p: Phase }) {
   const v = phaseProgress(p);
   if (p.status === "done") return (
     <span className="flex items-center gap-1.5 rounded-[9px] bg-[oklch(0.93_0.19_115)] py-1 pl-1 pr-2.5 text-[12px] font-semibold text-[oklch(0.2_0.004_260)] shadow-[0_4px_10px_-4px_oklch(0.5_0.15_115/0.6)] dark:bg-[oklch(0.9_0.17_115/0.14)] dark:text-[oklch(0.9_0.15_115)] dark:shadow-none dark:ring-1 dark:ring-[oklch(0.9_0.17_115/0.22)]">
-      <span className="grid h-4 w-4 place-items-center rounded-[4px] bg-[oklch(0.2_0.004_260)] dark:bg-[oklch(0.9_0.15_115)]"><Check className="h-3 w-3 text-white dark:text-[oklch(0.2_0.004_260)]" strokeWidth={3} /></span>Done · {p.when}
+      <span className="grid h-4 w-4 place-items-center rounded-[4px] bg-[oklch(0.2_0.004_260)] dark:bg-[oklch(0.9_0.15_115)]"><Check className="h-3 w-3 text-white dark:text-[oklch(0.2_0.004_260)]" strokeWidth={3} /></span>{phaseLabel(p)}{p.when && ` · ${p.when}`}
     </span>
   );
   if (p.status === "current") return (
     <span className="flex items-center gap-1.5 rounded-[9px] bg-[oklch(0.86_0.16_150)] px-2.5 py-1 text-[12px] font-semibold text-[oklch(0.2_0.004_260)] shadow-[0_4px_10px_-4px_oklch(0.5_0.15_150/0.6)] dark:bg-[oklch(0.78_0.16_150/0.16)] dark:text-[oklch(0.84_0.15_150)] dark:shadow-none dark:ring-1 dark:ring-[oklch(0.78_0.16_150/0.25)]">
-      <span className="anim-pulse h-1.5 w-1.5 rounded-full bg-[oklch(0.2_0.004_260)] dark:bg-[oklch(0.84_0.15_150)]" />In progress · {v}%
+      <span className="anim-pulse h-1.5 w-1.5 rounded-full bg-[oklch(0.2_0.004_260)] dark:bg-[oklch(0.84_0.15_150)]" />{phaseLabel(p)} · {v}%
     </span>
   );
-  return <span className="rounded-[9px] border border-dashed border-foreground/25 bg-background px-2.5 py-1 text-[12px] font-semibold text-muted-foreground">Up next · {p.when}</span>;
+  return <span className="rounded-[9px] border border-dashed border-foreground/25 bg-background px-2.5 py-1 text-[12px] font-semibold text-muted-foreground">{phaseLabel(p)}{p.when && ` · ${p.when}`}</span>;
 }
 
 function Avatar({ who }: { who: "arjun" | "you" }) {
@@ -88,7 +88,7 @@ export function ProjectFlow({ phases, selected, onSelect, onAsk, onList, askLabe
   const focus = () => {
     haptic(); const v = view.current; if (!v) return;
     if (focused) { setFocused(false); set(0, 0, 1); return; }
-    const i = Math.max(0, phases.findIndex((p) => p.status === "current")); const n = L.nodes[i]!; const s = 1.2;
+    const i = Math.max(0, phases.findIndex((p) => p.current ?? p.status === "current")); const n = L.nodes[i]!; const s = 1.2;
     setFocused(true); onSelect(phases[i]!.id);
     set(v.clientWidth / 2 - (n.x + L.nodeW / 2) * s, v.clientHeight / 2 - (n.y + L.nodeH / 2) * s - 30, s);
   };
@@ -114,7 +114,8 @@ export function ProjectFlow({ phases, selected, onSelect, onAsk, onList, askLabe
       <div ref={layer} className="absolute left-0 top-0 origin-top-left" style={{ width: L.width, height: L.height }}>
         <svg className="pointer-events-none absolute inset-0 overflow-visible" width={L.width} height={L.height} aria-hidden>
           {L.paths.map((d, i) => {
-            const reached = phases[i + 1]!.status !== "next";
+            // A connector is solid green only once the stage it leaves is finished.
+            const reached = phases[i]!.status === "done";
             const c = reached ? GREEN : GREY;
             return (
               <g key={i}>
@@ -133,21 +134,21 @@ export function ProjectFlow({ phases, selected, onSelect, onAsk, onList, askLabe
         </svg>
 
         {phases.map((p, i) => {
-          const n = L.nodes[i]!; const k = look[p.id] ?? look["p1"]!; const on = p.id === selected; const v = phaseProgress(p);
+          const n = L.nodes[i]!; const k = look[p.id] ?? look["p1"]!; const on = p.id === selected; const v = p.status === "done" ? 100 : phaseProgress(p);
           return (
             <div key={p.id} className="flow-node absolute" style={{ left: n.x, top: n.y, width: L.nodeW, height: L.nodeH, animationDelay: `${i * 0.12}s` }}>
               <button onClick={() => { if (drag.current?.moved) return; haptic(); onSelect(p.id); }} aria-pressed={on}
-                className={`flex h-full w-full flex-col justify-end gap-1 rounded-[22px] border bg-surface p-3.5 pt-5 text-left transition-[box-shadow,border-color] duration-200 ${on ? "border-ink shadow-[0_14px_30px_-14px_oklch(0.2_0_0/0.18)] dark:border-foreground/30 dark:shadow-[0_0_0_3px_oklch(1_0_0/0.06)]" : "border-foreground/12 shadow-[0_6px_16px_-12px_oklch(0.2_0_0/0.12)] hover:border-foreground/25"} ${p.status === "next" ? "opacity-80" : ""}`}>
+                className={`flex h-full w-full flex-col justify-start gap-1 rounded-[22px] border bg-surface p-3.5 pt-5 text-left transition-[box-shadow,border-color] duration-200 ${on ? "border-ink shadow-[0_14px_30px_-14px_oklch(0.2_0_0/0.18)] dark:border-foreground/30 dark:shadow-[0_0_0_3px_oklch(1_0_0/0.06)]" : "border-foreground/12 shadow-[0_6px_16px_-12px_oklch(0.2_0_0/0.12)] hover:border-foreground/25"} ${p.status === "next" ? "opacity-80" : ""}`}>
                 <span className="flex items-start gap-3">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px]" style={{ background: k.tile }}>
                     <span className="grid h-7 w-7 place-items-center rounded-full border-[1.5px] border-ink/80"><k.Icon className="h-3.5 w-3.5 text-ink" strokeWidth={2.4} /></span>
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-[13px] text-muted-foreground">{p.name}</span>
+                    <span className="block text-[13px] text-muted-foreground">{p.headline === p.name ? `Stage ${i + 1} of ${phases.length}` : p.name}</span>
                     <span className="line-clamp-2 block text-[14.5px] font-semibold leading-snug tracking-[-0.01em]">{p.headline}</span>
                   </span>
                 </span>
-                {p.status === "current" && <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-muted"><span className="bg-progress block h-full rounded-full" style={{ width: `${v}%` }} /></span>}
+                {<span className="mt-auto block h-1.5 overflow-hidden rounded-full bg-muted"><span className="bg-progress block h-full rounded-full" style={{ width: `${v}%` }} /></span>}
               </button>
               <span className="pointer-events-none absolute -left-2.5 -top-4"><Tag p={p} /></span>
               {p.owner && (

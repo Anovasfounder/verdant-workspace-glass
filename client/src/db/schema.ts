@@ -5,7 +5,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, date, foreignKey, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import type { ClientDetails, PortalAccess } from "@/data/clients";
-import type { Commitments, PayMilestone, ProjectFile, Quote } from "@/data/projects";
+import type { Commitments, PayMilestone, ProjectFile, ProjectStages, Quote } from "@/data/projects";
 
 export const roleEnum = pgEnum("member_role", ["owner", "admin", "manager", "designer", "developer", "sales", "finance"]);
 export const memberStatusEnum = pgEnum("member_status", ["active", "invited"]);
@@ -97,6 +97,7 @@ export const projects = pgTable("projects", {
   status: projectStatusEnum("status").notNull().default("planning"),
   stage: text("stage").notNull().default("Discovery"),
   progress: smallint("progress").notNull().default(0),
+  stageDetails: jsonb("stage_details").$type<ProjectStages>().notNull().default({}),
   priority: priorityEnum("priority").notNull().default("medium"),
   startDate: date("start_date"),
   dueDate: date("due_date"),
@@ -154,7 +155,7 @@ export const projectMembers = pgTable("project_members", {
 /**
  * The conversation between the studio and one client (Chats, Clients → Chat, and the client
  * portal's Messages). Studio members write under RLS; clients only through the
- * app.client_* functions in drizzle/0009_messages_security.sql.
+ * app.client_* functions in drizzle/0010_messages_security.sql.
  */
 export const messages = pgTable("messages", {
   workspaceId: uuid("workspace_id").notNull(),

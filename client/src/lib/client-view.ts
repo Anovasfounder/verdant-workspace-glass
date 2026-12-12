@@ -2,14 +2,15 @@
 // returns (client-safe fields only), turned into the WorkspaceData the client screens render.
 import type { Instalment } from "@/data/clientPayments";
 import type { Phase } from "@/data/clientProjects";
-import type { PayMilestone, Quote } from "@/data/projects";
-import { milestoneAmounts, quoteTotals } from "@/data/projects";
+import { milestoneAmounts, quoteTotals, statusLabel, type PayMilestone, type ProjectStageDetails, type ProjectStages, type ProjectStatus, type Quote } from "@/data/projects";
+import { projectProgress, stageDetailsFor, stageNames, stageProgress } from "@/data/project-stages";
 import { emptyWorkspace, type MilestoneStep, type WorkspaceData } from "@/data/workspace";
 import type { Session } from "./identity";
 import { dayMonth } from "./dates";
 
 export interface ClientViewProject {
-  id: string; name: string; type: string; status: string; stage: string; progress: number;
+  id: string; name: string; type: string; status: ProjectStatus; stage: string; progress: number;
+  stageDetails?: ProjectStages;
   startDate: string | null; dueDate: string | null; createdAt: string;
   deliverables: string[]; revisions: number; revisionsUsed: number; lead: string | null;
   requirements: { text: string; done: boolean }[];
@@ -23,15 +24,17 @@ export interface ClientView {
   projects: ClientViewProject[];
 }
 
-const STAGES = ["Discovery", "Design", "Frontend", "Backend", "Content", "Testing", "Launch"];
-
 /** The project's stages as steps: earlier ones done, the current one marked. */
-export function stageSteps(stage: string, status: string): MilestoneStep[] {
-  const list = STAGES.includes(stage) ? STAGES : [...STAGES, stage];
-  const at = list.indexOf(stage);
-  const finished = status === "completed";
-  return list.map((name, i) => ({ id: `s${i}`, name, done: finished || i < at, ...(i === at && !finished ? { current: true } : {}) }));
+export function stageSteps(stage: string, status: ProjectStatus, stageDetails?: ProjectStages): MilestoneStep[] {
+  const project = { stage, status, progress: 0, ...(stageDetails && { stageDetails }) };
+  return stageNames(project).map((name) => ({
+    id: name, name, done: stageDone(stageDetailsFor(project, name)),
+    ...(name === stage && status !== "completed" ? { current: true } : {}),
+  }));
 }
+
+/** A stage is done when it is marked completed or all of its work is at 100%. */
+const stageDone = (details: ProjectStageDetails) => details.status === "completed" || stageProgress(details) >= 100;
 
 /** The session a device portal runs as: a client, with no Supabase account behind it. */
 export function deviceSession(v: ClientView): Session {
@@ -42,17 +45,28 @@ export function toClientWorkspace(v: ClientView, now = new Date()): WorkspaceDat
   const studio = v.studio || "Your studio";
   const p = v.projects.find((x) => x.status !== "completed") ?? v.projects[0] ?? null;
   const summary = p && {
-    name: p.name, progress: p.progress,
+    name: p.name, progress: projectProgress(p),
     start: dayMonth(p.startDate) || dayMonth(p.createdAt), due: dayMonth(p.dueDate),
     revisionsUsed: p.revisionsUsed, revisionsIncluded: p.revisions,
   };
-  const steps = p ? stageSteps(p.stage, p.status) : [];
-  const phases: Phase[] = steps.map((s) => ({
-    id: s.id, name: s.name, headline: s.name, status: s.done ? "done" : s.current ? "current" : "next",
-    when: s.current ? `Due ${summary?.due ?? ""}`.trim() : "", summary: "",
-    // The project's must-haves are what the current phase is working through.
-    tasks: s.current && p ? p.requirements.map((r, i) => ({ id: `r${i}`, name: r.text, done: r.done })) : [],
-  }));
+  const steps = p ? stageSteps(p.stage, p.status, p.stageDetails) : [];
+  const requirements = p?.requirements.map((r, i) => ({ id: `r${i}`, name: r.text, done: r.done })) ?? [];
+  const phases: Phase[] = p ? steps.map((s) => {
+    const details = stageDetailsFor(p, s.name);
+    const progress = s.done ? 100 : stageProgress(details);
+    // Started: the current stage, or any stage with work on it (a status past planning, or some progress).
+    const started = !s.done && (!!s.current || progress > 0 || details.status !== "planning");
+    const stageLabel = s.done ? statusLabel.completed
+      : details.status === "planning" ? (progress > 0 ? statusLabel.active : s.current ? statusLabel.planning : "Up next")
+      : statusLabel[details.status];
+    return {
+      id: s.id, name: s.name, headline: s.name, status: s.done ? "done" : started ? "current" : "next",
+      current: !!s.current, stageLabel,
+      when: s.current && summary?.due ? `Project due ${summary.due}` : "", summary: "",
+      progress,
+      tasks: p.stageDetails ? details.tasks : s.current ? requirements : [],
+    };
+  }) : [];
 
   // Money, only when the studio shares payments with this client.
   let plan: Instalment[] = [];
@@ -78,6 +92,7 @@ export function toClientWorkspace(v: ClientView, now = new Date()): WorkspaceDat
     clientProjects: {
       project: summary && { ...summary, freelancer: studio, lead: p?.lead ?? studio, nextCall: "" },
       phases,
+      ...(p?.stageDetails && { requirements }),
       deliverables: [],
     },
     // Messages are loaded live by the Messages sheet (usePortalMessages); this names who they're with.

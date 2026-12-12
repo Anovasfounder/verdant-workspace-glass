@@ -155,7 +155,7 @@ function DocRow({ r, i, freelancer }: { r: Row; i: number; freelancer: string })
   const openIt = () => { if (r.doc) docOpener.open(r.doc.id); else if (r.file) { downloadStandIn(r.file.name, freelancer); setGot(true); setTimeout(() => setGot(false), 1600); } };
   return (
     <motion.li layout="position" {...reveal(i)}
-      whileHover={{ y: -2 }} className="glass group flex items-center gap-3 rounded-[24px] p-2.5 pr-3 sm:gap-4 sm:rounded-full sm:pr-3">
+      whileHover={{ y: -2 }} className="cursor-pointer glass group flex items-center gap-3 rounded-[24px] p-2.5 pr-3 sm:gap-4 sm:rounded-full sm:pr-3">
       <span className="metal grid h-11 w-11 shrink-0 place-items-center rounded-full"><Icon className="h-[18px] w-[18px] text-primary" /></span>
       <button onClick={openIt} className="min-w-0 flex-1 text-left">
         <p className="truncate text-[13.5px] font-medium">{r.name}</p>

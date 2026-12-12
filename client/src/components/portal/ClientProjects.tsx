@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { BellRing, Check, MessageCircle, PenLine, Send, X } from "lucide-react";
-import { phaseProgress, type Deliverable, type Phase } from "@/data/clientProjects";
+import { phaseLabel, phaseProgress, type Deliverable, type Task } from "@/data/clientProjects";
 import { useWorkspaceData } from "@/data/workspace";
 import { daysUntil } from "@/lib/dates";
 import { haptic, useSheet } from "./Sheet";
@@ -33,11 +33,12 @@ function useClientProject() {
 
 function Journey() {
   const { phases, project } = useClientProject();
-  const [sel, setSel] = useState((phases.find((p) => p.status === "current") ?? phases[0])?.id ?? "");
+  const [selection, setSel] = useState<string>();
   const [mode, setMode] = useState<"flow" | "list">("flow");
   const { open } = useSheet();
-  const phase = phases.find((p) => p.id === sel);
+  const phase = phases.find((p) => p.id === selection) ?? phases.find((p) => p.current ?? p.status === "current") ?? phases[0];
   if (!phase) return null;
+  const sel = phase.id;
   return (
     <Widget i={1} innerClassName="p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3 px-1">
@@ -58,7 +59,7 @@ function Journey() {
               <div className="relative"><Ring value={v} size={48} stroke={5} tone={p.status === "next" ? "oklch(0.75 0.005 260)" : "oklch(0.72 0.17 150)"} />
                 <span className="absolute inset-0 grid place-items-center text-[11px] font-semibold">{p.status === "done" ? <Check className="h-4 w-4" strokeWidth={3} /> : `${v}%`}</span></div>
               <div className="min-w-0"><p className="text-[14px] font-semibold">{p.name}</p><p className={`text-[11.5px] ${on ? "opacity-70" : "text-muted-foreground"}`}>{p.when}</p></div>
-              {p.status === "current" && <span className="anim-pulse absolute right-3 top-3 h-2 w-2 rounded-full bg-[oklch(0.75_0.18_150)]" />}
+              {(p.current ?? p.status === "current") && <span className="anim-pulse absolute right-3 top-3 h-2 w-2 rounded-full bg-[oklch(0.75_0.18_150)]" />}
             </motion.button>
           );
         })}
@@ -67,18 +68,19 @@ function Journey() {
       <AnimatePresence mode="wait">
         <motion.div key={phase.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.25 }} className="mt-3 rounded-[22px] bg-muted/50 p-4">
           <div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{phase.name}</p><p className="text-[12.5px] text-muted-foreground">{phase.summary}</p></div>
-            <span className={`${phaseChip[phase.status]} shrink-0 px-2.5 py-1 text-[11px] font-semibold capitalize`}>{phase.status === "current" ? "In progress" : phase.status === "next" ? "Up next" : "Done"}</span></div>
-          <TaskList phase={phase} />
+            <span className={`${phaseChip[phase.status]} shrink-0 px-2.5 py-1 text-[11px] font-semibold capitalize`}>{phaseLabel(phase)}{phase.stageLabel && ` · ${phaseProgress(phase)}%`}</span></div>
+          <TaskList tasks={phase.tasks} />
         </motion.div>
       </AnimatePresence>
     </Widget>
   );
 }
 
-function TaskList({ phase }: { phase: Phase }) {
+function TaskList({ tasks }: { tasks: Task[] }) {
+  if (!tasks.length) return <p className="mt-3 text-[13px] text-muted-foreground">No tasks shared for this stage yet.</p>;
   return (
     <ul className="mt-3 flex flex-col gap-2">
-      {phase.tasks.map((t, i) => (
+      {tasks.map((t, i) => (
         <motion.li key={t.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 * i }} className="flex items-center gap-3 rounded-[16px] bg-background px-3 py-2.5 shadow-soft">
           <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ ...springy, delay: 0.1 + 0.05 * i }}
             className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${t.done ? "bg-success text-primary-foreground" : "gloss-btn"}`}>{t.done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}</motion.span>
@@ -239,7 +241,7 @@ export function ProjectsPage() {
 }
 
 function ProjectView() {
-  const { project, phases, deliverables } = useClientProject();
+  const { project, phases, deliverables, requirements } = useClientProject();
   const lead = project.lead.split(" ")[0] || "your studio";
   const [items, setItems] = useState(deliverables);
   const [open, setOpen] = useState<Deliverable | null>(null);
@@ -257,7 +259,13 @@ function ProjectView() {
     <>
       <SectionHead eyebrow={`Built by ${project.freelancer}`} title={project.name} sub={`${project.progress}% done · started ${project.start} · launch ${project.due}`} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        {phases.length > 0 && <div className="flex min-w-0 flex-col gap-5"><Journey /></div>}
+        {phases.length > 0 && <div className="flex min-w-0 flex-col gap-5">
+          <Journey />
+          {!!requirements?.length && <Widget i={1} innerClassName="p-5">
+            <h3 className="font-semibold">Project requirements</h3>
+            <TaskList tasks={requirements} />
+          </Widget>}
+        </div>}
         <div className="flex min-w-0 flex-col gap-5">
           <Countdown reminded={reminded} onRemind={() => { haptic(); setReminded((r) => !r); if (!reminded) setToast("We'll remind you an hour before"); }} />
           <Revisions asking={asking} setAsking={setAsking} onSent={() => setToast(`Change request sent to ${lead}`)} />

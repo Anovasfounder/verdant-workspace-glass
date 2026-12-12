@@ -9,6 +9,7 @@ import {
 } from "@/app/actions/data";
 import type { ClientProfile } from "@/data/clients";
 import type { ProjectFull, ProjectPatch } from "@/data/projects";
+import { stageNames } from "@/data/project-stages";
 import type { Member } from "@/data/team";
 import type { ActionResult } from "./action-result";
 import { dayMonth } from "./dates";
@@ -61,14 +62,14 @@ export function createProject(p: ProjectFull, newClient: ClientProfile | null) {
     startDate: p.startDate ?? null, dueDate: p.dueDate ?? "", brief: p.brief, deliverables: p.deliverables,
     requirements: p.requirements.map(({ id, text }) => ({ id, text })), links: p.links, tags: p.tags,
     commitments: p.commitments, quote: p.quote, milestones: p.milestones, paymentTerms: p.paymentTerms,
-    files: p.files, team: p.team, lead: p.lead,
+    files: p.files, team: p.team, lead: p.lead, stages: stageNames(p),
   }, newClient && { id: newClient.id, name: newClient.name, company: newClient.company, email: newClient.email, phone: newClient.phone, type: p.type }),
   (saved) => { putProject(saved.project); putClient(saved.client); });
 }
 
 /** Changes project fields. `guard` makes the save fail if someone else edited the project meanwhile. */
-export function updateProject(id: string, patch: ProjectPatch, guard = false) {
-  const version = projectsStore.get().find((p) => p.id === id)?.version;
+export function updateProject(id: string, patch: ProjectPatch, guard: boolean | number = false) {
+  const version = typeof guard === "number" ? guard : guard ? projectsStore.get().find((p) => p.id === id)?.version : undefined;
   return commit(() => editProject(id, (p) => {
     const { startDate, ...rest } = patch;
     const next: ProjectFull = { ...p, ...rest };
@@ -76,21 +77,7 @@ export function updateProject(id: string, patch: ProjectPatch, guard = false) {
     if (patch.dueDate !== undefined) next.due = dayMonth(patch.dueDate);
     if (patch.clientId !== undefined) next.client = clientsStore.get().find((c) => c.id === patch.clientId)?.company ?? p.client;
     return next;
-  }), () => updateProjectAction(id, patch, guard ? version : undefined), putProject);
-}
-
-/** Progress moves with a slider: the screen follows every step, the save waits until it stops. */
-const progressTimers = new Map<string, { timer: ReturnType<typeof setTimeout>; before: number }>();
-export function setProgress(id: string, progress: number) {
-  const pending = progressTimers.get(id);
-  const before = pending?.before ?? projectsStore.get().find((p) => p.id === id)?.progress ?? 0;
-  if (pending) clearTimeout(pending.timer);
-  editProject(id, (p) => ({ ...p, progress }));
-  if (!usesServerData()) return;
-  progressTimers.set(id, { before, timer: setTimeout(() => {
-    progressTimers.delete(id);
-    void commit(() => {}, () => updateProjectAction(id, { progress }), putProject).then((saved) => { if (!saved) editProject(id, (p) => ({ ...p, progress: before })); });
-  }, 450) });
+  }), () => updateProjectAction(id, patch, version), putProject);
 }
 
 export function toggleRequirement(projectId: string, requirementId: string) {

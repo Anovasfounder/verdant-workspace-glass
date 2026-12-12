@@ -65,7 +65,7 @@ function Head({ title, sub, right }: { title: string; sub?: string; right?: Reac
 function MethodCard({ m, onDefault }: { m: PayMethod; onDefault: () => void }) {
   const [hide, setHide] = useState(true);
   return (
-    <motion.div layout="position" whileHover={{ y: -4 }} transition={{ type: "spring", stiffness: 300, damping: 24 }} className="group relative h-[200px] w-full min-w-0">
+    <motion.div layout="position" whileHover={{ y: -4 }} transition={{ type: "spring", stiffness: 300, damping: 24 }} className="cursor-pointer group relative h-[200px] w-full min-w-0">
       {/* item poking out of the wallet */}
       <motion.div className={`absolute inset-x-4 top-0 h-[120px] rounded-[18px] p-3.5 transition-transform duration-500 group-hover:-translate-y-3 ${m.kind === "card" ? "card-metal text-primary-foreground" : "card-silver text-foreground"}`}>
         <div className="flex items-start justify-between text-[11px] font-medium">
@@ -245,7 +245,7 @@ function downloadStatement(rows: { date: string; client: string; invoice: string
 
 function Row({ name, sub, amount, right, i, onOpen }: { name: string; sub: ReactNode; amount: ReactNode; right?: ReactNode; i: number; onOpen?: () => void }) {
   return (
-    <motion.li layout="position" {...reveal(i)} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[20px] px-2 py-2.5 transition-colors hover:bg-card">
+    <motion.li layout="position" {...reveal(i)} className="cursor-pointer grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[20px] px-2 py-2.5 transition-colors hover:bg-card">
       <Avatar name={name} />
       {onOpen ? <button type="button" onClick={onOpen} className="min-w-0 text-left"><div className="truncate text-[13px] font-medium">{name}</div><div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">{sub}</div></button>
         : <div className="min-w-0"><div className="truncate text-[13px] font-medium">{name}</div><div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">{sub}</div></div>}
@@ -317,7 +317,7 @@ function WithdrawalHistory({ items }: { items: Withdrawal[] }) {
     <Card i={5}>
       <Head title="Withdrawals" sub="Money moved to your bank or UPI" />
       <ul className="-mx-2"><AnimatePresence initial={false}>{items.map((w, i) => (
-        <motion.li layout="position" key={w.id} {...reveal(i)} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[20px] px-2 py-2.5 hover:bg-card">
+        <motion.li layout="position" key={w.id} {...reveal(i)} className="cursor-pointer grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[20px] px-2 py-2.5 hover:bg-card">
           <span className="metal grid h-9 w-9 place-items-center rounded-full"><ArrowDownToLine className="h-4 w-4" /></span>
           <div className="min-w-0"><div className="truncate text-[13px] font-medium">To {w.to}</div><div className="text-[11.5px] text-muted-foreground">{w.date}</div></div>
           <div className="flex flex-col items-end gap-1"><span className="display-num text-[15px]">−₹{inr(w.amount)}</span>{statusChip(w.status)}</div>
@@ -339,7 +339,7 @@ function SourceStack() {
       <div className="flex flex-col items-start gap-0">
         {items.map((it, i) => { const t = kindTag[it.k]; return (
           <motion.div key={it.k} initial={{ opacity: 0, x: -20, rotate: 0 }} animate={{ opacity: 1, x: 0, rotate: i % 2 ? 2.5 : -2.5 }} whileHover={{ rotate: 0, scale: 1.04 }} transition={{ delay: 0.3 + i * 0.08, type: "spring", stiffness: 260, damping: 18 }}
-            style={{ marginLeft: `${(i % 2) * 14 + i * 4}%`, zIndex: i }} className={`tag ${t.tag} -mt-1.5 flex items-center gap-2 px-4 py-2.5 text-[22px] font-semibold tracking-tight first:mt-0`}>
+            style={{ marginLeft: `${(i % 2) * 14 + i * 4}%`, zIndex: i }} className={`cursor-pointer tag ${t.tag} -mt-1.5 flex items-center gap-2 px-4 py-2.5 text-[22px] font-semibold tracking-tight first:mt-0`}>
             <t.Icon className="h-5 w-5" strokeWidth={2.4} />{t.label}<span className="text-[13px] opacity-70">{it.v}%</span>
           </motion.div>); })}
       </div>

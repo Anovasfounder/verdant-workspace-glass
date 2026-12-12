@@ -7,6 +7,7 @@ import { toClient, toMember, toProject, type ClientRow, type MemberRow, type Pro
 import { clients, clientUpdates, members, projectMembers, projectRequirements, projects, workspaces } from "@/db/schema";
 import type { ClientProfile } from "@/data/clients";
 import type { ProjectFull } from "@/data/projects";
+import { newProjectStages, stagesForType } from "@/data/project-stages";
 import type { Member } from "@/data/team";
 import type { clientCreate, clientPatch, memberCreate, memberUpdate, newClientInput, projectCreate, projectPatch, projectTeam } from "./schemas";
 
@@ -26,7 +27,7 @@ function projectQuery(d: Db) {
     id: projects.id, clientId: projects.clientId,
     clientName: sql<string | null>`(select c.company from clients c where c.workspace_id = ${projects.workspaceId} and c.id = ${projects.clientId})`,
     name: projects.name, type: projects.type, status: projects.status, stage: projects.stage,
-    progress: projects.progress, priority: projects.priority, startDate: projects.startDate, dueDate: projects.dueDate,
+    progress: projects.progress, stageDetails: projects.stageDetails, priority: projects.priority, startDate: projects.startDate, dueDate: projects.dueDate,
     brief: projects.brief, deliverables: projects.deliverables, links: projects.links, tags: projects.tags,
     commitments: projects.commitments, quote: projects.quote, milestones: projects.milestones,
     paymentTerms: projects.paymentTerms, files: projects.files, leadMemberId: projects.leadMemberId,
@@ -110,8 +111,10 @@ export async function createProject(userId: string, p: z.infer<typeof projectCre
       }));
       q.push(d.insert(clientUpdates).values({ workspaceId: mine, id: uid(), clientId: nc.id, text: "Client profile created", kind: "project" }));
     }
+    const stages = p.stages ?? stagesForType(p.type);
     q.push(d.insert(projects).values({
-      workspaceId: mine, id: p.id, clientId: p.clientId, name: p.name, type: p.type, status: p.status, stage: "Discovery",
+      workspaceId: mine, id: p.id, clientId: p.clientId, name: p.name, type: p.type, status: p.status, stage: stages[0]!,
+      stageDetails: newProjectStages(stages, p.status),
       progress: 0, priority: p.priority, startDate: p.startDate, dueDate: p.dueDate, brief: p.brief,
       deliverables: p.deliverables, links: p.links, tags: p.tags,
       commitments: { ...p.commitments, revisionsUsed: 0 }, quote: p.quote, milestones: p.milestones,

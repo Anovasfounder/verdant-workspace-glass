@@ -1,5 +1,7 @@
 // Full project records for the workspace (freelancer / agency). Home's `Project` card is derived from these.
 import type { Project } from "./home";
+import type { Task } from "./clientProjects";
+import { projectProgress } from "./project-stages";
 
 export type ProjectStatus = "planning" | "active" | "review" | "completed" | "on-hold";
 export type Priority = "low" | "medium" | "high";
@@ -8,6 +10,10 @@ export interface PayMilestone { id: string; label: string; share: number; due: s
 export interface ProjectFile { id: string; name: string; kind: "proposal" | "contract" | "nda" | "brief" | "design" | "other"; size: string }
 export interface Commitments { revisions: number; revisionsUsed: number; extraRevisionRate: number; responseHours: number; supportDays: number; channel: string; meetings: string }
 export interface Quote { items: LineItem[]; gst: boolean; discount: number }
+/** `position` orders the stages (see data/project-stages.ts); older saved stages have none. */
+export interface ProjectStageDetails { status: ProjectStatus; progress: number; tasks: Task[]; position?: number | undefined }
+export type ProjectStages = Record<string, ProjectStageDetails>;
+export const MAX_STAGE_TASKS = 50;
 
 export interface ProjectFull {
   id: string; name: string; clientId: string; client: string; type: string; status: ProjectStatus; stage: string; progress: number; priority: Priority;
@@ -20,10 +26,11 @@ export interface ProjectFull {
   /** Database row version, for safe concurrent edits. Absent in /demo. */
   version?: number | undefined;
   archived?: boolean | undefined;
+  stageDetails?: ProjectStages;
 }
 
 /** Fields an edit can change after a project is created. */
-export type ProjectPatch = Partial<Pick<ProjectFull, "name" | "clientId" | "type" | "status" | "stage" | "progress" | "priority" | "brief" | "dueDate" | "archived">> & { startDate?: string | null };
+export type ProjectPatch = Partial<Pick<ProjectFull, "name" | "clientId" | "type" | "status" | "stage" | "progress" | "stageDetails" | "priority" | "brief" | "dueDate" | "archived">> & { startDate?: string | null };
 
 export const projectTypes = ["Website", "Web app", "Mobile app", "E-commerce", "Branding", "UI/UX design", "Marketing", "Other"];
 export const statusLabel: Record<ProjectStatus, string> = { planning: "Planning", active: "In progress", review: "In review", completed: "Completed", "on-hold": "On hold" };
@@ -45,5 +52,5 @@ export function milestoneAmounts(total: number, shares: number[]) {
   return amounts;
 }
 
-export const toCard = (p: ProjectFull): Project => ({ id: p.id, name: p.name, client: p.client, progress: p.progress, due: p.due, revisionsUsed: p.commitments.revisionsUsed, revisionsIncluded: p.commitments.revisions, stage: p.stage });
+export const toCard = (p: ProjectFull): Project => ({ id: p.id, name: p.name, client: p.client, progress: projectProgress(p), due: p.due, revisionsUsed: p.commitments.revisionsUsed, revisionsIncluded: p.commitments.revisions, stage: p.stage });
 

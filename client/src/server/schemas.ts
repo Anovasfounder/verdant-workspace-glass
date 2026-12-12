@@ -3,6 +3,8 @@
 // safe shape. No "server-only" import, so the tests can load it.
 import { z } from "zod";
 import { roleOrder, sectionList } from "@/data/team";
+import { MAX_STAGE_TASKS } from "@/data/projects";
+import { MAX_STAGE_NAME, MAX_STAGES } from "@/data/project-stages";
 
 export const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/, "Invalid id");
 const str = (max: number) => z.string().trim().max(max);
@@ -17,6 +19,16 @@ const list = <T extends z.ZodType>(item: T, max: number) => z.array(item).max(ma
 
 export const projectStatus = z.enum(["planning", "active", "review", "completed", "on-hold"]);
 export const priority = z.enum(["low", "medium", "high"]);
+const percent = z.number().int().min(0).max(100);
+const stageTask = z.strictObject({ id, name: required(300), done: z.boolean(), progress: percent.optional() });
+const stageDetails = z.strictObject({
+  status: projectStatus,
+  progress: percent,
+  tasks: list(stageTask, MAX_STAGE_TASKS).refine((tasks) => new Set(tasks.map((task) => task.id)).size === tasks.length, "Duplicate tasks"),
+  position: z.number().int().min(0).max(MAX_STAGES - 1).optional(),
+});
+const uniqueNames = (names: string[]) => new Set(names.map((n) => n.toLowerCase())).size === names.length;
+const stageName = required(MAX_STAGE_NAME);
 
 const commitments = z.strictObject({
   revisions: z.number().int().min(0).max(100),
@@ -61,6 +73,8 @@ export const projectCreate = z.strictObject({
   files: list(file, 50),
   team: list(id, 50),
   lead: id.nullable(),
+  /** The project's stages in order; the first is where it starts. Left out: the template for its type. */
+  stages: list(stageName, MAX_STAGES).min(1).refine(uniqueNames, "Two stages have the same name").optional(),
 }).refine((p) => !p.startDate || p.startDate <= p.dueDate, { message: "Due date is before the start date", path: ["dueDate"] })
   .refine((p) => !p.lead || p.team.includes(p.lead), { message: "The lead must be on the team", path: ["lead"] });
 
@@ -69,8 +83,11 @@ export const projectPatch = z.strictObject({
   clientId: id,
   type: required(40),
   status: projectStatus,
-  stage: required(40),
-  progress: z.number().int().min(0).max(100),
+  stage: stageName,
+  progress: percent,
+  stageDetails: z.record(stageName, stageDetails)
+    .refine((stages) => Object.keys(stages).length <= MAX_STAGES, "Too many stages")
+    .refine((stages) => uniqueNames(Object.keys(stages)), "Two stages have the same name"),
   priority,
   brief: str(4000),
   startDate: isoDay.nullable(),

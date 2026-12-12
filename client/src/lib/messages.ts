@@ -1,4 +1,4 @@
-// Messages between the studio and a client, as the database stores them (drizzle/0009_messages_security.sql),
+// Messages between the studio and a client, as the database stores them (drizzle/0010_messages_security.sql),
 // and the pure mapping onto the two chat screens: the studio's Chats (Thread / ChatMsg) and
 // the client portal's Messages (CMsg). No server imports, so it is unit-tested.
 import type { ChatMsg, Thread } from "@/data/chats";

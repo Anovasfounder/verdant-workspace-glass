@@ -36,9 +36,9 @@ Read `AGENTS.md` (Lovable rules + project conventions), `PROJECT_GUIDE.md` (what
 - Code: `src/server/client-access.ts`, `src/app/actions/client-access.ts` (freelancer), `src/app/actions/device.ts` (client browser), `src/lib/client-view.ts` (maps the view onto the client screens), `src/components/portal/ClientAccess.tsx`, `ClientJoin.tsx`, `DevicePortal.tsx`.
 
 ## Messages (studio ↔ client)
-- One conversation per client in the `messages` table (kinds: text, revision with round + open/done, update). It replaced the old `clients.chat` JSON (copied over in `drizzle/0008_messages.sql`).
+- One conversation per client in the `messages` table (kinds: text, revision with round + open/done, update). It replaced the old `clients.chat` JSON (copied over in `drizzle/0009_messages.sql`).
 - Studio: Chats sheet and Clients → a client → Chat read and write it live (`useStudioThreads` in `src/components/portal/useMessages.ts`, refreshes every 6 s while visible). Roles with Chats (owner, admin, manager, designer, developer, sales) read every thread in the workspace and write as themselves; finance can't. Messages can't be edited or deleted; only a revision's status can change, and reading a thread goes through `app.mark_thread_read`.
-- Client portal (device link): the Messages sheet loads through `app.client_messages` / `app.client_send_message` / `app.client_mark_read` (`drizzle/0009_messages_security.sql`), only with the client's "messages" permission ("revisions" too, to send a change request). 30 client messages per 10 minutes. `DevicePortal` sets `PortalLive`, which switches the screen from samples to live.
+- Client portal (device link): the Messages sheet loads through `app.client_messages` / `app.client_send_message` / `app.client_mark_read` (`drizzle/0010_messages_security.sql`), only with the client's "messages" permission ("revisions" too, to send a change request). 30 client messages per 10 minutes. `DevicePortal` sets `PortalLive`, which switches the screen from samples to live.
 - A trigger fills in author, revision round/status, time and read_at, so nobody can fake them. /demo keeps the sample chats in the browser.
 - Code: `src/lib/messages.ts` (types + mapping, tested), `src/server/messages.ts`, `src/app/actions/messages.ts`, portal actions at the end of `src/app/actions/device.ts`.
 
