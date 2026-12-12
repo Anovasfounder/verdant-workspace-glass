@@ -4,7 +4,7 @@
 // Row-level security, roles and the app.* helper functions live in drizzle/0001_security.sql.
 import { sql } from "drizzle-orm";
 import { boolean, check, date, foreignKey, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, smallint, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import type { ChatMsg, ClientDetails, PortalAccess } from "@/data/clients";
+import type { ClientDetails, PortalAccess } from "@/data/clients";
 import type { Commitments, PayMilestone, ProjectFile, Quote } from "@/data/projects";
 
 export const roleEnum = pgEnum("member_role", ["owner", "admin", "manager", "designer", "developer", "sales", "finance"]);
@@ -15,6 +15,9 @@ export const updateKindEnum = pgEnum("client_update_kind", ["payment", "doc", "p
 export const projectStatusEnum = pgEnum("project_status", ["planning", "active", "review", "completed", "on-hold"]);
 export const priorityEnum = pgEnum("priority", ["low", "medium", "high"]);
 export const deviceStatusEnum = pgEnum("client_device_status", ["pending", "approved", "denied", "revoked"]);
+export const messageSenderEnum = pgEnum("message_sender", ["studio", "client"]);
+export const messageKindEnum = pgEnum("message_kind", ["text", "revision", "update"]);
+export const revisionStatusEnum = pgEnum("revision_status", ["open", "done"]);
 
 const created = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updated = () => timestamp("updated_at", { withTimezone: true }).notNull().defaultNow();
@@ -63,8 +66,6 @@ export const clients = pgTable("clients", {
   contacts: jsonb("contacts").$type<{ name: string; role: string }[]>().notNull().default([]),
   tags: text("tags").array().notNull().default(sql`'{}'::text[]`),
   notes: text("notes").notNull().default(""),
-  /** Kept as a document until Chats moves to its own table. */
-  chat: jsonb("chat").$type<ChatMsg[]>().notNull().default([]),
   details: jsonb("details").$type<ClientDetails>(),
   portal: jsonb("portal").$type<PortalAccess>(),
   createdAt: created(),
@@ -148,6 +149,36 @@ export const projectMembers = pgTable("project_members", {
   foreignKey({ columns: [t.workspaceId, t.projectId], foreignColumns: [projects.workspaceId, projects.id] }).onDelete("cascade"),
   foreignKey({ columns: [t.workspaceId, t.memberId], foreignColumns: [members.workspaceId, members.id] }).onDelete("cascade"),
   index("project_members_member_idx").on(t.workspaceId, t.memberId),
+]);
+
+/**
+ * The conversation between the studio and one client (Chats, Clients → Chat, and the client
+ * portal's Messages). Studio members write under RLS; clients only through the
+ * app.client_* functions in drizzle/0009_messages_security.sql.
+ */
+export const messages = pgTable("messages", {
+  workspaceId: uuid("workspace_id").notNull(),
+  id: text("id").notNull(),
+  clientId: text("client_id").notNull(),
+  sender: messageSenderEnum("sender").notNull(),
+  /** The teammate who wrote it (studio messages). Not a foreign key: messages outlive members. */
+  memberId: text("member_id"),
+  /** The writer's name when it was sent, so the thread still reads right after they leave. */
+  author: text("author").notNull().default(""),
+  kind: messageKindEnum("kind").notNull().default("text"),
+  body: text("body").notNull(),
+  /** Revisions: which round, and whether the studio has done it. */
+  round: smallint("round"),
+  status: revisionStatusEnum("status"),
+  createdAt: created(),
+  /** When the other side first saw it. */
+  readAt: timestamp("read_at", { withTimezone: true }),
+}, (t) => [
+  primaryKey({ columns: [t.workspaceId, t.id] }),
+  foreignKey({ columns: [t.workspaceId, t.clientId], foreignColumns: [clients.workspaceId, clients.id] }).onDelete("cascade"),
+  index("messages_thread_idx").on(t.workspaceId, t.clientId, t.createdAt),
+  check("messages_body_length", sql`char_length(${t.body}) between 1 and 4000`),
+  check("messages_revision_fields", sql`(${t.kind} = 'revision') = (${t.round} is not null and ${t.status} is not null)`),
 ]);
 
 /**

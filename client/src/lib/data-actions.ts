@@ -116,13 +116,18 @@ export function deleteProject(id: string) {
 /* ---------------- clients ---------------- */
 
 export function addClient(c: ClientProfile) {
-  const { project: _snapshot, updates: _updates, ...fields } = c;
+  // The chat isn't part of the client record on the server (it's the messages table).
+  const { project: _snapshot, updates: _updates, chat: _chat, ...fields } = c;
   return commit(() => clientsStore.set((l) => [c, ...l]), () => createClientAction(fields), putClient);
 }
 
 /** Changes client fields (profile, portal settings, chat). */
 export function updateClient(id: string, patch: Partial<Omit<ClientProfile, "id" | "updates" | "project">>) {
-  return commit(() => clientsStore.set((l) => l.map((c) => (c.id === id ? { ...c, ...patch } : c))), () => updateClientAction(id, patch), putClient);
+  const { chat: _chat, ...fields } = patch;
+  const change = () => clientsStore.set((l) => l.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  // A chat-only change (the /demo chat) has nothing to save on the server.
+  if (!Object.keys(fields).length) { change(); return Promise.resolve(true); }
+  return commit(change, () => updateClientAction(id, fields), putClient);
 }
 
 /** Shows portal settings the server already saved (e.g. making a portal link switches the portal on). */

@@ -80,6 +80,11 @@ export function toClientWorkspace(v: ClientView, now = new Date()): WorkspaceDat
       phases,
       deliverables: [],
     },
+    // Messages are loaded live by the Messages sheet (usePortalMessages); this names who they're with.
+    clientMessages: {
+      ...emptyWorkspace.clientMessages,
+      with: v.permissions.includes("messages") ? { name: p?.lead || studio, studio, online: false, replies: "Replies here in your portal" } : null,
+    },
     clientPayments: {
       ...emptyWorkspace.clientPayments,
       project: p && plan.length ? { name: p.name, contractTotal, freelancer: studio, payee: studio, gstin: "" } : null,

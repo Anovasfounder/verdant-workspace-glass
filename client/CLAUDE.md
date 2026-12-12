@@ -35,6 +35,13 @@ Read `AGENTS.md` (Lovable rules + project conventions), `PROJECT_GUIDE.md` (what
 - Devices never query tables: they only call the SECURITY DEFINER functions in `drizzle/0003_client_access_security.sql` (`app.link_info`, `app.request_device`, `app.device_state`, `app.client_view`). `client_view` returns client-safe fields only and reads the portal permissions live (money only with "payments"). Add new client-visible data there, never by widening grants.
 - Code: `src/server/client-access.ts`, `src/app/actions/client-access.ts` (freelancer), `src/app/actions/device.ts` (client browser), `src/lib/client-view.ts` (maps the view onto the client screens), `src/components/portal/ClientAccess.tsx`, `ClientJoin.tsx`, `DevicePortal.tsx`.
 
+## Messages (studio ↔ client)
+- One conversation per client in the `messages` table (kinds: text, revision with round + open/done, update). It replaced the old `clients.chat` JSON (copied over in `drizzle/0008_messages.sql`).
+- Studio: Chats sheet and Clients → a client → Chat read and write it live (`useStudioThreads` in `src/components/portal/useMessages.ts`, refreshes every 6 s while visible). Roles with Chats (owner, admin, manager, designer, developer, sales) read every thread in the workspace and write as themselves; finance can't. Messages can't be edited or deleted; only a revision's status can change, and reading a thread goes through `app.mark_thread_read`.
+- Client portal (device link): the Messages sheet loads through `app.client_messages` / `app.client_send_message` / `app.client_mark_read` (`drizzle/0009_messages_security.sql`), only with the client's "messages" permission ("revisions" too, to send a change request). 30 client messages per 10 minutes. `DevicePortal` sets `PortalLive`, which switches the screen from samples to live.
+- A trigger fills in author, revision round/status, time and read_at, so nobody can fake them. /demo keeps the sample chats in the browser.
+- Code: `src/lib/messages.ts` (types + mapping, tested), `src/server/messages.ts`, `src/app/actions/messages.ts`, portal actions at the end of `src/app/actions/device.ts`.
+
 ## Teammates sign in (invite links)
 - Team → Add member saves a member row (`status: invited`, no `user_id`) and opens their **Invite** tab: **Make invite link** gives `/join/<token>` (copy / WhatsApp / email). One open link per member, 7 days, works once; a new link turns the old one off.
 - `/join/<token>` shows who invited them. Signed out → create an account with the invited email (fixed) or sign in; after the email code they come back to the invite. Signed in with the invited email → **Join**. Another email → sign out and continue.
@@ -44,4 +51,4 @@ Read `AGENTS.md` (Lovable rules + project conventions), `PROJECT_GUIDE.md` (what
 - Code: `src/server/team-invites.ts`, `src/app/actions/team-invites.ts`, `src/app/join/[token]/page.tsx`, `src/components/portal/TeamJoin.tsx`, `InvitePanel` in `Team.tsx`, `signUpTeammate` in `src/app/auth/actions.ts`.
 
 ## Current state
-Supabase auth; Neon for projects, clients and team (see above); teammates sign in through invite links. Other sections (money, documents, chats, meetings, settings) still run on browser storage. Use `bun` (lockfile is `bun.lock`); `bun run test` runs the Bun test suite.
+Supabase auth; Neon for projects, clients, team and messages (see above); teammates sign in through invite links. Other sections (money, documents, meetings, settings) still run on browser storage. Next for the client portal: documents (move the paper trail to Neon), then files (Cloudflare R2), then online payment (each freelancer's own Razorpay keys). Use `bun` (lockfile is `bun.lock`); `bun run test` runs the Bun test suite.

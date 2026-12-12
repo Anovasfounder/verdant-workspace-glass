@@ -1,13 +1,15 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, CheckCheck, Download, Eye, FileText, Mail, Phone, PenLine, Wallet } from "lucide-react";
+import { toClientMsg } from "@/lib/messages";
+import { usePortalLive, usePortalMessages } from "./useMessages";
 import { quickReplies, type CMsg } from "@/data/clientMessages";
 import { useWorkspaceData } from "@/data/workspace";
 import { inr } from "./useCountUp";
 import { haptic, useSheet } from "./Sheet";
 import { Thumb } from "./TopMenus";
 import { SectionHead, Segmented, Widget, springy } from "./Widgets";
-import { Composer } from "./Composer";
+import { Composer, ComposerChip } from "./Composer";
 import { downloadStandIn } from "@/lib/download";
 
 type Filter = "all" | "revision" | "payment" | "file";
@@ -71,7 +73,13 @@ export function MessagesPage() {
 
 function Conversation({ chatWith }: { chatWith: { name: string; studio: string; online: boolean; replies: string } }) {
   const { messages, autoReplies, fallbackReply } = useWorkspaceData().clientMessages;
-  const [msgs, setMsgs] = useState(messages);
+  // A portal opened through the studio's link talks to the studio for real; /demo uses samples.
+  const live = usePortalLive();
+  const portal = usePortalMessages(!!live);
+  const [sample, setSample] = useState(messages);
+  const msgs = useMemo(() => (live ? (portal.messages ?? []).map((m) => toClientMsg(m)) : sample), [live, portal.messages, sample]);
+  const canRevise = !!live?.permissions.includes("revisions");
+  const [asRevision, setAsRevision] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
@@ -83,13 +91,14 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
     if (!t.trim()) return;
     haptic();
     setFilter("all");
-    setMsgs((l) => [...l, { id: `x${Date.now()}`, from: "me", kind: "text", text: t.trim(), time: "Now", day: "Today" }]);
     setText("");
+    if (live) { void portal.send(asRevision ? "revision" : "text", t.trim()); setAsRevision(false); return; }
+    setSample((l) => [...l, { id: `x${Date.now()}`, from: "me", kind: "text", text: t.trim(), time: "Now", day: "Today" }]);
     // Sample replies (demo only) until messages come from the backend.
     const reply = autoReplies[t] ?? fallbackReply;
     if (!reply) return;
     setTimeout(() => setTyping(true), 600);
-    setTimeout(() => { setTyping(false); setMsgs((l) => [...l, { id: `y${Date.now()}`, from: "them", kind: "text", text: reply, time: "Now", day: "Today" }]); }, 2000);
+    setTimeout(() => { setTyping(false); setSample((l) => [...l, { id: `y${Date.now()}`, from: "them", kind: "text", text: reply, time: "Now", day: "Today" }]); }, 2000);
   };
 
   let lastDay = "";
@@ -101,8 +110,8 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
       {/* The conversation is the main thing: it takes the wide column, the profile sits beside it. */}
       <section className="flex h-[calc(100dvh-180px)] min-h-[440px] flex-col overflow-hidden rounded-[30px] bg-pane shadow-[0_0_0_1px_var(--hairline),0_20px_40px_-30px_oklch(0.2_0_0/0.14)] lg:h-full">
         <header className="flex min-h-[72px] flex-wrap items-center gap-x-3 gap-y-2 border-b border-foreground/[0.06] bg-surface px-4 py-3 sm:px-6">
-          <div className="relative"><span className="bg-success grid h-11 w-11 place-items-center rounded-[15px] text-[17px] font-semibold text-primary-foreground">A</span><span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-surface bg-[oklch(0.72_0.18_150)]" /></div>
-          <div className="min-w-0 flex-1"><p className="type-headline truncate">{chatWith.name}</p><p className="type-footnote truncate text-muted-foreground"><span className="text-primary">{typing ? "typing…" : "Online"}</span> · {chatWith.replies}</p></div>
+          <div className="relative"><span className="bg-success grid h-11 w-11 place-items-center rounded-[15px] text-[17px] font-semibold text-primary-foreground">{chatWith.name[0]?.toUpperCase()}</span>{chatWith.online && <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-surface bg-[oklch(0.72_0.18_150)]" />}</div>
+          <div className="min-w-0 flex-1"><p className="type-headline truncate">{chatWith.name}</p><p className="type-footnote truncate text-muted-foreground">{typing || chatWith.online ? <><span className="text-primary">{typing ? "typing…" : "Online"}</span> · </> : null}{chatWith.replies}</p></div>
           <Segmented id="client-messages" size="sm" value={filter} onChange={setFilter} items={filters} className="order-last w-full sm:order-none sm:w-auto" />
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-3 py-5 sm:px-6 lg:px-8">
@@ -118,11 +127,14 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
               <motion.li initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9 }} className="flex w-16 gap-1 rounded-[20px] bg-surface-2 px-4 py-3 shadow-soft">
                 {[0, 1, 2].map((d) => <span key={d} className="anim-dot h-1.5 w-1.5 rounded-full bg-muted-foreground" style={{ animationDelay: `${d * 0.12}s` }} />)}
               </motion.li>)}</AnimatePresence>
-            {!list.length && <li className="type-subhead py-10 text-center text-muted-foreground">Nothing here yet.</li>}
+            {!list.length && <li className="type-subhead py-10 text-center text-muted-foreground">{live && !portal.messages ? (portal.ended ?? "Loading…") : live && filter === "all" ? `Say hello to ${chatWith.name.split(" ")[0]}. They'll reply here.` : "Nothing here yet."}</li>}
           </ul>
           <div ref={end} />
         </div>
-        <Composer value={text} onChange={setText} onSend={() => send(text)} label={`Message ${chatWith.name}`} placeholder={`Message ${chatWith.name.split(" ")[0]}…`}
+        {live && portal.ended && portal.messages && <p role="status" className="type-footnote mx-4 mb-1 rounded-[12px] bg-destructive/10 px-3 py-2 text-destructive sm:mx-6">{portal.ended}</p>}
+        <Composer value={text} onChange={setText} onSend={() => send(text)} label={`Message ${chatWith.name}`}
+          placeholder={asRevision ? "Describe the change you'd like…" : `Message ${chatWith.name.split(" ")[0]}…`}
+          tools={canRevise ? <ComposerChip on={asRevision} onClick={() => setAsRevision((v) => !v)} icon={<PenLine className="h-3.5 w-3.5" />}>Request a change</ComposerChip> : undefined}
           above={quickReplies.map((q) => <motion.button key={q} type="button" whileTap={{ scale: 0.94 }} onClick={() => send(q)} className="capsule type-footnote h-8 shrink-0 rounded-full px-3.5 font-medium">{q}</motion.button>)} />
       </section>
 

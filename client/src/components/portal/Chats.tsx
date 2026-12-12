@@ -2,6 +2,10 @@ import { AnimatePresence, animate, motion, useMotionValue, useTransform, type Pa
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Check, CheckCheck, ChevronDown, Flag, IndianRupee, MessageCircle, Pin, RefreshCcw, Search, X } from "lucide-react";
 import { useWorkspaceData } from "@/data/workspace";
+import { listThreadsAction } from "@/app/actions/messages";
+import { toThread } from "@/lib/messages";
+import { usesServerData } from "@/lib/store";
+import { useStudioThreads } from "./useMessages";
 import { kindMeta, type ChatKind, type ChatMsg, type Thread } from "@/data/chats";
 import { SectionHead, Segmented } from "./Widgets";
 import { Composer, ComposerChip } from "./Composer";
@@ -148,8 +152,14 @@ function Conversation({ t, tab, onBack, onSend, onToggle }: { t: Thread; tab: Ta
         </div>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-2 sm:px-6 lg:px-8">
-        <p className="type-caption mx-auto mt-4 w-fit rounded-full bg-surface-2 px-3 py-1 text-muted-foreground shadow-soft">Today</p>
-        <AnimatePresence initial={false}>{msgs.map((m, i) => <Bubble key={m.id} m={m} t={t} first={!sameRun(msgs[i - 1], m)} last={!sameRun(m, msgs[i + 1])} onToggle={() => onToggle(m.id)} />)}</AnimatePresence>
+        <AnimatePresence initial={false}>{msgs.map((m, i) => {
+          const day = m.day ?? "Today";
+          const sep = i === 0 || day !== (msgs[i - 1]!.day ?? "Today");
+          return [
+            sep && <motion.p layout="position" key={`d-${m.id}`} className="type-caption mx-auto mt-4 w-fit rounded-full bg-surface-2 px-3 py-1 text-muted-foreground shadow-soft">{day}</motion.p>,
+            <Bubble key={m.id} m={m} t={t} first={sep || !sameRun(msgs[i - 1], m)} last={!sameRun(m, msgs[i + 1]) || (msgs[i + 1]?.day ?? "Today") !== day} onToggle={() => onToggle(m.id)} />,
+          ];
+        })}</AnimatePresence>
         {!msgs.length && <p className="type-subhead py-12 text-center text-muted-foreground">No {kindMeta[view].label.toLowerCase()} with {t.name.split(" ")[0]} yet.</p>}
         <div ref={end} />
       </div>
@@ -163,10 +173,15 @@ function Conversation({ t, tab, onBack, onSend, onToggle }: { t: Thread; tab: Ta
 
 export function ChatsPage({ top }: { top: ReactNode }) {
   const seed = useWorkspaceData().threads;
-  const [threads, setThreads] = useState<Thread[]>(seed);
+  // Signed-in studios: real conversations with each client. /demo: the sample threads, kept here.
+  const server = usesServerData();
+  const live = useStudioThreads(listThreadsAction, server);
+  const [local, setLocal] = useState<Thread[]>(seed);
+  const [pins, setPins] = useState<Set<string>>(() => new Set(seed.filter((t) => t.pinned).map((t) => t.id)));
+  const threads = useMemo(() => (server ? (live.threads ?? []).map(toThread) : local).map((t) => ({ ...t, pinned: pins.has(t.id) })), [server, live.threads, local, pins]);
   const [tab, setTab] = useState<Tab>("all");
   const [q, setQ] = useState("");
-  const [openId, setOpenId] = useState<string | null>(seed[0]?.id ?? null);
+  const [openId, setOpenId] = useState<string | null>(server ? null : seed[0]?.id ?? null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [tip, setTip] = useState(true);
 
@@ -175,7 +190,20 @@ export function ChatsPage({ top }: { top: ReactNode }) {
     .filter((t) => (tab === "all" || t.messages.some((m) => m.kind === tab)) && `${t.name} ${t.company} ${t.project}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.unread - a.unread), [threads, tab, q]);
   const open = threads.find((t) => t.id === openId);
-  const patch = (id: string, f: (t: Thread) => Thread) => setThreads((ts) => ts.map((t) => (t.id === id ? f(t) : t)));
+  const patch = (id: string, f: (t: Thread) => Thread) => setLocal((ts) => ts.map((t) => (t.id === id ? f(t) : t)));
+  const pin = (id: string) => setPins((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const read = (id: string) => (server ? live.markRead(id) : patch(id, (x) => ({ ...x, unread: 0 })));
+  const send = (id: string, k: ChatKind, text: string) => {
+    if (server) { void live.send(id, k === "normal" ? "text" : k === "payment" ? "text" : k, text); return; }
+    patch(id, (x) => ({ ...x, messages: [...x.messages, { id: `m${Date.now()}`, from: "me", kind: k, text, time: now(), ...(k === "revision" ? { status: "open" as const, round: x.messages.filter((m) => m.kind === "revision").reduce((r, m) => Math.max(r, m.round ?? 0), 0) + 1 } : {}) }] }));
+  };
+  const toggle = (id: string, msgId: string) => {
+    const status = threads.find((t) => t.id === id)?.messages.find((m) => m.id === msgId)?.status;
+    if (server) { void live.setRevision(id, msgId, status === "done" ? "open" : "done"); return; }
+    patch(id, (x) => ({ ...x, messages: x.messages.map((m) => (m.id === msgId ? { ...m, status: m.status === "done" ? "open" : "done" } : m)) }));
+  };
+  // An open conversation is a read one: new messages that arrive while it's showing count as seen.
+  useEffect(() => { if (openId && open?.unread) read(openId); });
 
   return (
     <>
@@ -195,17 +223,16 @@ export function ChatsPage({ top }: { top: ReactNode }) {
             )}</AnimatePresence>
             <ul className="-mx-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-1 pb-2 pt-0.5">
               <AnimatePresence initial={false}>
-                {list.map((t, n) => <ThreadRow key={t.id} t={t} i={n} tab={tab} active={t.id === openId} onOpen={() => { setOpenId(t.id); setMobileOpen(true); patch(t.id, (x) => ({ ...x, unread: 0 })); }}
-                  onPin={() => patch(t.id, (x) => ({ ...x, pinned: !x.pinned }))} onRead={() => patch(t.id, (x) => ({ ...x, unread: 0 }))} />)}
+                {list.map((t, n) => <ThreadRow key={t.id} t={t} i={n} tab={tab} active={t.id === openId} onOpen={() => { setOpenId(t.id); setMobileOpen(true); read(t.id); }}
+                  onPin={() => pin(t.id)} onRead={() => read(t.id)} />)}
               </AnimatePresence>
-              {!list.length && <li className="type-subhead py-12 text-center text-muted-foreground">No chats here.</li>}
+              {!list.length && <li className="type-subhead py-12 text-center text-muted-foreground">{server && !live.threads ? "Loading…" : server && !threads.length ? "Add a client to start a conversation." : "No chats here."}</li>}
             </ul>
           </div>
         </aside>
         <div className={`min-h-0 lg:order-1 ${mobileOpen ? "block h-[calc(100dvh-180px)] min-h-[440px] lg:h-auto" : "hidden lg:block"}`}>
           {open ? <Conversation t={open} tab={tab} onBack={() => setMobileOpen(false)}
-            onSend={(k, text) => patch(open.id, (x) => ({ ...x, messages: [...x.messages, { id: `m${Date.now()}`, from: "me", kind: k, text, time: now(), ...(k === "revision" ? { status: "open" as const, round: x.messages.filter((m) => m.kind === "revision").reduce((r, m) => Math.max(r, m.round ?? 0), 0) + 1 } : {}) }] }))}
-            onToggle={(id) => patch(open.id, (x) => ({ ...x, messages: x.messages.map((m) => (m.id === id ? { ...m, status: m.status === "done" ? "open" : "done" } : m)) }))} />
+            onSend={(k, text) => send(open.id, k, text)} onToggle={(msgId) => toggle(open.id, msgId)} />
             : <div className="type-subhead grid h-full place-items-center rounded-[30px] bg-pane text-muted-foreground">Pick a chat to start</div>}
         </div>
       </div>

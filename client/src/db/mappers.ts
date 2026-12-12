@@ -1,6 +1,6 @@
 // Database rows → the shapes the portal already renders (ProjectFull, ClientProfile, Member).
 // Pure functions with no "server-only" import, so they are unit-tested.
-import type { ChatMsg, ClientDetails, ClientProfile, ClientStatus, ClientUpdate, PortalAccess } from "@/data/clients";
+import type { ClientDetails, ClientProfile, ClientStatus, ClientUpdate, PortalAccess } from "@/data/clients";
 import type { Tint } from "@/data/home";
 import type { Commitments, PayMilestone, Priority, ProjectFile, ProjectFull, ProjectStatus, Quote } from "@/data/projects";
 import type { Member, Role, SectionId } from "@/data/team";
@@ -37,7 +37,7 @@ export function toProject(r: ProjectRow): ProjectFull {
 export interface ClientRow {
   id: string; name: string; company: string; email: string; phone: string; city: string;
   status: ClientStatus; tint: Tint; since: string; billed: number | string; outstanding: number | string;
-  contacts: { name: string; role: string }[]; tags: string[]; notes: string; chat: ChatMsg[];
+  contacts: { name: string; role: string }[]; tags: string[]; notes: string;
   details: ClientDetails | null; portal: PortalAccess | null;
   updates: { id: string; text: string; kind: ClientUpdate["kind"]; at: string }[] | null;
 }
@@ -46,7 +46,8 @@ export function toClient(r: ClientRow, now = new Date()): ClientProfile {
   return {
     id: r.id, name: r.name, company: r.company, email: r.email, phone: r.phone, city: r.city,
     status: r.status, tint: r.tint, since: r.since, billed: Number(r.billed), outstanding: Number(r.outstanding),
-    contacts: r.contacts, tags: r.tags, notes: r.notes, chat: r.chat,
+    // Conversations live in the messages table now (src/lib/messages.ts); this stays empty.
+    contacts: r.contacts, tags: r.tags, notes: r.notes, chat: [],
     updates: (r.updates ?? []).map((u) => ({ id: u.id, text: u.text, kind: u.kind, time: timeAgo(u.at, now) })),
     ...(r.details ? { details: r.details } : {}),
     ...(r.portal ? { portal: r.portal } : {}),

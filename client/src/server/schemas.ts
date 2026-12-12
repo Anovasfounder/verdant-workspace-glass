@@ -97,8 +97,6 @@ const portal = z.strictObject({
   welcome: z.strictObject({ note: str(4000), signedBy: str(120), wrap: z.enum(["lilac", "peach", "lime", "sky", "rose"]) }).optional(),
 });
 
-const chatMsg = z.strictObject({ id: z.string().min(1).max(64), from: z.enum(["me", "them"]), text: required(4000), time: str(40) });
-
 const clientFields = {
   name: required(120), company: required(160), email, phone: str(40), city: str(80),
   status: z.enum(["active", "lead", "past"]), tint, since: str(20),
@@ -106,7 +104,6 @@ const clientFields = {
   contacts: list(z.strictObject({ name: str(120), role: str(80) }), 20),
   tags: list(required(40), 20),
   notes: str(4000),
-  chat: list(chatMsg, 500),
   details: details.optional(),
   portal: portal.optional(),
 };

@@ -49,7 +49,7 @@ describe("project input validation", () => {
 });
 
 describe("client and member validation", () => {
-  const client = { id: "c-1", name: "Asha Rao", company: "Asha Foods", email: "asha@ashafoods.in", phone: "", city: "Pune", status: "active", tint: "mint", since: "Dec 2026", billed: 0, outstanding: 0, contacts: [], tags: [], notes: "", chat: [] };
+  const client = { id: "c-1", name: "Asha Rao", company: "Asha Foods", email: "asha@ashafoods.in", phone: "", city: "Pune", status: "active", tint: "mint", since: "Dec 2026", billed: 0, outstanding: 0, contacts: [], tags: [], notes: "" };
   it("accepts a client and rejects extra fields", () => {
     expect(clientCreate.safeParse(client).success).toBe(true);
     expect(clientCreate.safeParse({ ...client, project: { name: "x" } }).success).toBe(false);

@@ -7,6 +7,10 @@ import { ClientForm, PortalSettings } from "./ClientForm";
 import { intent } from "./Forms";
 import { addClient, updateClient } from "@/lib/data-actions";
 import { useClientsWithProjects } from "@/lib/session";
+import { threadAction } from "@/app/actions/messages";
+import { toStudioMsg } from "@/lib/messages";
+import { usesServerData } from "@/lib/store";
+import { useStudioThreads } from "./useMessages";
 import { useWorkspaceData } from "@/data/workspace";
 import { statusLabel, type ClientProfile, type ClientStatus } from "@/data/clients";
 import { reveal } from "./reveal";
@@ -141,15 +145,28 @@ function Overview({ c }: { c: ClientProfile }) {
   );
 }
 
-function Chat({ c, onSend }: { c: ClientProfile; onSend: (t: string) => void }) {
+/** Signed-in studios: the client's real conversation (the same thread as in Chats). */
+function LiveChat({ c }: { c: ClientProfile }) {
+  const fetch = useMemo(() => async () => { const r = await threadAction(c.id); return r.ok ? { ok: true as const, data: [r.data] } : r; }, [c.id]);
+  const live = useStudioThreads(fetch, true);
+  const thread = live.threads?.[0];
+  const { markRead } = live;
+  useEffect(() => { if (thread?.messages.some((m) => m.sender === "client" && !m.readAt)) markRead(c.id); }, [thread, markRead, c.id]);
+  if (!live.threads) return <p className="type-footnote py-10 text-center text-muted-foreground">Loading…</p>;
+  const msgs = (thread?.messages ?? []).map(toStudioMsg).map((m) => ({ ...m, text: m.kind === "revision" ? `Revision ${m.round}: ${m.text}` : m.kind === "update" ? `Update · ${m.text}` : m.text }));
+  return <Chat c={c} msgs={msgs} onSend={(t) => void live.send(c.id, "text", t)} />;
+}
+
+function Chat({ c, msgs = c.chat, onSend }: { c: ClientProfile; msgs?: { id: string; from: "me" | "them"; text: string; time: string }[]; onSend: (t: string) => void }) {
   const [v, setV] = useState("");
   const end = useRef<HTMLDivElement>(null);
-  const send = () => { if (!v.trim()) return; onSend(v.trim()); setV(""); setTimeout(() => end.current?.scrollIntoView({ behavior: "smooth" }), 40); };
+  const send = () => { if (!v.trim()) return; onSend(v.trim()); setV(""); };
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs.length]);
   return (
     <div className="flex h-full flex-col">
       <div className="flex-1 space-y-2.5 overflow-y-auto pb-3">
         <p className="mx-auto w-fit rounded-full bg-muted px-2.5 py-0.5 text-[10.5px] text-muted-foreground">Chat with {c.name.split(" ")[0]}</p>
-        {c.chat.map((m) => (
+        {msgs.map((m) => (
           <motion.div key={m.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={`flex ${m.from === "me" ? "justify-end" : ""}`}>
             <div className={`max-w-[80%] rounded-[20px] px-3.5 py-2 text-[13px] ${m.from === "me" ? "bg-ink text-ink-foreground" : "capsule"}`}>
               {m.text}<span className={`ml-2 text-[10px] ${m.from === "me" ? "text-ink-foreground/60" : "text-muted-foreground"}`}>{m.time}</span>
@@ -213,11 +230,11 @@ function Profile({ c, tab, setTab, onClose, onSend }: { c: ClientProfile; tab: T
           </div>
         </div>
         <div className="mx-4"><Segmented id="profile-tab" fill size="sm" value={tab} onChange={setTab}
-          items={(["overview", "chat", "updates", "portal"] as Tab[]).map((t) => ({ id: t, label: `${t[0]!.toUpperCase()}${t.slice(1)}${t === "chat" ? ` · ${c.chat.length}` : ""}` }))} /></div>
+          items={(["overview", "chat", "updates", "portal"] as Tab[]).map((t) => ({ id: t, label: `${t[0]!.toUpperCase()}${t.slice(1)}${t === "chat" && c.chat.length ? ` · ${c.chat.length}` : ""}` }))} /></div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <AnimatePresence mode="wait">
             <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }} className="h-full">
-              {tab === "overview" ? <Overview c={c} /> : tab === "chat" ? <Chat c={c} onSend={onSend} /> : tab === "updates" ? <Updates c={c} /> : <PortalTab c={c} />}
+              {tab === "overview" ? <Overview c={c} /> : tab === "chat" ? (usesServerData() ? <LiveChat c={c} /> : <Chat c={c} onSend={onSend} />) : tab === "updates" ? <Updates c={c} /> : <PortalTab c={c} />}
             </motion.div>
           </AnimatePresence>
         </div>

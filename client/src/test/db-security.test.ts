@@ -131,3 +131,35 @@ describe.skipIf(!sql)("teammate invites (RLS)", () => {
   });
 });
 
+
+describe.skipIf(!sql)("messages (RLS)", () => {
+  const studio = crypto.randomUUID(), outsider = crypto.randomUUID();
+  const client = `c-msg-${tag}`;
+
+  it("lets the studio write only as itself, and fills in what it shouldn't choose", async () => {
+    await as(studio, q`select app.ensure_workspace('Arjun', ${`arjun-${tag}@example.com`}, 'Arjun Studio')`,
+      q`insert into clients (workspace_id, id, name, company) values (app.workspace_id(), ${client}, 'Asha', 'Asha Foods')`);
+    const [sent] = await as(studio, q`insert into messages (workspace_id, id, client_id, sender, member_id, author, kind, body, read_at)
+      values (app.workspace_id(), ${`m1-${tag}`}, ${client}, 'studio', app.member_id(), 'Someone else', 'revision', 'Bigger logo', now()) returning author, round, status, read_at`);
+    expect(sent).toEqual([{ author: "Arjun", round: 1, status: "open", read_at: null }]);
+    await expect(as(studio, q`insert into messages (workspace_id, id, client_id, sender, member_id, kind, body) values (app.workspace_id(), ${`m2-${tag}`}, ${client}, 'client', app.member_id(), 'text', 'x')`)).rejects.toThrow();
+  });
+
+  it("never edits, deletes or fakes read receipts", async () => {
+    await expect(as(studio, q`update messages set body = 'changed' where id = ${`m1-${tag}`}`)).rejects.toThrow();
+    await expect(as(studio, q`update messages set read_at = now() where id = ${`m1-${tag}`}`)).rejects.toThrow();
+    await expect(as(studio, q`delete from messages where id = ${`m1-${tag}`}`)).rejects.toThrow();
+    const [done] = await as(studio, q`update messages set status = 'done' where id = ${`m1-${tag}`} returning status`);
+    expect(done).toEqual([{ status: "done" }]);
+  });
+
+  it("keeps threads inside the workspace", async () => {
+    await as(outsider, q`select app.ensure_workspace('Zed', ${`zed-${tag}@example.com`}, 'Zed Studio')`);
+    const [seen] = await as(outsider, q`select id from messages`);
+    expect(seen).toEqual([]);
+  });
+
+  it("lets a client device in only with the messages permission", async () => {
+    await expect(as(outsider, q`select app.client_messages('no-such-device')`)).rejects.toThrow(/not_allowed/);
+  });
+});

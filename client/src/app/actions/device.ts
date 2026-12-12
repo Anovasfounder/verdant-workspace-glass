@@ -10,6 +10,8 @@ import { dbConfigured } from "@/db/client";
 import { deviceLabel, placeFrom } from "@/lib/device-label";
 import { hit } from "@/lib/rate-limit";
 import { DEVICE_COOKIE, deviceState, requestDevice, TOKEN_RE, type DeviceStatus } from "@/server/client-access";
+import { MAX_MESSAGE, type Message } from "@/lib/messages";
+import { deviceMarkRead, deviceMessages, deviceSend } from "@/server/messages";
 
 const SECRET_RE = /^[A-Za-z0-9_-]{43}$/;
 const NINETY_DAYS = 90 * 24 * 60 * 60;
@@ -54,4 +56,45 @@ export async function deviceStatusAction(): Promise<{ status: DeviceStatus; code
 export async function leavePortalAction() {
   (await cookies()).delete(DEVICE_COOKIE);
   redirect("/portal");
+}
+
+/* ---------------- messages (the client's side) ---------------- */
+
+type PortalResult<T> = { ok: true; data: T } | { ok: false; message: string; ended?: boolean };
+
+/** Runs a messages call for this browser. The database checks the device and its permissions. */
+async function portal<T>(work: (secret: string) => Promise<T>): Promise<PortalResult<T>> {
+  const secret = await deviceSecret();
+  if (!secret || !dbConfigured) return { ok: false, message: "This device isn't signed in to the portal.", ended: true };
+  try {
+    return { ok: true, data: await work(secret) };
+  } catch (e) {
+    const msg = (e as Error)?.message ?? "";
+    if (msg.includes("not_allowed")) return { ok: false, message: "Messages aren't turned on for your portal. Ask your studio.", ended: true };
+    if (msg.includes("too_many_messages")) return { ok: false, message: "You've sent a lot of messages just now. Wait a few minutes." };
+    if (msg.includes("invalid_message")) return { ok: false, message: "That message couldn't be sent. Check it and try again." };
+    console.error("[portal messages] failed", (e as { code?: string })?.code ?? (e as Error)?.name);
+    return { ok: false, message: "Couldn't reach your studio. Check your connection and try again." };
+  }
+}
+
+export async function portalMessagesAction(): Promise<PortalResult<Message[]>> {
+  return portal((s) => deviceMessages(s));
+}
+
+export async function portalSendAction(input: unknown): Promise<PortalResult<Message>> {
+  const m = input as { id?: unknown; kind?: unknown; body?: unknown } | null;
+  const body = typeof m?.body === "string" ? m.body.trim() : "";
+  if (typeof m?.id !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(m.id) || (m.kind !== "text" && m.kind !== "revision") || !body || body.length > MAX_MESSAGE) {
+    return { ok: false, message: "That message couldn't be sent. Check it and try again." };
+  }
+  const h = await headers();
+  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
+  if (!hit(`portal-message:${ip}`, { limit: 60, windowMs: 10 * 60 * 1000 }).ok) return { ok: false, message: "You've sent a lot of messages just now. Wait a few minutes." };
+  const kind = m.kind, id = m.id;
+  return portal((s) => deviceSend(s, { id, kind, body }));
+}
+
+export async function portalReadAction(): Promise<PortalResult<null>> {
+  return portal((s) => deviceMarkRead(s));
 }
