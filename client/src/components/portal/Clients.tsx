@@ -143,6 +143,7 @@ function Overview({ c }: { c: ClientProfile }) {
 
 import { Composer } from "./Composer";
 import { Attachment } from "./Attachment";
+import { inboxAction } from "@/app/actions/chat";
 import { useLiveChat,asChat } from "@/lib/live-chat";
 import { EncryptionNotice } from "./EncryptionNotice";
 import { useHappenings } from "@/lib/activity-feed";
@@ -154,6 +155,16 @@ function Chat({ c, onSend }: { c: ClientProfile; onSend: (t: string) => void }) 
   const end = useRef<HTMLDivElement>(null);
   const live=cloudEnabled();
   const chat=useLiveChat(live?c.id:null);
+  const seen = [...chat.messages].reverse().find((m) => !m.pending && m.client)?.seq;
+  useEffect(() => {
+    if (!live || !seen) return;
+    const markRead = () => {
+      if (!document.hidden) void inboxAction({ id: c.id, seen }).catch(() => null);
+    };
+    markRead();
+    document.addEventListener("visibilitychange", markRead);
+    return () => document.removeEventListener("visibilitychange", markRead);
+  }, [live, c.id, seen]);
   const messages: (ClientProfile["chat"][number] & {attachment?:import("@/lib/attachments").DisplayAttachment;locked?:"waiting"|"broken"})[]=live?chat.messages.map(m=>asChat(m,false,c.id)):c.chat;
   const lastId=messages.at(-1)?.id;
   useEffect(()=>{end.current?.scrollIntoView({block:"end"});},[lastId]);

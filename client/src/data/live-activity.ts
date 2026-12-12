@@ -56,6 +56,16 @@ function fromEvent(d: PDoc, e: PEvent, n: number, clientId: string | undefined):
   return { ...(e.who === "client" ? them : you), verb: `${t.charAt(0).toLowerCase()}${t.slice(1)} · ${label}`, icon: "upload", thumb: "doc" };
 }
 
+/** Unread counts can predate a studio reply. Only an incoming message can trigger an alert. */
+export function incomingThreads(inbox: Record<string, {
+  unread: number;
+  last: { client: boolean; mine: boolean; sent: string } | null;
+}>): UnreadThread[] {
+  return Object.entries(inbox).flatMap(([clientId, { unread, last }]) =>
+    unread > 0 && last?.client && !last.mine ? [{ clientId, unread, at: last.sent }] : [],
+  );
+}
+
 const updateIcon: Record<ClientUpdate["kind"], ActivityIcon> = { payment: "paid", doc: "upload", project: "upload", message: "message" };
 
 export function happenings(p: Pipeline, clients: Pick<ClientProfile, "id" | "name" | "company" | "updates">[], unread: UnreadThread[] = []): Happening[] {

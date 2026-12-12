@@ -139,6 +139,12 @@ export function countdown(iso: string, now: Date = new Date()) {
   return `In ${d} day${d === 1 ? "" : "s"}`;
 }
 
+/** Keep only the room code. Account and tracking parameters belong to the host. */
+export function meetLink(input: string): string | undefined {
+  const code = /^(?:https:\/\/meet\.google\.com\/)?([a-z]{3}-[a-z]{4}-[a-z]{3})\/?(?:[?#].*)?$/i.exec(input.trim())?.[1];
+  return code ? `https://meet.google.com/${code.toLowerCase()}` : undefined;
+}
+
 export interface MeetingDraft { clientId: string; date: string; time: string; minutes: number; mode: MeetingMode; title: string; notes: string }
 
 /** ISO start from a yyyy-mm-dd date and an hh:mm time in local time. */

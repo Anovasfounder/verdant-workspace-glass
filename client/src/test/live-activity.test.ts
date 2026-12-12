@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { forClient, happenings, notifications } from "@/data/live-activity";
+import { forClient, happenings, incomingThreads, notifications } from "@/data/live-activity";
 import { createDoc, emptyPipeline, payDoc, requestChanges, sendDoc, signDoc, viewDoc, type Pipeline } from "@/data/pipeline";
 
 const client = { id: "c1", name: "Asha Rao", company: "Asha Foods", updates: [
@@ -51,6 +51,18 @@ describe("live activity", () => {
     expect(n.every((h) => h.byClient)).toBe(true);
     expect(n[0]!.verb).toBe("sent you a message");
     expect(notifications(all, [n[0]!.id]).some((h) => h.id === n[0]!.id)).toBe(false);
+  });
+
+  test("an older unread count cannot turn a studio reply into an incoming alert", () => {
+    const sent = "2026-12-08T10:00:00.000Z";
+    const threads = incomingThreads({
+      mine: { unread: 1, last: { client: false, mine: true, sent } },
+      teammate: { unread: 2, last: { client: false, mine: false, sent } },
+      empty: { unread: 1, last: null },
+      read: { unread: 0, last: { client: true, mine: false, sent } },
+      c1: { unread: 2, last: { client: true, mine: false, sent } },
+    });
+    expect(threads).toEqual([{ clientId: "c1", unread: 2, at: sent }]);
   });
 
   test("no unread chat, no message notification", () => {

@@ -10,7 +10,7 @@ import { keepChatKeys } from "@/lib/e2e/chat-keys";
 import { latestDocs } from "@/app/actions/records";
 import { activeCloud } from "@/lib/records";
 import type { PDoc } from "@/data/pipeline";
-import { happenings, notifications, type Happening, type UnreadThread } from "@/data/live-activity";
+import { happenings, incomingThreads, notifications, type Happening, type UnreadThread } from "@/data/live-activity";
 import { clientsStore, reviewsStore } from "@/lib/session";
 import type { Lead } from "@/data/leads";
 import type { Review } from "@/data/marketing";
@@ -68,7 +68,7 @@ async function pull() {
   const [inbox, docs] = await Promise.all([inboxAction().catch(() => null), latestDocs().catch(() => null)]);
   if (docs) { foldDocs(docs); foldNew(docs); }
   if (!inbox) return;
-  unread = Object.entries(inbox).map(([clientId, row]) => ({ clientId, unread: row.unread, at: row.last?.sent ?? new Date(0).toISOString() }));
+  unread = incomingThreads(inbox);
   subs.forEach((f) => f());
 }
 function subscribe(f: () => void) {

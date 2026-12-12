@@ -8,6 +8,7 @@ import {
   type Cycle, type Integration, type Plan, type SupportTopic,
 } from "@/data/settings";
 import { automationsStore, connectionsStore, subscriptionStore, ticketsStore } from "@/lib/session";
+import { usesServerData } from "@/lib/store";
 import { providerOf, refreshConnections, startConnect, useConnections, useOAuthState } from "@/lib/connections";
 import { disconnectAction } from "@/app/actions/meetings";
 import { Branding } from "./Branding";
@@ -92,7 +93,8 @@ function Connections({ onToast }: { onToast: (m: string) => void }) {
     if (busy) return;
     haptic();
     const p = providerOf[i.id];
-    if (real && p) {
+    if (usesServerData() && p) {
+      if (!real) { void refreshConnections(); onToast("Checking your connections. Try again in a moment."); return; }
       // Google and Zoom: their real sign-in page, then back here.
       if (!real.configured[p]) { onToast(`${i.name} isn't set up on this server yet`); return; }
       setBusy(i.id); startConnect(p); return;

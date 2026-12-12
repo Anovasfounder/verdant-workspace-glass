@@ -1,6 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { countdown, dayLabel, effectiveStatus, groupBy, seedMeetings, splitMeetings, validateDraft, isoDay, type Meeting } from "@/data/meetings";
+import { meetLink, countdown, dayLabel, effectiveStatus, groupBy, seedMeetings, splitMeetings, validateDraft, isoDay, type Meeting } from "@/data/meetings";
 import { automationLive, automations, plans, withGst, yearlySaving } from "@/data/settings";
+
+test("manual Meet rooms accept a code or Google link and remove host parameters", () => {
+  const room = "https://meet.google.com/abc-defg-hij";
+  expect(meetLink(room + "?authuser=1")).toBe(room);
+  expect(meetLink(" ABC-DEFG-HIJ ")).toBe(room);
+  for (const bad of ["", "https://example.com/abc-defg-hij", "https://meet.google.com/", room + "/more", "https://meet.google.com.example.org/abc-defg-hij"]) {
+    expect(meetLink(bad)).toBeUndefined();
+  }
+});
 
 const now = new Date(2026, 11, 6, 9, 0);
 const m = (id: string, dayOffset: number, hh: number, extra: Partial<Meeting> = {}): Meeting => ({

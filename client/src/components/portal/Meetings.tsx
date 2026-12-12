@@ -3,14 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CalendarPlus, Check, Clock, Copy, Loader2, Mail, MapPin, Phone, Plug, Video, X } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import {
-  countdown, dayLabel, draftStart, durations, effectiveStatus, groupBy, isLive, isoDay, meetingModes, modeLabel, monthLabel, splitMeetings,
+  countdown, dayLabel, draftStart, durations, effectiveStatus, groupBy, isLive, isoDay, meetLink, meetingModes, modeLabel, monthLabel, splitMeetings,
   statusLabel, timeLabel, timePicks, titlePicks, validateDraft, type Meeting, type MeetingDraft, type MeetingMode, type MeetingStatus,
 } from "@/data/meetings";
 import { integrationName } from "@/data/settings";
 import { automationsStore, clientsStore, meetingsStore } from "@/lib/session";
-import { useConnections, useRealOAuth } from "@/lib/connections";
+import { useConnections, useOAuthState, refreshConnections } from "@/lib/connections";
 import { cancelMeetingAction, createMeetingAction } from "@/app/actions/meetings";
-import { uid } from "@/lib/store";
+import { uid, usesServerData } from "@/lib/store";
 import { DockPanel } from "./DockPanel";
 import { Chips, InkBtn, Label, QuickPicks, areaCls, fieldCls, intent } from "./Forms";
 import { haptic, useSheet } from "./Sheet";
@@ -216,7 +216,9 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
 function Scheduler({ now, list, onBack, onBooked }: { now: Date; list: Meeting[]; onBack: () => void; onBooked: (m: Meeting) => void }) {
   const clients = clientsStore.use().filter((c) => c.status !== "past");
   const conns = useConnections();
-  const real = useRealOAuth();
+  const real = usesServerData();
+  const oauth = useOAuthState();
+  const [room, setRoom] = useState("");
   const autos = automationsStore.use();
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
@@ -228,20 +230,26 @@ function Scheduler({ now, list, onBack, onBooked }: { now: Date; list: Meeting[]
   const error = validateDraft(d, list, now);
   const mode = meetingModes.find((m) => m.id === d.mode)!;
   const missing = mode.needs && !conns[mode.needs] ? mode.needs : null;
-  const toCalendar = !!conns["google-calendar"] && autos["meeting-scheduler"] !== false;
+  const manual = real && missing === "google-meet";
+  const link = manual ? meetLink(room) : undefined;
+  const blocked = !!missing && !link;
+  const toCalendar = !!conns["google-calendar"] && (d.mode === "meet" || autos["meeting-scheduler"] !== false);
   const connect = () => { intent.set("settings:connections"); openSheet("settings"); };
 
   const book = async () => {
     setTried(true); setFailure("");
-    if (error || missing || busy) return;
-    const c = clients.find((x) => x.id === d.clientId)!;
+    if (error || blocked || busy) return;
+    const c = clients.find((x) => x.id === d.clientId);
+    if (!c) { setFailure("Choose an active client."); return; }
     let m: Meeting = { id: uid("m"), clientId: c.id, clientName: c.name, company: c.company, title: d.title.trim() || "Catch-up", start: draftStart(d)!.toISOString(), minutes: d.minutes, mode: d.mode, notes: d.notes.trim(), status: "scheduled" };
     // A real workspace makes the meeting on the connected accounts first: no link, no booking.
-    if (real && (d.mode === "meet" || d.mode === "zoom" || toCalendar)) {
+    if (link) m.link = link;
+    else if (real && (d.mode === "meet" || d.mode === "zoom" || toCalendar)) {
       setBusy(true);
       const email = c.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email) ? c.email : null;
-      const r = await createMeetingAction({ mode: m.mode, title: m.title, start: m.start, minutes: m.minutes, notes: m.notes, client: { name: c.name, email }, calendar: toCalendar });
-      setBusy(false);
+      const r = await createMeetingAction({ mode: m.mode, title: m.title, start: m.start, minutes: m.minutes, notes: m.notes, client: { name: c.name, email }, calendar: toCalendar })
+        .catch(() => null).finally(() => setBusy(false));
+      if (!r) { setFailure("Lost connection. Check your calendar before trying again."); return; }
       if (!r.ok) { setFailure(r.message); return; }
       m = { ...m, ...(r.data.link && { link: r.data.link }), ...(r.data.googleEventId && { googleEventId: r.data.googleEventId }), ...(r.data.zoomId && { zoomId: r.data.zoomId }), ...(r.data.invited && { invited: true }) };
     }
@@ -283,9 +291,22 @@ function Scheduler({ now, list, onBack, onBooked }: { now: Date; list: Meeting[]
       <Label label="Where" group>
         <Chips items={meetingModes.map((m) => ({ id: m.id, label: m.label }))} value={d.mode} onChange={(v) => patch({ mode: v })} />
         {missing && (
-          <div className="mt-2.5 flex items-center gap-2 rounded-[10px] border border-dashed border-foreground/20 px-3 py-2.5 text-[12.5px]">
-            <Plug className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="min-w-0 flex-1">Connect {integrationName[missing]} to add a video link.</span>
-            <button type="button" onClick={connect} className="shrink-0 font-semibold text-primary">Connect</button>
+          <div className="mt-2.5 space-y-2 rounded-[14px] bg-muted/60 p-3 type-footnote">
+            {!real ? <button type="button" onClick={connect} className="font-semibold text-primary">Connect {integrationName[missing]}</button>
+              : !oauth ? <button type="button" onClick={() => void refreshConnections()} className="font-semibold text-primary">Check connection</button>
+              : oauth.configured[manual ? "google" : "zoom"] ? (
+                <>
+                  <a href={manual ? "/api/connect/google" : "/api/connect/zoom"} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-primary">
+                    <Plug className="h-4 w-4" />Connect {integrationName[missing]}
+                  </a>
+                  <p>Sign in on the new tab, then return here to finish booking.</p>
+                </>
+              ) : <p>Automatic {integrationName[missing]} links aren’t set up yet.</p>}
+            {manual && <>
+              <p><a className="font-semibold text-primary" href="https://meet.google.com/" target="_blank" rel="noopener noreferrer">Open Google Meet</a> to create a meeting for later, or use an existing room.</p>
+              <input aria-label="Google Meet link or code" className={fieldCls} placeholder="Meet link or abc-defg-hij" value={room} onChange={(e) => setRoom(e.target.value)} />
+              {blocked && (tried || room.trim()) && <p role="alert" className="text-destructive">Enter a Google Meet link or meeting code.</p>}
+            </>}
           </div>
         )}
       </Label>
@@ -300,9 +321,11 @@ function Scheduler({ now, list, onBack, onBooked }: { now: Date; list: Meeting[]
         <p className="flex items-start gap-2 text-[12px] text-muted-foreground">
           <CalendarPlus className="mt-px h-3.5 w-3.5 shrink-0" />
           {toCalendar ? <span>Goes into your Google Calendar{clients.find((x) => x.id === d.clientId)?.email ? " and the client gets an email invite" : ""}. It also shows in their portal.</span>
+            : manual ? <span>The link will appear in the client’s portal. No calendar invite will be sent.</span>
+            : real && (!oauth?.configured.google || conns["google-calendar"]) ? <span>Shows in the client’s portal.</span>
             : <span>Shows in the client's portal. <button type="button" onClick={connect} className="font-semibold text-primary">Connect Google Calendar</button> to email them an invite too.</span>}
         </p>
-        <InkBtn type="submit" full disabled={busy || (tried && (!!error || !!missing))}>{busy ? (d.mode === "zoom" ? "Creating Zoom meeting…" : d.mode === "meet" ? "Creating Google Meet…" : "Booking…") : "Book meeting"}</InkBtn>
+        <InkBtn type="submit" full disabled={busy || (tried && (!!error || blocked))}>{busy ? (d.mode === "zoom" ? "Creating Zoom meeting…" : d.mode === "meet" ? "Creating Google Meet…" : "Booking…") : "Book meeting"}</InkBtn>
       </div>
     </form>
   );

@@ -61,13 +61,31 @@ async function googleEvent(userId: string, m: MeetingInput, zoomLink: string | u
   const q = `conferenceDataVersion=1&sendUpdates=${m.client.email ? "all" : "none"}`;
   let ev = await api(`${CAL}?${q}`, token, { method: "POST", body: JSON.stringify(body) });
   const id = String(ev?.["id"] ?? "");
-  // Google sometimes finishes making the Meet room a moment later.
-  if (m.mode === "meet" && !ev?.["hangoutLink"] && id) {
-    await new Promise((r) => setTimeout(r, 1200));
-    ev = await api(`${CAL}/${encodeURIComponent(id)}`, token);
+  if (!id) throw new OAuthError("api_failed");
+  if (m.mode !== "meet") return { id, account, link: undefined };
+  // Conference creation is asynchronous. Keep checking the same event, never rebook it.
+  const eventUrl = `${CAL}/${encodeURIComponent(id)}`;
+  try {
+    for (const delay of [0, 600, 1200, 2400, 3600]) {
+      if (delay) {
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        ev = await api(eventUrl, token);
+      }
+      const data = ev?.["conferenceData"] as {
+        entryPoints?: { entryPointType: string; uri: string }[];
+        createRequest?: { status?: { statusCode?: string } };
+      } | undefined;
+      const link = ev?.["hangoutLink"] ?? data?.entryPoints?.find((point) => point.entryPointType === "video")?.uri;
+      if (typeof link === "string" && link.startsWith("https://meet.google.com/")) return { id, account, link };
+      if (data?.createRequest?.status?.statusCode === "failure") break;
+    }
+    throw new OAuthError("api_failed");
+  } catch (error) {
+    // Don't leave a linkless invite on the calendar when the user retries.
+    await api(`${eventUrl}?sendUpdates=${m.client.email ? "all" : "none"}`, token, { method: "DELETE" })
+      .catch(() => console.error("[meetings] incomplete event cleanup failed"));
+    throw error;
   }
-  const hangout = ev?.["hangoutLink"];
-  return { id, account, link: typeof hangout === "string" && hangout.startsWith("https://") ? hangout : undefined };
 }
 
 /** Creates the meeting on the connected accounts. Throws OAuthError when an account is missing or fails. */
