@@ -8,6 +8,7 @@ import { ClientMobileBar, ClientSidebar, ClientTopPill } from "@/components/port
 import { AmountDue, CurrentProject, Hello, SharedFiles } from "@/components/portal/ClientSections";
 import { ActionStack, Empty, Notifications, StatGrid } from "@/components/portal/HomeSections";
 import { Moments } from "@/components/portal/Moments";
+import { NextMeeting } from "@/components/portal/ClientMeetings";
 import { kitUi, useWelcome, welcomeOf, welcomeStore } from "@/lib/welcome";
 import { Tour } from "@/components/portal/Tour";
 import { useSession } from "@/lib/session";
@@ -42,7 +43,9 @@ export default function ClientOverview() {
 // Memoized: opening a sheet changes the URL, and the page behind shouldn't re-render for it.
 const OverviewBody = memo(function OverviewBody() {
   const session = useSession();
-  const { user, stats, project, milestones, amountDue, actions, updates, files } = useWorkspaceData().client;
+  const { user, stats, project, milestones, amountDue, actions, updates, files, meetings } = useWorkspaceData().client;
+  const hasMeetings = meetings.length > 0;
+  const n = (i: number) => String(i + (hasMeetings ? 1 : 0)).padStart(2, "0");
   return (
     <>
       <div className="sticky-top xl:h-0 xl:items-start"><ClientTopPill freelancer={user.freelancer} /></div>
@@ -55,12 +58,13 @@ const OverviewBody = memo(function OverviewBody() {
             {amountDue && <div data-tour="due" className={`min-w-0 ${project ? "lg:col-span-4" : "lg:col-span-12"}`}><AmountDue {...amountDue} /></div>}
           </div>
         ) : <div className="glass glass-thin rounded-[32px]"><Empty text="Your studio hasn't shared a project yet. It will show up here once they do." /></div>}
+        {hasMeetings && <NextMeeting no="01" />}
         <div className="gap-s grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 lg:gap-g">
-          <div data-tour="actions" className="flex min-w-0 lg:col-span-7"><ActionStack items={actions} no="01" title="Waiting on you" /></div>
-          <div className="flex min-w-0 lg:col-span-5"><Notifications items={updates} title="Latest updates" no="02" /></div>
+          <div data-tour="actions" className="flex min-w-0 lg:col-span-7"><ActionStack items={actions} no={n(1)} title="Waiting on you" /></div>
+          <div className="flex min-w-0 lg:col-span-5"><Notifications items={updates} title="Latest updates" no={n(2)} /></div>
         </div>
-        <div data-tour="moments"><Moments no="03" /></div>
-        {files.length > 0 && <SharedFiles items={files} no="04" />}
+        <div data-tour="moments"><Moments no={n(3)} /></div>
+        {files.length > 0 && <SharedFiles items={files} no={n(4)} />}
       </div>
     </>
   );

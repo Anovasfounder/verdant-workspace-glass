@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { WorkspaceDataContext } from "@/data/workspace";
 import { deviceSession, toClientWorkspace, type ClientView } from "@/lib/client-view";
 import { emptyPipeline } from "@/data/pipeline";
@@ -8,13 +8,16 @@ import { storeKeys } from "@/lib/session";
 import { pipelineStore } from "@/lib/pipeline-store";
 import { currentGeneration } from "@/lib/store";
 import { portalDocs } from "@/app/actions/documents";
+import { portalMeetingsAction } from "@/app/actions/device";
+import type { ClientMeeting } from "@/data/meetings";
 import { PortalLive } from "./useMessages";
 import { Gate } from "./Gate";
 
 /** The client portal for a device allowed in through a shared link (no Supabase account). */
 export function DevicePortal({ view, children }: { view: ClientView; children: ReactNode }) {
   const session = useMemo(() => deviceSession(view), [view]);
-  const data = useMemo(() => toClientWorkspace(view), [view]);
+  const [meetings, setMeetings] = useState<ClientMeeting[]>(view.meetings ?? []);
+  const data = useMemo(() => toClientWorkspace({ ...view, meetings }), [view, meetings]);
   const live = useMemo(() => ({ permissions: view.permissions }), [view.permissions]);
   const seeds = useMemo(() => ({
     [storeKeys.pipeline]: { ...emptyPipeline, docs: view.documents ?? [] },
@@ -25,6 +28,7 @@ export function DevicePortal({ view, children }: { view: ClientView; children: R
       <PortalLive.Provider value={live}>
         <WorkspaceDataContext.Provider value={data}>
           <DocsRefresh />
+          <MeetingsRefresh initial={view.meetings ?? []} onChange={setMeetings} />
           {children}
         </WorkspaceDataContext.Provider>
       </PortalLive.Provider>
@@ -51,6 +55,30 @@ function DocsRefresh() {
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("focus", onVisible); };
+  }, []);
+  return null;
+}
+
+/** Picks up meetings the studio books, moves or cancels while the portal is open. */
+function MeetingsRefresh({ initial, onChange }: { initial: ClientMeeting[]; onChange: (m: ClientMeeting[]) => void }) {
+  useEffect(() => {
+    let last = JSON.stringify(initial);
+    const pull = async () => {
+      if (document.hidden) return;
+      const list = await portalMeetingsAction().catch(() => null);
+      if (!list) return;
+      const next = JSON.stringify(list);
+      if (next === last) return;
+      last = next;
+      onChange(list);
+    };
+    const timer = setInterval(() => void pull(), 30_000);
+    const onVisible = () => { if (!document.hidden) void pull(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("focus", onVisible); };
+    // The first list comes with the page; later ones replace it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return null;
 }

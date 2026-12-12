@@ -68,3 +68,13 @@ describe("settings", () => {
     expect(yearlySaving(plans.find((p) => p.id === "free")!)).toBe(0);
   });
 });
+
+describe("meetings in the client portal", () => {
+  test("keeps only client-safe fields, and the link only while the meeting is on", async () => {
+    const { toClientMeetings } = await import("@/data/meetings");
+    const base: Meeting = { id: "x", clientId: "asha", clientName: "Asha", company: "Asha Foods", title: "Review", start: "2026-12-14T09:00:00Z", minutes: 30, mode: "meet", notes: "", status: "scheduled", link: "https://meet.google.com/abc", googleEventId: "evt", zoomId: "z" };
+    const [on] = toClientMeetings([base, { ...base, id: "y", clientId: "kunal" }], "asha");
+    expect(on).toEqual({ id: "x", title: "Review", start: base.start, minutes: 30, mode: "meet", status: "scheduled", link: "https://meet.google.com/abc" });
+    expect(toClientMeetings([{ ...base, status: "cancelled" }], "asha")[0]?.link).toBeUndefined();
+  });
+});

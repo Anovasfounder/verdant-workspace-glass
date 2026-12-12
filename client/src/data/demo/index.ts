@@ -3,6 +3,7 @@ import type { Session } from "@/lib/identity";
 import type { WorkspaceData } from "../workspace";
 import { notchFeeds } from "./notch";
 import * as r from "./records";
+import { seedMeetings, toClientMeetings } from "../meetings";
 
 export const demoWorkspace: WorkspaceData = {
   home: { stats: r.stats, actions: r.actions, notices: r.notices, goal: r.goal },
@@ -22,6 +23,7 @@ export const demoWorkspace: WorkspaceData = {
   tools: { clients: r.toolClients, projects: r.toolProjects, recent: r.recentDocs },
   client: {
     user: { ...r.clientUser, email: "asha@ashafoods.in" },
+    meetings: toClientMeetings(seedMeetings().map((m) => (m.mode === "meet" && m.status === "scheduled" ? { ...m, link: "https://meet.google.com/abc-defg-hij" } : m)), "asha"),
     today: r.clientToday,
     stats: r.clientStats,
     actions: r.clientActions,

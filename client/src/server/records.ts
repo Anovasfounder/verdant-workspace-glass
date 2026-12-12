@@ -117,6 +117,10 @@ const shapes = {
     notes: str,
     status: z.enum(["scheduled", "done", "cancelled", "no-show"]),
     outcome: str.optional(),
+    link: z.string().max(500).regex(/^https:\/\/[^\s]+$/).optional(),
+    googleEventId: z.string().max(200).optional(),
+    zoomId: z.string().max(40).optional(),
+    invited: z.boolean().optional(),
   }),
   tickets: z.object({
     id: key,

@@ -6,6 +6,7 @@ import { useEffect, useState, useTransition } from "react";
 import { deviceStatusAction, requestAccessAction } from "@/app/actions/device";
 import { AuthShell, PrimaryButton } from "@/components/auth/Auth";
 import type { DeviceStatus } from "@/server/client-access";
+import { LogoMark } from "@/components/brand/LogoMark";
 
 type Stage = { kind: "start" } | { kind: "waiting"; code: string } | { kind: "done"; status: DeviceStatus } | { kind: "error"; message: string };
 
@@ -14,7 +15,7 @@ type Stage = { kind: "start" } | { kind: "waiting"; code: string } | { kind: "do
  * links to build previews); "Continue" asks the studio to let this browser in, then we wait
  * for them to allow it, showing the code they will see too.
  */
-export function ClientJoin({ token, company, studio, pending }: { token: string; company: string; studio: string; pending: string | null }) {
+export function ClientJoin({ token, company, studio, logo = null, pending }: { token: string; company: string; studio: string; logo?: string | null; pending: string | null }) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>(pending ? { kind: "waiting", code: pending } : { kind: "start" });
   const [busy, start] = useTransition();
@@ -69,6 +70,10 @@ export function ClientJoin({ token, company, studio, pending }: { token: string;
 
   return (
     <AuthShell title={`${company}'s project portal`} sub={<>{who} shared this portal with you: progress, files and payments for your project, in one place.</>}>
+      <div className="mb-6 flex items-center gap-3">
+        <LogoMark logo={logo} name={who} className="h-12 w-12 rounded-[14px] text-[18px]" />
+        <span className="type-callout min-w-0 truncate font-semibold">{who}</span>
+      </div>
       <ul className="type-subhead mb-8 space-y-3">
         <li className="flex gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />No account or password needed.</li>
         <li className="flex gap-3"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{who} confirms it's you before this device can see anything.</li>

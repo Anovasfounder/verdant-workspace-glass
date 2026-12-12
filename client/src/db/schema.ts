@@ -28,6 +28,10 @@ export const workspaces = pgTable("workspaces", {
   ownerUserId: uuid("owner_user_id").notNull().unique(),
   /** The studio name clients see in their portal (kept in step with the owner's profile). */
   studio: text("studio").notNull().default(""),
+  /** Branding (Settings → Branding). Once set, the name is what clients see as the studio (drizzle/0016). */
+  brandName: text("brand_name").notNull().default(""),
+  /** The logo as a small data: URL (png, jpeg or webp, at most ~300 KB). */
+  brandLogo: text("brand_logo"),
   createdAt: created(),
 });
 

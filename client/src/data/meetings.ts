@@ -20,6 +20,13 @@ export interface Meeting {
   status: MeetingStatus;
   /** Written after the meeting (history). */
   outcome?: string | undefined;
+  /** Join link (Google Meet or Zoom), made on the studio's connected account. */
+  link?: string | undefined;
+  /** The Google Calendar event (the client's emailed invite) and the Zoom meeting, to cancel them. */
+  googleEventId?: string | undefined;
+  zoomId?: string | undefined;
+  /** True when the client was emailed a calendar invite. */
+  invited?: boolean | undefined;
 }
 
 export const meetingModes: { id: MeetingMode; label: string; hint: string; needs?: IntegrationId }[] = [
@@ -28,6 +35,22 @@ export const meetingModes: { id: MeetingMode; label: string; hint: string; needs
   { id: "call", label: "Phone call", hint: "You call the client" },
   { id: "office", label: "In person", hint: "At their office or yours" },
 ];
+/** A meeting as the client sees it in their portal (app.portal_meetings): no internal ids. */
+export interface ClientMeeting {
+  id: string; title: string; start: string; minutes: number; mode: MeetingMode; status: MeetingStatus;
+  notes?: string; outcome?: string;
+  /** Join link, only while the meeting is still on. */
+  link?: string;
+}
+
+/** The studio's meetings with one client, shaped like the portal's (used by /demo). */
+export const toClientMeetings = (list: Meeting[], clientId: string): ClientMeeting[] =>
+  list.filter((m) => m.clientId === clientId).map((m) => ({
+    id: m.id, title: m.title, start: m.start, minutes: m.minutes, mode: m.mode, status: m.status,
+    ...(m.notes && { notes: m.notes }), ...(m.outcome && { outcome: m.outcome }),
+    ...(m.link && m.status === "scheduled" && { link: m.link }),
+  }));
+
 export const modeLabel = Object.fromEntries(meetingModes.map((m) => [m.id, m.label])) as Record<MeetingMode, string>;
 
 export const durations = [15, 30, 45, 60, 90] as const;
@@ -56,21 +79,22 @@ export function seedMeetings(now: Date = new Date()): Meeting[] {
   ];
 }
 
-export const endOf = (m: Meeting) => new Date(m.start).getTime() + m.minutes * 60_000;
+type Timed = Pick<Meeting, "start" | "minutes" | "status">;
+export const endOf = (m: Pick<Meeting, "start" | "minutes">) => new Date(m.start).getTime() + m.minutes * 60_000;
 
 /** A scheduled meeting that has already ended counts as done. */
-export const effectiveStatus = (m: Meeting, now: Date = new Date()): MeetingStatus =>
+export const effectiveStatus = (m: Timed, now: Date = new Date()): MeetingStatus =>
   m.status === "scheduled" && endOf(m) <= now.getTime() ? "done" : m.status;
 
 /** Upcoming (still scheduled, not ended; soonest first) and history (everything else; newest first). */
-export function splitMeetings(list: Meeting[], now: Date = new Date()) {
+export function splitMeetings<T extends Timed>(list: T[], now: Date = new Date()) {
   const upcoming = list.filter((m) => effectiveStatus(m, now) === "scheduled").sort((a, b) => a.start.localeCompare(b.start));
   const history = list.filter((m) => effectiveStatus(m, now) !== "scheduled").sort((a, b) => b.start.localeCompare(a.start));
   return { upcoming, history };
 }
 
 /** True while the meeting is running (or starts within 10 minutes): shows "Join". */
-export const isLive = (m: Meeting, now: Date = new Date()) => {
+export const isLive = (m: Pick<Meeting, "start" | "minutes">, now: Date = new Date()) => {
   const s = new Date(m.start).getTime();
   return now.getTime() >= s - 10 * 60_000 && now.getTime() < endOf(m);
 };

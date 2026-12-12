@@ -1,13 +1,15 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, CalendarPlus, Check, Clock, MapPin, Phone, Plug, Video, X } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Check, Clock, Copy, Loader2, Mail, MapPin, Phone, Plug, Video, X } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import {
   countdown, dayLabel, draftStart, durations, effectiveStatus, groupBy, isLive, isoDay, meetingModes, modeLabel, monthLabel, splitMeetings,
   statusLabel, timeLabel, timePicks, titlePicks, validateDraft, type Meeting, type MeetingDraft, type MeetingMode, type MeetingStatus,
 } from "@/data/meetings";
 import { integrationName } from "@/data/settings";
-import { automationsStore, clientsStore, connectionsStore, meetingsStore } from "@/lib/session";
+import { automationsStore, clientsStore, meetingsStore } from "@/lib/session";
+import { useConnections, useRealOAuth } from "@/lib/connections";
+import { cancelMeetingAction, createMeetingAction } from "@/app/actions/meetings";
 import { uid } from "@/lib/store";
 import { DockPanel } from "./DockPanel";
 import { Chips, InkBtn, Label, QuickPicks, areaCls, fieldCls, intent } from "./Forms";
@@ -17,7 +19,9 @@ import { Segmented } from "./Widgets";
 /**
  * Meeting scheduler (quick dock): book a meeting with a client (who, when, how, optional
  * notes), see what's coming up, and look back through every meeting held.
- * Video meetings need Google Meet or Zoom connected (Settings → Connections).
+ * Video meetings need Google Meet or Zoom connected (Settings → Connections). On a real
+ * workspace booking creates the meeting on those accounts (a Meet or Zoom link, and a Google
+ * Calendar invite emailed to the client); the client sees it in their portal (app.portal_meetings).
  */
 type View = "upcoming" | "history" | "new";
 const modeIcon: Record<MeetingMode, typeof Video> = { meet: Video, zoom: Video, call: Phone, office: MapPin };
@@ -78,7 +82,21 @@ export function MeetingsPanel({ onClose }: { onClose: () => void }) {
 
 function Upcoming({ list, now, onNew }: { list: Meeting[]; now: Date; onNew: () => void }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<string | null>(null);
+  const [note, setNote] = useState("");
   const set = (id: string, status: MeetingStatus) => { haptic(12); meetingsStore.set((l) => l.map((m) => (m.id === id ? { ...m, status } : m))); setOpen(null); };
+  const cancel = async (m: Meeting) => {
+    setNote("");
+    if (m.googleEventId || m.zoomId) {
+      setCancelling(m.id);
+      const r = await cancelMeetingAction({ ...(m.googleEventId && { googleEventId: m.googleEventId }), ...(m.zoomId && { zoomId: m.zoomId }) });
+      setCancelling(null);
+      const failed = r.ok ? r.data : ["the meeting apps"];
+      if (failed.length) setNote(`Cancelled here, but couldn't remove it from ${failed.join(" and ")}. Remove it there too.`);
+    }
+    set(m.id, "cancelled");
+  };
+  const copy = (link: string) => { void navigator.clipboard?.writeText(link); setNote("Link copied"); };
   if (!list.length) return (
     <div className="flex flex-col items-center px-6 pb-6 pt-8 text-center">
       <GlossIcon name="calendar" className="!h-14 !w-14" />
@@ -89,6 +107,7 @@ function Upcoming({ list, now, onNew }: { list: Meeting[]; now: Date; onNew: () 
   );
   return (
     <div className="px-4 pb-4 pt-1">
+      {note && <p role="status" className="type-footnote mt-3 rounded-[12px] bg-foreground/[0.04] px-3 py-2">{note}</p>}
       {groupBy(list, (m) => dayLabel(m.start, now)).map((g) => (
         <section key={g.label} className="mt-3">
           <p className="mb-1.5 px-1 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{g.label}</p>
@@ -116,10 +135,12 @@ function Upcoming({ list, now, onNew }: { list: Meeting[]; now: Date; onNew: () 
                           <div className="border-t border-[var(--hairline)] px-3 pb-3 pt-2.5">
                             <p className="text-[12px] text-muted-foreground">{m.company} · {modeLabel[m.mode]} · {dayLabel(m.start, now)}, {timeLabel(m.start)}</p>
                             <p className={`mt-1.5 text-[12.5px] ${m.notes ? "" : "text-muted-foreground"}`}>{m.notes || "No notes."}</p>
-                            <div className="mt-3 flex gap-2">
-                              {(m.mode === "meet" || m.mode === "zoom") && <button onClick={() => window.open(m.mode === "meet" ? "https://meet.google.com/new" : "https://zoom.us/join", "_blank", "noopener")} className={`flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold ${live ? "bg-success text-primary-foreground" : "gloss-btn"}`}><Video className="h-3.5 w-3.5" />Join</button>}
+                            {m.invited && <p className="mt-1.5 flex items-center gap-1 text-[11.5px] text-muted-foreground"><Mail className="h-3 w-3" />Calendar invite emailed to {m.clientName.split(" ")[0]}</p>}
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              {m.link && <a href={m.link} target="_blank" rel="noopener noreferrer" className={`flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold ${live ? "bg-success text-primary-foreground" : "gloss-btn"}`}><Video className="h-3.5 w-3.5" />Join</a>}
+                              {m.link && <button onClick={() => copy(m.link!)} aria-label="Copy meeting link" className="capsule grid h-8 w-8 place-items-center"><Copy className="h-3.5 w-3.5" /></button>}
                               <button onClick={() => set(m.id, "done")} className="capsule flex h-8 items-center gap-1.5 px-3 text-[12px] font-medium"><Check className="h-3.5 w-3.5" />Mark held</button>
-                              <button onClick={() => set(m.id, "cancelled")} className="ml-auto flex h-8 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground hover:text-destructive"><X className="h-3.5 w-3.5" />Cancel</button>
+                              <button onClick={() => void cancel(m)} disabled={cancelling === m.id} className="ml-auto flex h-8 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground hover:text-destructive disabled:opacity-60">{cancelling === m.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <X className="h-3.5 w-3.5" />}Cancel</button>
                             </div>
                           </div>
                         </motion.div>
@@ -171,7 +192,7 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
                   </div>
                   {editing === m.id ? (
                     <form onSubmit={(e) => { e.preventDefault(); save(m.id); }} className="mt-2 flex gap-2">
-                      <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="What was agreed?" aria-label="Meeting outcome" className={`${fieldCls} !h-10 min-w-0 flex-1 !text-[13px]`} />
+                      <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="What was agreed? (your client sees this)" aria-label="Meeting outcome" className={`${fieldCls} !h-10 min-w-0 flex-1 !text-[13px]`} />
                       <button aria-label="Save" className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-ink text-ink-foreground"><Check className="h-4 w-4" /></button>
                     </form>
                   ) : m.outcome ? (
@@ -194,8 +215,11 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
 
 function Scheduler({ now, list, onBack, onBooked }: { now: Date; list: Meeting[]; onBack: () => void; onBooked: (m: Meeting) => void }) {
   const clients = clientsStore.use().filter((c) => c.status !== "past");
-  const conns = connectionsStore.use();
+  const conns = useConnections();
+  const real = useRealOAuth();
   const autos = automationsStore.use();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
   const { open: openSheet } = useSheet();
   const days = useMemo(() => Array.from({ length: 6 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)), [now]);
   const [d, setD] = useState<MeetingDraft>({ clientId: "", date: isoDay(days[1]!), time: "11:30", minutes: 30, mode: conns["google-meet"] ? "meet" : "call", title: "", notes: "" });
@@ -207,17 +231,26 @@ function Scheduler({ now, list, onBack, onBooked }: { now: Date; list: Meeting[]
   const toCalendar = !!conns["google-calendar"] && autos["meeting-scheduler"] !== false;
   const connect = () => { intent.set("settings:connections"); openSheet("settings"); };
 
-  const book = () => {
-    setTried(true);
-    if (error || missing) return;
+  const book = async () => {
+    setTried(true); setFailure("");
+    if (error || missing || busy) return;
     const c = clients.find((x) => x.id === d.clientId)!;
-    const m: Meeting = { id: uid("m"), clientId: c.id, clientName: c.name, company: c.company, title: d.title.trim() || "Catch-up", start: draftStart(d)!.toISOString(), minutes: d.minutes, mode: d.mode, notes: d.notes.trim(), status: "scheduled" };
+    let m: Meeting = { id: uid("m"), clientId: c.id, clientName: c.name, company: c.company, title: d.title.trim() || "Catch-up", start: draftStart(d)!.toISOString(), minutes: d.minutes, mode: d.mode, notes: d.notes.trim(), status: "scheduled" };
+    // A real workspace makes the meeting on the connected accounts first: no link, no booking.
+    if (real && (d.mode === "meet" || d.mode === "zoom" || toCalendar)) {
+      setBusy(true);
+      const email = c.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email) ? c.email : null;
+      const r = await createMeetingAction({ mode: m.mode, title: m.title, start: m.start, minutes: m.minutes, notes: m.notes, client: { name: c.name, email }, calendar: toCalendar });
+      setBusy(false);
+      if (!r.ok) { setFailure(r.message); return; }
+      m = { ...m, ...(r.data.link && { link: r.data.link }), ...(r.data.googleEventId && { googleEventId: r.data.googleEventId }), ...(r.data.zoomId && { zoomId: r.data.zoomId }), ...(r.data.invited && { invited: true }) };
+    }
     meetingsStore.set((l) => [...l, m]);
     haptic(16); onBooked(m);
   };
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); book(); }} className="space-y-5 px-5 pb-5 pt-4">
+    <form onSubmit={(e) => { e.preventDefault(); void book(); }} className="space-y-5 px-5 pb-5 pt-4">
       <button type="button" onClick={onBack} className="-mt-1 flex items-center gap-1 text-[12.5px] font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="h-3.5 w-3.5" />Meetings</button>
 
       <Label label="With which client?" group error={tried && !d.clientId ? "Pick a client." : undefined}>
@@ -257,18 +290,19 @@ function Scheduler({ now, list, onBack, onBooked }: { now: Date; list: Meeting[]
         )}
       </Label>
 
-      <Label label="Notes" hint="Optional">
+      <Label label="Notes" hint="Optional · your client sees these">
         <textarea value={d.notes} onChange={(e) => patch({ notes: e.target.value })} rows={3} placeholder="Agenda, links, things to bring…" className={areaCls} />
       </Label>
 
       <div className="space-y-3">
         {tried && error && d.clientId && <p role="alert" className="type-footnote text-destructive">{error}</p>}
+        {failure && <p role="alert" className="type-footnote text-destructive">{failure}</p>}
         <p className="flex items-start gap-2 text-[12px] text-muted-foreground">
           <CalendarPlus className="mt-px h-3.5 w-3.5 shrink-0" />
-          {toCalendar ? <span>Goes into Google Calendar with an invite for the client.</span>
-            : <span>Saved here only. <button type="button" onClick={connect} className="font-semibold text-primary">Connect Google Calendar</button> to send invites.</span>}
+          {toCalendar ? <span>Goes into your Google Calendar{clients.find((x) => x.id === d.clientId)?.email ? " and the client gets an email invite" : ""}. It also shows in their portal.</span>
+            : <span>Shows in the client's portal. <button type="button" onClick={connect} className="font-semibold text-primary">Connect Google Calendar</button> to email them an invite too.</span>}
         </p>
-        <InkBtn type="submit" full disabled={tried && (!!error || !!missing)}>Book meeting</InkBtn>
+        <InkBtn type="submit" full disabled={busy || (tried && (!!error || !!missing))}>{busy ? (d.mode === "zoom" ? "Creating Zoom meeting…" : d.mode === "meet" ? "Creating Google Meet…" : "Booking…") : "Book meeting"}</InkBtn>
       </div>
     </form>
   );

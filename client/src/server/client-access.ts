@@ -142,5 +142,20 @@ export async function clientView(secret: string): Promise<ClientView | null> {
   if (!view) return null;
   // The studio's UPI / bank details (drizzle/0015); an older database simply has none.
   const m = await db().execute(sql`select app.portal_methods(${hash}) as methods`).catch(() => null);
-  return { ...view, methods: (m?.rows[0] as { methods?: ClientView["methods"] } | undefined)?.methods ?? [] };
+  // Branding and meetings (drizzle/0016); an older database simply has none.
+  const bm = await db().execute(sql`select app.portal_brand(${hash}) as brand, app.portal_meetings(${hash}) as meetings`).catch(() => null);
+  const extra = bm?.rows[0] as { brand?: ClientView["brand"]; meetings?: ClientView["meetings"] } | undefined;
+  return { ...view, methods: (m?.rows[0] as { methods?: ClientView["methods"] } | undefined)?.methods ?? [], brand: extra?.brand ?? null, meetings: extra?.meetings ?? [] };
+}
+
+/** The client's meetings as they are now (the studio may have booked or cancelled one). */
+export async function deviceMeetings(secret: string): Promise<NonNullable<ClientView["meetings"]>> {
+  const r = await db().execute(sql`select app.portal_meetings(${await sha256(secret)}) as list`);
+  return ((r.rows[0] as { list: ClientView["meetings"] | null } | undefined)?.list) ?? [];
+}
+
+/** The studio's logo for a portal link, shown on the link screen before the device is allowed in. */
+export async function linkLogo(token: string): Promise<string | null> {
+  const r = await db().execute(sql`select app.link_logo(${await sha256(token)}) as logo`).catch(() => null);
+  return ((r?.rows[0] as { logo: string | null } | undefined)?.logo) ?? null;
 }

@@ -21,6 +21,10 @@ export interface ClientView {
   documents?: import("@/data/pipeline").PDoc[];
   /** How to pay the studio (UPI, bank, QR), only with "payments". */
   methods?: import("@/data/money").PayMethod[];
+  /** The studio's branding (app.portal_brand): the name wins over `studio`, plus the logo. */
+  brand?: { name: string; logo: string | null } | null;
+  /** Meetings booked with this client (app.portal_meetings). */
+  meetings?: import("@/data/meetings").ClientMeeting[];
   studio: string;
   permissions: string[];
   client: { id: string; name: string; company: string; email: string };
@@ -45,7 +49,10 @@ export function deviceSession(v: ClientView): Session {
 }
 
 export function toClientWorkspace(v: ClientView, now = new Date()): WorkspaceData {
-  const studio = v.studio || "Your studio";
+  const studio = v.brand?.name || v.studio || "Your studio";
+  const meetings = v.meetings ?? [];
+  const nextMeeting = meetings.filter((m) => m.status === "scheduled" && new Date(m.start).getTime() + m.minutes * 60_000 > now.getTime())
+    .sort((a, b) => a.start.localeCompare(b.start))[0];
   const p = v.projects.find((x) => x.status !== "completed") ?? v.projects[0] ?? null;
   const summary = p && {
     name: p.name, progress: projectProgress(p),
@@ -86,14 +93,15 @@ export function toClientWorkspace(v: ClientView, now = new Date()): WorkspaceDat
     ...emptyWorkspace,
     client: {
       ...emptyWorkspace.client,
-      user: { name: v.client.name, company: v.client.company, freelancer: studio, email: v.client.email },
+      user: { name: v.client.name, company: v.client.company, freelancer: studio, email: v.client.email, logo: v.brand?.logo ?? null },
+      meetings,
       today: now,
       milestones: steps,
       project: summary,
       amountDue: due ? { amount: due.amount, invoice: due.label, due: due.date, paid } : null,
     },
     clientProjects: {
-      project: summary && { ...summary, freelancer: studio, lead: p?.lead ?? studio, nextCall: "" },
+      project: summary && { ...summary, freelancer: studio, lead: p?.lead ?? studio, nextCall: nextMeeting ? new Date(nextMeeting.start).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "" },
       phases,
       ...(p?.stageDetails && { requirements }),
       deliverables: [],

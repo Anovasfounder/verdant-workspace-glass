@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Check, ChevronDown, CircleCheck, Download, LifeBuoy, Loader2, Mail, MessageCircle, Plug, Search, Send, Smartphone, Zap } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import {
@@ -7,24 +7,51 @@ import {
   type Cycle, type Integration, type Plan, type SupportTopic,
 } from "@/data/settings";
 import { automationsStore, connectionsStore, subscriptionStore, ticketsStore } from "@/lib/session";
+import { providerOf, refreshConnections, startConnect, useConnections, useOAuthState } from "@/lib/connections";
+import { disconnectAction } from "@/app/actions/meetings";
+import { Branding } from "./Branding";
 import { GhostBtn, InkBtn, Label, Modal, Chips, areaCls, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
 import { SectionHead, Segmented, Switch, Toast, Widget, springy } from "./Widgets";
 
 /**
- * Settings sheet (opened from the profile menu). Three tabs:
- * Connections (apps + the automations built on them), Plan & billing (the Quicklee
- * subscription) and Support. Front-end only: everything is saved in local stores.
+ * Settings sheet (opened from the profile menu). Four tabs:
+ * Connections (apps + the automations built on them; Google and Zoom connect for real
+ * through OAuth, the rest are local stand-ins), Branding (name and logo clients see),
+ * Plan & billing (the Quicklee subscription) and Support.
  */
-type Tab = "connections" | "plan" | "support";
+type Tab = "connections" | "branding" | "plan" | "support";
 const tabs: { id: Tab; label: string; icon: GlossName; sub: string }[] = [
   { id: "connections", label: "Connections", icon: "connections", sub: "Apps and automations" },
+  { id: "branding", label: "Branding", icon: "wand", sub: "Your name and logo in client portals" },
   { id: "plan", label: "Plan & billing", icon: "wallet", sub: "Your Quicklee subscription" },
   { id: "support", label: "Support", icon: "chat", sub: "Help, questions and requests" },
 ];
 
 /** Other parts of the app open a tab directly: intent.set("settings:plan"). */
-const takeTab = (): Tab => (intent.take("settings:plan") ? "plan" : intent.take("settings:support") ? "support" : (intent.take("settings:connections"), "connections"));
+const takeTab = (): Tab => (intent.take("settings:plan") ? "plan" : intent.take("settings:support") ? "support" : intent.take("settings:branding") ? "branding" : (intent.take("settings:connections"), "connections"));
+
+/** What the Google / Zoom sign-in came back with (/?sheet=settings&connect=google&result=ok). */
+const connectResult: Record<string, (app: string) => string> = {
+  ok: (a) => `${a} connected`,
+  cancelled: (a) => `${a} wasn't connected`,
+  expired: () => "That sign-in took too long. Try connecting again.",
+  not_configured: (a) => `${a} isn't set up on this server yet`,
+  signed_out: () => "You were signed out. Sign in and connect again.",
+  failed: (a) => `Couldn't connect ${a}. Try again.`,
+};
+function useConnectResult(onToast: (m: string) => void) {
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const p = url.searchParams.get("connect"), result = url.searchParams.get("result");
+    if (!p || !result) return;
+    url.searchParams.delete("connect"); url.searchParams.delete("result");
+    window.history.replaceState(window.history.state, "", url);
+    const app = p === "zoom" ? "Zoom" : "Google Calendar & Meet";
+    onToast((connectResult[result] ?? connectResult["failed"]!)(app));
+    void refreshConnections();
+  }, [onToast]);
+}
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
@@ -32,13 +59,14 @@ export function SettingsPage() {
   const [tab, setTab] = useState<Tab>(takeTab);
   const [toast, setToast] = useState<string | null>(null);
   const meta = tabs.find((t) => t.id === tab)!;
+  useConnectResult(setToast);
   return (
     <>
       <SectionHead eyebrow="Account" title="Settings" sub={meta.sub}
         right={<Segmented id="settings-tabs" value={tab} onChange={setTab} items={tabs.map((t) => ({ id: t.id, label: t.label }))} />} />
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
-          {tab === "connections" ? <Connections onToast={setToast} /> : tab === "plan" ? <Billing onToast={setToast} /> : <Support onToast={setToast} />}
+          {tab === "connections" ? <Connections onToast={setToast} /> : tab === "branding" ? <Branding onToast={setToast} /> : tab === "plan" ? <Billing onToast={setToast} /> : <Support onToast={setToast} />}
         </motion.div>
       </AnimatePresence>
       <Toast msg={toast} onDone={() => setToast(null)} />
@@ -49,7 +77,8 @@ export function SettingsPage() {
 /* ================= Connections ================= */
 
 function Connections({ onToast }: { onToast: (m: string) => void }) {
-  const conns = connectionsStore.use();
+  const conns = useConnections();
+  const real = useOAuthState();
   const on = automationsStore.use();
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -60,14 +89,30 @@ function Connections({ onToast }: { onToast: (m: string) => void }) {
 
   const connect = (i: Integration) => {
     if (busy) return;
-    haptic(); setBusy(i.id);
+    haptic();
+    const p = providerOf[i.id];
+    if (real && p) {
+      // Google and Zoom: their real sign-in page, then back here.
+      if (!real.configured[p]) { onToast(`${i.name} isn't set up on this server yet`); return; }
+      setBusy(i.id); startConnect(p); return;
+    }
+    setBusy(i.id);
     // Stands in for the app's own sign-in window.
     setTimeout(() => {
       connectionsStore.set((c) => ({ ...c, [i.id]: { at: new Date().toISOString().slice(0, 10), account: "arjun@arjunstudio.in" } }));
       setBusy(null); onToast(`${i.name} connected`);
     }, 900);
   };
-  const disconnect = (i: Integration) => {
+  const disconnect = async (i: Integration) => {
+    const p = providerOf[i.id];
+    if (real && p) {
+      setBusy(i.id);
+      const r = await disconnectAction(p);
+      await refreshConnections();
+      setBusy(null); setManage(null);
+      onToast(r.ok ? (p === "google" ? "Google Calendar & Meet disconnected" : `${i.name} disconnected`) : r.message);
+      return;
+    }
     connectionsStore.set((c) => { const n = { ...c }; delete n[i.id]; return n; });
     setManage(null); onToast(`${i.name} disconnected`);
   };
@@ -165,7 +210,7 @@ function Connections({ onToast }: { onToast: (m: string) => void }) {
       <AnimatePresence>
         {manage && (
           <Modal label={`Manage ${manage.name}`} title={manage.name} sub="Connection" icon={<Plug />} onClose={() => setManage(null)}
-            footer={<><GhostBtn onClick={() => disconnect(manage)}>Disconnect</GhostBtn><span className="flex-1" /><InkBtn onClick={() => setManage(null)}>Done</InkBtn></>}>
+            footer={<><GhostBtn disabled={!!busy} onClick={() => void disconnect(manage)}>{busy === manage.id ? "Disconnecting…" : "Disconnect"}</GhostBtn><span className="flex-1" /><InkBtn onClick={() => setManage(null)}>Done</InkBtn></>}>
             <ManageBody i={manage} />
           </Modal>
         )}
@@ -175,7 +220,7 @@ function Connections({ onToast }: { onToast: (m: string) => void }) {
 }
 
 function ManageBody({ i }: { i: Integration }) {
-  const c = connectionsStore.use()[i.id];
+  const c = useConnections()[i.id];
   const on = automationsStore.use();
   const uses = automations.filter((a) => a.needs === i.id);
   return (

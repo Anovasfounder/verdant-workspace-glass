@@ -18,6 +18,7 @@ import type { Post, PublicPage, ReviewAsk, Testimonial } from "./marketing";
 import type { ClientRequest, Funds, PayMethod, Payment, Revenue, SentItem, Withdrawal } from "./money";
 import type { RecentDoc, ToolClient, ToolProject } from "./tools";
 import type { Moment } from "./welcome";
+import type { ClientMeeting } from "./meetings";
 
 export type NotchItem = { top: string; main: string };
 export interface Todo { id: string; text: string; done: boolean }
@@ -44,7 +45,9 @@ export interface WorkspaceData {
   /** Client portal. */
   client: {
     /** Who is signed in, their company and the studio they work with. */
-    user: { name: string; company: string; freelancer: string; email: string };
+    user: { name: string; company: string; freelancer: string; email: string; /** The studio's logo (Settings → Branding), a data: URL. */ logo?: string | null };
+    /** Meetings the studio booked with this client (upcoming and past). */
+    meetings: ClientMeeting[];
     /** The client portal's "today" (sample data is written as of a fixed day). */
     today: Date;
     stats: Stat[];
@@ -91,6 +94,7 @@ export const emptyWorkspace: WorkspaceData = {
   tools: { clients: [], projects: [], recent: [] },
   client: {
     user: { name: "", company: "", freelancer: "", email: "" },
+    meetings: [],
     today: new Date(),
     stats: [], actions: [], updates: [], milestones: [],
     project: null, amountDue: null, files: [],

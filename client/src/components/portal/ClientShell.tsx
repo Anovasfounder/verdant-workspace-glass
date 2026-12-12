@@ -8,6 +8,7 @@ import { BellMenu, ProfileMenu } from "./TopMenus";
 import { useSession } from "@/lib/session";
 import { Dock, type DockItem } from "./Dock";
 import { kitUi } from "@/lib/welcome";
+import { LogoMark } from "@/components/brand/LogoMark";
 
 // Overview is the client's one real page; the rest open as sheets over it.
 const nav: { id: string; label: string; gloss: GlossName }[] = [
@@ -16,6 +17,7 @@ const nav: { id: string; label: string; gloss: GlossName }[] = [
   { id: "documents", label: "Documents", gloss: "documents" },
   { id: "payments", label: "Payments", gloss: "wallet" },
   { id: "messages", label: "Messages", gloss: "chat" },
+  { id: "meetings", label: "Meetings", gloss: "calendar" },
 ];
 
 function NavIcon({ gloss }: { gloss: GlossName }) {
@@ -52,13 +54,13 @@ export function ClientMobileBar() {
 }
 
 export function ClientTopPill({ freelancer }: { freelancer: string }) {
-  const { activity } = useWorkspaceData();
+  const { activity, client } = useWorkspaceData();
   return (
     <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.4 }}
       className="glass glass-thin flex w-full min-w-0 items-center gap-1.5 rounded-full p-1.5 sm:w-auto">
       <span className="flex min-w-0 flex-1 items-center gap-2.5 px-2">
-        <span className="bg-success grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-semibold text-primary-foreground">{(freelancer[0] ?? "S").toUpperCase()}</span>
-        <span className="min-w-0"><span className="block text-[11px] leading-none text-muted-foreground">Your studio</span><span className="block truncate text-[13px] font-semibold">{freelancer || "Not connected yet"}</span></span>
+        <LogoMark logo={client.user.logo} name={freelancer || "Studio"} className="h-8 w-8 rounded-full text-[13px]" />
+        <span className="min-w-0 truncate text-[13px] font-semibold">{freelancer || "Not connected yet"}</span>
       </span>
       <BellMenu items={activity.client} account={`Updates from ${freelancer || "your studio"}`} label="Updates" audience="client" />
       <ClientProfileMenu />

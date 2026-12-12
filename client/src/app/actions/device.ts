@@ -9,7 +9,7 @@ import { redirect } from "next/navigation";
 import { dbConfigured } from "@/db/client";
 import { deviceLabel, placeFrom } from "@/lib/device-label";
 import { hit } from "@/lib/rate-limit";
-import { DEVICE_COOKIE, deviceState, requestDevice, TOKEN_RE, type DeviceStatus } from "@/server/client-access";
+import { DEVICE_COOKIE, deviceMeetings, deviceState, requestDevice, TOKEN_RE, type DeviceStatus } from "@/server/client-access";
 import { MAX_MESSAGE, type Message } from "@/lib/messages";
 import { deviceMarkRead, deviceMessages, deviceSend } from "@/server/messages";
 
@@ -97,4 +97,17 @@ export async function portalSendAction(input: unknown): Promise<PortalResult<Mes
 
 export async function portalReadAction(): Promise<PortalResult<null>> {
   return portal((s) => deviceMarkRead(s));
+}
+
+/* ---------------- meetings (the client's side) ---------------- */
+
+/** The meetings the studio booked with this client, as they are now. Null when it can't be read. */
+export async function portalMeetingsAction(): Promise<import("@/data/meetings").ClientMeeting[] | null> {
+  const secret = await deviceSecret();
+  if (!secret || !dbConfigured) return null;
+  try {
+    return await deviceMeetings(secret);
+  } catch {
+    return null;
+  }
 }

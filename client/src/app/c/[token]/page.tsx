@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { ClientJoin, PortalMessage } from "@/components/portal/ClientJoin";
 import { dbConfigured } from "@/db/client";
 import { siteLocked } from "@/lib/site";
-import { DEVICE_COOKIE, deviceState, linkInfo } from "@/server/client-access";
+import { DEVICE_COOKIE, deviceState, linkInfo, linkLogo } from "@/server/client-access";
 
 export const metadata = {
   title: "Your project portal · Quicklee",
@@ -24,5 +24,5 @@ export default async function Page({ params }: { params: Promise<{ token: string
   const state = secret ? await deviceState(secret) : null;
   const same = state && state.company === link.company && state.studio === link.studio;
   if (same && state.status === "approved") redirect("/portal");
-  return <ClientJoin token={token} company={link.company} studio={link.studio} pending={same && state.status === "pending" ? state.code : null} />;
+  return <ClientJoin token={token} company={link.company} studio={link.studio} logo={await linkLogo(token)} pending={same && state.status === "pending" ? state.code : null} />;
 }

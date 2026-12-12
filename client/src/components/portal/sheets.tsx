@@ -36,6 +36,7 @@ const Profile = lazyNamed(() => import("./Profile"), "ProfilePage");
 const CDocs = lazyNamed<{ top: ReactNode; freelancer: string }>(() => import("./ClientDocuments"), "DocumentsPage");
 const Payments = lazyNamed(() => import("./ClientPayments"), "PaymentsPage");
 const Messages = lazyNamed(() => import("./ClientMessages"), "MessagesPage");
+const CMeetings = lazyNamed(() => import("./ClientMeetings"), "MeetingsPage");
 
 export const freelancerSheets: SheetDef[] = [
   { id: "projects", title: "Projects", eyebrow: "Work", skeleton: "clients", preload: WorkProjects.preload, render: () => guard("projects", "clients", <WorkProjects.C />) },
@@ -59,6 +60,7 @@ export const clientSheets = (user: { company: string; freelancer: string }): She
   { id: "documents", title: "Documents", eyebrow: user.company || "Client portal", skeleton: "client-documents", preload: CDocs.preload, render: () => wrap("client-documents", <CDocs.C top={null} freelancer={user.freelancer} />) },
   { id: "payments", title: "Payments", eyebrow: user.company || "Client portal", preload: Payments.preload, render: () => wrap("payments", <Payments.C />) },
   { id: "messages", title: "Messages", eyebrow: user.company || "Client portal", preload: Messages.preload, render: () => wrap("messages", <Messages.C />) },
+  { id: "meetings", title: "Meetings", eyebrow: user.company || "Client portal", skeleton: "clients", preload: CMeetings.preload, render: () => wrap("clients", <CMeetings.C />) },
 ];
 
 export const sheetSearch = (s: Record<string, unknown>): { sheet?: string } => (typeof s["sheet"] === "string" && s["sheet"] ? { sheet: s["sheet"] } : {});

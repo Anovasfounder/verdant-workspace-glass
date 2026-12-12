@@ -27,7 +27,7 @@ describe("client portal from a shared link", () => {
 
   it("shows the client's live project", () => {
     const w = toClientWorkspace(view);
-    expect(w.client.user).toEqual({ name: "Asha Rao", company: "Asha Foods", freelancer: "Arjun Studio", email: "asha@ashafoods.in" });
+    expect(w.client.user).toEqual({ name: "Asha Rao", company: "Asha Foods", freelancer: "Arjun Studio", email: "asha@ashafoods.in", logo: null });
     expect(w.client.project).toEqual({ name: "Online store", progress: 55, start: "2 Nov", due: "12 Jan", revisionsUsed: 1, revisionsIncluded: 3 });
     expect(w.clientProjects.project?.lead).toBe("Priya Nair");
   });
@@ -168,5 +168,29 @@ describe("approval prompt details", () => {
     expect(placeFrom("New%20Delhi", "IN")).toBe("New Delhi, IN");
     expect(placeFrom(null, null)).toBe("");
     expect(placeFrom("%E0%A4", "IN")).toBe("IN");
+  });
+});
+
+describe("client portal branding and meetings", () => {
+  it("shows the studio's brand name and logo when set", () => {
+    const logo = "data:image/png;base64,AAAA";
+    const w = toClientWorkspace({ ...view, brand: { name: "Arjun Design Co", logo } });
+    expect(w.client.user.freelancer).toBe("Arjun Design Co");
+    expect(w.client.user.logo).toBe(logo);
+    expect(w.clientPayments.project?.freelancer).toBe("Arjun Design Co");
+  });
+  it("falls back to the studio name without a brand", () => {
+    expect(toClientWorkspace({ ...view, brand: null }).client.user.freelancer).toBe(view.studio);
+  });
+  it("passes meetings through and names the next call", () => {
+    const now = new Date("2026-12-12T09:00:00Z");
+    const meetings = [
+      { id: "a", title: "Old", start: "2026-12-01T09:00:00Z", minutes: 30, mode: "call" as const, status: "done" as const },
+      { id: "b", title: "Review", start: "2026-12-14T09:00:00Z", minutes: 30, mode: "meet" as const, status: "scheduled" as const, link: "https://meet.google.com/x" },
+    ];
+    const w = toClientWorkspace({ ...view, meetings }, now);
+    expect(w.client.meetings).toHaveLength(2);
+    expect(w.clientProjects.project?.nextCall).not.toBe("");
+    expect(toClientWorkspace({ ...view, meetings: [meetings[0]!] }, now).clientProjects.project?.nextCall).toBe("");
   });
 });

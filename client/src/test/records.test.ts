@@ -60,3 +60,9 @@ it("supports partial settings and protects the integration allowlist", () => {
     writes.safeParse([row("automations", "single", { unknown: true })]).success,
   ).toBe(false);
 });
+
+it("saves a meeting's join link and provider ids, but only an https link", () => {
+  const meeting = { id: "m-1", clientId: "c1", clientName: "Asha", company: "Asha Foods", title: "Review", start: "2026-12-14T09:00:00.000Z", minutes: 30, mode: "meet", notes: "", status: "scheduled", link: "https://meet.google.com/abc-defg-hij", googleEventId: "evt123", invited: true };
+  expect(writes.safeParse([row("meetings", "m-1", meeting)]).success).toBe(true);
+  expect(writes.safeParse([row("meetings", "m-1", { ...meeting, link: "javascript:alert(1)" })]).success).toBe(false);
+});
