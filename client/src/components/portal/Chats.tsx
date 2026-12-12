@@ -8,6 +8,7 @@ import { usesServerData } from "@/lib/store";
 import { useClientsWithProjects } from "@/lib/session";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform, type PanInfo } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Check, CheckCheck, ChevronDown, Clock, Flag, IndianRupee, MessageCircle, Pin, RefreshCcw, Search, X } from "lucide-react";
 import { useWorkspaceData } from "@/data/workspace";
 import { kindMeta, type ChatKind, type ChatMsg, type Thread } from "@/data/chats";
@@ -245,6 +246,9 @@ export function ChatsPage({ top }: { top: ReactNode }) {
   const list = useMemo(() => threads
     .filter((t) => (tab === "all" || t.messages.some((m) => m.kind === tab)) && `${t.name} ${t.company} ${t.project}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.unread - a.unread), [threads, tab, q]);
+  // ?chat=<client id> (from a document's payment proof) opens that conversation.
+  const wanted = useSearchParams().get("chat");
+  useEffect(() => { if (wanted && threads.some((t) => t.id === wanted)) { setOpenId(wanted); setMobileOpen(true); } }, [wanted, threads.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = threads.find((t) => t.id === openId);
   const patch = (id: string, f: (t: Thread) => Thread) => setThreads((ts) => ts.map((t) => (t.id === id ? f(t) : t)));
 

@@ -14,6 +14,8 @@ import { Celebrate, MiniGift, type Celebration } from "./Gifts";
 import { kitUi } from "@/lib/welcome";
 import { clientsStore, useSession } from "@/lib/session";
 import { downloadStandIn } from "@/lib/download";
+import { docOpener, usePipeline } from "@/lib/pipeline-store";
+import { clientAction, docsForClient } from "@/data/pipeline";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -109,7 +111,7 @@ export function CurrentProject({ p, steps }: { p: ClientProjectSummary; steps: M
           </div>
           <div className="flex flex-wrap gap-2">
             {latest && <ActionPill label="Preview" icon={<Eye className="h-4 w-4" />} />}
-            {rev.send && p.revisionsIncluded > 0 && <ActionPill label={left > 0 ? "Request a change" : "No change rounds left"} icon={<PenLine className="h-4 w-4" />} onClick={() => setSheet(true)} disabled={left <= 0} />}
+            {rev.send && <ActionPill label={!p.revisionsIncluded || left > 0 ? "Request a change" : "No change rounds left"} icon={<PenLine className="h-4 w-4" />} onClick={() => setSheet(true)} disabled={p.revisionsIncluded > 0 && left <= 0} />}
             {(canApprove || approved) && <ActionPill tone="primary" label={approved ? "Approved" : "Approve"} icon={<Check className="h-4 w-4" strokeWidth={3} />} onClick={approve} />}
             <Celebrate c={cele} onDone={() => setCele(null)} />
           </div>
@@ -155,10 +157,12 @@ export function AmountDue({ amount, invoice, due, paid }: { amount: number; invo
   const { client, clientPayments: { plan } } = useWorkspaceData();
   const total = amount + paid;
   const days = due ? daysUntil(due, client.today) : null;
-  // A real portal can't take money yet: the button opens Payments (plan + how to pay) instead
-  // of pretending. /demo keeps the sample payment.
+  // A real portal: the button opens the invoice to pay (the studio's UPI / bank details and
+  // "I've paid"), or Payments when no invoice is waiting. /demo keeps the sample payment.
   const live = !!usePortalLive();
   const { open } = useSheet();
+  const trail = usePipeline();
+  const toPay = docsForClient(trail, client.user.company).find((d) => clientAction(d) === "pay");
   const studio = client.user.freelancer || "your studio";
   return (
     <motion.section {...rise(5)} className="nest-card glass glass-thin tint-lime h-full">
@@ -200,9 +204,9 @@ export function AmountDue({ amount, invoice, due, paid }: { amount: number; invo
           </ul>
         </div>
         {live ? (
-          <motion.button whileTap={{ scale: 0.97 }} onClick={() => open("payments")}
+          <motion.button whileTap={{ scale: 0.97 }} onClick={() => (toPay ? docOpener.open(toPay.id) : open("payments"))}
             className="t-sm flex h-[clamp(48px,1vw+36px,58px)] items-center justify-center gap-2 rounded-full bg-ink font-semibold text-ink-foreground">
-            How to pay {studio}
+            {toPay ? `Pay ${toPay.number}` : `How to pay ${studio}`}
           </motion.button>
         ) : <motion.button whileTap={{ scale: 0.97 }} disabled={state !== "due"} onClick={() => { setState("paying"); setTimeout(() => { setState("paid"); setCele({ kind: "paid", title: `All paid up · ₹${inr(total)}`, body: client.project ? `Thank you, ${client.user.name}. Launch is locked in for ${client.project.due}.` : `Thank you, ${client.user.name}.` }); }, 1100); }}
           className="bg-success t-sm flex h-[clamp(48px,1vw+36px,58px)] items-center justify-center gap-2 rounded-full font-semibold text-primary-foreground">

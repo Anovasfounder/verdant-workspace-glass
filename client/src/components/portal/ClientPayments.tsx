@@ -301,8 +301,8 @@ function AskWidget({ onAsk }: { onAsk: (q: string) => void }) {
 }
 
 /* ---------- Page ---------- */
-import { useSession as usePaymentSession } from "@/lib/session";
-import { totalOf, type PDoc } from "@/data/pipeline";
+import { methodsStore, useSession as usePaymentSession } from "@/lib/session";
+import { clientAction, totalOf, type PDoc } from "@/data/pipeline";
 import { usePortalLive } from "./useMessages";
 
 export function PaymentsPage() {
@@ -326,8 +326,8 @@ const planTag: Record<Instalment["status"], { text: string; cls: string }> = {
 
 /**
  * Payments in a real client portal: the plan the studio shared (what's paid, what's due, what's
- * later) and how to pay. Online payment isn't switched on yet, so it says so plainly and points
- * to Messages instead of pretending to take money.
+ * later) and how to pay. The studio's own UPI, bank and QR details are listed; the client pays
+ * them directly and says so on the invoice, and the studio confirms it.
  */
 function PortalPayments({ docs }: { docs: PDoc[] }) {
   const { open } = useSheet();
@@ -337,6 +337,8 @@ function PortalPayments({ docs }: { docs: PDoc[] }) {
   const s = planSummary(plan);
   const due = plan.find((i) => i.status === "due");
   const canMessage = !!live?.permissions.includes("messages");
+  const methods = methodsStore.use().filter((m) => m.kind !== "card");
+  const toPay = docs.find((d) => clientAction(d) === "pay");
   if (!plan.length && !docs.length) return <SectionHead eyebrow="Payments" title="Nothing to pay yet" sub={`When ${studio} shares a payment plan or an invoice, it shows up here.`} />;
   return (
     <>
@@ -363,7 +365,7 @@ function PortalPayments({ docs }: { docs: PDoc[] }) {
               {docs.map((d) => (
                 <li key={d.id}><button type="button" onClick={() => docOpener.open(d.id)} className="flex w-full items-center gap-3 rounded-[16px] px-1 py-3 text-left transition-colors hover:bg-muted/50">
                   <span className="min-w-0 flex-1"><span className="type-subhead block truncate font-medium">{d.title}</span><span className="type-footnote block text-muted-foreground">{d.number}</span></span>
-                  <span className="type-footnote shrink-0 text-muted-foreground">{stageText[d.stage] ?? ""}</span>
+                  <span className="type-footnote shrink-0 text-muted-foreground">{d.claim && d.stage !== "paid" ? "Confirming" : stageText[d.stage] ?? ""}</span>
                   <span className="type-subhead shrink-0 font-semibold tabular-nums">₹{inr(totalOf(d))}</span>
                 </button></li>
               ))}
@@ -371,10 +373,24 @@ function PortalPayments({ docs }: { docs: PDoc[] }) {
           </Widget>}
         </div>
         <Widget i={2} innerClassName="p-5">
-          <span className="metal grid h-10 w-10 place-items-center rounded-[13px]"><Landmark className="h-5 w-5" /></span>
-          <p className="type-headline mt-3">How to pay</p>
-          <p className="type-subhead mt-1 text-muted-foreground">Paying online in this portal isn't switched on yet. Pay {studio} the way you agreed, by UPI or bank transfer, and they'll mark it paid here.</p>
-          {canMessage && <button type="button" onClick={() => open("messages")} className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-medium text-ink-foreground"><MessageCircle className="h-4 w-4" />Ask {studio} for payment details</button>}
+          <p className="type-headline">How to pay</p>
+          {methods.length ? (
+            <>
+              <p className="type-subhead mt-1 text-muted-foreground">Pay {studio} directly, then open the invoice and tap “I've paid”.</p>
+              <ul className="mt-3 flex flex-col divide-y divide-border">
+                {methods.map((m) => (
+                  <li key={m.id} className="py-2.5">
+                    <p className="type-footnote text-muted-foreground">{m.kind === "bank" ? "Bank transfer" : m.kind === "qr" ? "QR" : "UPI"}{m.label ? ` · ${m.label}` : ""}</p>
+                    <p className="type-subhead break-all font-mono">{m.detail}</p>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p className="type-subhead mt-1 text-muted-foreground">{studio} hasn't added UPI or bank details yet.</p>
+          )}
+          {toPay ? <button type="button" onClick={() => docOpener.open(toPay.id)} className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-medium text-ink-foreground">Pay {toPay.number} · ₹{inr(totalOf(toPay))}</button>
+            : !methods.length && canMessage && <button type="button" onClick={() => open("messages")} className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full border border-border text-[13px] font-medium"><MessageCircle className="h-4 w-4" />Ask {studio} for payment details</button>}
         </Widget>
       </div>
     </>

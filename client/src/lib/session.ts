@@ -7,6 +7,8 @@ import type { ClientProfile } from "@/data/clients";
 import type { Meeting } from "@/data/meetings";
 import type { AutomationId, Connection, IntegrationId, Subscription, Ticket } from "@/data/settings";
 import type { Session } from "./identity";
+import type { PayMethod } from "@/data/money";
+import { emptyMarketing, type MarketingState } from "@/data/marketing";
 
 export { firstName } from "./identity";
 
@@ -19,7 +21,7 @@ export const storeKeys = {
   members: "verdant-members:v4", projects: "verdant-projects:v4", clients: "verdant-clients:v4",
   meetings: "verdant-meetings:v2", connections: "verdant-connections:v2", automations: "verdant-automations:v2",
   subscription: "verdant-subscription:v2", tickets: "verdant-tickets:v2",
-  pipeline: "verdant-pipeline:v1",
+  pipeline: "verdant-pipeline:v1", methods: "verdant-pay-methods:v1", marketing: "verdant-marketing:v1",
 } as const;
 export const emptySubscription: Subscription = { plan: "free", cycle: "monthly", renews: "", method: { kind: "upi", label: "No payment method yet" } };
 export const membersStore = persisted<Member[]>(storeKeys.members, [ownerMember]);
@@ -30,6 +32,10 @@ export const connectionsStore = persisted<Partial<Record<IntegrationId, Connecti
 export const automationsStore = persisted<Partial<Record<AutomationId, boolean>>>(storeKeys.automations, {});
 export const subscriptionStore = persisted<Subscription>(storeKeys.subscription, emptySubscription);
 export const ticketsStore = persisted<Ticket[]>(storeKeys.tickets, []);
+/** Where the studio gets paid (Money → Methods); clients see the UPI, bank and QR ones on invoices. */
+export const methodsStore = persisted<PayMethod[]>(storeKeys.methods, []);
+/** Marketing on a real account: planned posts, review asks, page and referral switches. */
+export const marketingStore = persisted<MarketingState>(storeKeys.marketing, emptyMarketing);
 
 export const SessionContext = createContext<{
   session: Session | null;

@@ -22,3 +22,19 @@ export function sourceStats(leads: Lead[]): SourceStat[] {
   }
   return [...map.values()].sort((a, b) => b.leads - a.leads || b.value - a.value);
 }
+
+/** A real account's marketing (saved with the workspace): planned posts, who was asked for a review, page and referral switches. */
+export interface PlannedPost { id: string; platform: Platform; title: string; day: string; time: string }
+export interface MarketingState { posts: PlannedPost[]; asked: string[]; available: boolean; referral: { on: boolean; reward: number } }
+export const emptyMarketing: MarketingState = { posts: [], asked: [], available: true, referral: { on: false, reward: 1000 } };
+
+/** "YYYY-MM-DD" in local time. */
+export const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** The calendar strip's key for a day (month * 100 + date). */
+export const stripKey = (d: Date) => d.getMonth() * 100 + d.getDate();
+/** Monday of the week `d` is in. */
+export function weekStart(d: Date) {
+  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+  return m;
+}

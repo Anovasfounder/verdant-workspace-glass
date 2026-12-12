@@ -43,8 +43,12 @@ export interface PDoc {
   paidVia?: PayVia;
   /** What the client asked to change, or why they declined. */
   note?: string;
+  /** The client says an open invoice is paid; it stays open until the studio confirms it. */
+  claim?: PayClaim;
   history: PEvent[];
 }
+/** How the client says they paid: a reference (UTR) and a proof file sent in Messages, both optional. */
+export interface PayClaim { at: string; via: "upi" | "bank" | "netbanking" | "cash"; method?: string; ref?: string; proof?: string }
 export interface PPayment { id: string; docId: string; number: string; client: string; amount: number; via: PayVia; at: string }
 export interface Pipeline { leads: Lead[]; docs: PDoc[]; payments: PPayment[]; counters: Record<PKind, number> }
 
@@ -257,6 +261,14 @@ export function signDoc(p: Pipeline, id: string, name: string, now: string): Pip
   return next;
 }
 
+/** The client signed a proposal in their portal: win the lead and draft the onboarding pack, as signDoc does. */
+export function afterClientSigned(p: Pipeline, id: string, now: string): Pipeline {
+  const d = find(p, id);
+  if (!d || d.kind !== "proposal" || d.stage !== "signed") return p;
+  const next = d.leadId ? updateLead(p, d.leadId, { stage: "won", next: "Send contract & advance invoice" }) : p;
+  return onboardingPack(next, id, now);
+}
+
 /** Contract + 50% advance invoice drafted from an accepted proposal (skipped if they already exist). */
 export function onboardingPack(p: Pipeline, proposalId: string, now: string): Pipeline {
   const prop = find(p, proposalId);
@@ -306,6 +318,36 @@ export function payDoc(p: Pipeline, id: string, via: PayVia, now: string, who: P
   return put(withReceipt, { ...receipt, paidAt: now, paidVia: via, history: [{ at: now, who: "lee", text: `Issued automatically for ${d.number}` }] });
 }
 
+/** The client says they paid an open invoice (the portal saves this on the server; /demo uses it here). */
+export function claimPaid(p: Pipeline, id: string, claim: Omit<PayClaim, "at">, now: string): Pipeline {
+  const d = find(p, id);
+  if (!d || d.kind !== "invoice" || (d.stage !== "sent" && d.stage !== "viewed")) return p;
+  return put(p, log({ ...d, claim: { ...claim, at: now } }, now, "client", "Says it is paid"));
+}
+
+/** The studio confirms a payment the client reported: recorded as theirs, with the way they paid. */
+export function confirmClaim(p: Pipeline, id: string, now: string): Pipeline {
+  const d = find(p, id);
+  if (!d?.claim) return p;
+  const via: PayVia = d.claim.via === "cash" ? "cash" : d.claim.via;
+  return payDoc(p, id, via, now, "you");
+}
+
+/** The studio hasn't received the money the client reported: the invoice goes back to waiting. */
+export function dismissClaim(p: Pipeline, id: string, now: string): Pipeline {
+  const d = find(p, id);
+  if (!d?.claim || (d.stage !== "sent" && d.stage !== "viewed")) return p;
+  const { claim: _gone, ...rest } = d;
+  return put(p, log(rest, now, "you", "Payment not received yet"));
+}
+
+/** A document saved without a portal recipient is shared into a client's portal (only once). */
+export function shareDoc(p: Pipeline, id: string, clientId: string, now: string): Pipeline {
+  const d = find(p, id);
+  if (!d || d.clientId) return p;
+  return put(p, log({ ...d, clientId }, now, "you", "Shared in the client portal"));
+}
+
 /** The studio marks a document signed outside the app (paper or email). */
 export function markSigned(p: Pipeline, id: string, now: string): Pipeline {
   const d = find(p, id);
@@ -323,7 +365,7 @@ export function voidDoc(p: Pipeline, id: string, now: string): Pipeline {
 export function duplicateDoc(p: Pipeline, id: string, now: string): [Pipeline, PDoc | null] {
   const d = find(p, id);
   if (!d || d.kind === "receipt") return [p, null];
-  return createDoc(p, { kind: d.kind, title: d.title, client: d.client, contact: d.contact, lines: d.lines, gstRate: d.gstRate, terms: d.terms, needsSignature: d.needsSignature }, now);
+  return createDoc(p, { ...(d.clientId ? { clientId: d.clientId } : {}), kind: d.kind, title: d.title, client: d.client, contact: d.contact, lines: d.lines, gstRate: d.gstRate, terms: d.terms, needsSignature: d.needsSignature }, now);
 }
 
 /* ---------- reading ---------- */
@@ -331,7 +373,7 @@ export function duplicateDoc(p: Pipeline, id: string, now: string): [Pipeline, P
 /** What the client should do with a document: sign it, pay it, wait for the studio, or nothing. */
 export type ClientAction = "sign" | "pay" | "waiting" | "done" | "read";
 export function clientAction(d: PDoc): ClientAction {
-  if (d.stage === "sent" || d.stage === "viewed") return d.kind === "invoice" ? "pay" : d.needsSignature ? "sign" : "read";
+  if (d.stage === "sent" || d.stage === "viewed") return d.kind === "invoice" ? (d.claim ? "waiting" : "pay") : d.needsSignature ? "sign" : "read";
   if (d.stage === "changes") return "waiting";
   if (d.stage === "signed" || d.stage === "paid") return "done";
   return "read";

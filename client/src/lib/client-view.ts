@@ -19,6 +19,8 @@ export interface ClientViewProject {
 }
 export interface ClientView {
   documents?: import("@/data/pipeline").PDoc[];
+  /** How to pay the studio (UPI, bank, QR), only with "payments". */
+  methods?: import("@/data/money").PayMethod[];
   studio: string;
   permissions: string[];
   client: { id: string; name: string; company: string; email: string };

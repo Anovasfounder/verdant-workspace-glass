@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useWorkspaceData, type NotchItem } from "@/data/workspace";
 import { clientAction, docsForClient, isOverdue, kindName, money, nextActions, totalOf, type NextAction } from "@/data/pipeline";
 import { docOpener, runAction, useNow, usePipeline } from "@/lib/pipeline-store";
@@ -13,6 +13,20 @@ import { useSession } from "@/lib/session";
 import { Lee } from "@/components/brand/Brand";
 import { DocHost, GlobalToast } from "./DocPaper";
 import { haptic } from "./Sheet";
+
+/** A client opens documents as a page inside Documents (ClientDocView), never as a popup. */
+function ClientDocRoute({ sheet, go }: { sheet: string | null; go: (id: string) => void }) {
+  const id = docOpener.use();
+  const last = useRef(sheet);
+  useEffect(() => {
+    const was = last.current;
+    last.current = sheet;
+    // Leaving Documents closes the open document, so it doesn't come back by surprise.
+    if (was === "documents" && sheet !== "documents") { if (id) docOpener.close(); return; }
+    if (id && sheet !== "documents") go("documents");
+  }, [id, sheet, go]);
+  return null;
+}
 
 type Item = NotchItem & { action?: NextAction };
 const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
@@ -30,7 +44,8 @@ export function Notch() {
   const prefix = usePortalBase();
   const base = usePathname().slice(prefix.length) || "/";
   const sheet = useSearchParams().get("sheet");
-  const isClient = base.startsWith("/client");
+  // /client (preview and /demo) and /portal (a client's device link) are the client's side.
+  const isClient = base.startsWith("/client") || base === "/portal" || session?.kind === "client";
   const path = sheet ? `${base === "/" ? "" : base}/${sheet}` : base;
   const p = usePipeline();
   const now = useNow();
@@ -82,7 +97,7 @@ export function Notch() {
 
   const host = (
     <>
-      <DocHost audience={isClient ? "client" : "studio"} studio={studio} {...(isClient ? { signer: { name: data.client.user.name, email: data.client.user.email } } : {})} />
+      {isClient ? <ClientDocRoute sheet={sheet} go={go} /> : <DocHost audience="studio" studio={studio} />}
       <GlobalToast />
     </>
   );

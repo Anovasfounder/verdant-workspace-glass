@@ -221,7 +221,7 @@ function Updates({ c }: { c: ClientProfile }) {
 
 /** Manage the local portal preferences for this client. */
 function PortalTab({ c }: { c: ClientProfile }) {
-  const p = c.portal ?? { enabled: false, email: c.email, permissions: ["projects", "documents", "payments", "messages"] as const };
+  const p = c.portal ?? { enabled: false, email: c.email, permissions: ["projects", "documents", "payments", "messages", "revisions"] as const };
   const save = (next: NonNullable<ClientProfile["portal"]>) => void updateClient(c.id, { portal: next });
   return (
     <div className="space-y-3">

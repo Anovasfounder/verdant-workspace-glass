@@ -6,7 +6,7 @@ import { Chips, GhostBtn, InkBtn, Label, Modal, Options, QuickPicks, fieldCls } 
 import { CountUp, inr } from "./useCountUp";
 import type { MethodKind, PayMethod, Withdrawal } from "@/data/money";
 import { useWorkspaceData } from "@/data/workspace";
-import { useSession } from "@/lib/session";
+import { methodsStore, useSession } from "@/lib/session";
 import { isOverdue, overdueDays, payVia as payViaList, shortDate, totalOf, type PayVia } from "@/data/pipeline";
 import { docOpener, pipe, pipelineStore, toast, useNow, usePipeline } from "@/lib/pipeline-store";
 import { downloadCsv } from "@/lib/download";
@@ -62,7 +62,7 @@ function Head({ title, sub, right }: { title: string; sub?: string; right?: Reac
 }
 
 /* ---------- Payment methods ---------- */
-function MethodCard({ m, onDefault }: { m: PayMethod; onDefault: () => void }) {
+function MethodCard({ m, onDefault, onRemove }: { m: PayMethod; onDefault: () => void; onRemove: () => void }) {
   const [hide, setHide] = useState(true);
   return (
     <motion.div layout="position" whileHover={{ y: -4 }} transition={{ type: "spring", stiffness: 300, damping: 24 }} className="cursor-pointer group relative h-[200px] w-full min-w-0">
@@ -80,8 +80,11 @@ function MethodCard({ m, onDefault }: { m: PayMethod; onDefault: () => void }) {
         <div className="relative flex h-full flex-col justify-between">
           <div className="flex items-center justify-between">
             <Tag kind={m.kind} />
-            {m.isDefault ? <span className="capsule-done px-2 py-0.5 text-[10.5px] font-semibold">Default</span>
-              : <button onClick={onDefault} className="chip-glass rounded-full px-2 py-0.5 text-[10.5px] font-medium opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100">Make default</button>}
+            <span className="flex items-center gap-1.5">
+              <button onClick={onRemove} className="chip-glass rounded-full px-2 py-0.5 text-[10.5px] font-medium opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100">Remove</button>
+              {m.isDefault ? <span className="capsule-done px-2 py-0.5 text-[10.5px] font-semibold">Default</span>
+                : <button onClick={onDefault} className="chip-glass rounded-full px-2 py-0.5 text-[10.5px] font-medium opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100">Make default</button>}
+            </span>
           </div>
           {m.kind === "qr" ? (
             <div className="flex items-end justify-between">
@@ -107,12 +110,12 @@ function AddMethodSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (m: Pa
   const [kind, setKind] = useState<MethodKind>("upi");
   const [label, setLabel] = useState("");
   const [detail, setDetail] = useState("");
-  const ph: Record<MethodKind, [string, string]> = { card: ["Card name, e.g. Axis Ace", "Last 4 digits"], upi: ["UPI app, e.g. GPay", "yourname@okaxis"], bank: ["Bank name", "Account no. · IFSC"], qr: ["QR name", "PhonePe / Paytm / GPay"] };
-  const lbl: Record<MethodKind, [string, string]> = { card: ["Card name", "Last 4 digits"], upi: ["UPI app", "UPI ID"], bank: ["Bank name", "Account no. · IFSC"], qr: ["QR name", "Works with"] };
+  const ph: Record<MethodKind, [string, string]> = { card: ["Card name, e.g. Axis Ace", "Last 4 digits"], upi: ["UPI app, e.g. GPay", "yourname@okaxis"], bank: ["Bank name", "Account no. · IFSC"], qr: ["QR name, e.g. PhonePe QR", "yourname@ybl"] };
+  const lbl: Record<MethodKind, [string, string]> = { card: ["Card name", "Last 4 digits"], upi: ["UPI app", "UPI ID"], bank: ["Bank name", "Account no. · IFSC"], qr: ["QR name", "UPI ID behind the QR"] };
   const ok = !!(label.trim() && detail.trim());
   const save = () => { if (!ok) return; onAdd({ id: `m${Date.now()}`, kind, label: label.trim(), detail: detail.trim(), holder }); onClose(); };
   return (
-    <Modal label="Add payment method" title="Add payment method" sub="Clients see this on invoices when you use manual payments" icon={<Plus />} onClose={onClose}
+    <Modal label="Add payment method" title="Add payment method" sub={kind === "card" ? "For your own records. Clients never see cards." : "Clients see this on their invoices, with a QR for UPI"} icon={<Plus />} onClose={onClose}
       footer={<><GhostBtn onClick={onClose}>Cancel</GhostBtn><span className="flex-1" /><InkBtn type="submit" form="add-method" disabled={!ok}>Save method</InkBtn></>}>
       <form id="add-method" className="space-y-6" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <Label group label="Type"><Chips items={(Object.keys(kindTag) as MethodKind[]).map((k) => { const t = kindTag[k]; return { id: k, label: <><t.Icon className="h-4 w-4" />{t.label}</> }; })} value={kind} onChange={setKind} /></Label>
@@ -125,18 +128,25 @@ function AddMethodSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (m: Pa
 }
 
 function Methods() {
-  const [list, setList] = useState(useWorkspaceData().money.methods);
+  // /demo keeps its sample wallet on screen; a real account saves its methods with the workspace.
+  const sample = useWorkspaceData().money.methods;
+  const [demoList, setDemoList] = useState(sample);
+  const stored = methodsStore.use();
+  const demo = sample.length > 0;
+  const list = demo ? demoList : stored;
+  const setList = (fn: (l: PayMethod[]) => PayMethod[]) => (demo ? setDemoList(fn) : methodsStore.set(fn));
   const [adding, setAdding] = useState(false);
   return (
     <Card i={3} tour="money-methods">
-      <Head title="Where you get paid" sub="Your cards, UPI, bank and QR. Clients see the default one on invoices." right={<button onClick={() => setAdding(true)} className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-medium text-ink-foreground transition-transform active:scale-95"><Plus className="h-4 w-4" /> Add</button>} />
+      <Head title="Where you get paid" sub={list.length ? "Clients see your UPI, bank and QR details on their invoices." : "Add UPI or bank details so clients can pay your invoices."} right={<button onClick={() => setAdding(true)} className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-medium text-ink-foreground transition-transform active:scale-95"><Plus className="h-4 w-4" /> Add</button>} />
       <div className="grid grid-cols-1 gap-4 pt-2 min-[520px]:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-5">
-        {list.map((m) => <MethodCard key={m.id} m={m} onDefault={() => setList((l) => l.map((x) => ({ ...x, isDefault: x.id === m.id })))} />)}
+        {list.map((m) => <MethodCard key={m.id} m={m} onDefault={() => setList((l) => l.map((x) => ({ ...x, isDefault: x.id === m.id })))}
+          onRemove={() => setList((l) => { const rest = l.filter((x) => x.id !== m.id); return m.isDefault && rest[0] ? [{ ...rest[0], isDefault: true }, ...rest.slice(1)] : rest; })} />)}
         <button onClick={() => setAdding(true)} className="grid h-[200px] w-full place-items-center rounded-[26px] border border-dashed border-foreground/10 bg-wall text-muted-foreground transition-colors hover:text-foreground">
           <span className="flex flex-col items-center gap-2 text-[12.5px]"><span className="grid h-11 w-11 place-items-center rounded-full gloss-btn"><Plus className="h-5 w-5" /></span>New method</span>
         </button>
       </div>
-      <AnimatePresence>{adding && <AddMethodSheet onClose={() => setAdding(false)} onAdd={(m) => setList((l) => [...l, m])} />}</AnimatePresence>
+      <AnimatePresence>{adding && <AddMethodSheet onClose={() => setAdding(false)} onAdd={(m) => setList((l) => [...l, { ...m, ...(l.some((x) => x.isDefault) ? {} : { isDefault: true }) }])} />}</AnimatePresence>
     </Card>
   );
 }

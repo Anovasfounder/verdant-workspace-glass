@@ -57,7 +57,7 @@ export async function createClientLink(userId: string, clientId: string) {
     d.update(clientLinks).set({ revokedAt: sql`now()` }).where(and(eq(clientLinks.workspaceId, mine), eq(clientLinks.clientId, clientId), isNull(clientLinks.revokedAt))),
     d.insert(clientLinks).values({ workspaceId: mine, id: `l-${crypto.randomUUID()}`, clientId, token, tokenHash, createdBy: sql`app.user_id()` }),
     d.update(clients)
-      .set({ portal: sql`jsonb_build_object('enabled', true, 'email', coalesce(${clients.portal} ->> 'email', ${clients.email}), 'permissions', coalesce(${clients.portal} -> 'permissions', '["projects","documents","payments","messages"]'::jsonb)) || (coalesce(${clients.portal}, '{}'::jsonb) - 'enabled' - 'email' - 'permissions')` })
+      .set({ portal: sql`jsonb_build_object('enabled', true, 'email', coalesce(${clients.portal} ->> 'email', ${clients.email}), 'permissions', coalesce(${clients.portal} -> 'permissions', '["projects","documents","payments","messages","revisions"]'::jsonb)) || (coalesce(${clients.portal}, '{}'::jsonb) - 'enabled' - 'email' - 'permissions')` })
       .where(and(eq(clients.workspaceId, mine), eq(clients.id, clientId)))
       .returning({ portal: clients.portal }),
   ] as const);
@@ -138,5 +138,9 @@ export async function deviceState(secret: string): Promise<{ status: DeviceStatu
 export async function clientView(secret: string): Promise<ClientView | null> {
   const hash=await sha256(secret);
   const r = await db().execute(sql`select app.client_view(${hash}) || jsonb_build_object('documents',app.portal_documents(${hash})) as view`);
-  return ((r.rows[0] as { view: ClientView | null } | undefined)?.view) ?? null;
+  const view = ((r.rows[0] as { view: ClientView | null } | undefined)?.view) ?? null;
+  if (!view) return null;
+  // The studio's UPI / bank details (drizzle/0015); an older database simply has none.
+  const m = await db().execute(sql`select app.portal_methods(${hash}) as methods`).catch(() => null);
+  return { ...view, methods: (m?.rows[0] as { methods?: ClientView["methods"] } | undefined)?.methods ?? [] };
 }

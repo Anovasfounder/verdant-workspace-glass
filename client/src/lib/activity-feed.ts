@@ -6,9 +6,12 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { chatTopicsAction, inboxAction } from "@/app/actions/chat";
+import { latestDocs } from "@/app/actions/records";
+import { activeCloud } from "@/lib/records";
+import type { PDoc } from "@/data/pipeline";
 import { happenings, notifications, type Happening, type UnreadThread } from "@/data/live-activity";
 import { clientsStore } from "@/lib/session";
-import { usePipeline } from "@/lib/pipeline-store";
+import { pipe, pipelineStore, usePipeline } from "@/lib/pipeline-store";
 import { persisted, usesServerData } from "@/lib/store";
 
 /** When the bell was last opened, and notification ids cleared on Home. Per account. */
@@ -19,9 +22,30 @@ const subs = new Set<() => void>();
 let users = 0;
 let stop: (() => void) | undefined;
 
+/**
+ * What clients did in their portals (opened, signed, asked for changes, said it's paid) is saved
+ * on the server; fold it into this tab's documents so the studio sees it without reloading.
+ */
+function foldDocs(rows: NonNullable<Awaited<ReturnType<typeof latestDocs>>>) {
+  const cloud = activeCloud();
+  if (!cloud) return;
+  const before = new Map(pipelineStore.get().docs.map((d) => [d.id, d.stage]));
+  const changed = cloud.absorb("docs", rows, (byId) => pipelineStore.set((p) => {
+    const known = new Set(p.docs.map((d) => d.id));
+    const added = [...byId].filter(([id]) => !known.has(id)).map(([, v]) => v as PDoc);
+    return { ...p, docs: [...added, ...p.docs.map((d) => (byId.get(d.id) as PDoc | undefined) ?? d)] };
+  }));
+  if (!changed) return;
+  for (const d of pipelineStore.get().docs) {
+    const was = before.get(d.id);
+    if (d.kind === "proposal" && d.stage === "signed" && was && was !== "signed") pipe.afterClientSigned(d.id);
+  }
+}
+
 async function pull() {
   if (typeof document !== "undefined" && document.hidden) return;
-  const inbox = await inboxAction().catch(() => null);
+  const [inbox, docs] = await Promise.all([inboxAction().catch(() => null), latestDocs().catch(() => null)]);
+  if (docs) foldDocs(docs);
   if (!inbox) return;
   unread = Object.entries(inbox).map(([clientId, row]) => ({ clientId, unread: row.unread, at: row.last?.sent ?? new Date(0).toISOString() }));
   subs.forEach((f) => f());

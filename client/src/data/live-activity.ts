@@ -45,7 +45,10 @@ function fromEvent(d: PDoc, e: PEvent, n: number, clientId: string | undefined):
   if (t === "Cancelled") return { ...you, verb: `cancelled the ${label}`, icon: "revision" };
   if (t === "Opened by client") return { ...them, verb: `opened the ${label}`, icon: "view", thumb: "doc" };
   if (t.startsWith("Signed by")) return { ...them, verb: `signed the ${label}`, icon: "sign", thumb: "signed", tone: "success" };
-  if (t.startsWith("Asked for changes")) return { ...them, verb: `asked for changes to the ${label}`, icon: "revision", thumb: "doc" };
+  if (t === "Says it is paid") return { ...them, verb: `says the ${label} is paid · check and confirm`, icon: "paid", thumb: "receipt", tone: "info" };
+  if (t === "Payment not received yet") return { ...you, verb: `marked the payment for the ${label} as not received`, icon: "revision" };
+  if (t === "Shared in the client portal") return { ...you, verb: `shared the ${label} in ${d.client}'s portal`, icon: "upload" };
+  if (t.startsWith("Asked for changes") || t === "Requested changes") return { ...them, verb: `asked for changes to the ${label}`, icon: "revision", thumb: "doc" };
   if (t.startsWith("Declined")) return { ...them, verb: `declined the ${label}`, icon: "revision", thumb: "doc", tone: "neutral" };
   if (t.startsWith("Paid by")) return { ...them, verb: `paid the ${label} · ${inr(totalOf(d))}`, icon: "paid", thumb: "receipt", tone: "success", kind: "payment", sheet: "money" };
   if (t.startsWith("Payment recorded")) return { ...you, verb: `recorded ${inr(totalOf(d))} from ${d.client} for the ${label}`, icon: "paid", thumb: "receipt", tone: "success", kind: "payment", sheet: "money" };

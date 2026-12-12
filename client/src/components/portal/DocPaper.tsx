@@ -15,9 +15,12 @@ import {
 } from "@/data/pipeline";
 import { docOpener, pipe, pipelineStore, toast, useNow, usePipeline } from "@/lib/pipeline-store";
 import { usePortalBase } from "@/lib/portal-base";
+import { navigateSheet } from "@/lib/navigate-sheet";
+import { clientsStore } from "@/lib/session";
 import { Layer, SlideToAct } from "./Widgets";
 import { haptic } from "./Sheet";
 
+const claimVia = { upi: "UPI", bank: "bank transfer", netbanking: "net banking", cash: "cash" } as const;
 const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 const spring = { type: "spring", stiffness: 380, damping: 32 } as const;
 
@@ -33,6 +36,7 @@ export function printDoc() {
 
 const stampFor: Partial<Record<PStage, string>> = { paid: "Paid", signed: "Signed", void: "Cancelled", declined: "Declined", draft: "Draft", changes: "Changes asked" };
 export const stageLabel = (d: PDoc, now: string): string => {
+  if (d.claim && (d.stage === "sent" || d.stage === "viewed")) return "Payment to confirm";
   if (overdueDays(d, now) > 0) return `${overdueDays(d, now)}d overdue`;
   return { draft: "Draft", sent: "Sent", viewed: d.views > 1 ? `Viewed ${d.views}×` : "Viewed", signed: "Signed", changes: "Changes asked", declined: "Declined", paid: "Paid", void: "Cancelled" }[d.stage];
 };
@@ -111,11 +115,11 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
       {d.needsSignature ? (
         <section className="mt-9 grid grid-cols-2 gap-6 text-[11.5px]">
           <div><p className="doc-script text-[24px] leading-none">{studio.split(" ")[0] || "Studio"}</p><p className="doc-rule mt-1 border-t pt-1.5 doc-muted">For {studio || "the studio"}</p></div>
-          <div>{d.signedBy ? <><p className="doc-script text-[24px] leading-none text-[oklch(0.35_0.1_250)]">{d.signedBy.replace(" (offline)", "")}</p><p className="doc-rule mt-1 border-t pt-1.5 doc-muted">Signed {d.signedAt ? shortDate(d.signedAt) : ""}{d.signedBy.includes("offline") ? " · on paper" : " · e-signed with OTP"}</p></>
+          <div>{d.signedBy ? <><p className="doc-script text-[24px] leading-none text-[oklch(0.35_0.1_250)]">{d.signedBy.replace(" (offline)", "")}</p><p className="doc-rule mt-1 border-t pt-1.5 doc-muted">Signed {d.signedAt ? shortDate(d.signedAt) : ""}{d.signedBy.includes("offline") ? " · on paper" : " · e-signed"}</p></>
             : <><p className="flex h-6 items-end gap-1 text-[11px] text-[oklch(0.6_0.15_60)]"><PenLine className="h-3.5 w-3.5" />Signature needed</p><p className="doc-rule mt-1 border-t border-dashed pt-1.5 doc-muted">For {d.client}</p></>}</div>
         </section>
       ) : d.kind === "invoice" ? (
-        <p className="doc-muted mt-9 text-[11.5px]">{d.stage === "paid" ? `Paid ${d.paidAt ? shortDate(d.paidAt) : ""} by ${payVia.find((v) => v.id === d.paidVia)?.label ?? "transfer"}.` : "No signature needed — pay by UPI or bank transfer from the link."}</p>
+        <p className="doc-muted mt-9 text-[11.5px]">{d.stage === "paid" ? `Paid ${d.paidAt ? shortDate(d.paidAt) : ""} by ${payVia.find((v) => v.id === d.paidVia)?.label ?? "transfer"}.` : "No signature needed. Pay by UPI or bank transfer; the details are in your portal."}</p>
       ) : null}
       <span className="doc-curl" aria-hidden />
     </article>
@@ -168,8 +172,31 @@ function StudioActions({ d, studio, now, onClose }: { d: PDoc; studio: string; n
   const pack = d.kind === "proposal" && d.stage === "signed" ? packFor(p, d.id) : [];
   const open = d.stage === "sent" || d.stage === "viewed";
 
+  const clients = clientsStore.use();
+  const shareTo = !d.clientId && d.kind !== "receipt" ? clients.find((c) => c.company.trim().toLowerCase() === d.client.trim().toLowerCase()) : undefined;
+  const claim = open && d.kind === "invoice" ? d.claim : undefined;
   return (
     <div className="flex flex-col gap-3">
+      {claim && (
+        <div className="rounded-[20px] border border-border p-3.5">
+          <p className="text-[13.5px] font-semibold">{d.contact.split(" ")[0] || d.client} says it's paid</p>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">
+            {inr(totals(d).total)} by {claimVia[claim.via]}{claim.method ? ` · ${claim.method}` : ""} · {shortDate(claim.at)}{claim.ref ? ` · ref ${claim.ref}` : ""}
+          </p>
+          {claim.proof && <button type="button" onClick={() => { const c = d.clientId; onClose(); if (c) navigateSheet("chats", { replace: false, chat: c }); }} className="mt-1.5 text-[12px] font-medium underline underline-offset-4">See the screenshot in Chats</button>}
+          <p className="mt-2 text-[11.5px] text-muted-foreground">Check your bank or UPI app before you confirm.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <Btn onClick={() => { pipe.dismissClaim(d.id); toast.show("Marked as not received"); }}>Not received</Btn>
+            <Btn tone="green" onClick={() => { pipe.confirmClaim(d.id); haptic(20); toast.show("Payment confirmed · receipt sent"); }}><Check className="h-4 w-4" />Confirm</Btn>
+          </div>
+        </div>
+      )}
+      {shareTo && (
+        <div className="flex items-center gap-3 rounded-[20px] border border-dashed border-border p-3">
+          <p className="min-w-0 flex-1 text-[12px] text-muted-foreground">Not in {shareTo.company}'s portal yet.</p>
+          <Btn onClick={() => { pipe.share(d.id, shareTo.id); toast.show(`Shared in ${shareTo.company}'s portal`); }}><Link2 className="h-4 w-4" />Share</Btn>
+        </div>
+      )}
       {(d.stage === "draft" || d.stage === "changes") && (
         <>
           <p className="text-[12px] font-medium text-muted-foreground">Send it by</p>
@@ -188,7 +215,7 @@ function StudioActions({ d, studio, now, onClose }: { d: PDoc; studio: string; n
         <div className="grid grid-cols-2 gap-2">
           <Btn tone="ink" onClick={() => { setMsg(leeReminder(d, studio, now)); setMode("remind"); }}><Bell className="h-4 w-4" />Remind</Btn>
           <Btn onClick={copy}><Link2 className="h-4 w-4" />Copy link</Btn>
-          {d.kind === "invoice" && <Btn tone="green" onClick={() => setMode("pay")}><Wallet className="h-4 w-4" />Record payment</Btn>}
+          {d.kind === "invoice" && !claim && <Btn tone="green" onClick={() => setMode("pay")}><Wallet className="h-4 w-4" />Record payment</Btn>}
           {d.needsSignature && <Btn onClick={() => { pipe.markSigned(d.id); toast.show("Marked as signed on paper"); }}><FileSignature className="h-4 w-4" />Signed offline</Btn>}
         </div>
       )}
@@ -260,15 +287,6 @@ function ClientActions({ d, signerName, email }: { d: PDoc; signerName: string; 
   const [via, setVia] = useState<PayVia>("upi");
   const [payState, setPayState] = useState<"idle" | "busy" | "done">("idle");
 
-  if(portal && act==="pay") return <p>Contact your studio to arrange payment. The studio will confirm it here.</p>;
-  if(portal && act==="sign") return <div className="grid gap-3">
-    <input className="capsule p-3" aria-label="Full name" value={name} maxLength={150} onChange={e=>setName(e.target.value)}/>
-    <label><input type="checkbox" checked={agree} onChange={e=>setAgree(e.target.checked)}/> I agree to the terms and sign as {name}.</label>
-    <button className="capsule p-3" disabled={!agree||!name.trim()} onClick={()=>void portalResponse(d.id,"sign",name)}>Sign document</button>
-    <textarea placeholder="Describe changes or give a reason for declining" value={note} maxLength={3000} onChange={e=>setNote(e.target.value)}/>
-    <button disabled={!note.trim()} onClick={()=>void portalResponse(d.id,"changes",note)}>Request changes</button>
-    <button disabled={!note.trim()} onClick={()=>void portalResponse(d.id,"decline",note)}>Decline</button>
-  </div>;
   if (act === "done") return (
     <div className="flex items-center gap-3 rounded-[20px] bg-foreground/[0.04] p-3">
       <span className="bg-success grid h-10 w-10 place-items-center rounded-full text-primary-foreground"><Check className="h-5 w-5" strokeWidth={3} /></span>

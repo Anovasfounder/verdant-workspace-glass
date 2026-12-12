@@ -52,6 +52,15 @@ const shapes = {
     paidAt: str.optional(),
     paidVia: via.optional(),
     note: str.optional(),
+    claim: z
+      .object({
+        at: str,
+        via: z.enum(["upi", "bank", "netbanking", "cash"]),
+        method: z.string().max(80).optional(),
+        ref: z.string().max(100).optional(),
+        proof: z.string().max(64).optional(),
+      })
+      .optional(),
     history: z
       .array(
         z.object({ at: str, who: z.enum(["you", "lee", "client"]), text: str }),
@@ -68,6 +77,34 @@ const shapes = {
     at: str,
   }),
   counters: z.record(kind, z.int().nonnegative()),
+  marketing: z.object({
+    posts: z
+      .array(
+        z.object({
+          id: key,
+          platform: z.enum(["LinkedIn", "Instagram", "Website"]),
+          title: z.string().max(300),
+          day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+          time: z.string().max(20),
+        }),
+      )
+      .max(1000),
+    asked: z.array(key).max(2000),
+    available: z.boolean(),
+    referral: z.object({ on: z.boolean(), reward: z.int().min(0).max(1000000) }),
+  }),
+  methods: z
+    .array(
+      z.object({
+        id: key,
+        kind: z.enum(["card", "upi", "bank", "qr"]),
+        label: z.string().max(80),
+        detail: z.string().max(200),
+        holder: z.string().max(120),
+        isDefault: z.boolean().optional(),
+      }),
+    )
+    .max(20),
   meetings: z.object({
     id: key,
     clientId: str,
@@ -126,6 +163,8 @@ export const writes = z
         "counters",
         "connections",
         "automations",
+        "methods",
+        "marketing",
       ].includes(item.bucket);
       const result =
         item.payload === null

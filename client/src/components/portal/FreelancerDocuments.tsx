@@ -79,7 +79,12 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
     p.docs.forEach((d) => { if (!m.has(d.client)) m.set(d.client, d.contact); });
     return [...m.entries()];
   }, [clients, p.leads, p.docs]);
-  const pickClient = (v: string) => { setRecipient(""); setClient(v); const hit = known.find(([c]) => c.toLowerCase() === v.toLowerCase()); if (hit && !contact) setContact(hit[1]); };
+  // Typing a known client's company also puts the document in their portal.
+  const pickClient = (v: string) => {
+    setClient(v);
+    setRecipient(clients.find((c) => c.company.trim().toLowerCase() === v.trim().toLowerCase())?.id ?? "");
+    const hit = known.find(([c]) => c.toLowerCase() === v.toLowerCase()); if (hit && !contact) setContact(hit[1]);
+  };
   const ok = !!client.trim() && (kind === "nda" || Number(amount) > 0);
   const create = () => {
     if (!ok) return;
@@ -101,7 +106,7 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
           const c=clients.find(x=>x.id===e.target.value);
           setRecipient(c?.id??"");
           if(c){setClient(c.company);setContact(c.name);}
-        }}><option value="">Keep outside client portals</option>{clients.map(c=><option key={c.id} value={c.id}>{c.company} · {c.name} · {c.email}</option>)}</select></Label>
+        }}><option value="">Not in a client portal</option>{clients.map(c=><option key={c.id} value={c.id}>{c.company} · {c.name} · {c.email}</option>)}</select></Label>
         <Label group label="What is it?"><Chips items={kinds} value={kind} onChange={setKind} /></Label>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
           <Label label="Client"><input autoFocus list="known-clients" value={client} onChange={(e) => pickClient(e.target.value)} placeholder="Company or person" className={fieldCls} />

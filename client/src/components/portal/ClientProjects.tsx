@@ -215,11 +215,14 @@ function Revisions({ asking, setAsking, onSent }: { asking: boolean; setAsking: 
     if (!rev.live) setStage(0); // the sample shows a made-up progress; a real request is answered in Messages
     onSent();
   };
-  if (!project.revisionsIncluded) return null;
+  // No rounds set in the contract: changes can still be asked for, without a count.
+  const counted = project.revisionsIncluded > 0;
+  if (!counted && !rev.send) return null;
   return (
     <Widget i={4} innerClassName="p-5">
-      <div className="flex items-center justify-between"><p className="text-[15px] font-semibold">Revisions</p><p className="text-[12px] text-muted-foreground">{left} of {project.revisionsIncluded} left</p></div>
-      <div className="mt-4 flex items-center gap-3">
+      <div className="flex items-center justify-between"><p className="text-[15px] font-semibold">{counted ? "Revisions" : "Changes"}</p>{counted && <p className="text-[12px] text-muted-foreground">{left} of {project.revisionsIncluded} left</p>}</div>
+      {!counted && <p className="type-footnote mt-1 text-muted-foreground">Ask for a change and your studio gets it in Messages.</p>}
+      {counted && <div className="mt-4 flex items-center gap-3">
         {Array.from({ length: project.revisionsIncluded }).map((_, i) => {
           const spent = i < used;
           return (
@@ -227,8 +230,8 @@ function Revisions({ asking, setAsking, onSent }: { asking: boolean; setAsking: 
               className={`grid h-14 w-14 place-items-center rounded-[18px] text-[15px] font-bold ${spent ? "bg-muted text-muted-foreground line-through" : "money-tile"}`}>#{i + 1}</motion.span>
           );
         })}
-        <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-muted-foreground">Each change round uses one token. Extra rounds are charged as per the contract.</p>
-      </div>
+        <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-muted-foreground">Each request uses one round. Extra rounds are charged as per the contract.</p>
+      </div>}
       {stage >= 0 && (
         <div className="mt-4 flex items-center gap-1">
           {steps.map((s, i) => (
@@ -250,10 +253,10 @@ function Revisions({ asking, setAsking, onSent }: { asking: boolean; setAsking: 
             </div>
           </motion.div>
         ) : !rev.send ? (
-          <p key="off" className="type-footnote mt-4 text-muted-foreground">To ask for a change, message your studio.</p>
+          <p key="off" className="type-footnote mt-4 text-muted-foreground">Change requests are off in this portal. To ask for a change, message your studio.</p>
         ) : (
-          <motion.button key="btn" initial={{ opacity: 0 }} animate={{ opacity: 1 }} whileTap={{ scale: 0.97 }} disabled={left <= 0} onClick={() => setAsking(true)}
-            className="gloss-btn mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full text-[13px] font-medium disabled:opacity-50"><PenLine className="h-4 w-4" />{left > 0 ? "Request a change" : "No included rounds left"}</motion.button>
+          <motion.button key="btn" initial={{ opacity: 0 }} animate={{ opacity: 1 }} whileTap={{ scale: 0.97 }} disabled={counted && left <= 0} onClick={() => setAsking(true)}
+            className="gloss-btn mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full text-[13px] font-medium disabled:opacity-50"><PenLine className="h-4 w-4" />{!counted || left > 0 ? "Request a change" : "No included rounds left"}</motion.button>
         )}
       </AnimatePresence>
     </Widget>

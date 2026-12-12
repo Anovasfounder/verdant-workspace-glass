@@ -1,15 +1,18 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useMemo, useState } from "react";
-import { Check, Copy, Globe, Plus, Send, Share2, Star } from "lucide-react";
+import { Check, Copy, Globe, Plus, Send, Share2, Star, X } from "lucide-react";
 import { platformColor, sourceStats, type Platform, type Post } from "@/data/marketing";
 import { useWorkspaceData } from "@/data/workspace";
+import { dayKey, stripKey, weekStart, type PlannedPost } from "@/data/marketing";
+import { clientsStore, marketingStore, useSession } from "@/lib/session";
+import { usePipeline } from "@/lib/pipeline-store";
 import { CountUp, inr } from "./useCountUp";
 import { haptic } from "./Sheet";
 import { Chips, GhostBtn, InkBtn, Label, fieldCls } from "./Forms";
 import { EventRow, SectionHead, Segmented, Switch, Toast, WeekCalendar, Widget, ease, springy } from "./Widgets";
 
 /* ---------- Public page card ---------- */
-function PublicPage({ onToast }: { onToast: (m: string) => void }) {
+function SamplePage({ onToast }: { onToast: (m: string) => void }) {
   const [available, setAvailable] = useState(true);
   const pg = useWorkspaceData().marketing.page;
   const max = Math.max(1, ...pg.viewsTrend);
@@ -61,7 +64,7 @@ function PublicPage({ onToast }: { onToast: (m: string) => void }) {
 
 /* ---------- Content calendar ---------- */
 const TODAY = 1030;
-function ContentCalendar({ onToast }: { onToast: (m: string) => void }) {
+function SampleCalendar({ onToast }: { onToast: (m: string) => void }) {
   const [posts, setPosts] = useState(useWorkspaceData().marketing.posts);
   const [day, setDay] = useState(TODAY);
   const [adding, setAdding] = useState(false);
@@ -108,7 +111,9 @@ function ContentCalendar({ onToast }: { onToast: (m: string) => void }) {
 
 /* ---------- Lead sources ---------- */
 function Sources() {
-  const leads = useWorkspaceData().leads;
+  const sample = useWorkspaceData().leads;
+  const own = usePipeline().leads;
+  const leads = useIsDemo() ? sample : own;
   const stats = useMemo(() => sourceStats(leads), [leads]);
   const [sel, setSel] = useState(stats[0]?.source);
   const max = Math.max(1, ...stats.map((s) => s.value));
@@ -146,7 +151,7 @@ function Sources() {
 }
 
 /* ---------- Reviews ---------- */
-function Reviews({ onToast }: { onToast: (m: string) => void }) {
+function SampleReviews({ onToast }: { onToast: (m: string) => void }) {
   const [asked, setAsked] = useState<string[]>([]);
   const { testimonials, reviewAsks } = useWorkspaceData().marketing;
   return (
@@ -188,9 +193,18 @@ function Reviews({ onToast }: { onToast: (m: string) => void }) {
 /* ---------- Referrals ---------- */
 function Referral({ onToast }: { onToast: (m: string) => void }) {
   const pg = useWorkspaceData().marketing.page;
-  const [on, setOn] = useState(true);
-  const [reward, setReward] = useState(1000);
-  const msg = `Hi! If you know someone who needs a website or online store, send them to ${pg.url}. They get ₹${inr(reward)} off and you get ₹${inr(reward)} too 🙏`;
+  const demo = useIsDemo();
+  const studio = useSession()?.workspace ?? "";
+  const saved = marketingStore.use();
+  const [sampleOn, setSampleOn] = useState(true);
+  const [sampleReward, setSampleReward] = useState(1000);
+  const on = demo ? sampleOn : saved.referral.on;
+  const reward = demo ? sampleReward : saved.referral.reward;
+  const setOn = (v: boolean) => (demo ? setSampleOn(v) : marketingStore.set((m) => ({ ...m, referral: { ...m.referral, on: v } })));
+  const setReward = (v: number) => (demo ? setSampleReward(v) : marketingStore.set((m) => ({ ...m, referral: { ...m.referral, reward: v } })));
+  const msg = demo
+    ? `Hi! If you know someone who needs a website or online store, send them to ${pg.url}. They get ₹${inr(reward)} off and you get ₹${inr(reward)} too 🙏`
+    : `Hi! If you know someone who could use help like the work we did together, send them my way. They get ₹${inr(reward)} off their first project and you get ₹${inr(reward)} too 🙏${studio ? ` · ${studio}` : ""}`;
   return (
     <Widget i={5} innerClassName="p-5">
       <div className="flex items-center gap-3"><div className="min-w-0 flex-1"><p className="text-[15px] font-semibold">Referral reward</p><p className="text-[12px] text-muted-foreground">Turn happy clients into your sales team</p></div><Switch on={on} onChange={setOn} label="Referral reward" /></div>
@@ -204,12 +218,24 @@ function Referral({ onToast }: { onToast: (m: string) => void }) {
   );
 }
 
+/** /demo shows the sample studio's marketing; a real account shows its own, saved with the workspace. */
+function useIsDemo() {
+  return !!useWorkspaceData().marketing.page.url;
+}
+function PublicPage(props: { onToast: (m: string) => void }) { return useIsDemo() ? <SamplePage {...props} /> : <LivePage />; }
+function ContentCalendar(props: { onToast: (m: string) => void }) { return useIsDemo() ? <SampleCalendar {...props} /> : <LiveCalendar {...props} />; }
+function Reviews(props: { onToast: (m: string) => void }) { return useIsDemo() ? <SampleReviews {...props} /> : <LiveReviews {...props} />; }
+
 export function MarketingPage() {
   const pg = useWorkspaceData().marketing.page;
   const [toast, setToast] = useState<string | null>(null);
+  const demo = useIsDemo();
+  const posts = marketingStore.use().posts;
+  const today = dayKey(new Date());
+  const upcoming = posts.filter((p) => p.day >= today).length;
   return (
     <>
-      <SectionHead eyebrow="Get your next client" title="Marketing" sub={pg.url ? `${pg.views} ${pg.views === 1 ? "person" : "people"} saw your page this week · ${pg.enquiries} asked about work` : "Set up your page, posts and reviews to bring in your next client."} />
+      <SectionHead eyebrow="Get your next client" title="Marketing" sub={demo ? `${pg.views} ${pg.views === 1 ? "person" : "people"} saw your page this week · ${pg.enquiries} asked about work` : upcoming ? `${upcoming} post${upcoming === 1 ? "" : "s"} planned · see where your leads come from` : "Plan posts, ask happy clients for reviews and see where your leads come from."} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2"><PublicPage onToast={setToast} /><Sources /></div>
@@ -219,5 +245,148 @@ export function MarketingPage() {
       </div>
       <Toast msg={toast} onDone={() => setToast(null)} />
     </>
+  );
+}
+
+/* ---------- a real account: its own page status, posts and review asks ---------- */
+function LivePage() {
+  const studio = useSession()?.workspace || "Your studio";
+  const m = marketingStore.use();
+  const leads = usePipeline().leads;
+  const month = dayKey(new Date()).slice(0, 7);
+  const fresh = leads.filter((l) => (l.addedAt ?? "").startsWith(month)).length;
+  const won = leads.filter((l) => l.stage === "won").length;
+  return (
+    <Widget i={1} innerClassName="p-5"
+      footer={
+        <div className="flex items-center gap-3 px-3 pb-1.5 pt-3">
+          <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">Available for new work</p><p className="text-[11.5px] text-muted-foreground">Lets your team know whether to chase new leads</p></div>
+          <Switch on={m.available} onChange={(v) => marketingStore.set((s) => ({ ...s, available: v }))} label="Available for new work" />
+        </div>
+      }>
+      <div className="flex items-start gap-4">
+        <div className="bg-success grid h-14 w-14 shrink-0 place-items-center rounded-[20px] text-[22px] font-semibold text-primary-foreground">{(studio[0] ?? "Q").toUpperCase()}</div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[18px] font-semibold tracking-[-0.02em]">{studio}</p>
+          <span className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold ${m.available ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground"}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${m.available ? "bg-primary" : "bg-muted-foreground"}`} />{m.available ? "Taking projects" : "Fully booked"}
+          </span>
+        </div>
+      </div>
+      <div className="mt-5 grid grid-cols-2 gap-3">
+        <div className="rounded-[18px] bg-muted/50 p-4"><p className="display-num text-[30px] leading-none">{fresh}</p><p className="mt-1 text-[12px] text-muted-foreground">new lead{fresh === 1 ? "" : "s"} this month</p></div>
+        <div className="rounded-[18px] bg-muted/50 p-4"><p className="display-num text-[30px] leading-none">{won}</p><p className="mt-1 text-[12px] text-muted-foreground">lead{won === 1 ? "" : "s"} won so far</p></div>
+      </div>
+    </Widget>
+  );
+}
+
+const greeting = (h: number) => (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening");
+const showTime = (t: string) => { const [h = 0, m = 0] = t.split(":").map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }); };
+
+function LiveCalendar({ onToast }: { onToast: (m: string) => void }) {
+  const { posts } = marketingStore.use();
+  const [now] = useState(() => new Date());
+  const start = weekStart(now);
+  // The strip's 14 days, keyed the way WeekCalendar keys them, mapped to real dates.
+  const days = useMemo(() => Array.from({ length: 14 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)), [start.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const iso = useMemo(() => new Map(days.map((d) => [stripKey(d), dayKey(d)])), [days]);
+  const [day, setDay] = useState(stripKey(now));
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState("");
+  const [time, setTime] = useState("10:00");
+  const [platform, setPlatform] = useState<Platform>("LinkedIn");
+  const picked = iso.get(day) ?? dayKey(now);
+  const marks = Object.fromEntries([...iso].flatMap(([k, d]) => { const first = posts.find((p) => p.day === d); return first ? [[k, platformColor[first.platform]]] : []; }));
+  const list = posts.filter((p) => p.day === picked).sort((a, b) => a.time.localeCompare(b.time));
+  const label = new Date(`${picked}T00:00:00`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+  const past = picked < dayKey(now);
+  const add = () => {
+    if (title.trim().length < 3) return;
+    const p: PlannedPost = { id: `post-${Date.now().toString(36)}`, platform, title: title.trim(), day: picked, time };
+    marketingStore.set((m) => ({ ...m, posts: [...m.posts, p] }));
+    setTitle(""); setAdding(false); haptic(14); onToast(`Planned for ${label.split(",")[0]}`);
+  };
+  const remove = (id: string) => marketingStore.set((m) => ({ ...m, posts: m.posts.filter((p) => p.id !== id) }));
+  return (
+    <Widget i={2} innerClassName="p-5">
+      <p className="text-[24px] font-semibold tracking-[-0.02em]">{greeting(now.getHours())}</p>
+      <p className="text-[15px] text-muted-foreground">{label}</p>
+      <div className="widget mt-4 p-1.5"><div className="widget-inner rounded-[22px] p-3">
+        <WeekCalendar start={start} today={stripKey(now)} marks={marks} picked={day} onPick={(d) => { haptic(); setDay(d); setAdding(false); }} />
+      </div></div>
+      <div className="mt-3 flex flex-col gap-2">
+        {list.map((p) => <EventRow key={p.id} color={platformColor[p.platform]} title={p.title} sub={`${p.platform} · ${showTime(p.time)}`}
+          right={<button type="button" aria-label="Remove post" onClick={() => remove(p.id)} className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-muted"><X className="h-3.5 w-3.5" /></button>} />)}
+        {!list.length && !adding && <p className="py-2 text-center text-[12.5px] text-muted-foreground">{past ? "Nothing was planned for this day." : "Nothing planned. A short post keeps leads coming."}</p>}
+      </div>
+      <AnimatePresence initial={false} mode="wait">
+        {adding ? (
+          <motion.div key="f" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+            <div className="mt-4 space-y-4 px-px pb-px">
+              <Label group label="Where"><Chips items={(Object.keys(platformColor) as Platform[]).map((pl) => ({ id: pl, label: <><span className="h-2 w-2 rounded-full" style={{ background: platformColor[pl] }} />{pl}</> }))} value={platform} onChange={setPlatform} /></Label>
+              <Label label="What will you post?"><input autoFocus value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="Before and after of a recent project" className={fieldCls} /></Label>
+              <Label label="Time"><input type="time" value={time} onChange={(e) => setTime(e.target.value || "10:00")} className={fieldCls} /></Label>
+              <div className="flex gap-2"><GhostBtn onClick={() => setAdding(false)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn onClick={add} disabled={title.trim().length < 3}><Check className="h-4 w-4" strokeWidth={3} /> Plan it</InkBtn></div>
+            </div>
+          </motion.div>
+        ) : !past && (
+          <motion.button key="b" initial={{ opacity: 0 }} animate={{ opacity: 1 }} whileTap={{ scale: 0.97 }} onClick={() => setAdding(true)} className="gloss-btn mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-full text-[13px] font-medium"><Plus className="h-4 w-4" />Plan a post for this day</motion.button>
+        )}
+      </AnimatePresence>
+    </Widget>
+  );
+}
+
+function LiveReviews({ onToast }: { onToast: (m: string) => void }) {
+  const studio = useSession()?.workspace || "us";
+  const clients = clientsStore.use();
+  const { docs } = usePipeline();
+  const { asked } = marketingStore.use();
+  // Good moments to ask: a paid invoice or a signed contract, newest first.
+  const moments = useMemo(() => {
+    const out: { id: string; name: string; company: string; reason: string; phone: string; email: string }[] = [];
+    for (const c of clients) {
+      const mine = docs.filter((d) => d.clientId === c.id || d.client.trim().toLowerCase() === c.company.trim().toLowerCase());
+      const paid = mine.find((d) => d.kind === "invoice" && d.stage === "paid");
+      const signed = mine.find((d) => (d.kind === "contract" || d.kind === "proposal") && d.stage === "signed");
+      const reason = paid ? `Paid ${paid.number}` : signed ? `Signed the ${signed.kind}` : "";
+      if (reason) out.push({ id: c.id, name: c.name, company: c.company || c.name, reason, phone: c.phone, email: c.email });
+    }
+    return out;
+  }, [clients, docs]);
+  const ask = (a: (typeof moments)[number]) => {
+    const first = a.name.split(" ")[0] || a.name;
+    const text = `Hi ${first}, it was great working with you. Would you write two or three lines about working with ${studio}? It really helps others decide. Thank you!`;
+    const digits = a.phone.replace(/\D/g, "");
+    if (digits.length >= 10) window.open(`https://wa.me/${digits.length === 10 ? `91${digits}` : digits}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+    else if (a.email) window.location.href = `mailto:${a.email}?subject=${encodeURIComponent(`A quick favour from ${studio}`)}&body=${encodeURIComponent(text)}`;
+    else { navigator.clipboard?.writeText(text).catch(() => {}); onToast("Message copied"); }
+    haptic(14);
+    marketingStore.set((m) => ({ ...m, asked: [...new Set([...m.asked, a.id])] }));
+  };
+  return (
+    <Widget i={4} innerClassName="p-5">
+      <div className="flex items-center justify-between"><p className="text-[15px] font-semibold">Reviews</p><p className="text-[12px] text-muted-foreground">Happy clients bring new ones</p></div>
+      {moments.length ? (
+        <>
+          <p className="mb-1 mt-3 text-[12px] font-medium text-muted-foreground">Good moments to ask</p>
+          <ul>
+            {moments.map((a) => {
+              const done = asked.includes(a.id);
+              return (
+                <li key={a.id} className="flex items-center gap-3 border-b border-border/60 py-2.5 last:border-0">
+                  <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-full text-[12px] font-semibold">{a.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span>
+                  <div className="min-w-0 flex-1"><p className="truncate text-[13.5px] font-medium">{a.company}</p><p className="truncate text-[11.5px] text-muted-foreground">{a.reason}</p></div>
+                  <button type="button" onClick={() => ask(a)} className={`flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-medium ${done ? "bg-muted text-muted-foreground" : "bg-ink text-ink-foreground"}`}>
+                    {done ? <><Check className="h-3.5 w-3.5" strokeWidth={3} />Ask again</> : <><Send className="h-3.5 w-3.5" />Ask</>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : <p className="mt-3 text-[13px] text-muted-foreground">When a client pays an invoice or signs a contract, they show up here as a good moment to ask for a review.</p>}
+    </Widget>
   );
 }
