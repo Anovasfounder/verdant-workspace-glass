@@ -187,6 +187,9 @@ function LeadDetail({ lead, onClose, onChange }: { lead: Lead; onClose: () => vo
         <p className="display-num mt-3 text-[28px] leading-none">{inr(lead.value)}</p><p className="text-[11.5px] text-muted-foreground">{lead.need}</p>
       </div>
       <NextStep lead={lead} onChange={onChange} />
+      <button type="button" className="type-footnote mt-4 text-destructive" onClick={()=>{
+        if(confirm("Delete this lead? Existing documents will be kept.")){pipe.deleteLead(lead.id);onClose();}
+      }}>Delete lead</button>
       <p className="mt-5 text-[12px] font-medium">Progress {lead.stage === "lost" && <span className="tag tag-peach ml-1 rounded-full px-2 py-0.5 text-[10.5px]">Archived</span>}</p>
       <div className="mt-2 grid grid-cols-4 gap-1.5">
         {stages.map((s, i) => (

@@ -64,6 +64,7 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
   const p = usePipeline();
   const clients = clientsStore.use();
   const [kind, setKind] = useState<PKind>(start);
+  const [recipient,setRecipient]=useState("");
   const [client, setClient] = useState("");
   const [contact, setContact] = useState("");
   const [title, setTitle] = useState("");
@@ -78,13 +79,13 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
     p.docs.forEach((d) => { if (!m.has(d.client)) m.set(d.client, d.contact); });
     return [...m.entries()];
   }, [clients, p.leads, p.docs]);
-  const pickClient = (v: string) => { setClient(v); const hit = known.find(([c]) => c.toLowerCase() === v.toLowerCase()); if (hit && !contact) setContact(hit[1]); };
+  const pickClient = (v: string) => { setRecipient(""); setClient(v); const hit = known.find(([c]) => c.toLowerCase() === v.toLowerCase()); if (hit && !contact) setContact(hit[1]); };
   const ok = !!client.trim() && (kind === "nda" || Number(amount) > 0);
   const create = () => {
     if (!ok) return;
     const value = Number(amount) || 0;
     const d = pipe.create({
-      kind, client, contact: contact || client, title: title || (kind === "nda" ? "Mutual NDA" : kindName[kind]),
+      ...(recipient?{clientId:recipient}:{}),kind, client, contact: contact || client, title: title || (kind === "nda" ? "Mutual NDA" : kindName[kind]),
       lines: kind === "nda" ? [] : kind === "invoice" ? [{ label: title || "Work completed", amount: value }] : draftLines(title || "project", value),
       needsSignature: signedKind(kind) && sign,
       ...(kind === "invoice" ? { due: new Date(Date.now() + due * 86_400_000).toISOString() } : kind === "proposal" ? { due: new Date(Date.now() + 14 * 86_400_000).toISOString() } : {}),
@@ -96,6 +97,11 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
     <Modal label="New document" title={`New ${kindName[kind].toLowerCase()}`} sub="Lee lays it out; you check it and send" icon={<FilePlus2 />} onClose={onClose}
       footer={<><GhostBtn onClick={onClose}>Cancel</GhostBtn><span className="flex-1" /><InkBtn type="submit" form="new-doc" disabled={!ok}><Sparkles className="h-4 w-4" />Create & review</InkBtn></>}>
       <form id="new-doc" className="space-y-6" onSubmit={(e) => { e.preventDefault(); create(); }}>
+        <Label label="Portal recipient"><select className={fieldCls} value={recipient} onChange={e=>{
+          const c=clients.find(x=>x.id===e.target.value);
+          setRecipient(c?.id??"");
+          if(c){setClient(c.company);setContact(c.name);}
+        }}><option value="">Keep outside client portals</option>{clients.map(c=><option key={c.id} value={c.id}>{c.company} · {c.name} · {c.email}</option>)}</select></Label>
         <Label group label="What is it?"><Chips items={kinds} value={kind} onChange={setKind} /></Label>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
           <Label label="Client"><input autoFocus list="known-clients" value={client} onChange={(e) => pickClient(e.target.value)} placeholder="Company or person" className={fieldCls} />

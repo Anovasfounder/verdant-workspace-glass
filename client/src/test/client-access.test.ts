@@ -20,6 +20,11 @@ const view: ClientView = {
 };
 
 describe("client portal from a shared link", () => {
+  it("only exposes the conversation to clients with message permission",()=>{
+    expect(toClientWorkspace({...view,permissions:[]}).clientMessages.with).toBeNull();
+    expect(toClientWorkspace({...view,permissions:["messages"]}).clientMessages.with?.studio).toBe(view.studio);
+  });
+
   it("shows the client's live project", () => {
     const w = toClientWorkspace(view);
     expect(w.client.user).toEqual({ name: "Asha Rao", company: "Asha Foods", freelancer: "Arjun Studio", email: "asha@ashafoods.in" });

@@ -18,6 +18,7 @@ export interface ClientViewProject {
   quote: Quote | null; milestones: PayMilestone[] | null; paymentTerms: string | null;
 }
 export interface ClientView {
+  documents?: import("@/data/pipeline").PDoc[];
   studio: string;
   permissions: string[];
   client: { id: string; name: string; company: string; email: string };
@@ -81,6 +82,7 @@ export function toClientWorkspace(v: ClientView, now = new Date()): WorkspaceDat
 
   return {
     ...emptyWorkspace,
+    clientMessages: {...emptyWorkspace.clientMessages,with:v.permissions.includes("messages")?{name:studio,studio,online:false,replies:"Studio chat"}:null},
     client: {
       ...emptyWorkspace.client,
       user: { name: v.client.name, company: v.client.company, freelancer: studio, email: v.client.email },

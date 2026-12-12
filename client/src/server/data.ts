@@ -62,20 +62,22 @@ function memberQuery(d: Db) {
  * an invite. Read from the database, never from Supabase metadata.
  */
 export interface Membership { memberId: string; studio: string; owner: boolean }
-export interface WorkspaceData { projects: ProjectFull[]; clients: ClientProfile[]; members: Member[]; me: Membership | null }
+export interface WorkspaceData { workspaceId: string; records: import('@/lib/records').Stored[]; projects: ProjectFull[]; clients: ClientProfile[]; members: Member[]; me: Membership | null }
 
 /** Page load: make sure the workspace exists, then read projects, clients and team. One round trip. */
 export async function loadWorkspace(userId: string, owner: { name: string; email: string; studio: string }): Promise<WorkspaceData> {
-  const [, me, ps, cs, ms] = await asUser(userId, (d) => [
+  const [, me, ps, cs, ms, records] = await asUser(userId, (d) => [
     d.execute(sql`select app.ensure_workspace(${owner.name}, ${owner.email}, ${owner.studio})`),
-    d.select({ memberId: members.id, studio: workspaces.studio, owner: sql<boolean>`${workspaces.ownerUserId} = app.user_id()` })
+    d.select({ workspaceId: members.workspaceId, memberId: members.id, studio: workspaces.studio, owner: sql<boolean>`${workspaces.ownerUserId} = app.user_id()` })
       .from(members).innerJoin(workspaces, eq(workspaces.id, members.workspaceId))
       .where(eq(members.userId, sql`app.user_id()`)).limit(1),
     projectQuery(d).where(eq(projects.workspaceId, mine)).orderBy(desc(projects.createdAt)),
     clientQuery(d).where(eq(clients.workspaceId, mine)).orderBy(desc(clients.createdAt)),
     memberQuery(d),
+    d.execute(sql`select bucket,id,revision,payload from app.read_records()`),
   ] as const);
   return {
+    records: records.rows as import('@/lib/records').Stored[], workspaceId: me[0]!.workspaceId,
     projects: (ps as ProjectRow[]).map(toProject), clients: (cs as ClientRow[]).map((c) => toClient(c)), members: (ms as MemberRow[]).map(toMember),
     me: (me as Membership[])[0] ?? null,
   };
@@ -184,6 +186,12 @@ export async function deleteProject(userId: string, id: string) {
 
 /* ---------------- clients ---------------- */
 
+
+export async function deleteClient(userId:string,id:string) {
+  const [deleted]=await asUser(userId,d=>[d.delete(clients).where(and(eq(clients.workspaceId,mine),eq(clients.id,id))).returning({id:clients.id})]);
+  if(!deleted.length) throw new Forbidden();
+  return {id};
+}
 
 export async function createClient(userId: string, c: z.infer<typeof clientCreate>) {
   const [, , rows] = await asUser(userId, (d) => [

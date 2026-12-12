@@ -4,7 +4,7 @@
 // On /demo (and before the database is connected) the change stays in the browser.
 import { toast } from "sonner";
 import {
-  createClientAction, createMemberAction, createProjectAction, deleteMemberAction, deleteProjectAction,
+  deleteClientAction, createClientAction, createMemberAction, createProjectAction, deleteMemberAction, deleteProjectAction,
   setProjectTeamAction, setRequirementAction, updateClientAction, updateMemberAction, updateProjectAction,
 } from "@/app/actions/data";
 import type { ClientProfile } from "@/data/clients";
@@ -101,6 +101,10 @@ export function deleteProject(id: string) {
 }
 
 /* ---------------- clients ---------------- */
+
+export function deleteClient(id:string) {
+  return commit(()=>clientsStore.set(list=>list.filter(c=>c.id!==id)),()=>deleteClientAction(id));
+}
 
 export function addClient(c: ClientProfile) {
   const { project: _snapshot, updates: _updates, ...fields } = c;

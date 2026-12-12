@@ -21,7 +21,7 @@ function fromError(e: unknown): Failure {
   if (e instanceof data.Conflict) return { ...fail("conflict", "Someone else changed this. Showing the latest version."), latest: e.current };
   const code = (e as { code?: unknown } | null)?.code;
   if (code === "42501") return fail("forbidden", "You don't have permission to change this.");
-  if (code === "23503") return fail("invalid", "That client or teammate no longer exists.");
+  if (code === "23503") return fail("invalid", "Check the linked client, projects and team members before saving.");
   if (code === "23505") return fail("conflict", "This already exists.");
   if (code === "23514" || code === "22P02" || code === "22007") return fail("invalid", "Some details aren't valid.");
   console.error("[data action] failed", typeof code === "string" ? code : (e as Error)?.name);
@@ -79,6 +79,12 @@ export async function deleteProjectAction(projectId: unknown) {
 }
 
 /* ---------------- clients ---------------- */
+
+export async function deleteClientAction(input:unknown) {
+  const cid=parse(id,input);
+  if(!cid) return invalid;
+  return run(u=>data.deleteClient(u,cid));
+}
 
 export async function createClientAction(input: unknown) {
   const c = parse(clientCreate, input);

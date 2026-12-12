@@ -1,5 +1,8 @@
 import { useSyncExternalStore } from "react";
 
+let onChange: ((key:string,old:unknown,next:unknown)=>void) | undefined;
+let generation=0;
+export const currentGeneration=()=>generation;
 let accountScope = "";
 const scopeSubscribers = new Set<() => void>();
 /** Starting values that replace a store's own seed in one account scope (the /demo routes use these). */
@@ -14,10 +17,12 @@ export function shareScope(from: string, to: string) { scopeAliases.set(from, to
  * Switches the stores to an account. `seeds` replace the stores' starting values; with
  * `fromServer`, the seeded stores hold the database's data instead of browser storage.
  */
-export function setAccountScope(accountId: string, seeds?: Record<string, unknown>, fromServer = false) {
+export function setAccountScope(accountId: string, seeds?: Record<string, unknown>, fromServer = false, write?: typeof onChange) {
+  onChange=write;
+  generation++;
   if (seeds) scopeSeeds.set(accountId, seeds);
   if (fromServer) serverScopes.add(accountId); else serverScopes.delete(accountId);
-  if (accountId === accountScope) return;
+  if (accountId === accountScope && !fromServer) return;
   accountScope = accountId;
   scopeSubscribers.forEach((fn) => fn());
 }
@@ -34,6 +39,7 @@ const inServerScope = (key: string) => serverScopes.has(accountScope) && !!scope
 
 export function persisted<T>(key: string, seed: T, opts: { shared?: boolean } = {}) {
   let value = seed;
+  let loadedGeneration=-1;
   let loadedKey: string | undefined;
   const subs = new Set<() => void>();
   const scope = () => (opts.shared ? scopeAliases.get(accountScope) ?? accountScope : accountScope);
@@ -47,7 +53,8 @@ export function persisted<T>(key: string, seed: T, opts: { shared?: boolean } = 
   };
   const load = () => {
     const currentKey = storageKey();
-    if (loadedKey === currentKey || typeof window === "undefined") return;
+    if ((loadedGeneration===generation && loadedKey === currentKey) || typeof window === "undefined") return;
+    loadedGeneration=generation;
     loadedKey = currentKey;
     value = (scopeSeeds.get(accountScope)?.[key] as T | undefined) ?? seed;
     if (inServerScope(key)) return;
@@ -56,7 +63,9 @@ export function persisted<T>(key: string, seed: T, opts: { shared?: boolean } = 
   const get = () => { load(); return value; };
   const set = (next: T | ((v: T) => T)) => {
     load();
+    const old=value;
     value = typeof next === "function" ? (next as (v: T) => T)(value) : next;
+    if(inServerScope(key)) onChange?.(key,old,value);
     if (!inServerScope(key)) try { localStorage.setItem(storageKey(), JSON.stringify(value)); } catch { /* private mode */ }
     subs.forEach((f) => f());
   };

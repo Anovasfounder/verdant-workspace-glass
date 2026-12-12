@@ -15,6 +15,7 @@ export type PayVia = "upi" | "card" | "netbanking" | "bank" | "cash";
 export interface PLine { id: string; label: string; amount: number }
 export interface PEvent { at: string; who: PWho; text: string }
 export interface PDoc {
+  clientId?: string;
   id: string;
   kind: PKind;
   number: string;
@@ -161,7 +162,7 @@ export function ago(iso: string, now: string) {
 
 /* ---------- making documents ---------- */
 
-export interface DocDraft { kind: PKind; title: string; client: string; contact: string; lines: { label: string; amount: number }[]; gstRate?: number; due?: string; leadId?: string; parentId?: string; needsSignature?: boolean; terms?: string[] }
+export interface DocDraft { clientId?: string; kind: PKind; title: string; client: string; contact: string; lines: { label: string; amount: number }[]; gstRate?: number; due?: string; leadId?: string; parentId?: string; needsSignature?: boolean; terms?: string[] }
 
 export function createDoc(p: Pipeline, draft: DocDraft, now: string, who: PWho = "you"): [Pipeline, PDoc] {
   const n = p.counters[draft.kind] + 1;
@@ -171,6 +172,7 @@ export function createDoc(p: Pipeline, draft: DocDraft, now: string, who: PWho =
     number: `${prefix[draft.kind]}-${String(n).padStart(3, "0")}`,
     title: draft.title.trim() || kindName[draft.kind],
     client: draft.client.trim(),
+    ...(draft.clientId ? {clientId:draft.clientId} : {}),
     contact: draft.contact.trim() || draft.client.trim(),
     stage: draft.kind === "receipt" ? "paid" : "draft",
     // Invoices and receipts never ask for a signature, whatever the caller says.
@@ -262,11 +264,11 @@ export function onboardingPack(p: Pipeline, proposalId: string, now: string): Pi
   let next = p;
   const kids = p.docs.filter((d) => d.parentId === proposalId && d.stage !== "void");
   if (!kids.some((d) => d.kind === "contract")) {
-    [next] = createDoc(next, { kind: "contract", title: prop.title, client: prop.client, contact: prop.contact, lines: prop.lines, gstRate: prop.gstRate, parentId: proposalId, ...(prop.leadId ? { leadId: prop.leadId } : {}) }, now, "lee");
+    [next] = createDoc(next, { kind: "contract", ...(prop.clientId?{clientId:prop.clientId}:{}), title: prop.title, client: prop.client, contact: prop.contact, lines: prop.lines, gstRate: prop.gstRate, parentId: proposalId, ...(prop.leadId ? { leadId: prop.leadId } : {}) }, now, "lee");
   }
   if (!kids.some((d) => d.kind === "invoice")) {
     const advance = Math.round(totals(prop).sub / 2);
-    [next] = createDoc(next, { kind: "invoice", title: `Advance · ${prop.title}`, client: prop.client, contact: prop.contact, lines: [{ label: `50% advance for ${prop.title}`, amount: advance }], gstRate: prop.gstRate, due: addDays(now, 7), parentId: proposalId, ...(prop.leadId ? { leadId: prop.leadId } : {}) }, now, "lee");
+    [next] = createDoc(next, { kind: "invoice", ...(prop.clientId?{clientId:prop.clientId}:{}), title: `Advance · ${prop.title}`, client: prop.client, contact: prop.contact, lines: [{ label: `50% advance for ${prop.title}`, amount: advance }], gstRate: prop.gstRate, due: addDays(now, 7), parentId: proposalId, ...(prop.leadId ? { leadId: prop.leadId } : {}) }, now, "lee");
   }
   return next;
 }
@@ -300,7 +302,7 @@ export function payDoc(p: Pipeline, id: string, via: PayVia, now: string, who: P
   const label = payVia.find((v) => v.id === via)?.label ?? via;
   let next = put(p, log({ ...d, stage: "paid", paidAt: now, paidVia: via }, now, who, who === "client" ? `Paid by ${label}` : `Payment recorded (${label})`));
   next = { ...next, payments: [{ id: `pay-${d.id}`, docId: d.id, number: d.number, client: d.client, amount, via, at: now }, ...next.payments] };
-  const [withReceipt, receipt] = createDoc(next, { kind: "receipt", title: `Payment for ${d.number}`, client: d.client, contact: d.contact, lines: d.lines, gstRate: d.gstRate, parentId: d.id }, now, "lee");
+  const [withReceipt, receipt] = createDoc(next, { kind: "receipt", ...(d.clientId?{clientId:d.clientId}:{}), title: `Payment for ${d.number}`, client: d.client, contact: d.contact, lines: d.lines, gstRate: d.gstRate, parentId: d.id }, now, "lee");
   return put(withReceipt, { ...receipt, paidAt: now, paidVia: via, history: [{ at: now, who: "lee", text: `Issued automatically for ${d.number}` }] });
 }
 

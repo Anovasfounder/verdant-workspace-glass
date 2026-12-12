@@ -301,8 +301,22 @@ function AskWidget({ onAsk }: { onAsk: (q: string) => void }) {
 }
 
 /* ---------- Page ---------- */
+import { useSession as usePaymentSession } from "@/lib/session";
+import { totalOf } from "@/data/pipeline";
+
 export function PaymentsPage() {
+  const portal=usePaymentSession()?.accountId.startsWith("portal-");
+  const trail=usePipeline();
   const { request, project, history } = useWorkspaceData().clientPayments;
+  if(portal){
+    const docs=trail.docs.filter(d=>d.kind==="invoice"||d.kind==="receipt");
+    return <>
+      <SectionHead eyebrow="Payments" title="Invoices and receipts" sub={docs.length?"Open an invoice for details. Contact your studio to arrange payment.":"Your studio hasn't shared any invoices or receipts."}/>
+      {docs.map(d=><button key={d.id} onClick={()=>docOpener.open(d.id)} className="capsule my-2 flex w-full items-center gap-3 p-4 text-left">
+        <span className="flex-1">{d.number} · {d.title}</span><span>{d.stage}</span><strong>{inr(totalOf(d))}</strong>
+      </button>)}
+    </>;
+  }
   if (!request || !project) return (
     <>
       <SectionHead eyebrow="Payments" title="Nothing to pay" sub="When your studio sends a payment request, it will show up here." />

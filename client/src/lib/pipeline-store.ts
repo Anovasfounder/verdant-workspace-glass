@@ -22,6 +22,7 @@ if (typeof window !== "undefined") setInterval(() => { clock = new Date().toISOS
 export const useNow = () => useSyncExternalStore((f) => { clockSubs.add(f); return () => clockSubs.delete(f); }, () => clock, () => clock);
 
 export const pipe = {
+  deleteLead: (id:string) => apply(p=>({...p,leads:p.leads.filter(l=>l.id!==id)})),
   addLead: (l: Lead) => apply((p) => ({ ...p, leads: [l, ...p.leads] })),
   saveLead: (l: Lead) => apply((p) => updateLead(p, l.id, l)),
   draftProposal(leadId: string): PDoc | null {
