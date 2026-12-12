@@ -199,6 +199,34 @@ export const clientDevices = pgTable("client_devices", {
 ]);
 
 /**
+ * An invite link for a teammate (/join/<token>). The member row exists first (added in Team);
+ * accepting the invite attaches the signed-in Supabase account to it (members.user_id), which
+ * only works when that account's verified email matches the member's email. One open invite
+ * per member; making a new one revokes the old. Accepting goes through app.accept_invite
+ * (drizzle/0007_team_invites_security.sql), never a direct write.
+ */
+export const memberInvites = pgTable("member_invites", {
+  workspaceId: uuid("workspace_id").notNull(),
+  id: text("id").notNull(),
+  memberId: text("member_id").notNull(),
+  /** Shown to owners and admins so they can copy the link again; lookups use token_hash. */
+  token: text("token").notNull(),
+  tokenHash: text("token_hash").notNull(),
+  createdBy: uuid("created_by"),
+  createdAt: created(),
+  /** Open for 7 days. */
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+  acceptedBy: uuid("accepted_by"),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+}, (t) => [
+  primaryKey({ columns: [t.workspaceId, t.id] }),
+  foreignKey({ columns: [t.workspaceId, t.memberId], foreignColumns: [members.workspaceId, members.id] }).onDelete("cascade"),
+  uniqueIndex("member_invites_token_hash_key").on(t.tokenHash),
+  index("member_invites_member_idx").on(t.workspaceId, t.memberId),
+]);
+
+/**
  * Pre-launch waitlist (/waitlist). Not workspace data: the app never reads or writes this
  * table directly. Visitors join through app.join_waitlist (drizzle/0005_waitlist_security.sql),
  * which also returns their place in line; RLS is on with no policies, so app_user sees nothing.

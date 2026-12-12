@@ -43,6 +43,20 @@
       "when": 1796665765503,
       "tag": "0005_waitlist_security",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797072192197,
+      "tag": "0006_team_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797072193151,
+      "tag": "0007_team_invites_security",
+      "breakpoints": true
     }
   ]
 }

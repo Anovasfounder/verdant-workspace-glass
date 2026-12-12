@@ -35,5 +35,13 @@ Read `AGENTS.md` (Lovable rules + project conventions), `PROJECT_GUIDE.md` (what
 - Devices never query tables: they only call the SECURITY DEFINER functions in `drizzle/0003_client_access_security.sql` (`app.link_info`, `app.request_device`, `app.device_state`, `app.client_view`). `client_view` returns client-safe fields only and reads the portal permissions live (money only with "payments"). Add new client-visible data there, never by widening grants.
 - Code: `src/server/client-access.ts`, `src/app/actions/client-access.ts` (freelancer), `src/app/actions/device.ts` (client browser), `src/lib/client-view.ts` (maps the view onto the client screens), `src/components/portal/ClientAccess.tsx`, `ClientJoin.tsx`, `DevicePortal.tsx`.
 
+## Teammates sign in (invite links)
+- Team → Add member saves a member row (`status: invited`, no `user_id`) and opens their **Invite** tab: **Make invite link** gives `/join/<token>` (copy / WhatsApp / email). One open link per member, 7 days, works once; a new link turns the old one off.
+- `/join/<token>` shows who invited them. Signed out → create an account with the invited email (fixed) or sign in; after the email code they come back to the invite. Signed in with the invited email → **Join**. Another email → sign out and continue.
+- Joining is `app.accept_invite` (`drizzle/0007_team_invites_security.sql`): sets `members.user_id`, `status = active`, `joined_at`. It needs the account's **confirmed** Supabase email to match the member's email (checked server-side with `getUser`). An account that owns an *empty* workspace (what a first visit to `/` creates) gives it up; one with clients, projects or teammates is refused.
+- `members.user_id` and `members.status` can't be written by the app (no column grants); only accepting an invite sets them. New members must be inserted as `invited`.
+- Who you are comes from the database, not Supabase metadata: `loadWorkspace` returns `me` and `withMembership` (`src/lib/identity.ts`) makes a teammate's session `kind: "agency"`, `userId: <their member id>`, `workspace: <studio>`. RLS then applies their role. Removing the member ends their access on the next request.
+- Code: `src/server/team-invites.ts`, `src/app/actions/team-invites.ts`, `src/app/join/[token]/page.tsx`, `src/components/portal/TeamJoin.tsx`, `InvitePanel` in `Team.tsx`, `signUpTeammate` in `src/app/auth/actions.ts`.
+
 ## Current state
-Supabase auth; Neon for projects, clients and team (see above). Other sections (money, documents, chats, meetings, settings) still run on browser storage. Use `bun` (lockfile is `bun.lock`); `bun run test` runs the Bun test suite.
+Supabase auth; Neon for projects, clients and team (see above); teammates sign in through invite links. Other sections (money, documents, chats, meetings, settings) still run on browser storage. Use `bun` (lockfile is `bun.lock`); `bun run test` runs the Bun test suite.

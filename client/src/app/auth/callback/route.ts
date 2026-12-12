@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { serverAuth } from "@/lib/auth-server";
-import { afterLogin, googleWorkspaceSetupPath, needsGoogleWorkspaceSetup, sessionFromUser } from "@/lib/identity";
+import { afterLogin, googleWorkspaceSetupPath, isJoinPath, needsGoogleWorkspaceSetup, sessionFromUser } from "@/lib/identity";
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -17,9 +17,10 @@ export async function GET(request: NextRequest) {
 
     if (result && !result.error && result.data.user) {
       const kind = sessionFromUser(result.data.user).kind;
-      const next = flow === "oauth" ? request.cookies.get("quicklee-auth-next")?.value ?? "" : "";
+      // Where to go next: set by Google sign-in, or by a teammate signing up from an invite.
+      const next = flow === "recovery" ? "" : request.cookies.get("quicklee-auth-next")?.value ?? "";
       if (flow === "recovery") destination = "/reset-password";
-      else if (flow === "oauth" && needsGoogleWorkspaceSetup(result.data.user)) destination = googleWorkspaceSetupPath(next);
+      else if (flow === "oauth" && needsGoogleWorkspaceSetup(result.data.user) && !isJoinPath(next)) destination = googleWorkspaceSetupPath(next);
       else destination = afterLogin(kind, next);
     }
   }
@@ -28,6 +29,6 @@ export async function GET(request: NextRequest) {
     status: 303,
     headers: { Location: destination, "Cache-Control": "private, no-store" },
   });
-  if (flow === "oauth") response.cookies.set("quicklee-auth-next", "", { path: "/auth/callback", maxAge: 0 });
+  if (flow === "oauth" || flow === "confirm") response.cookies.set("quicklee-auth-next", "", { path: "/auth/callback", maxAge: 0 });
   return response;
 }

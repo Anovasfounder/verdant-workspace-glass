@@ -4,7 +4,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import type { z } from "zod";
 import { asUser, type Db } from "@/db/client";
 import { toClient, toMember, toProject, type ClientRow, type MemberRow, type ProjectRow } from "@/db/mappers";
-import { clients, clientUpdates, members, projectMembers, projectRequirements, projects } from "@/db/schema";
+import { clients, clientUpdates, members, projectMembers, projectRequirements, projects, workspaces } from "@/db/schema";
 import type { ClientProfile } from "@/data/clients";
 import type { ProjectFull } from "@/data/projects";
 import type { Member } from "@/data/team";
@@ -56,17 +56,28 @@ function memberQuery(d: Db) {
   }).from(members).where(eq(members.workspaceId, mine)).orderBy(members.createdAt);
 }
 
-export interface WorkspaceData { projects: ProjectFull[]; clients: ClientProfile[]; members: Member[] }
+/**
+ * Who the signed-in user is in their workspace: the owner, or a teammate who joined through
+ * an invite. Read from the database, never from Supabase metadata.
+ */
+export interface Membership { memberId: string; studio: string; owner: boolean }
+export interface WorkspaceData { projects: ProjectFull[]; clients: ClientProfile[]; members: Member[]; me: Membership | null }
 
 /** Page load: make sure the workspace exists, then read projects, clients and team. One round trip. */
 export async function loadWorkspace(userId: string, owner: { name: string; email: string; studio: string }): Promise<WorkspaceData> {
-  const [, ps, cs, ms] = await asUser(userId, (d) => [
+  const [, me, ps, cs, ms] = await asUser(userId, (d) => [
     d.execute(sql`select app.ensure_workspace(${owner.name}, ${owner.email}, ${owner.studio})`),
+    d.select({ memberId: members.id, studio: workspaces.studio, owner: sql<boolean>`${workspaces.ownerUserId} = app.user_id()` })
+      .from(members).innerJoin(workspaces, eq(workspaces.id, members.workspaceId))
+      .where(eq(members.userId, sql`app.user_id()`)).limit(1),
     projectQuery(d).where(eq(projects.workspaceId, mine)).orderBy(desc(projects.createdAt)),
     clientQuery(d).where(eq(clients.workspaceId, mine)).orderBy(desc(clients.createdAt)),
     memberQuery(d),
   ] as const);
-  return { projects: (ps as ProjectRow[]).map(toProject), clients: (cs as ClientRow[]).map((c) => toClient(c)), members: (ms as MemberRow[]).map(toMember) };
+  return {
+    projects: (ps as ProjectRow[]).map(toProject), clients: (cs as ClientRow[]).map((c) => toClient(c)), members: (ms as MemberRow[]).map(toMember),
+    me: (me as Membership[])[0] ?? null,
+  };
 }
 
 /* ---------------- projects ---------------- */
@@ -192,11 +203,12 @@ export async function updateClient(userId: string, id: string, patch: z.infer<ty
 
 /* ---------------- team ---------------- */
 
-const memberValues = (m: z.infer<typeof memberUpdate>) => ({ name: m.name, email: m.email, role: m.role as Member["role"], title: m.title, sections: m.sections, status: m.status, tint: m.tint });
+/** Status isn't written here: a member is "invited" until they accept an invite (app.accept_invite). */
+const memberValues = (m: z.infer<typeof memberUpdate>) => ({ name: m.name, email: m.email, role: m.role as Member["role"], title: m.title, sections: m.sections, tint: m.tint });
 
 export async function createMember(userId: string, m: z.infer<typeof memberCreate>) {
   const res = await asUser(userId, (d) => {
-    const q: unknown[] = [d.insert(members).values({ workspaceId: mine, id: m.id, ...memberValues(m) })];
+    const q: unknown[] = [d.insert(members).values({ workspaceId: mine, id: m.id, ...memberValues(m), status: "invited" })];
     if (m.projects.length) q.push(d.insert(projectMembers).values(m.projects.map((p) => ({ workspaceId: mine, projectId: p, memberId: m.id }))));
     q.push(memberQuery(d));
     return q as unknown as Batch;
