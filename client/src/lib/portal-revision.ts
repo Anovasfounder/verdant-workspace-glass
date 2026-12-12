@@ -1,0 +1,27 @@
+"use client";
+
+import { chatAction } from "@/app/actions/chat";
+import { usePortalLive } from "@/components/portal/useMessages";
+import { pingChat } from "@/lib/live-chat";
+import { useSession } from "@/lib/session";
+
+/**
+ * A client asking for a change. In a real portal it goes into the conversation as a revision
+ * (the studio sees it in Chats, with its round number, and gets notified); it needs the
+ * "messages" and "revisions" permissions, else `send` is null and the screens hide the button.
+ * On /demo (`live: false`) the screens keep their sample behaviour.
+ */
+export function useRevisionRequest(): { live: boolean; send: ((text: string) => Promise<boolean>) | null } {
+  const live = usePortalLive();
+  const clientId = useSession()?.clientId ?? null;
+  if (!live) return { live: false, send: async () => true };
+  if (!clientId || !live.permissions.includes("messages") || !live.permissions.includes("revisions")) return { live: true, send: null };
+  return {
+    live: true,
+    send: async (text) => {
+      const page = await chatAction(clientId, true, { op: "send", id: crypto.randomUUID(), text, kind: "revision" }).catch(() => null);
+      if (page?.topic) pingChat(page.topic);
+      return !!page;
+    },
+  };
+}

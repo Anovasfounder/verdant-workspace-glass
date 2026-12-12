@@ -282,3 +282,9 @@ export function useLiveChat(id: string | null, portal = false) {
       run?.({ op: "send", text, kind, id: crypto.randomUUID() }),
   };
 }
+
+/** Tells whoever has this conversation open (and the studio's notifications) that it changed. */
+export function pingChat(topic: string) {
+  const client = (socket ??= transport());
+  void client?.channel("chat-" + topic).send({ type: "broadcast", event: "refresh", payload: {} }).catch(() => {});
+}

@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { setSound, soundOn } from "@/lib/chime";
-import { ArrowLeftRight, Asterisk, Briefcase, Compass, FolderKanban, CloudUpload, Eye, FileSignature, FileText, IndianRupee, LayoutGrid, LogOut, MessageCircle, PenLine, Plus, Receipt, Search, Settings, Sparkles, User, UserPlus, Wand2, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeftRight, Asterisk, Briefcase, Compass, FolderKanban, CloudUpload, Eye, FileSignature, FileText, IndianRupee, LayoutGrid, LogOut, MessageCircle, PenLine, Plus, Receipt, Search, Settings, Sparkles, User, UserPlus, Wand2, Volume2, VolumeX, Bell } from "lucide-react";
 import type { Activity, ActivityIcon, ActivityThumb, SearchItem, SearchKind } from "@/data/activity";
 import { searchItems } from "@/data/activity";
 import { Pop } from "./Pop";
@@ -60,11 +60,11 @@ function SoundToggle() {
   );
 }
 
-function LatestPanel({ items, account, onPick, read }: { items: Activity[]; account: string; onPick: (a: Activity) => void; read: boolean }) {
+function LatestPanel({ items, account, onPick, read, audience }: { items: Activity[]; account: string; onPick: (a: Activity) => void; read: boolean; audience: "studio" | "client" }) {
   return (
     <div>
       <div className="flex items-center gap-2.5 px-3 pb-2.5 pt-1.5 text-muted-foreground">
-        <CloudUpload className="h-5 w-5" />
+        {audience === "client" ? <Bell className="h-5 w-5" /> : <CloudUpload className="h-5 w-5" />}
         <span className="truncate text-[14px] font-medium">{account}</span>
       </div>
       <div className="widget-inner px-3 pb-1">
@@ -72,7 +72,9 @@ function LatestPanel({ items, account, onPick, read }: { items: Activity[]; acco
           <p className="text-[13px] text-muted-foreground">Latest</p>
           <SoundToggle />
         </div>
-        {!items.length && <p className="px-1 py-8 text-center text-[13px] text-muted-foreground">You're all caught up. When a client opens, signs or pays something, or messages you, it shows here.</p>}
+        {!items.length && <p className="px-1 py-8 text-center text-[13px] text-muted-foreground">{audience === "client"
+          ? "Nothing new yet. When your studio shares a document, an invoice or an update, it shows here."
+          : "You're all caught up. When a client opens, signs or pays something, or messages you, it shows here."}</p>}
         <ul>
           {items.map((a, i) => {
             const Icon = actIcon[a.icon];
@@ -98,7 +100,7 @@ function LatestPanel({ items, account, onPick, read }: { items: Activity[]; acco
   );
 }
 
-export function BellMenu({ items, account, label = "Notifications", onSeen }: { items: Activity[]; account: string; label?: string; /** Saves "seen" (live feeds); without it, read is kept for this visit only. */ onSeen?: () => void }) {
+export function BellMenu({ items, account, label = "Notifications", onSeen, audience = "studio" }: { items: Activity[]; account: string; label?: string; /** Saves "seen" (live feeds); without it, read is kept for this visit only. */ onSeen?: () => void; /** Who reads it: the studio (its account, what clients did) or a client (what their studio shared). */ audience?: "studio" | "client" }) {
   const [open, setOpen] = useState(false);
   const [read, setRead] = useState(false);
   const { open: openSheet } = useSheet();
@@ -113,7 +115,7 @@ export function BellMenu({ items, account, label = "Notifications", onSeen }: { 
     <div className="relative">
       <NotifBell count={unread} label={label} onClick={() => setOpen((v) => !v)} />
       <Pop open={open} onClose={() => setOpen(false)} width={380} label={label}>
-        <LatestPanel items={items} account={account} read={read} onPick={(a) => { setOpen(false); openSheet(a.sheet); }} />
+        <LatestPanel items={items} account={account} read={read} audience={audience} onPick={(a) => { setOpen(false); openSheet(a.sheet); }} />
       </Pop>
     </div>
   );

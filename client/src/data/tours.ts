@@ -47,8 +47,8 @@ export const tours: Record<string, TourDef> = {
   "home:money": {
     key: "home:money", name: "Money",
     steps: [
-      { target: "money-mode", title: "Manual or automatic", body: "Get paid straight to your UPI or bank, or collect through checkout and withdraw." },
-      { target: "money-hero", title: "Your money at a glance", body: "What you've earned and what's ready to withdraw to your bank or UPI." },
+      { target: "money-mode", title: "Manual or automatic", body: "Clients pay straight to your UPI or bank. Online payment via your own Razorpay is coming soon." },
+      { target: "money-hero", title: "Your money at a glance", body: "What you've earned and what clients still owe you." },
       { target: "money-methods", title: "Where you get paid", body: "Your UPI, bank, cards and QR. Clients see the default one on invoices." },
     ],
   },
@@ -57,7 +57,7 @@ export const tours: Record<string, TourDef> = {
     steps: [
       { target: nav, title: "Everything in one place", body: "Your project, documents, payments and messages with the studio." },
       { target: "project", title: "Where things stand", body: "The current phase of your project, what's done and what's next." },
-      { target: "due", title: "What's due", body: "Your next payment and when it's due. You can pay right here." },
+      { target: "due", title: "What's due", body: "Your next payment, when it's due, and how to pay." },
       { target: "actions", title: "Waiting on you", body: "Approvals, signatures and replies the studio needs from you." },
       { target: "moments", title: "Moments", body: "A small gift to open each time a phase of your project wraps up." },
     ],

@@ -209,7 +209,7 @@ export function MarketingPage() {
   const [toast, setToast] = useState<string | null>(null);
   return (
     <>
-      <SectionHead eyebrow="Get your next client" title="Marketing" sub={`${pg.views} people saw your page this week · ${pg.enquiries} asked about work`} />
+      <SectionHead eyebrow="Get your next client" title="Marketing" sub={pg.url ? `${pg.views} ${pg.views === 1 ? "person" : "people"} saw your page this week · ${pg.enquiries} asked about work` : "Set up your page, posts and reviews to bring in your next client."} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2"><PublicPage onToast={setToast} /><Sources /></div>

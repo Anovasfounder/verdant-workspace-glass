@@ -98,7 +98,9 @@ const HomeBody = memo(function HomeBody() {
             ? <>You're on <span className="font-semibold text-foreground">{cards.length} project{cards.length === 1 ? "" : "s"}</span>{cards[0] ? <>. Next up: {cards[0].name}, due {cards[0].due}.</> : "."}</>
             : notices[0] || myActions.length
               ? <>{notices[0] && <>Latest: {notices[0].text}. </>}<span className="font-semibold text-foreground">{myActions.length} thing{myActions.length === 1 ? "" : "s"}</span> need{myActions.length === 1 ? "s" : ""} you today.</>
-              : <>Nothing needs you yet. Add a client or a project to get started.</>}
+              : cards.length || clients.length
+                ? <>Nothing needs you right now.{cards.length ? <> <span className="font-semibold text-foreground">{cards.length} project{cards.length === 1 ? "" : "s"}</span> on the go.</> : ""}</>
+                : <>Nothing needs you yet. Add a client or a project to get started.</>}
         </Hero>
       </div>
       <div className="gap-s mt-[var(--section)] flex flex-col">

@@ -280,7 +280,7 @@ export function ClientsPage({ top }: { top: ReactNode }) {
   return (
     <>
       {top}
-      <SectionHead eyebrow="People" title="Clients" sub={(() => { const n = list.filter((c) => c.status === "lead").length; return `${list.length - n} clients · ${n} lead${n === 1 ? "" : "s"}`; })()}
+      <SectionHead eyebrow="People" title="Clients" sub={(() => { const n = list.filter((c) => c.status === "lead").length; const k = list.length - n; return list.length ? `${k} client${k === 1 ? "" : "s"} · ${n} lead${n === 1 ? "" : "s"}` : "No clients yet. Add your first one to share a portal with them."; })()}
         right={<button onClick={() => setAdding(true)} className="flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 text-[13px] font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><Plus className="h-4 w-4" /> Add client</button>} />
       <Insight clients={list} />
       <div className="mt-6 flex flex-wrap items-center gap-2">

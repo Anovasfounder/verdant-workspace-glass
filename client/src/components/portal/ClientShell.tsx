@@ -52,8 +52,7 @@ export function ClientMobileBar() {
 }
 
 export function ClientTopPill({ freelancer }: { freelancer: string }) {
-  const { activity, client } = useWorkspaceData();
-  const s = useSession();
+  const { activity } = useWorkspaceData();
   return (
     <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.4 }}
       className="glass glass-thin flex w-full min-w-0 items-center gap-1.5 rounded-full p-1.5 sm:w-auto">
@@ -61,7 +60,7 @@ export function ClientTopPill({ freelancer }: { freelancer: string }) {
         <span className="bg-success grid h-8 w-8 shrink-0 place-items-center rounded-full text-[13px] font-semibold text-primary-foreground">{(freelancer[0] ?? "S").toUpperCase()}</span>
         <span className="min-w-0"><span className="block text-[11px] leading-none text-muted-foreground">Your studio</span><span className="block truncate text-[13px] font-semibold">{freelancer || "Not connected yet"}</span></span>
       </span>
-      <BellMenu items={activity.client} account={s?.kind === "client" ? s.email : client.user.email} label="Updates" />
+      <BellMenu items={activity.client} account={`Updates from ${freelancer || "your studio"}`} label="Updates" audience="client" />
       <ClientProfileMenu />
     </motion.div>
   );

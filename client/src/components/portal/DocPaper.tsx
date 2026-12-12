@@ -64,7 +64,7 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
     <article className="doc-paper mx-auto w-full max-w-[620px] px-6 pb-12 pt-7 sm:px-10 sm:pt-9">
       {stamp && <span className={`doc-stamp doc-stamp-${d.stage}`}>{stamp}</span>}
       <header className="flex items-start justify-between gap-4">
-        <div><p className="text-[15px] font-semibold tracking-tight">{studio || "Your studio"}</p><p className="doc-muted text-[11px]">GSTIN 27ABCPM1234F1Z5</p></div>
+        <div><p className="text-[15px] font-semibold tracking-tight">{studio || "Your studio"}</p></div>
         <div className="text-right"><p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[oklch(0.52_0.15_150)]">{kindName[d.kind]}</p><p className="doc-muted text-[11.5px] tabular-nums">{d.number} · {shortDate(d.created)}</p></div>
       </header>
 

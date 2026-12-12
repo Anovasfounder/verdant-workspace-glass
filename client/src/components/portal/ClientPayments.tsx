@@ -302,21 +302,14 @@ function AskWidget({ onAsk }: { onAsk: (q: string) => void }) {
 
 /* ---------- Page ---------- */
 import { useSession as usePaymentSession } from "@/lib/session";
-import { totalOf } from "@/data/pipeline";
+import { totalOf, type PDoc } from "@/data/pipeline";
+import { usePortalLive } from "./useMessages";
 
 export function PaymentsPage() {
   const portal=usePaymentSession()?.accountId.startsWith("portal-");
   const trail=usePipeline();
   const { request, project, history } = useWorkspaceData().clientPayments;
-  if(portal){
-    const docs=trail.docs.filter(d=>d.kind==="invoice"||d.kind==="receipt");
-    return <>
-      <SectionHead eyebrow="Payments" title="Invoices and receipts" sub={docs.length?"Open an invoice for details. Contact your studio to arrange payment.":"Your studio hasn't shared any invoices or receipts."}/>
-      {docs.map(d=><button key={d.id} onClick={()=>docOpener.open(d.id)} className="capsule my-2 flex w-full items-center gap-3 p-4 text-left">
-        <span className="flex-1">{d.number} · {d.title}</span><span>{d.stage}</span><strong>{inr(totalOf(d))}</strong>
-      </button>)}
-    </>;
-  }
+  if (portal) return <PortalPayments docs={trail.docs.filter((d) => d.kind === "invoice" || d.kind === "receipt")} />;
   if (!request || !project) return (
     <>
       <SectionHead eyebrow="Payments" title="Nothing to pay" sub="When your studio sends a payment request, it will show up here." />
@@ -324,6 +317,68 @@ export function PaymentsPage() {
     </>
   );
   return <PaymentView />;
+}
+
+const stageText: Partial<Record<PDoc["stage"], string>> = { sent: "To pay", viewed: "To pay", paid: "Paid", void: "Cancelled", changes: "Changes asked", declined: "Declined" };
+const planTag: Record<Instalment["status"], { text: string; cls: string }> = {
+  paid: { text: "Paid", cls: "capsule-done" }, due: { text: "Due now", cls: "tag tag-peach" }, upcoming: { text: "Later", cls: "capsule" },
+};
+
+/**
+ * Payments in a real client portal: the plan the studio shared (what's paid, what's due, what's
+ * later) and how to pay. Online payment isn't switched on yet, so it says so plainly and points
+ * to Messages instead of pretending to take money.
+ */
+function PortalPayments({ docs }: { docs: PDoc[] }) {
+  const { open } = useSheet();
+  const live = usePortalLive();
+  const { plan } = useWorkspaceData().clientPayments;
+  const studio = useWorkspaceData().client.user.freelancer || "your studio";
+  const s = planSummary(plan);
+  const due = plan.find((i) => i.status === "due");
+  const canMessage = !!live?.permissions.includes("messages");
+  if (!plan.length && !docs.length) return <SectionHead eyebrow="Payments" title="Nothing to pay yet" sub={`When ${studio} shares a payment plan or an invoice, it shows up here.`} />;
+  return (
+    <>
+      <SectionHead eyebrow={`Paying ${studio}`} title={due ? `₹${inr(due.amount)} due` : s.total ? "All paid up" : "Payments"}
+        sub={s.total ? `₹${inr(s.paid)} of ₹${inr(s.total)} paid${due?.date ? ` · next payment due ${due.date}` : ""}` : "Invoices and receipts from your studio"} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-5">
+          {plan.length > 0 && <Widget i={0} innerClassName="p-5">
+            <div className="flex items-baseline justify-between gap-3"><p className="type-headline">Payment plan</p><p className="type-footnote text-muted-foreground">{plan.length} part{plan.length === 1 ? "" : "s"}</p></div>
+            <ul className="mt-3 flex flex-col">
+              {plan.map((it, i) => (
+                <motion.li key={it.id} {...reveal(i)} className="flex items-center gap-3 border-b border-border/60 py-3 last:border-0">
+                  <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${it.status === "paid" ? "bg-success text-primary-foreground" : "metal"}`}>{it.status === "paid" ? <Check className="h-4 w-4" strokeWidth={3} /> : <IndianRupee className="h-4 w-4" />}</span>
+                  <span className="min-w-0 flex-1"><span className="type-subhead block truncate font-medium">{it.label}</span><span className="type-footnote block text-muted-foreground">{it.share}% of the project{it.date ? ` · ${it.status === "paid" ? "paid" : "due"} ${it.date}` : ""}</span></span>
+                  <span className="type-subhead shrink-0 font-semibold tabular-nums">₹{inr(it.amount)}</span>
+                  <span className={`${planTag[it.status].cls} type-footnote hidden shrink-0 rounded-full px-2.5 py-1 font-medium sm:inline`}>{planTag[it.status].text}</span>
+                </motion.li>
+              ))}
+            </ul>
+          </Widget>}
+          {docs.length > 0 && <Widget i={1} innerClassName="p-5">
+            <p className="type-headline">Invoices and receipts</p>
+            <ul className="mt-2 flex flex-col">
+              {docs.map((d) => (
+                <li key={d.id}><button type="button" onClick={() => docOpener.open(d.id)} className="flex w-full items-center gap-3 rounded-[16px] px-1 py-3 text-left transition-colors hover:bg-muted/50">
+                  <span className="min-w-0 flex-1"><span className="type-subhead block truncate font-medium">{d.title}</span><span className="type-footnote block text-muted-foreground">{d.number}</span></span>
+                  <span className="type-footnote shrink-0 text-muted-foreground">{stageText[d.stage] ?? ""}</span>
+                  <span className="type-subhead shrink-0 font-semibold tabular-nums">₹{inr(totalOf(d))}</span>
+                </button></li>
+              ))}
+            </ul>
+          </Widget>}
+        </div>
+        <Widget i={2} innerClassName="p-5">
+          <span className="metal grid h-10 w-10 place-items-center rounded-[13px]"><Landmark className="h-5 w-5" /></span>
+          <p className="type-headline mt-3">How to pay</p>
+          <p className="type-subhead mt-1 text-muted-foreground">Paying online in this portal isn't switched on yet. Pay {studio} the way you agreed, by UPI or bank transfer, and they'll mark it paid here.</p>
+          {canMessage && <button type="button" onClick={() => open("messages")} className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-medium text-ink-foreground"><MessageCircle className="h-4 w-4" />Ask {studio} for payment details</button>}
+        </Widget>
+      </div>
+    </>
+  );
 }
 
 function PaymentView() {

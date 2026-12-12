@@ -190,6 +190,11 @@ body { background: var(--background); font-family: var(--font-sans); -webkit-fon
    dock). Scrolling cards sit on a plain background where blur is invisible but costs a full
    repaint every scroll frame (that caused the lag and half-drawn "tiles" on fast scrolls). */
 .fixed.glass, .fixed .glass, .sticky-top .glass { backdrop-filter: blur(20px) saturate(120%); -webkit-backdrop-filter: blur(20px) saturate(120%); }
+/* Phones: the sticky top bar floats over busy cards (stage steps, numbers), so it needs a
+   denser body and stronger blur to stay readable instead of letting the page show through. */
+@media (max-width: 767px) {
+  .sticky-top .glass { background-color: color-mix(in oklab, var(--surface) 82%, transparent); backdrop-filter: blur(28px) saturate(140%); -webkit-backdrop-filter: blur(28px) saturate(140%); }
+}
 @utility glass-thin { box-shadow: var(--shadow-glass); }
 @utility tint-mint { background-image: var(--sheen), var(--tint-mint); }
 @utility tint-lime { background-image: var(--sheen), var(--tint-lime); }

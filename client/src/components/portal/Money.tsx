@@ -360,7 +360,7 @@ export function MoneyPage({ top }: { top: ReactNode }) {
     <div>
       {top}
       <SectionHead eyebrow="Earnings" title="Money"
-        sub={<motion.span key={mode} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="inline-flex items-start gap-2"><Sparkles className="mt-[0.25em] h-[1em] w-[1em] shrink-0 text-primary" />{mode === "manual" ? "Clients pay you directly to the UPI, bank, QR or card on your invoices." : "Clients pay through our checkout. Money collects here and you withdraw any time."}</motion.span>}
+        sub={<motion.span key={mode} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="inline-flex items-start gap-2"><Sparkles className="mt-[0.25em] h-[1em] w-[1em] shrink-0 text-primary" />{mode === "manual" ? "Clients pay you directly to the UPI, bank, QR or card on your invoices." : "Coming soon: clients pay online through your own Razorpay account, straight to your bank. Quicklee never holds your money."}</motion.span>}
         right={
           <div data-tour="money-mode"><Segmented id="money-mode" value={mode} onChange={setMode}
             items={([["manual", "Manual", Hand], ["auto", "Automatic", Zap]] as const).map(([id, label, Icon]) => ({ id, label: <><Icon className="h-3.5 w-3.5" />{label}</> }))} /></div>} />
@@ -373,7 +373,14 @@ export function MoneyPage({ top }: { top: ReactNode }) {
               <SourceStack />
               <div className="lg:col-span-2"><PendingRequests /></div>
               <SentHistory />
-            </>) : (<>
+            </>) : !funds.series.length ? (
+              <Card i={1} className="lg:col-span-3">
+                <span className="metal grid h-11 w-11 place-items-center rounded-[14px]"><Zap className="h-5 w-5" /></span>
+                <p className="type-title-2 mt-4">Online payments are coming</p>
+                <p className="type-subhead mt-2 max-w-[62ch] text-muted-foreground">You'll connect your own Razorpay account, and clients will pay invoices online from their portal. The money goes straight to your bank; Quicklee never holds it. Until then, use Manual: clients pay to the UPI, bank or QR on your invoices and you mark them paid.</p>
+                <button type="button" onClick={() => setMode("manual")} className="type-subhead mt-5 flex h-11 items-center gap-2 rounded-full bg-ink px-5 font-medium text-ink-foreground"><Hand className="h-4 w-4" />Use Manual</button>
+              </Card>
+            ) : (<>
               <FundsHero available={available} onWithdraw={() => setWithdrawing(true)} />
               <Card i={3} className="lg:col-span-2">
                 <Head title="Funds growth" sub="Balance over the last 6 months" right={<span className="capsule-done px-2.5 py-0.5 text-[11.5px] font-semibold">+₹{inr(funds.change)} today</span>} />

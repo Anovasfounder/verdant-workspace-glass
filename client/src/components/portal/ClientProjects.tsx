@@ -1,3 +1,4 @@
+import { useRevisionRequest } from "@/lib/portal-revision";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -98,22 +99,25 @@ function TaskList({ tasks }: { tasks: Task[] }) {
 function Countdown({ onRemind, reminded }: { onRemind: () => void; reminded: boolean }) {
   const { open } = useSheet();
   const { project, today } = useClientProject();
-  const days = Math.max(0, daysUntil(project.due, today) ?? 0);
+  const left = project.due ? daysUntil(project.due, today) : null;
+  const days = Math.max(0, left ?? 0);
   return (
     <Widget i={2} innerClassName="p-5">
       <div className="flex items-start justify-between gap-3">
-        <div><p className="text-[13px] text-muted-foreground">Launch in</p>
-          <p className="display-num text-[64px] leading-[0.9]">{days}<span className="ml-1 text-[18px] font-semibold tracking-normal text-muted-foreground">day{days === 1 ? "" : "s"}</span></p>
-          <p className="mt-1 text-[13px] text-muted-foreground">{project.due}</p></div>
+        {left === null
+          ? <div><p className="text-[13px] text-muted-foreground">Launch</p><p className="type-title-2 mt-1">No date set yet</p><p className="mt-1 text-[13px] text-muted-foreground">{project.lead.split(" ")[0] || "Your studio"} will share it here.</p></div>
+          : <div><p className="text-[13px] text-muted-foreground">{project.progress >= 100 ? "Launched" : left < 0 ? "Launch was due" : "Launch in"}</p>
+          <p className="display-num text-[64px] leading-[0.9]">{left < 0 ? -left : days}<span className="ml-1 text-[18px] font-semibold tracking-normal text-muted-foreground">day{(left < 0 ? -left : days) === 1 ? "" : "s"}{left < 0 ? " ago" : ""}</span></p>
+          <p className="mt-1 text-[13px] text-muted-foreground">{project.due}</p></div>}
         <div className="relative"><Ring value={project.progress} size={92} stroke={10} /><span className="absolute inset-0 grid place-items-center text-[17px] font-bold">{project.progress}%</span></div>
       </div>
       <div className="mt-4 flex flex-col gap-2">
         {project.nextCall && <EventRow color="oklch(0.78 0.15 70)" title="Next call" sub={project.nextCall}
           right={<motion.button whileTap={{ scale: 0.85 }} onClick={onRemind} aria-label="Remind me" className={`grid h-9 w-9 place-items-center rounded-full ${reminded ? "bg-success text-primary-foreground" : "gloss-btn"}`}>
             <motion.span animate={reminded ? { rotate: [0, 18, -14, 8, 0] } : {}} transition={{ duration: 0.6 }}><BellRing className="h-4 w-4" /></motion.span></motion.button>} />}
-        <EventRow color="oklch(0.62 0.13 150)" title="Goes live" sub={project.due} />
+        {project.due && <EventRow color="oklch(0.62 0.13 150)" title="Goes live" sub={project.due} />}
       </div>
-      <button onClick={() => open("messages")} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-medium text-ink-foreground"><MessageCircle className="h-4 w-4" />Message {project.lead.split(" ")[0]}</button>
+      <button onClick={() => open("messages")} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-medium text-ink-foreground"><MessageCircle className="h-4 w-4" />Message {project.lead.split(" ")[0] || "your studio"}</button>
     </Widget>
   );
 }
@@ -159,6 +163,11 @@ function Lightbox({ d, onClose, onApprove, onChanges }: { d: Deliverable; onClos
 
 function Deliverables({ items, onOpen }: { items: Deliverable[]; onOpen: (d: Deliverable) => void }) {
   const waiting = items.filter((d) => d.status === "review").length;
+  if (!items.length) return (
+    <Widget i={3} innerClassName="p-4 sm:p-5">
+      <p className="type-headline">Deliveries</p>
+      <p className="type-footnote mt-0.5 text-muted-foreground">Nothing to review yet. Screens and files your studio delivers show up here for you to approve.</p>
+    </Widget>);
   return (
     <Widget i={3} innerClassName="p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3"><div><p className="type-headline">Deliveries</p><p className="type-footnote mt-0.5 text-muted-foreground">Tap a screen to review it full size</p></div>
@@ -192,7 +201,21 @@ function Revisions({ asking, setAsking, onSent }: { asking: boolean; setAsking: 
   const [stage, setStage] = useState(-1);
   useEffect(() => { if (stage < 0 || stage >= 1) return; const t = setTimeout(() => setStage(1), 1600); return () => clearTimeout(t); }, [stage]);
   const left = project.revisionsIncluded - used;
-  const send = () => { if (text.trim().length < 3) return; haptic(16); setUsed((u) => u + 1); setText(""); setAsking(false); setStage(0); onSent(); };
+  const rev = useRevisionRequest();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const send = async () => {
+    if (text.trim().length < 3 || !rev.send || busy) return;
+    haptic(16);
+    setBusy(true); setError("");
+    const ok = await rev.send(`${kind}: ${text.trim()}`);
+    setBusy(false);
+    if (!ok) { setError("Couldn't send that. Check your connection and try again."); return; }
+    setUsed((u) => u + 1); setText(""); setAsking(false);
+    if (!rev.live) setStage(0); // the sample shows a made-up progress; a real request is answered in Messages
+    onSent();
+  };
+  if (!project.revisionsIncluded) return null;
   return (
     <Widget i={4} innerClassName="p-5">
       <div className="flex items-center justify-between"><p className="text-[15px] font-semibold">Revisions</p><p className="text-[12px] text-muted-foreground">{left} of {project.revisionsIncluded} left</p></div>
@@ -222,9 +245,12 @@ function Revisions({ asking, setAsking, onSent }: { asking: boolean; setAsking: 
             <div className="mt-4 space-y-4 px-px pb-px">
               <Label group label="What kind of change?"><Chips items={["Design", "Text", "Feature", "Bug"]} value={kind} onChange={setKind} /></Label>
               <Label label="Describe it"><textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder={`What ${kind.toLowerCase()} change do you need?`} className={areaCls} /></Label>
-              <div className="flex gap-2"><GhostBtn onClick={() => setAsking(false)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn onClick={send} disabled={text.trim().length < 3}><Send className="h-4 w-4" /> Send request</InkBtn></div>
+              <div className="flex gap-2"><GhostBtn onClick={() => setAsking(false)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn onClick={() => void send()} disabled={text.trim().length < 3 || busy}><Send className="h-4 w-4" /> {busy ? "Sending…" : "Send request"}</InkBtn></div>
+              {error && <p role="alert" className="type-footnote text-destructive">{error}</p>}
             </div>
           </motion.div>
+        ) : !rev.send ? (
+          <p key="off" className="type-footnote mt-4 text-muted-foreground">To ask for a change, message your studio.</p>
         ) : (
           <motion.button key="btn" initial={{ opacity: 0 }} animate={{ opacity: 1 }} whileTap={{ scale: 0.97 }} disabled={left <= 0} onClick={() => setAsking(true)}
             className="gloss-btn mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full text-[13px] font-medium disabled:opacity-50"><PenLine className="h-4 w-4" />{left > 0 ? "Request a change" : "No included rounds left"}</motion.button>
@@ -257,7 +283,7 @@ function ProjectView() {
   };
   return (
     <>
-      <SectionHead eyebrow={`Built by ${project.freelancer}`} title={project.name} sub={`${project.progress}% done · started ${project.start} · launch ${project.due}`} />
+      <SectionHead eyebrow={`Built by ${project.freelancer}`} title={project.name} sub={[`${project.progress}% done`, project.start && `started ${project.start}`, project.due && `launch ${project.due}`].filter(Boolean).join(" · ")} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         {phases.length > 0 && <div className="flex min-w-0 flex-col gap-5">
           <Journey />
@@ -268,7 +294,7 @@ function ProjectView() {
         </div>}
         <div className="flex min-w-0 flex-col gap-5">
           <Countdown reminded={reminded} onRemind={() => { haptic(); setReminded((r) => !r); if (!reminded) setToast("We'll remind you an hour before"); }} />
-          <Revisions asking={asking} setAsking={setAsking} onSent={() => setToast(`Change request sent to ${lead}`)} />
+          <Revisions asking={asking} setAsking={setAsking} onSent={() => setToast(`Change request sent to ${lead}. Their reply comes in Messages.`)} />
           <Deliverables items={items} onOpen={setOpen} />
         </div>
       </div>
