@@ -21,7 +21,7 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
   const accountKey = accountId ? `${storageKey}:account:${accountId}` : storageKey;
   const [open, setOpen] = useState<Tool | null>(null);
   const root = useRef<HTMLDivElement>(null);
-  const { current } = useSheet();
+  const { current, open: openSheet } = useSheet();
   // Close on an outside tap, on Escape, and whenever a sheet opens or closes.
   useEffect(() => { setOpen(null); }, [current]);
   useEffect(() => {
@@ -32,11 +32,13 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
     window.addEventListener("pointerdown", onDown, true);
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown, true); };
   }, [open]);
-  // Meetings are booked with clients, so only the workspace side gets the scheduler.
+  // Client meetings open the existing portal sheet from the button above Lee.
   const tools: { id: Tool; label: string; icon: GlossName | null }[] = [
-    ...(audience === "freelancer" ? [{ id: "meet" as const, label: "Meetings", icon: "calendar" as const }] : []),
-    { id: "calc", label: "Calculator", icon: "calculator" },
-    { id: "todo", label: "To-do", icon: "todo" },
+    { id: "meet", label: "Meetings", icon: "calendar" },
+    ...(audience === "freelancer" ? [
+      { id: "calc" as const, label: "Calculator", icon: "calculator" as const },
+      { id: "todo" as const, label: "To-do", icon: "todo" as const },
+    ] : []),
     { id: "ai", label: "Ask Lee", icon: null },
   ];
   return (
@@ -54,7 +56,14 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
       </AnimatePresence>
       <nav data-tour="quick" className="glass flex flex-col gap-2 rounded-full p-2" aria-label="Quick tools">
         {tools.map((t) => (
-          <button key={t.id} onClick={() => setOpen((v) => (v === t.id ? null : t.id))} title={t.label} aria-label={t.label}
+          <button key={t.id} onClick={() => {
+            if (audience === "client" && t.id === "meet") {
+              setOpen(null);
+              openSheet("meetings");
+              return;
+            }
+            setOpen((v) => (v === t.id ? null : t.id));
+          }} title={t.label} aria-label={t.label}
             className={`tool-shine ${open && open !== t.id ? "max-md:hidden" : ""} relative grid h-11 w-11 place-items-center overflow-hidden rounded-full transition-transform hover:scale-105 active:scale-95 ${open === t.id ? `ink-ball on-ink${t.id === "ai" ? " lee-on" : ""}` : "gloss-btn"}`}>
             {t.icon ? <GlossIcon name={t.icon} className="relative !h-[26px] !w-[26px]" /> : <Lee size={28} still={open === "ai"} className="relative" />}
           </button>

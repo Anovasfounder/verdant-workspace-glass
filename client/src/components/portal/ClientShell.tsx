@@ -17,7 +17,6 @@ const nav: { id: string; label: string; gloss: GlossName }[] = [
   { id: "documents", label: "Documents", gloss: "documents" },
   { id: "payments", label: "Payments", gloss: "wallet" },
   { id: "messages", label: "Messages", gloss: "chat" },
-  { id: "meetings", label: "Meetings", gloss: "calendar" },
 ];
 
 function NavIcon({ gloss }: { gloss: GlossName }) {
