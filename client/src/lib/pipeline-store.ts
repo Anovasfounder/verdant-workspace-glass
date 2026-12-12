@@ -23,7 +23,7 @@ export const useNow = () => useSyncExternalStore((f) => { clockSubs.add(f); retu
 
 export const pipe = {
   deleteLead: (id:string) => apply(p=>({...p,leads:p.leads.filter(l=>l.id!==id)})),
-  addLead: (l: Lead) => apply((p) => ({ ...p, leads: [l, ...p.leads] })),
+  addLead: (l: Lead) => apply((p) => ({ ...p, leads: [{ ...l, addedAt: l.addedAt ?? new Date().toISOString() }, ...p.leads] })),
   saveLead: (l: Lead) => apply((p) => updateLead(p, l.id, l)),
   draftProposal(leadId: string): PDoc | null {
     let made: PDoc | null = null;

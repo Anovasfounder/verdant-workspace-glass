@@ -1,7 +1,7 @@
 export type LeadStage = "new" | "contacted" | "proposal" | "won" | "lost";
 export type LeadQuality = "hot" | "warm" | "cold";
 export type LeadSource = "LinkedIn" | "Referral" | "Instagram" | "Website" | "Upwork";
-export interface Lead { id: string; name: string; company: string; need: string; value: number; source: LeadSource; quality: LeadQuality; stage: LeadStage; next: string; added: string; note?: string }
+export interface Lead { id: string; name: string; company: string; need: string; value: number; source: LeadSource; quality: LeadQuality; stage: LeadStage; next: string; added: string; note?: string; /** When it came in (ISO), for the home graph. `added` is display text. */ addedAt?: string }
 
 export const stages: { id: Exclude<LeadStage, "lost">; label: string }[] = [
   { id: "new", label: "New" }, { id: "contacted", label: "Contacted" }, { id: "proposal", label: "Proposal" }, { id: "won", label: "Won" },

@@ -18,6 +18,8 @@ import { useProfile } from "@/lib/profile";
 import { money, nextActions } from "@/data/pipeline";
 import type { ActionItem } from "@/data/home";
 import { runAction, useNow, usePipeline } from "@/lib/pipeline-store";
+import { homeStats } from "@/data/home-stats";
+import { clientsStore } from "@/lib/session";
 import { useSheet } from "@/components/portal/Sheet";
 
 
@@ -57,10 +59,13 @@ const HomeBody = memo(function HomeBody() {
   const trailOn = trail.docs.length > 0 || trail.leads.length > 0;
   const m = money(trail, now);
   const openLeads = trail.leads.filter((l) => l.stage !== "won" && l.stage !== "lost");
-  const liveStats = trailOn ? stats.map((s) =>
+  // A real account has no sample tiles: its tiles and graphs come from its own clients and paperwork.
+  const clients = clientsStore.use();
+  const ownStats = useMemo(() => (stats.length ? null : homeStats(clients, trail, now)), [stats.length, clients, trail, now]);
+  const liveStats = ownStats ?? (trailOn ? stats.map((s) =>
     s.id === "collected" ? { ...s, value: m.collectedThisMonth } :
     s.id === "outstanding" ? { ...s, value: m.outstanding, note: m.overdueCount ? `${m.overdueCount} overdue` : "Nothing overdue" } :
-    s.id === "leads" ? { ...s, value: openLeads.length, note: `${trail.leads.filter((l) => l.stage === "new").length} new to reply to` } : s) : stats;
+    s.id === "leads" ? { ...s, value: openLeads.length, note: `${trail.leads.filter((l) => l.stage === "new").length} new to reply to` } : s) : stats);
   const myStats = liveStats.filter((s) => can(statSection[s.id] ?? "home"));
   // Lee's live to-dos from the paperwork come first; the button does the thing (send, remind, draft).
   const { open } = useSheet();
