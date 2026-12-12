@@ -26,8 +26,8 @@ describe.skipIf(!sql)("database security (RLS)", () => {
   });
 
   it("creates a workspace per user and keeps each one's rows to itself", async () => {
-    await as(userA, q`select app.ensure_workspace('Alice', 'a@example.com')`, q`insert into clients (workspace_id, id, name, company) values (app.workspace_id(), ${`c-${tag}`}, 'Asha', 'Asha Foods')`, project(`p-${tag}`, `c-${tag}`));
-    await as(userB, q`select app.ensure_workspace('Bob', 'b@example.com')`);
+    await as(userA, q`select app.ensure_workspace('Alice', 'a@example.com', 'Alice Studio')`, q`insert into clients (workspace_id, id, name, company) values (app.workspace_id(), ${`c-${tag}`}, 'Asha', 'Asha Foods')`, project(`p-${tag}`, `c-${tag}`));
+    await as(userB, q`select app.ensure_workspace('Bob', 'b@example.com', 'Bob Studio')`);
 
     const [aSees] = await as(userA, q`select id from projects`);
     expect(aSees!.map((r) => r["id"])).toContain(`p-${tag}`);
@@ -66,3 +66,68 @@ describe.skipIf(!sql)("database security (RLS)", () => {
     expect(await sql!`select id from projects`).toEqual([]);
   });
 });
+
+describe.skipIf(!sql)("teammate invites (RLS)", () => {
+  const owner = crypto.randomUUID(), mate = crypto.randomUUID(), stranger = crypto.randomUUID();
+  const mateEmail = `mate-${tag}@example.com`;
+  const hash = `hash-${tag}`;
+
+  it("lets an owner add a teammate only as not-yet-joined", async () => {
+    await as(owner, q`select app.ensure_workspace('Cara', ${`cara-${tag}@example.com`}, 'Cara Studio')`,
+      q`insert into members (workspace_id, id, name, email, role, title) values (app.workspace_id(), 'm-mate', 'Mo', ${mateEmail}, 'designer', 'Designer')`);
+    await expect(as(owner, q`insert into members (workspace_id, id, name, email, role, title, status) values (app.workspace_id(), 'm-active', 'A', 'a@x.in', 'designer', 'D', 'active')`)).rejects.toThrow();
+    await expect(as(owner, q`update members set status = 'active' where id = 'm-mate'`)).rejects.toThrow();
+  });
+
+  it("keeps invite links to the workspace's owners and admins", async () => {
+    await as(owner, q`insert into member_invites (workspace_id, id, member_id, token, token_hash, created_by, expires_at)
+      values (app.workspace_id(), 'i-1', 'm-mate', 'tok', ${hash}, app.user_id(), now() + interval '7 days')`);
+    const [seen] = await as(stranger, q`select id from member_invites`);
+    expect(seen).toEqual([]);
+    const [info] = await as(stranger, q`select studio, member_email, state from app.invite_info(${hash})`);
+    expect(info).toEqual([{ studio: "Cara Studio", member_email: mateEmail, state: "open" }]);
+  });
+
+  it("refuses an account whose email doesn't match", async () => {
+    await expect(as(stranger, q`select * from app.accept_invite(${hash}, 'someone@else.in')`)).rejects.toThrow(/wrong_email/);
+  });
+
+  it("joins the invited account, giving up its own empty workspace", async () => {
+    await as(mate, q`select app.ensure_workspace('Mo', ${mateEmail}, 'Mo Studio')`);
+    const [joined] = await as(mate, q`select joined_studio, joined_member from app.accept_invite(${hash}, ${mateEmail.toUpperCase()})`);
+    expect(joined).toEqual([{ joined_studio: "Cara Studio", joined_member: "m-mate" }]);
+
+    const [[me], [ownerWs]] = await Promise.all([as(mate, q`select workspace_id, member_id, role from app.me()`), as(owner, q`select app.workspace_id() as id`)]);
+    expect(me![0]).toEqual({ workspace_id: ownerWs![0]!["id"], member_id: "m-mate", role: "designer" });
+    const [team] = await as(owner, q`select id, status from members order by id`);
+    expect(team).toEqual([{ id: "m-mate", status: "active" }, { id: "owner", status: "active" }]);
+    const [own] = await as(mate, q`select id from workspaces where owner_user_id = ${mate}`);
+    expect(own).toEqual([]);
+  });
+
+  it("works once, and lets the same person back in", async () => {
+    const [info] = await as(stranger, q`select state from app.invite_info(${hash})`);
+    expect(info).toEqual([{ state: "used" }]);
+    const [again] = await as(mate, q`select joined_member from app.accept_invite(${hash}, ${mateEmail})`);
+    expect(again).toEqual([{ joined_member: "m-mate" }]);
+    await expect(as(stranger, q`select * from app.accept_invite(${hash}, ${mateEmail})`)).rejects.toThrow(/invite_inactive/);
+  });
+
+  it("gives the teammate their role, not the owner's", async () => {
+    await expect(as(mate, q`insert into members (workspace_id, id, name, email, role, title) values (app.workspace_id(), 'm-y', 'Y', 'y@x.in', 'admin', 'Y')`)).rejects.toThrow();
+    const [invites] = await as(mate, q`select id from member_invites`);
+    expect(invites).toEqual([]);
+    // No new link for someone who already joined.
+    await expect(as(owner, q`insert into member_invites (workspace_id, id, member_id, token, token_hash, expires_at)
+      values (app.workspace_id(), 'i-2', 'm-mate', 't2', ${`${hash}-2`}, now() + interval '7 days')`)).rejects.toThrow();
+  });
+
+  it("ends access when the owner removes them", async () => {
+    await as(owner, q`delete from members where id = 'm-mate'`);
+    // app.me() finds no member row: one row of nulls, so every policy sees no workspace.
+    const [me, clients] = await as(mate, q`select workspace_id from app.me()`, q`select id from clients`);
+    expect(me).toEqual([{ workspace_id: null }]);
+    expect(clients).toEqual([]);
+  });
+});
+

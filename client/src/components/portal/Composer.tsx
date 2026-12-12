@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUp, Paperclip, Smile } from "lucide-react";
 
 /**
@@ -18,6 +18,11 @@ export function Composer({ value, onChange, onSend, placeholder, tools, above, l
     el.style.height = `${Math.min(el.scrollHeight, 208)}px`;
   }, [value]);
   const ready = !!value.trim();
+  const file = useRef<HTMLInputElement>(null);
+  const [emoji, setEmoji] = useState(false);
+  // Files are named in the message until uploads are wired (PROJECT_GUIDE → Known gaps).
+  const attach = (files: FileList | null) => { if (!files?.length) return; onChange(`${value}${value && !value.endsWith(" ") ? " " : ""}${[...files].map((f) => `📎 ${f.name}`).join(" ")} `); ref.current?.focus(); };
+  const add = (e: string) => { onChange(value + e); setEmoji(false); ref.current?.focus(); };
   return (
     <div className="px-3 pb-3 pt-2 sm:px-6 sm:pb-5">
       {above && <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 py-0.5 [scrollbar-width:none]">{above}</div>}
@@ -27,8 +32,18 @@ export function Composer({ value, onChange, onSend, placeholder, tools, above, l
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (ready) onSend(); } }}
           className="type-body block max-h-52 min-h-[56px] w-full resize-none bg-transparent px-5 pb-1 pt-4 outline-hidden placeholder:text-muted-foreground/80" />
         <div className="flex items-center gap-1 px-2.5 pb-2.5 pt-1">
-          <button type="button" aria-label="Attach a file" className="composer-tool grid h-9 w-9 shrink-0 place-items-center rounded-full"><Paperclip className="h-[18px] w-[18px]" /></button>
-          <button type="button" aria-label="Emoji" className="composer-tool hidden h-9 w-9 shrink-0 place-items-center rounded-full sm:grid"><Smile className="h-[18px] w-[18px]" /></button>
+          <input ref={file} type="file" multiple hidden onChange={(e) => { attach(e.target.files); e.target.value = ""; }} />
+          <button type="button" aria-label="Attach a file" onClick={() => file.current?.click()} className="composer-tool grid h-9 w-9 shrink-0 place-items-center rounded-full"><Paperclip className="h-[18px] w-[18px]" /></button>
+          <span className="relative hidden sm:block">
+            <button type="button" aria-label="Emoji" aria-expanded={emoji} onClick={() => setEmoji((v) => !v)} className="composer-tool grid h-9 w-9 shrink-0 place-items-center rounded-full"><Smile className="h-[18px] w-[18px]" /></button>
+            {emoji && (
+              <span className="pop-glass absolute bottom-11 left-0 z-10 grid w-[208px] grid-cols-6 gap-1 rounded-[18px] p-2 shadow-soft">
+                {["👍", "🙏", "🙂", "😊", "🎉", "✅", "👀", "🔥", "💯", "❤️", "🤝", "⏳", "📎", "📅", "💸", "🚀", "😅", "🙌"].map((e) => (
+                  <button key={e} type="button" onClick={() => add(e)} className="grid h-8 w-8 place-items-center rounded-[10px] text-[18px] hover:bg-foreground/[0.06]">{e}</button>
+                ))}
+              </span>
+            )}
+          </span>
           {tools && <div className="ml-1 flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]">{tools}</div>}
           <span className="flex-1" />
           <span className="type-footnote mr-2 hidden text-muted-foreground/70 xl:inline">Enter to send · Shift + Enter for a new line</span>

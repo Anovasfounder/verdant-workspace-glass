@@ -15,6 +15,10 @@ import { toCard } from "@/data/projects";
 import { roles, type SectionId } from "@/data/team";
 import { firstName } from "@/lib/session";
 import { useProfile } from "@/lib/profile";
+import { money, nextActions } from "@/data/pipeline";
+import type { ActionItem } from "@/data/home";
+import { runAction, useNow, usePipeline } from "@/lib/pipeline-store";
+import { useSheet } from "@/components/portal/Sheet";
 
 
 export default function Home() {
@@ -46,9 +50,23 @@ const HomeBody = memo(function HomeBody() {
   const { session, actor, can } = useAccess();
   const { stats, actions, notices } = useWorkspaceData().home;
   const mine = useMyProjects();
+  const trail = usePipeline();
+  const now = useNow();
   const cards = useMemo(() => mine.map(toCard), [mine]);
-  const myStats = stats.filter((s) => can(statSection[s.id] ?? "home"));
-  const myActions = actions.filter((a) => can(actionSection[a.kind] ?? "home"));
+  // Money and lead tiles read the paper trail once it has anything in it, so every screen agrees.
+  const trailOn = trail.docs.length > 0 || trail.leads.length > 0;
+  const m = money(trail, now);
+  const openLeads = trail.leads.filter((l) => l.stage !== "won" && l.stage !== "lost");
+  const liveStats = trailOn ? stats.map((s) =>
+    s.id === "collected" ? { ...s, value: m.collectedThisMonth } :
+    s.id === "outstanding" ? { ...s, value: m.outstanding, note: m.overdueCount ? `${m.overdueCount} overdue` : "Nothing overdue" } :
+    s.id === "leads" ? { ...s, value: openLeads.length, note: `${trail.leads.filter((l) => l.stage === "new").length} new to reply to` } : s) : stats;
+  const myStats = liveStats.filter((s) => can(statSection[s.id] ?? "home"));
+  // Lee's live to-dos from the paperwork come first; the button does the thing (send, remind, draft).
+  const { open } = useSheet();
+  const lee = useMemo(() => (can("documents") ? nextActions(trail, now).slice(0, 5) : []), [trail, now, can]);
+  const live: ActionItem[] = lee.map((a) => ({ id: a.id, kind: a.run.type === "draftProposal" || a.run.type === "openLead" ? "Follow-up" : "Invoice", meta: `Lee · ${a.detail}`, title: a.title, cta: a.cta }));
+  const myActions = live.length ? live : actions.filter((a) => can(actionSection[a.kind] ?? "home"));
   const who = actor ?? null;
   const display = useProfile().displayName.trim();
   // Viewing as a teammate shows their name; otherwise the name you chose in My profile.
@@ -71,7 +89,7 @@ const HomeBody = memo(function HomeBody() {
       <div className="gap-s mt-[var(--section)] flex flex-col">
         {myStats.length > 0 && <div data-tour="stats"><StatGrid stats={myStats} /></div>}
         <div className="gap-s grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 lg:gap-g">
-          {myActions.length > 0 && <div data-tour="actions" className="flex min-w-0 lg:col-span-7"><ActionStack key={who?.id ?? "me"} items={myActions} /></div>}
+          {myActions.length > 0 && <div data-tour="actions" className="flex min-w-0 lg:col-span-7"><ActionStack key={`${who?.id ?? "me"}:${myActions.map((x) => x.id).join()}`} items={myActions} onDo={(id) => { const a = lee.find((x) => x.id === id); if (a) runAction(a, open); }} /></div>}
           <div className={`flex min-w-0 ${myActions.length ? "lg:col-span-5" : "lg:col-span-12"}`}><Notifications items={notices} /></div>
         </div>
         {can("projects") && <Projects key={who?.id ?? "me"} items={cards} />}

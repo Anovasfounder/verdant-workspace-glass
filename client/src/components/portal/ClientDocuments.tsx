@@ -1,10 +1,12 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useMemo, useState } from "react";
-import { Check, Cloud, Download, Eye, FileSignature, FileText, Image as ImageIcon, PenLine, Receipt, Search, X } from "lucide-react";
-import { Layer, SectionHead, Segmented } from "./Widgets";
-import { GhostBtn, InkBtn, Label, fieldCls } from "./Forms";
+import { useEffect, useMemo, useState } from "react";
+import { Check, Cloud, Download, Eye, FileSignature, FileText, Image as ImageIcon, PenLine, Receipt, Search, Wallet } from "lucide-react";
+import { Pager, SectionHead, Segmented } from "./Widgets";
 import type { ClientDoc, DocKind } from "@/data/documents";
 import { useWorkspaceData } from "@/data/workspace";
+import { clientAction, docsForClient, isOverdue, paginate, shortDate, totalOf, type PDoc } from "@/data/pipeline";
+import { docOpener, useNow, usePipeline } from "@/lib/pipeline-store";
+import { downloadStandIn } from "@/lib/download";
 import { inr } from "./useCountUp";
 import { reveal } from "./reveal";
 
@@ -12,35 +14,54 @@ const ease = [0.22, 1, 0.36, 1] as const;
 const spring = { type: "spring", stiffness: 380, damping: 32 } as const;
 type Filter = "all" | "waiting" | "proposal" | "contract" | "file";
 const filters: { id: Filter; label: string }[] = [
-  { id: "all", label: "All" }, { id: "waiting", label: "Waiting for you" }, { id: "proposal", label: "Proposals" }, { id: "contract", label: "Contracts" }, { id: "file", label: "Other files" },
+  { id: "all", label: "All" }, { id: "waiting", label: "Waiting for you" }, { id: "proposal", label: "Proposals" }, { id: "contract", label: "Contracts" }, { id: "file", label: "Receipts & files" },
 ];
 const kindIcon: Record<DocKind, typeof FileText> = { proposal: FileText, contract: FileSignature, invoice: Receipt, file: ImageIcon };
-const match = (d: ClientDoc, f: Filter) => f === "all" || (f === "waiting" ? d.status === "waiting" : f === "file" ? d.kind === "file" || d.kind === "invoice" && d.status !== "waiting" : d.kind === f);
+const match = (r: { kind: DocKind; status: string }, f: Filter) => f === "all" || (f === "waiting" ? r.status === "waiting" : f === "file" ? r.kind === "file" || r.kind === "invoice" && r.status !== "waiting" : r.kind === f);
+
+type Row = { id: string; name: string; kind: DocKind; meta: string; status: keyof typeof statusChip; doc?: PDoc; file?: ClientDoc };
+const toKind = (k: PDoc["kind"]): DocKind => (k === "nda" ? "contract" : k === "receipt" ? "invoice" : k);
 
 export function DocumentsPage({ top, freelancer }: { top: React.ReactNode; freelancer: string }) {
-  const [docs, setDocs] = useState(useWorkspaceData().clientDocs);
+  const data = useWorkspaceData();
+  const p = usePipeline();
+  const now = useNow();
+  const company = data.client.user.company;
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
-  const [open, setOpen] = useState<ClientDoc | null>(null);
-  const list = useMemo(() => docs.filter((d) => match(d, filter) && d.name.toLowerCase().includes(q.toLowerCase())), [docs, filter, q]);
-  const count = (f: Filter) => docs.filter((d) => match(d, f)).length;
-  const accept = (id: string) => setDocs((l) => l.map((d) => (d.id === id ? { ...d, status: "accepted" } : d)));
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [filter, q]);
+  // The studio's paperwork for this company (sent only), plus the files they shared.
+  const rows: Row[] = useMemo(() => [
+    ...docsForClient(p, company).map((d): Row => {
+      const a = clientAction(d);
+      return { id: d.id, name: `${d.title}`, kind: toKind(d.kind), doc: d,
+        meta: `${d.number} · ${shortDate(d.created)}${d.kind !== "nda" ? ` · ₹${inr(totalOf(d))}` : ""}${isOverdue(d, now) ? " · overdue" : ""}`,
+        status: a === "sign" || a === "pay" ? "waiting" : d.stage === "paid" ? "paid" : d.stage === "signed" ? "accepted" : d.stage === "declined" ? "declined" : d.stage === "changes" ? "changes" : "shared" };
+    }),
+    ...data.clientDocs.filter((f) => f.kind === "file").map((f): Row => ({ id: f.id, name: f.name, kind: "file", meta: `${f.date} · ${f.size}`, status: "shared", file: f })),
+  ], [p, company, data.clientDocs, now]);
+  const list = useMemo(() => rows.filter((r) => match(r, filter) && r.name.toLowerCase().includes(q.toLowerCase())), [rows, filter, q]);
+  const { items, page: at, pages } = paginate(list, page, 8);
+  const count = (f: Filter) => rows.filter((r) => match(r, f)).length;
+  const signs = rows.filter((r) => r.doc && clientAction(r.doc) === "sign").length;
+  const pays = rows.filter((r) => r.doc && clientAction(r.doc) === "pay").length;
 
   return (
     <>
       {top}
-      <SectionHead eyebrow={`Shared by ${freelancer}`} title="Documents" sub={`${count("waiting")} waiting for you · ${docs.length} in total`} />
+      <SectionHead eyebrow={`Shared by ${freelancer}`} title="Documents" sub={count("waiting") ? `${signs ? `${signs} to sign` : ""}${signs && pays ? " · " : ""}${pays ? `${pays} to pay` : ""} · ${rows.length} in total` : `All done · ${rows.length} in total`} />
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:gap-x-6 lg:grid-cols-4">
-        <Folder i={0} tone="green" title="Waiting for you" meta={`${count("waiting")} files · needs action`} active={filter === "waiting"} onClick={() => setFilter("waiting")}
-          badge={<span className="chip-glass hidden whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium text-ink-foreground sm:inline">Updated 1d</span>}
-          left={<div className="flex -space-x-1.5"><Avatar l="A" /><Avatar l="Y" /></div>} papers="docs" />
-        <Folder i={1} tone="silver" title="Proposals" meta={`${count("proposal")} file · accepted`} active={filter === "proposal"} onClick={() => setFilter("proposal")}
-          badge={<span className="capsule px-2.5 py-1 text-[11px] font-semibold">v1 · Accepted</span>} left={<Zipper />} />
-        <Folder i={2} tone="sky" title="Contracts" meta={`${count("contract")} file · version 2`} active={filter === "contract"} onClick={() => setFilter("contract")}
+        <Folder i={0} tone="green" title="Waiting for you" meta={count("waiting") ? `${count("waiting")} · sign or pay` : "Nothing to do"} active={filter === "waiting"} onClick={() => setFilter("waiting")}
+          badge={count("waiting") ? <span className="chip-glass hidden whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium text-ink-foreground sm:inline">Needs you</span> : undefined}
+          left={<div className="flex -space-x-1.5"><Avatar l={freelancer[0] ?? "S"} /><Avatar l={company[0] ?? "Y"} /></div>} papers="docs" />
+        <Folder i={1} tone="silver" title="Proposals" meta={`${count("proposal")} file${count("proposal") === 1 ? "" : "s"}`} active={filter === "proposal"} onClick={() => setFilter("proposal")}
+          left={<Zipper />} />
+        <Folder i={2} tone="sky" title="Contracts" meta={`${count("contract")} file${count("contract") === 1 ? "" : "s"} · incl. NDAs`} active={filter === "contract"} onClick={() => setFilter("contract")}
           center={<Cloud className="h-8 w-8 text-[oklch(0.55_0.1_240)]" strokeWidth={1.6} />} papers="sheet" />
-        <Folder i={3} tone="peach" title="Other files" meta={`${count("file")} files · brand & designs`} active={filter === "file"} onClick={() => setFilter("file")}
-          badge={<span className="chip-glass rounded-full px-2 py-0.5 text-[11px] font-medium text-ink-foreground">v2.1</span>} center={<span className="text-[40px] font-semibold leading-none text-ink-foreground/70">a</span>} papers="cards" />
+        <Folder i={3} tone="peach" title="Receipts & files" meta={`${count("file")} files`} active={filter === "file"} onClick={() => setFilter("file")}
+          center={<span className="text-[40px] font-semibold leading-none text-ink-foreground/70">a</span>} papers="cards" />
       </div>
 
       <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -52,14 +73,13 @@ export function DocumentsPage({ top, freelancer }: { top: React.ReactNode; freel
         </label>
       </div>
 
-      <ul key={filter} className="mt-4 flex flex-col gap-2.5">
+      <ul key={`${filter}-${at}`} className="mt-4 flex flex-col gap-2.5">
         <AnimatePresence>
-          {list.map((d, i) => <DocRow key={d.id} d={d} i={i} onOpen={() => setOpen(d)} />)}
+          {items.map((r, i) => <DocRow key={r.id} r={r} i={i} freelancer={freelancer} />)}
         </AnimatePresence>
-        {list.length === 0 && <li className="glass rounded-[28px] py-12 text-center text-[13px] text-muted-foreground">Nothing here yet.</li>}
+        {list.length === 0 && <li className="glass rounded-[28px] py-12 text-center text-[13px] text-muted-foreground">{filter === "waiting" ? "You're all caught up." : "Nothing here yet."}</li>}
       </ul>
-
-      <AnimatePresence>{open && <ReviewSheet d={docs.find((x) => x.id === open.id) ?? open} onClose={() => setOpen(null)} onAccept={accept} />}</AnimatePresence>
+      <Pager page={at} pages={pages} onChange={setPage} className="mt-5" />
     </>
   );
 }
@@ -124,102 +144,38 @@ const statusChip = {
   paid: { label: "Paid", cls: "capsule-done" },
   shared: { label: "Shared", cls: "capsule text-muted-foreground" },
   declined: { label: "Declined", cls: "capsule text-destructive" },
+  changes: { label: "Changes asked", cls: "capsule text-muted-foreground" },
 } as const;
 
-function DocRow({ d, i, onOpen }: { d: ClientDoc; i: number; onOpen: () => void }) {
-  const Icon = kindIcon[d.kind];
+function DocRow({ r, i, freelancer }: { r: Row; i: number; freelancer: string }) {
+  const Icon = kindIcon[r.kind];
   const [got, setGot] = useState(false);
-  const s = statusChip[d.status];
+  const s = statusChip[r.status];
+  const a = r.doc ? clientAction(r.doc) : "read";
+  const openIt = () => { if (r.doc) docOpener.open(r.doc.id); else if (r.file) { downloadStandIn(r.file.name, freelancer); setGot(true); setTimeout(() => setGot(false), 1600); } };
   return (
     <motion.li layout="position" {...reveal(i)}
       whileHover={{ y: -2 }} className="cursor-pointer glass group flex items-center gap-3 rounded-[24px] p-2.5 pr-3 sm:gap-4 sm:rounded-full sm:pr-3">
       <span className="metal grid h-11 w-11 shrink-0 place-items-center rounded-full"><Icon className="h-[18px] w-[18px] text-primary" /></span>
-      <button onClick={onOpen} className="min-w-0 flex-1 text-left">
-        <p className="truncate text-[13.5px] font-medium">{d.name}{d.version && <span className="ml-1.5 text-muted-foreground">· v{d.version}</span>}</p>
-        <p className="truncate text-[12px] text-muted-foreground">{d.date} · {d.size}{d.amount ? ` · ₹${inr(d.amount)}` : ""}</p>
+      <button onClick={openIt} className="min-w-0 flex-1 text-left">
+        <p className="truncate text-[13.5px] font-medium">{r.name}</p>
+        <p className="truncate text-[12px] text-muted-foreground">{r.meta}</p>
       </button>
-      <span className={`${s.cls} hidden shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium sm:inline`}>{s.label}</span>
+      {a !== "sign" && a !== "pay" && <span className={`${s.cls} hidden shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium sm:inline`}>{s.label}</span>}
       <div className="flex shrink-0 items-center gap-1.5">
-        {d.status === "waiting" ? (
-          <motion.button whileTap={{ scale: 0.94 }} onClick={onOpen} aria-label={d.kind === "invoice" ? "View" : "Review"} className="bg-success flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-full text-[12.5px] font-medium text-primary-foreground sm:h-9 sm:w-auto sm:px-3.5"><PenLine className="h-4 w-4 sm:h-3.5 sm:w-3.5" /><span className="hidden sm:inline">{d.kind === "invoice" ? "View" : "Review"}</span></motion.button>
+        {a === "sign" || a === "pay" ? (
+          <motion.button whileTap={{ scale: 0.94 }} onClick={openIt} aria-label={a === "pay" ? "Pay" : "Review and sign"} className="bg-success flex h-10 w-10 shrink-0 items-center justify-center gap-1.5 rounded-full text-[12.5px] font-medium text-primary-foreground sm:h-9 sm:w-auto sm:px-3.5">{a === "pay" ? <Wallet className="h-4 w-4 sm:h-3.5 sm:w-3.5" /> : <PenLine className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}<span className="hidden sm:inline">{a === "pay" ? "Pay" : "Sign"}</span></motion.button>
+        ) : r.doc ? (
+          <button onClick={openIt} aria-label="Open" className="gloss-btn grid h-9 w-9 place-items-center rounded-full"><Eye className="h-4 w-4" /></button>
         ) : (
-          <button onClick={onOpen} aria-label="Preview" className="gloss-btn grid h-9 w-9 place-items-center rounded-full"><Eye className="h-4 w-4" /></button>
+          <motion.button whileTap={{ scale: 0.9 }} onClick={openIt} aria-label="Download" className="gloss-btn grid h-9 w-9 place-items-center rounded-full">
+            <AnimatePresence mode="wait" initial={false}>
+              {got ? <motion.span key="ok" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}><Check className="h-4 w-4 text-primary" strokeWidth={3} /></motion.span>
+                : <motion.span key="dl" initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 6, opacity: 0 }}><Download className="h-4 w-4" /></motion.span>}
+            </AnimatePresence>
+          </motion.button>
         )}
-        <motion.button whileTap={{ scale: 0.9 }} onClick={() => { setGot(true); setTimeout(() => setGot(false), 1600); }} aria-label="Download" className="gloss-btn grid h-9 w-9 place-items-center rounded-full">
-          <AnimatePresence mode="wait" initial={false}>
-            {got ? <motion.span key="ok" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}><Check className="h-4 w-4 text-primary" strokeWidth={3} /></motion.span>
-              : <motion.span key="dl" initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 6, opacity: 0 }}><Download className="h-4 w-4" /></motion.span>}
-          </AnimatePresence>
-        </motion.button>
       </div>
     </motion.li>
-  );
-}
-
-function ReviewSheet({ d, onClose, onAccept }: { d: ClientDoc; onClose: () => void; onAccept: (id: string) => void }) {
-  const [agree, setAgree] = useState(false);
-  const [name, setName] = useState("");
-  const [step, setStep] = useState<"read" | "code" | "done">(d.status === "accepted" ? "done" : "read");
-  const [code, setCode] = useState("");
-  const canSign = d.kind === "contract" || d.kind === "proposal";
-  const waiting = d.status === "waiting";
-  return (
-    <Layer onClose={onClose}>
-    <motion.div className="fixed inset-0 z-[85] flex items-end justify-center p-3 sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <div className="modal-scrim absolute inset-0" onClick={onClose} />
-      <motion.div initial={{ y: 40, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 30, scale: 0.98, opacity: 0 }} transition={spring}
-        role="dialog" aria-modal="true" aria-label={d.name} className="modal-card relative max-h-[90dvh] w-full max-w-[580px] overflow-y-auto rounded-[32px] [scrollbar-width:none]">
-        <div className="flex items-start justify-between gap-3 p-5 pb-3">
-          <div className="min-w-0">
-            <p className="text-[12px] text-muted-foreground">{d.kind[0]!.toUpperCase() + d.kind.slice(1)}{d.version ? ` · Version ${d.version}` : ""} · {d.date}</p>
-            <h3 className="truncate text-[18px]">{d.name}</h3>
-          </div>
-          <button onClick={onClose} aria-label="Close" className="capsule grid h-8 w-8 shrink-0 place-items-center text-muted-foreground"><X className="h-3.5 w-3.5" /></button>
-        </div>
-        <div className="mx-5 max-h-[34vh] overflow-y-auto rounded-[22px] bg-popover p-5 shadow-soft">
-          <div className="mb-4 flex items-center justify-between"><span className="h-2 w-24 rounded-full bg-muted-foreground/25" /><span className="text-[11px] text-muted-foreground">Page 1 of 3</span></div>
-          <p className="text-[13px] leading-relaxed">{d.summary}</p>
-          {d.amount && <p className="display-num mt-4 text-[26px]">₹{inr(d.amount)}</p>}
-          {[90, 75, 85, 60, 80].map((w, j) => <span key={j} className="mt-2.5 block h-[3px] rounded-full bg-muted-foreground/15" style={{ width: `${w}%` }} />)}
-        </div>
-        <div className="p-5">
-          <AnimatePresence mode="wait">
-            {step === "done" ? (
-              <motion.div key="done" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="flex items-center gap-3">
-                <motion.span initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ ...spring, delay: 0.05 }} className="bg-success grid h-10 w-10 place-items-center rounded-full text-primary-foreground"><Check className="h-5 w-5" strokeWidth={3} /></motion.span>
-                <div className="min-w-0 flex-1"><p className="text-[14px] font-medium">Accepted</p><p className="text-[12px] text-muted-foreground">A copy has been sent to your email.</p></div>
-                <button className="gloss-btn flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px]"><Download className="h-4 w-4" /> Download</button>
-              </motion.div>
-            ) : waiting && canSign && step === "code" ? (
-              <motion.form key="code" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} onSubmit={(e) => { e.preventDefault(); if (code.length === 6) { onAccept(d.id); setStep("done"); } }} className="flex flex-col gap-3">
-                <Label label="6-digit code" hint="Sent to asha@ashafoods.in">
-                  <input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="••••••" className={`${fieldCls} text-center tracking-[0.5em]`} />
-                </Label>
-                <div className="flex justify-end gap-2"><GhostBtn onClick={() => setStep("read")}>Back</GhostBtn><InkBtn type="submit" disabled={code.length !== 6}>Accept</InkBtn></div>
-              </motion.form>
-            ) : waiting && canSign ? (
-              <motion.div key="read" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: -20 }} className="flex flex-col gap-3">
-                <Label label="Type your full name to sign"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" autoComplete="name" className={fieldCls} /></Label>
-                <button type="button" role="checkbox" aria-checked={agree} onClick={() => setAgree((v) => !v)} className="form-field type-callout flex h-12 w-full items-center gap-3 px-3.5 text-left">
-                  <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-[6px] transition-colors ${agree ? "bg-ink text-ink-foreground" : "shadow-[inset_0_0_0_1.5px_var(--border)]"}`}>{agree && <Check className="h-3 w-3" strokeWidth={3} />}</span>
-                  I have read and agree
-                </button>
-                <div className="flex flex-wrap items-center gap-2">
-                  <GhostBtn>Ask for changes</GhostBtn><GhostBtn>Decline</GhostBtn>
-                  <span className="flex-1" />
-                  <InkBtn disabled={!agree || name.trim().length < 2} onClick={() => setStep("code")}>Send code and accept</InkBtn>
-                </div>
-              </motion.div>
-            ) : (
-              <motion.div key="view" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex justify-end gap-2">
-                {waiting && d.kind === "invoice" && <button className="bg-success h-10 rounded-full px-5 text-[13px] font-medium text-primary-foreground">Pay ₹{inr(d.amount ?? 0)}</button>}
-                <button className="gloss-btn flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px]"><Download className="h-4 w-4" /> Download</button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </motion.div>
-    </motion.div>
-    </Layer>
   );
 }

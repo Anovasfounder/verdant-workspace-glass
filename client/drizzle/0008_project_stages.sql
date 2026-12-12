@@ -1,4 +1,4 @@
-ALTER TABLE "projects" ADD COLUMN "stage_details" jsonb DEFAULT '{}'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "projects" ADD COLUMN IF NOT EXISTS "stage_details" jsonb DEFAULT '{}'::jsonb NOT NULL;--> statement-breakpoint
 
 -- Stage details contain only the status, progress and tasks shared with the client.
 CREATE OR REPLACE FUNCTION app.client_view(p_session_hash text) RETURNS jsonb

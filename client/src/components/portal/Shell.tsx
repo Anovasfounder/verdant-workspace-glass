@@ -1,6 +1,6 @@
-import { motion } from "framer-motion";
+import { animate, motion, useMotionValue, useReducedMotion } from "framer-motion";
 import { useState } from "react";
-import { Bell, LayoutGrid } from "lucide-react";
+import { Bell, BellRing, FilePlus2, FolderKanban, LayoutGrid, Plus, Receipt, RotateCw, UserPlus, Wallet } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { roles, type SectionId } from "@/data/team";
 import { useWorkspaceData } from "@/data/workspace";
@@ -12,6 +12,10 @@ import { useAccess } from "./Workspace";
 import { useSignedInMember } from "@/lib/session";
 import { useMyName } from "@/lib/profile";
 import { useAvatarContext } from "@/components/avatar/engine";
+import { Lee } from "@/components/brand/Brand";
+import { isOverdue, nextActions } from "@/data/pipeline";
+import { pipe, pipelineStore, runAction, toast, useNow, usePipeline } from "@/lib/pipeline-store";
+import { intent } from "./Forms";
 
 // Every item except Home opens as a sheet over the Home page (see Sheet.tsx).
 // Section icons are GlossLine glass icons (GlossIcon, .claude/skills/glossline-icons).
@@ -55,7 +59,8 @@ export function MobileBar() {
   const { active, go } = useNav();
   const [more, setMore] = useState(false);
   const visible = useVisibleNav();
-  const fav = ["home", ...["projects", "chats", "money", "leads", "documents"].filter((id) => visible.some((n) => n.id === id)).slice(0, 3)];
+  // Three favourites leave room for the quick-action button on narrow phones.
+  const fav = ["home", ...["projects", "chats", "money", "leads", "documents"].filter((id) => visible.some((n) => n.id === id)).slice(0, 2)];
   const items = fav.map((id) => visible.find((n) => n.id === id)!).filter(Boolean);
   const extra = visible.filter((n) => !fav.includes(n.id));
   const moreOn = extra.some((n) => n.id === active);
@@ -71,6 +76,7 @@ export function MobileBar() {
           </motion.button>
         );
       })}
+      <QuickActions go={go} />
       <div className="relative">
         <motion.button whileTap={{ scale: 0.86 }} onClick={() => { haptic(); setMore(true); }} aria-label="More sections"
           className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${moreOn ? "bg-ink text-ink-foreground" : "gloss-btn"}`}><LayoutGrid className="h-[18px] w-[18px]" /></motion.button>
@@ -88,6 +94,56 @@ export function MobileBar() {
         </Pop>
       </div>
     </nav>
+  );
+}
+
+
+/**
+ * Phones: the ink "+" in the tab bar. Lee's top suggestions first (one tap does them, with Undo),
+ * then the things people start most, each straight into its form.
+ */
+function QuickActions({ go }: { go: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const { can } = useAccess();
+  const p = usePipeline();
+  const now = useNow();
+  const ideas = nextActions(p, now).slice(0, 3);
+  const late = p.docs.filter((d) => isOverdue(d, now));
+  const start = (sheet: string, want?: string) => { setOpen(false); if (want) intent.set(want); go(sheet); };
+  const tiles = [
+    { Icon: Receipt, label: "Invoice", run: () => start("documents", "new-invoice"), show: can("documents") },
+    { Icon: FilePlus2, label: "Proposal", run: () => start("documents", "new-proposal"), show: can("documents") },
+    { Icon: UserPlus, label: "Lead", run: () => start("leads", "new-lead"), show: can("leads") },
+    { Icon: Wallet, label: "Record payment", run: () => start("money"), show: can("money") },
+    { Icon: FolderKanban, label: "Project", run: () => start("projects", "new-project"), show: can("projects") },
+    { Icon: BellRing, label: late.length ? `Chase ${late.length} late` : "Nothing late", run: () => { if (!late.length) return; const before = p; late.forEach((d) => pipe.nudge(d.id)); setOpen(false); toast.show(`${late.length} reminder${late.length > 1 ? "s" : ""} sent`, () => pipelineStore.set(before)); }, show: can("money") || can("documents") },
+  ].filter((t) => t.show);
+  return (
+    <div className="relative">
+      <motion.button whileTap={{ scale: 0.86 }} onClick={() => { haptic(); setOpen(true); }} aria-label="Quick actions"
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-ink-foreground"><Plus className="h-5 w-5" /></motion.button>
+      <Pop open={open} onClose={() => setOpen(false)} label="Quick actions">
+        {ideas.length > 0 && (
+          <div className="mb-3 rounded-[22px] bg-foreground/[0.04] p-2">
+            <p className="flex items-center gap-2 px-2 pb-1.5 pt-1 text-[12.5px] font-semibold"><Lee mood="dash" size={20} flat />Lee can do these now</p>
+            {ideas.map((a) => (
+              <div key={a.id} className="flex items-center gap-3 rounded-[16px] px-2 py-2">
+                <span className="min-w-0 flex-1"><span className="block truncate text-[13.5px] font-medium">{a.title}</span><span className="block truncate text-[11.5px] text-muted-foreground">{a.detail}</span></span>
+                <button type="button" onClick={() => { haptic(14); runAction(a, (id) => { setOpen(false); go(id); }); }} className="bg-success h-9 shrink-0 rounded-full px-4 text-[12.5px] font-semibold text-primary-foreground">{a.cta}</button>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="grid grid-cols-3 gap-2 pb-1">
+          {tiles.map(({ Icon, label, run }, i) => (
+            <motion.button key={label} initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1, transition: { delay: 0.03 * i, type: "spring", stiffness: 420, damping: 22 } }} whileTap={{ scale: 0.9 }}
+              onClick={() => { haptic(); run(); }} className="glass-thin pill-glass flex aspect-square flex-col items-center justify-center gap-2 rounded-[22px] text-[12px] font-medium">
+              <span className="gloss-btn grid h-11 w-11 place-items-center rounded-[14px]"><Icon className="h-5 w-5" strokeWidth={1.9} /></span>{label}
+            </motion.button>
+          ))}
+        </div>
+      </Pop>
+    </div>
   );
 }
 
@@ -111,9 +167,32 @@ export function TopPill({ inSheet = false }: { inSheet?: boolean }) {
     >
       <SearchMenu items={activity.search} hotkey={inSheet || current === null} />
       <NewMenu />
+      <RefreshButton />
       <BellMenu items={activity.freelancer} account={session?.email ?? ""} />
       <ProfileMenu profile name={name} org={org} letter={name[0]?.toUpperCase() ?? "A"} switcher={session?.kind === "agency"} settings extra={{ label: "Founder console", to: "/admin" }} />
     </motion.div>
+  );
+}
+
+/**
+ * Refresh (static for now: no data behind it yet). Updates don't stream in live, so this is
+ * where pulling the latest will go. Each tap spins the arrow once: past a full turn to 390°,
+ * then it settles back upright at 360°. The one-time hint that points at it: RefreshHint in Tour.tsx.
+ */
+export function RefreshButton() {
+  const reduce = useReducedMotion();
+  const turn = useMotionValue(0);
+  const spin = () => {
+    haptic();
+    if (reduce) return;
+    const from = Math.round(turn.get() / 360) * 360; // a tap mid-spin carries on from the nearest upright
+    animate(turn, [from, from + 390, from + 360], { duration: 0.7, times: [0, 0.7, 1], ease: ["easeOut", "easeInOut"] });
+  };
+  return (
+    <button data-tour="refresh" onClick={spin} aria-label="Refresh" title="Refresh"
+      className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full transition-transform hover:scale-105">
+      <motion.span style={{ rotate: turn }} className="grid"><RotateCw className="h-[18px] w-[18px]" /></motion.span>
+    </button>
   );
 }
 

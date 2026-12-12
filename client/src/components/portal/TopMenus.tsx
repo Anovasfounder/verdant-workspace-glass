@@ -262,9 +262,10 @@ export function NewMenu() {
   const canCreate = !actor || ["owner", "admin", "manager"].includes(actor.role);
   const rows = [
     { Icon: FolderKanban, label: "New project", hint: "Client, scope, quote and team", sheet: "projects", want: "new-project", show: can("projects") && canCreate },
-    { Icon: UserPlus, label: "New lead", hint: "Add someone who reached out", sheet: "leads", show: can("leads") },
+    { Icon: UserPlus, label: "New lead", hint: "Add someone who reached out", sheet: "leads", want: "new-lead", show: can("leads") },
+    { Icon: FileText, label: "New proposal", hint: "Lee prices it from a one-line brief", sheet: "documents", want: "new-proposal", show: can("documents") },
+    { Icon: Receipt, label: "New invoice", hint: "Client pays by UPI from the link", sheet: "documents", want: "new-invoice", show: can("documents") },
     { Icon: Briefcase, label: "Add client", hint: "Profile, billing and portal login", sheet: "clients", want: "new-client", show: can("clients") },
-    { Icon: Receipt, label: "Request payment", hint: "Send an invoice to a client", sheet: "money", show: can("money") },
     { Icon: Sparkles, label: "Schedule a post", hint: "Plan this week's marketing", sheet: "marketing", show: can("marketing") },
   ].filter((r) => r.show);
   return (

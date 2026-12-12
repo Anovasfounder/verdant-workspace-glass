@@ -23,7 +23,9 @@ export function needsGoogleWorkspaceSetup(user: User) {
   const usesGoogle = user.app_metadata["provider"] === "google" || (Array.isArray(providers) && providers.includes("google"));
   const kind = user.user_metadata["workspace_kind"];
   const hasWorkspace = (kind === "freelancer" || kind === "agency") && !!nonEmpty(user.user_metadata["workspace_name"]);
-  return usesGoogle && !nonEmpty(user.app_metadata["quicklee_client_id"]) && !hasWorkspace;
+  // Teammates who joined through an invite work in the studio's workspace, not one of their own.
+  const joinedTeam = user.user_metadata["joined_team"] === true;
+  return usesGoogle && !nonEmpty(user.app_metadata["quicklee_client_id"]) && !hasWorkspace && !joinedTeam;
 }
 
 export function sessionFromUser(user: User): Session {
@@ -58,12 +60,27 @@ export function portalDestination(path: PortalPath, search: PortalSearch) {
   return typeof sheet === "string" && /^[a-z-]{1,40}$/.test(sheet) ? `${path}?sheet=${sheet}` : path;
 }
 
+/** A teammate invite page: /join/<43-character token>. */
+const JOIN_RE = /^\/join\/[A-Za-z0-9_-]{43}$/;
+export const isJoinPath = (path: string) => typeof path === "string" && JOIN_RE.test(path);
+
 export function afterLogin(kind: AccountKind, next: string) {
   const home = kind === "client" ? "/client" : "/";
   if (typeof next !== "string") return home;
+  if (isJoinPath(next)) return kind === "client" ? home : next;
   const match = /^(\/client|\/admin|\/)(?:\?sheet=([a-z-]{1,40}))?$/.exec(next);
   if (!match || (kind === "client" && match[1] !== "/client")) return home;
   return portalDestination(match[1] as PortalPath, { sheet: match[2] });
+}
+
+/**
+ * The session as the workspace sees it. A teammate who joined through an invite acts as their
+ * own member (role, sections, assigned projects) in the studio that invited them, whatever
+ * their Supabase profile says. Owners keep the session their profile gives them.
+ */
+export function withMembership(s: Session, me: { memberId: string; studio: string; owner: boolean } | null | undefined): Session {
+  if (!me || me.owner || s.kind === "client") return s;
+  return { ...s, kind: "agency", userId: me.memberId, workspace: me.studio || s.workspace };
 }
 
 export function googleWorkspaceSetupPath(next: string) {

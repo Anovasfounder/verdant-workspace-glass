@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { User } from "@supabase/supabase-js";
 import { actorOf } from "@/lib/session";
-import { afterLogin, googleWorkspaceSetupPath, needsGoogleWorkspaceSetup, portalDestination, sessionFromUser } from "@/lib/identity";
+import { afterLogin, googleWorkspaceSetupPath, isJoinPath, needsGoogleWorkspaceSetup, portalDestination, sessionFromUser, withMembership } from "@/lib/identity";
 import { persisted, setAccountScope } from "@/lib/store";
 import { GSTIN_RE, PAN_RE } from "@/components/portal/ClientForm";
 import { seedMembers } from "@/data/demo/records";
@@ -46,6 +46,35 @@ describe("authenticated identity", () => {
     expect(needsGoogleWorkspaceSetup({ ...googleUser, user_metadata: { workspace_kind: "agency", workspace_name: "Zoya Studio" } })).toBe(false);
     expect(needsGoogleWorkspaceSetup({ ...googleUser, app_metadata: { provider: "google", quicklee_client_id: "asha" } })).toBe(false);
     expect(needsGoogleWorkspaceSetup(user)).toBe(false);
+  });
+
+  it("lets invited Google teammates skip workspace setup", () => {
+    const googleUser = { ...user, app_metadata: { provider: "google" }, user_metadata: { full_name: "Mo", joined_team: true } };
+    expect(needsGoogleWorkspaceSetup(googleUser)).toBe(false);
+    expect(needsGoogleWorkspaceSetup({ ...googleUser, user_metadata: { full_name: "Mo", joined_team: "true" } })).toBe(true);
+  });
+
+  it("returns to a teammate invite after sign-in, never for client logins", () => {
+    const join = `/join/${"a".repeat(43)}`;
+    expect(isJoinPath(join)).toBe(true);
+    expect(afterLogin("freelancer", join)).toBe(join);
+    expect(afterLogin("agency", join)).toBe(join);
+    expect(afterLogin("client", join)).toBe("/client");
+    for (const bad of [`/join/${"a".repeat(42)}`, `/join/${"a".repeat(43)}/x`, `//join/${"a".repeat(43)}`, `/join/${"a".repeat(40)}%2F..`]) {
+      expect(isJoinPath(bad)).toBe(false);
+      expect(afterLogin("freelancer", bad)).toBe("/");
+    }
+  });
+
+  it("makes a joined teammate act as their own member in the studio", () => {
+    const session = sessionFromUser({ ...user, user_metadata: { full_name: "Mo Ali", joined_team: true } });
+    expect(withMembership(session, null)).toBe(session);
+    expect(withMembership(session, { memberId: "owner", studio: "Mo Studio", owner: true })).toBe(session);
+    const mate = withMembership(session, { memberId: "m-mo", studio: "Cara Studio", owner: false });
+    expect(mate).toMatchObject({ kind: "agency", userId: "m-mo", workspace: "Cara Studio", name: "Mo Ali" });
+    expect(actorOf(mate, [...seedMembers, { ...seedMembers[1]!, id: "m-mo", role: "designer" }])?.id).toBe("m-mo");
+    const client = sessionFromUser({ ...user, app_metadata: { quicklee_client_id: "asha" } });
+    expect(withMembership(client, { memberId: "m-mo", studio: "X", owner: false })).toBe(client);
   });
 
   it("resumes only valid portal destinations after Google workspace setup", () => {

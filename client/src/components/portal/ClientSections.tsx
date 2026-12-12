@@ -11,6 +11,7 @@ import { ActionPill, CountTile, Groove, NestSlot, ThumbStack } from "./Widgets";
 import { Celebrate, MiniGift, type Celebration } from "./Gifts";
 import { kitUi } from "@/lib/welcome";
 import { clientsStore, useSession } from "@/lib/session";
+import { downloadStandIn } from "@/lib/download";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -190,7 +191,7 @@ export function SharedFiles({ items, no = "03" }: { items: SharedFile[]; no?: st
             <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-[11px]"><FileText className="h-5 w-5 text-primary" /></span>
             <div className="min-w-0 flex-1"><p className="t-sm truncate font-semibold">{f.name}</p><p className="t-xs text-muted-foreground">{f.meta}</p></div>
             {f.tag && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground">{f.tag}</span>}
-            <button aria-label="Download" className="gloss-btn grid h-9 w-9 shrink-0 place-items-center rounded-full"><Download className="h-4 w-4" /></button>
+            <button aria-label={`Download ${f.name}`} onClick={() => downloadStandIn(f.name, "your studio")} className="gloss-btn grid h-9 w-9 shrink-0 place-items-center rounded-full"><Download className="h-4 w-4" /></button>
           </motion.div>
         ))}
       </div>

@@ -1,4 +1,5 @@
 import { demoSeeds } from "@/data/demo";
+import { demoPipeline } from "@/data/demo/pipeline";
 import { seedMeetings } from "@/data/meetings";
 import { seedAutomations, seedConnections, seedSubscription, seedTickets } from "@/data/settings";
 import { storeKeys } from "./session";
@@ -13,4 +14,5 @@ export const sampleStoreSeeds: Record<string, unknown> = {
   [storeKeys.automations]: seedAutomations,
   [storeKeys.subscription]: seedSubscription,
   [storeKeys.tickets]: seedTickets,
+  [storeKeys.pipeline]: demoPipeline,
 };

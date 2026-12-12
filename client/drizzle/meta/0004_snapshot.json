@@ -1,5 +1,5 @@
 {
-  "id": "12eafc4d-0941-4581-b4c3-fb66e6696954",
+  "id": "890ce414-4193-4cb5-a81b-fa6eebbca4ed",
   "prevId": "a77bdbd8-3f7a-4b84-ad0e-58b763a13a84",
   "version": "7",
   "dialect": "postgresql",
@@ -995,13 +995,6 @@
           "notNull": true,
           "default": 0
         },
-        "stage_details": {
-          "name": "stage_details",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
         "priority": {
           "name": "priority",
           "type": "priority",
@@ -1241,6 +1234,94 @@
         "projects_progress_range": {
           "name": "projects_progress_range",
           "value": "\"projects\".\"progress\" between 0 and 100"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.waitlist": {
+      "name": "waitlist",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'freelancer'"
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "referred_by": {
+          "name": "referred_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "waitlist_email_key": {
+          "name": "waitlist_email_key",
+          "columns": [
+            {
+              "expression": "lower(\"email\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "waitlist_code_key": {
+          "name": "waitlist_code_key",
+          "columns": [
+            {
+              "expression": "code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "waitlist_kind_check": {
+          "name": "waitlist_kind_check",
+          "value": "\"waitlist\".\"kind\" in ('freelancer', 'agency')"
         }
       },
       "isRLSEnabled": false

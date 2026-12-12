@@ -95,14 +95,91 @@ export function Tour({ page, blocked = false }: { page: TourPage; blocked?: bool
     return () => window.clearTimeout(t);
   }, [def, current, blocked, user]);
 
-  if (!mounted || !def) return null;
-  const showing = live?.key === def.key ? live : null;
+  if (!mounted) return null;
+  const showing = def && live?.key === def.key ? live : null;
   return createPortal(
-    <AnimatePresence>
-      {showing?.phase === "ask" && <AskCard key="ask" def={def} onYes={() => { haptic(); tourUi.start(def.key); }} onNo={() => end("declined")} />}
-      {showing?.phase === "run" && <Spotlight key="run" def={def} inSheet={!!current} step={showing.step} onStep={tourUi.go} onEnd={end} />}
-    </AnimatePresence>,
+    <>
+      <AnimatePresence>
+        {def && showing?.phase === "ask" && <AskCard key="ask" def={def} onYes={() => { haptic(); tourUi.start(def.key); }} onNo={() => end("declined")} />}
+        {def && showing?.phase === "run" && <Spotlight key="run" def={def} inSheet={!!current} step={showing.step} onStep={tourUi.go} onEnd={end} />}
+      </AnimatePresence>
+      {page === "home" && <RefreshHint user={user} />}
+    </>,
     document.body,
+  );
+}
+
+const HINT = "hint:refresh", HINT_W = 300, HINT_DELAY = 1200;
+const refreshStep: TourStep = { target: "refresh", title: "", body: "" };
+
+/**
+ * One-time hint for the top bar's Refresh button (one control, so no tour of its own). On Home,
+ * once the Home tour has been answered and nothing else is open, a small card under the button
+ * points up at it and says what it's for. Like the ask card it doesn't dim or take focus.
+ * "Got it", Esc or tapping Refresh puts it away for good (per person, saved with the tours).
+ */
+function RefreshHint({ user }: { user: string }) {
+  const { live } = tourUi.use();
+  const { current } = useSheet();
+  const marks = tourMarks(tourStore.use(), user);
+  const due = !marks[HINT] && !!marks["home"] && !live && !current;
+  const reduce = useReducedMotion();
+  const [at, setAt] = useState<{ top: number; left: number; caret: number } | null>(null);
+  const done = useCallback(() => { markTour(user, HINT, "done"); setAt(null); }, [user]);
+
+  useEffect(() => {
+    if (!due) { setAt(null); return; }
+    let el: HTMLElement | null = null, raf = 0, t = 0, tries = 0;
+    // Under the button, the caret on the button's centre; hidden while the button is scrolled away.
+    const place = () => {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.bottom < 8) { setAt(null); return; }
+      const w = Math.min(HINT_W, window.innerWidth - 24);
+      const cx = r.left + r.width / 2;
+      const left = Math.max(12, Math.min(cx - w / 2, window.innerWidth - w - 12));
+      setAt({ top: r.bottom + 14, left, caret: Math.max(28, Math.min(cx - left, w - 28)) });
+    };
+    const follow = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(place); };
+    const attempt = () => {
+      const calm = !document.documentElement.classList.contains("layer-open") && document.visibilityState === "visible";
+      el = calm ? findTarget(refreshStep, false) : null;
+      if (!el) { if (++tries < TRIES) t = window.setTimeout(attempt, RETRY); return; }
+      place();
+      el.addEventListener("click", done);
+      window.addEventListener("resize", follow);
+      window.addEventListener("scroll", follow, { passive: true, capture: true });
+    };
+    t = window.setTimeout(attempt, HINT_DELAY);
+    return () => {
+      window.clearTimeout(t); cancelAnimationFrame(raf);
+      el?.removeEventListener("click", done);
+      window.removeEventListener("resize", follow);
+      window.removeEventListener("scroll", follow, { capture: true });
+    };
+  }, [due, done]);
+
+  return (
+    <AnimatePresence>
+      {due && at && (
+        // The card and its caret are siblings, so each one's glass blurs the page behind it.
+        <motion.div key="refresh-hint" role="dialog" aria-modal="false" aria-labelledby="refresh-hint-title" aria-describedby="refresh-hint-body"
+          onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); e.nativeEvent.stopImmediatePropagation(); done(); } }}
+          initial={{ opacity: 0, y: reduce ? 0 : -8 }} animate={{ opacity: 1, y: 0, transition: spring }} exit={{ opacity: 0, y: reduce ? 0 : -6, transition: { duration: 0.15 } }}
+          style={{ top: at.top, left: at.left, width: `min(${HINT_W}px, calc(100vw - 24px))` }}
+          className="ui-scale fixed z-[90]">
+          <span aria-hidden style={{ left: at.caret }}
+            className="pop-glass absolute -top-[7px] h-3.5 w-3.5 -translate-x-1/2 rotate-45 rounded-tl-[4px] [clip-path:polygon(0_0,100%_0,0_100%)]" />
+          <div className="pop-glass rounded-[28px] p-4">
+            <p id="refresh-hint-title" className="type-headline">Refresh for the latest</p>
+            <p id="refresh-hint-body" className="type-subhead mt-1 text-muted-foreground">Changes don&apos;t show up live yet. Tap here to pull in the newest updates.</p>
+            <div className="mt-4 flex justify-end">
+              <motion.button whileTap={{ scale: 0.96 }} onClick={done} className="type-subhead h-10 rounded-full bg-ink px-4 font-medium text-ink-foreground">Got it</motion.button>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 

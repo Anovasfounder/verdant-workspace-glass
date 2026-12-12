@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { z } from "zod";
-import { afterLogin, needsGoogleWorkspaceSetup, sessionFromUser } from "@/lib/identity";
+import { afterLogin, isJoinPath, needsGoogleWorkspaceSetup, sessionFromUser } from "@/lib/identity";
 import { authCallbackUrl, serverAuth } from "@/lib/auth-server";
 import { DEVICE_COOKIE } from "@/server/client-access";
 import { authLimits, clear, hitAll, retryMessage, type Rule } from "@/lib/rate-limit";
@@ -113,6 +113,52 @@ export async function signUp(input: unknown) {
     return { error: error.code === "weak_password" ? error.message : "We couldn’t create your account. If you already have one, sign in or reset your password." };
   }
   if (data.session) redirect(afterLogin(sessionFromUser(data.session.user).kind, ""));
+  return { error: null };
+}
+
+const teammateSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().pipe(emailSchema),
+  password: newPassword,
+  agree: z.literal(true),
+  /** The invite page to come back to: /join/<token>. */
+  join: z.string().refine(isJoinPath),
+});
+
+/**
+ * A teammate creates an account from an invite. No workspace of their own: after confirming
+ * their email they come back to the invite page and join the studio's workspace there.
+ */
+export async function signUpTeammate(input: unknown) {
+  const parsed = teammateSchema.safeParse(input);
+  if (!parsed.success) return { error: "Check your name and email, and use at least 8 characters for your password." };
+  const ip = await clientIp();
+  const blocked = limited([
+    [`signup:ip:${ip}`, authLimits.signUpPerIp],
+    [`signup:email:${parsed.data.email.toLowerCase()}`, authLimits.signUpPerEmail],
+  ]);
+  if (blocked) return blocked;
+  const client = await serverAuth(true);
+  if (!client) return configurationError;
+  const callback = await authCallbackUrl("confirm");
+  if (!callback) return configurationError;
+  // The confirmation link lands on /auth/callback, which sends them back to the invite.
+  (await cookies()).set("quicklee-auth-next", parsed.data.join, {
+    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/auth/callback", maxAge: 60 * 60 * 24,
+  });
+  const { data, error } = await client.auth.signUp({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    options: { emailRedirectTo: callback.href, data: { full_name: parsed.data.name } },
+  });
+  if (error?.code === "user_already_exists" || error?.code === "email_exists" || (!error && data.user?.identities?.length === 0)) {
+    return { error: "An account with this email already exists. Sign in instead to join.", exists: true };
+  }
+  if (error) {
+    if (error.code === "over_email_send_rate_limit" || error.status === 429) return { error: "Too many sign-up emails were sent. Please wait a few minutes and try again." };
+    return { error: error.code === "weak_password" ? error.message : "We couldn’t create your account. If you already have one, sign in instead." };
+  }
+  if (data.session) redirect(parsed.data.join);
   return { error: null };
 }
 
@@ -237,7 +283,8 @@ export async function signInWithGoogle(next: string) {
   redirect(data.url);
 }
 
-export async function signOut() {
+/** `next`: an invite page to sign in to again (the only place allowed). */
+export async function signOut(next?: string) {
   // A client who came in through a shared portal link has a device cookie, not an account.
   const jar = await cookies();
   if (jar.get(DEVICE_COOKIE)) {
@@ -247,5 +294,5 @@ export async function signOut() {
   const client = await serverAuth(true);
   const { error } = (await client?.auth.signOut({ scope: "local" })) ?? { error: null };
   if (error) return { error: "We couldn’t sign you out. Please try again." };
-  redirect("/login");
+  redirect(typeof next === "string" && isJoinPath(next) ? `/login?next=${encodeURIComponent(next)}` : "/login");
 }

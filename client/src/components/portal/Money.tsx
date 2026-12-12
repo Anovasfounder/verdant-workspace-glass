@@ -7,6 +7,11 @@ import { CountUp, inr } from "./useCountUp";
 import type { MethodKind, PayMethod, Withdrawal } from "@/data/money";
 import { useWorkspaceData } from "@/data/workspace";
 import { useSession } from "@/lib/session";
+import { isOverdue, overdueDays, payVia as payViaList, shortDate, totalOf, type PayVia } from "@/data/pipeline";
+import { docOpener, pipe, pipelineStore, toast, useNow, usePipeline } from "@/lib/pipeline-store";
+import { downloadCsv } from "@/lib/download";
+import { intent } from "./Forms";
+import { useSheet } from "./Sheet";
 import { reveal } from "./reveal";
 import { avatarEngine } from "@/components/avatar/engine";
 
@@ -160,6 +165,7 @@ function RevenueHero() {
 
 function FundsHero({ available, onWithdraw }: { available: number; onWithdraw: () => void }) {
   const { funds } = useWorkspaceData().money;
+  const ledger = usePaymentsLedger();
   return (
     <motion.section {...rise(2)} data-tour="money-hero" className="ink-fixed flex flex-col overflow-hidden rounded-[32px] bg-ink p-2 text-ink-foreground shadow-[var(--shadow-glass)]">
       <div className="money-tile relative flex flex-1 flex-col justify-center overflow-hidden rounded-[26px] px-5 pb-6 pt-5 text-center">
@@ -171,7 +177,7 @@ function FundsHero({ available, onWithdraw }: { available: number; onWithdraw: (
       </div>
       <div className="grid grid-cols-2 divide-x divide-ink-foreground/15 py-1">
         <button onClick={onWithdraw} className="flex h-12 items-center justify-center gap-2 text-[14px] font-medium transition-opacity hover:opacity-80"><ArrowDownToLine className="h-4 w-4" /> Withdraw</button>
-        <button className="flex h-12 items-center justify-center gap-2 text-[14px] font-medium transition-opacity hover:opacity-80"><ArrowUpRight className="h-4 w-4" /> Statement</button>
+        <button onClick={() => downloadStatement(ledger)} className="flex h-12 items-center justify-center gap-2 text-[14px] font-medium transition-opacity hover:opacity-80"><ArrowUpRight className="h-4 w-4" /> Statement</button>
       </div>
     </motion.section>
   );
@@ -218,11 +224,31 @@ function WithdrawSheet({ max, onClose, onDone }: { max: number; onClose: () => v
 function Avatar({ name }: { name: string }) {
   return <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-full text-[12px] font-semibold">{name.split(" ").map((w) => w[0]).join("").slice(0, 2)}</span>;
 }
-function Row({ name, sub, amount, right, i }: { name: string; sub: ReactNode; amount: ReactNode; right?: ReactNode; i: number }) {
+
+/** Pipeline payment methods shown with the Money page's tags. */
+const viaTag = (v: PayVia): MethodKind => (v === "upi" ? "upi" : v === "card" ? "card" : "bank");
+
+/** Every payment received, newest first: from the paper trail, then older ones on record. */
+function usePaymentsLedger() {
+  const p = usePipeline();
+  const { payments } = useWorkspaceData().money;
+  const known = new Set(p.payments.map((x) => x.number));
+  return [
+    ...p.payments.map((x) => ({ id: x.id, client: x.client, invoice: x.number, amount: x.amount, date: shortDate(x.at), via: viaTag(x.via), docId: x.docId as string | undefined, fee: 0 })),
+    ...payments.filter((x) => !known.has(x.invoice)).map((x) => ({ ...x, docId: undefined as string | undefined })),
+  ];
+}
+function downloadStatement(rows: { date: string; client: string; invoice: string; via: string; amount: number }[]) {
+  downloadCsv(`statement-${new Date().toISOString().slice(0, 10)}.csv`, [["Date", "Client", "Invoice", "Method", "Amount (INR)"], ...rows.map((r) => [r.date, r.client, r.invoice, r.via.toUpperCase(), r.amount])]);
+  toast.show("Statement downloaded");
+}
+
+function Row({ name, sub, amount, right, i, onOpen }: { name: string; sub: ReactNode; amount: ReactNode; right?: ReactNode; i: number; onOpen?: () => void }) {
   return (
     <motion.li layout="position" {...reveal(i)} className="cursor-pointer grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-[20px] px-2 py-2.5 transition-colors hover:bg-card">
       <Avatar name={name} />
-      <div className="min-w-0"><div className="truncate text-[13px] font-medium">{name}</div><div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">{sub}</div></div>
+      {onOpen ? <button type="button" onClick={onOpen} className="min-w-0 text-left"><div className="truncate text-[13px] font-medium">{name}</div><div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">{sub}</div></button>
+        : <div className="min-w-0"><div className="truncate text-[13px] font-medium">{name}</div><div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">{sub}</div></div>}
       <div className="flex flex-col items-end gap-1"><div className="display-num text-[15px]">{amount}</div>{right}</div>
     </motion.li>
   );
@@ -233,20 +259,30 @@ const statusChip = (s: string) => {
 };
 
 function PendingRequests() {
-  const [list, setList] = useState(useWorkspaceData().money.requests);
-  const [nudged, setNudged] = useState<string[]>([]);
-  const total = list.reduce((a, r) => a + r.amount, 0);
+  const p = usePipeline();
+  const now = useNow();
+  const { open } = useSheet();
+  const [paying, setPaying] = useState<string | null>(null);
+  // Every invoice sent and not yet paid, most overdue first.
+  const list = p.docs.filter((d) => d.kind === "invoice" && (d.stage === "sent" || d.stage === "viewed")).sort((a, b) => overdueDays(b, now) - overdueDays(a, now));
+  const total = list.reduce((a, d) => a + totalOf(d), 0);
+  const record = (id: string, via: PayVia) => { const before = pipelineStore.get(); pipe.pay(id, via, "you"); setPaying(null); toast.show("Payment recorded · receipt sent", () => pipelineStore.set(before)); };
   return (
     <Card i={3}>
-      <Head title="Waiting from clients" sub={`₹${inr(total)} across ${list.length} invoices`} right={<span className="notif-badge relative grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-[11px] font-semibold">{list.length}</span>} />
+      <Head title="Waiting from clients" sub={`₹${inr(total)} across ${list.length} invoice${list.length === 1 ? "" : "s"}`}
+        right={<button type="button" onClick={() => { intent.set("new-invoice"); open("documents"); }} className="capsule inline-flex h-8 items-center gap-1 px-3 text-[12px] font-medium"><Plus className="h-3.5 w-3.5" />Invoice</button>} />
       <ul className="-mx-2"><AnimatePresence initial={false}>
-        {list.map((r, i) => (
-          <Row key={r.id} i={i} name={r.client} amount={`₹${inr(r.amount)}`}
-            sub={<><span>{r.invoice} · due {r.due}</span><Tag kind={r.via} />{statusChip(r.status)}</>}
-            right={<div className="flex gap-1">
-              <button onClick={() => setNudged((n) => [...n, r.id])} disabled={nudged.includes(r.id)} className="capsule inline-flex h-7 items-center gap-1 px-2.5 text-[11px] font-medium disabled:opacity-60">{nudged.includes(r.id) ? <><Check className="h-3 w-3 text-primary" /> Reminded</> : <><Bell className="h-3 w-3" /> Remind</>}</button>
-              <button onClick={() => setList((l) => l.filter((x) => x.id !== r.id))} aria-label="Mark received" title="Mark received" className="grid h-7 w-7 place-items-center rounded-full bg-success"><Check className="h-3.5 w-3.5 text-primary-foreground" strokeWidth={3} /></button>
-            </div>} />
+        {list.map((d, i) => (
+          <Row key={d.id} i={i} name={d.client} amount={`₹${inr(totalOf(d))}`} onOpen={() => docOpener.open(d.id)}
+            sub={<><span>{d.number}{d.due ? ` · due ${shortDate(d.due)}` : ""}</span>{statusChip(isOverdue(d, now) ? "overdue" : d.stage === "viewed" ? "seen" : "pending")}</>}
+            right={paying === d.id ? (
+              <div className="flex flex-wrap justify-end gap-1">{payViaList.slice(0, 3).map((v) => <button key={v.id} type="button" onClick={() => record(d.id, v.id)} className="capsule h-7 px-2.5 text-[11px] font-medium">{v.label}</button>)}</div>
+            ) : (
+              <div className="flex gap-1">
+                <button type="button" onClick={() => { pipe.nudge(d.id); toast.show(`Reminder sent to ${d.contact.split(" ")[0]}`); }} className="capsule inline-flex h-7 items-center gap-1 px-2.5 text-[11px] font-medium"><Bell className="h-3 w-3" />Remind</button>
+                <button type="button" onClick={() => setPaying(d.id)} aria-label="Mark received" title="Mark received" className="grid h-7 w-7 place-items-center rounded-full bg-success"><Check className="h-3.5 w-3.5 text-primary-foreground" strokeWidth={3} /></button>
+              </div>
+            )} />
         ))}
       </AnimatePresence></ul>
       {!list.length && <p className="py-6 text-center text-[13px] text-muted-foreground">All caught up — nothing waiting.</p>}
@@ -255,21 +291,23 @@ function PendingRequests() {
 }
 
 function SentHistory() {
-  const { sent } = useWorkspaceData().money;
+  const p = usePipeline();
+  const sent = p.docs.filter((d) => d.kind === "invoice" && d.stage !== "draft" && d.stage !== "void").slice(0, 6);
   return (
     <Card i={4}>
-      <Head title="Sent requests" sub="Payment requests you sent to clients" />
-      <ul className="-mx-2">{sent.map((s, i) => <Row key={s.id} i={i} name={s.client} amount={`₹${inr(s.amount)}`} sub={<><span>{s.invoice} · {s.date}</span><Tag kind={s.via} /></>} right={statusChip(s.status)} />)}</ul>
+      <Head title="Sent requests" sub="Invoices you sent to clients" />
+      <ul className="-mx-2">{sent.map((d, i) => <Row key={d.id} i={i} name={d.client} amount={`₹${inr(totalOf(d))}`} onOpen={() => docOpener.open(d.id)} sub={<span>{d.number} · {shortDate(d.created)}</span>} right={statusChip(d.stage === "paid" ? "received" : d.stage === "viewed" ? "seen" : "sent")} />)}</ul>
+      {!sent.length && <p className="py-6 text-center text-[13px] text-muted-foreground">No invoices sent yet.</p>}
     </Card>
   );
 }
 
 function PaymentHistory() {
-  const { payments } = useWorkspaceData().money;
+  const payments = usePaymentsLedger();
   return (
     <Card i={4}>
       <Head title="Payment history" sub="Paid by clients through your checkout" />
-      <ul className="-mx-2">{payments.map((p, i) => <Row key={p.id} i={i} name={p.client} amount={<span className="text-primary">+₹{inr(p.amount)}</span>} sub={<><span>{p.invoice} · {p.date}</span><Tag kind={p.via} /></>} right={<span className="text-[10.5px] text-muted-foreground">fee ₹{inr(p.fee)}</span>} />)}</ul>
+      <ul className="-mx-2">{payments.map((p, i) => <Row key={p.id} i={i} name={p.client} {...(p.docId ? { onOpen: () => docOpener.open(p.docId!) } : {})} amount={<span className="text-primary">+₹{inr(p.amount)}</span>} sub={<><span>{p.invoice} · {p.date}</span><Tag kind={p.via} /></>} right={<span className="text-[10.5px] text-muted-foreground">fee ₹{inr(p.fee)}</span>} />)}</ul>
     </Card>
   );
 }
@@ -289,7 +327,7 @@ function WithdrawalHistory({ items }: { items: Withdrawal[] }) {
 }
 
 function SourceStack() {
-  const { payments } = useWorkspaceData().money;
+  const payments = usePaymentsLedger();
   const total = payments.reduce((a, p) => a + p.amount, 0);
   const items = (["upi", "bank", "card", "qr"] as const)
     .map((k) => ({ k, v: total ? Math.round((payments.filter((p) => p.via === k).reduce((a, p) => a + p.amount, 0) / total) * 100) : 0 }))

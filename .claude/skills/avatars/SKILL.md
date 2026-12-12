@@ -1,6 +1,6 @@
 ---
 name: avatars
-description: Build, extend or fix Quicklee's living profile avatars, the 3D clay characters that sit in the top bar and react to what the user does (nap when idle, get excited while typing, money mode on payments, cheer, sneeze when poked). Use when the user asks to add or change an avatar, a character, a hair style, outfit, hat, expression or mood, the profile studio ("My profile"), or anything about how the avatar behaves.
+description: Build, extend or fix Quicklee's living profile avatars, the 3D clay characters that sit in the top bar and react to what the user does (nap when idle, get excited while typing, money mode on payments, cheer, sneeze when poked). Use when the user asks to add or change an avatar, a character, a hair style, outfit, hat, expression or mood, the avatar picker in "My profile", or anything about how the avatar behaves.
 ---
 
 # Quicklee avatars
@@ -20,7 +20,7 @@ expression has one meaning.
 | `src/components/avatar/engine.ts` | The mood engine (activity, typing, tab hidden, contexts, pulses), the gaze loop (eyes follow the pointer) and key hops |
 | `src/components/avatar/MyAvatar.tsx` | `MyAvatar`: the signed-in user's avatar from the profile store, live |
 | `src/lib/profile.ts` | `profileStore` (localStorage, per account), `useProfile`, `updateProfile` |
-| `src/components/portal/Profile.tsx` | The **My profile** sheet: stage, mood tester, library, Make it yours, names and behaviour |
+| `src/components/portal/Profile.tsx` | The **My profile** sheet, kept minimal on purpose (Quicklee is a SaaS, not a social app): a summary row, a character picker (the 15 presets, no part-by-part customization), name, headline and an "Animated avatar" toggle. Don't add customization, streaks or badges back |
 | `src/styles.css` → "Avatars" block | Parallax, breathing, blinks, mood motion, FX keyframes, reduced motion |
 
 ## Who gets an avatar
@@ -78,6 +78,23 @@ top-left → 0). Shadows are tinted violet, not grey, so colours stay rich. Add 
 shadow on the forehead, a chin shadow on the neck, glossy strands (`shine`) on hair, specular streaks on
 shiny fabric (raincoat, bomber).
 
+## Faces (every character their own)
+
+Each character has its own face, not one template in different clothes. Five options in
+`AvatarConfig`, drawn in `Avatar.tsx` (jaws in `parts.tsx`):
+
+| Option | Ids | Drawn by |
+|---|---|---|
+| `jaw` | sculpted, square (chin cleft), oval, heart, long (chin y 140) | `JAWS` (shared dome to the ears, so hair/hats/ears fit all) + `CONTOUR` (cheekbone shadow, chin light) |
+| `eyeShape` | almond, hooded, fox (liner flick only with `lashes`), deep (brow-bone shadow), soft | `EYES`: top lid line, lower curve, crease, lower lash, and the lid's **rest** (`--lid`, .18–.36) |
+| `brows` | straight, thick, arched, angled, fine | `BROW_ART`; moods still move them with `BROWS` |
+| `nose` | straight, strong, aquiline, broad, fine | `Nose` |
+| `lips` | classic (half-smile), full, smirk, firm | `RestMouth`: only the idle mouth; the other moods keep their own mouths |
+
+Facial hair is clipped to the jaw (stubble to the head, a beard to the head grown 5% / 9%).
+No two library characters share a face (tested). A profile saved before faces existed takes the
+face of the character whose hair, clothes and colours it matches (`normalizeAvatar`).
+
 ## Colour rules (vibrant on purpose)
 
 - Outfits use a three-colour palette `[main, second, accent]` from `palettes`, e.g. `sunshine` =
@@ -116,6 +133,8 @@ stays `idle`. Under reduced motion nothing loops and the eyes stay centred; expr
   `parts.tsx` (`HAIR`, `HEADWEAR`, `OUTFITS`). Use `Clay` for solid parts, keep within the anatomy
   above, put back parts in `back` and front parts in `front` (hair) or `under` / `over` (outfits). Tall hair
   must have a tucked version under hats (`tuckUnderHat`).
+- **A face option:** add the id to its list in `avatars.ts` (labels too), draw it in the table
+  above's place, and give at least one library character the new option (the test checks this).
 - **Keep them handsome and cool.** Adult proportions (smaller head, longer neck, defined jaw), calm
   half-closed lids, low straight brows, a half-smile rather than a grin at rest. Styles to lean on: fade,
   slick back, man bun, waves; leather jacket, aviators, gold chain (`chain`), lashes and lip tint
@@ -129,14 +148,15 @@ stays `idle`. Under reduced motion nothing loops and the eyes stay centred; expr
 
 - Only transform and opacity animate. Gaze writes two CSS variables per frame and stops when the eyes
   settle; avatars inside the page behind an open sheet are skipped.
-- Thumbnails (library, option pickers) are `still`: no loops, no gaze. At most two live avatars per view
-  (top bar plus the studio stage).
+- Thumbnails (the character picker) are `still`: no loops, no gaze. At most two live avatars per view
+  (top bar plus the profile summary).
 - One blur filter per avatar (soft shadows). No `backdrop-filter`, no per-frame React renders.
+
 
 ## Checklist
 
 - [ ] Reads at 40 px (top bar) and at 300 px (stage); FX scale up below 56 px
-- [ ] Every mood checked with the mood tester in My profile
+- [ ] Every mood checked (trigger with `avatarEngine.pulse(mood)`)
 - [ ] Light and dark theme; reduced motion
 - [ ] Client portal still shows the letter badge
 - [ ] `bun run test` passes (preset ids, `pickMood`)

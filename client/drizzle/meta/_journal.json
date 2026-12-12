@@ -33,8 +33,36 @@
     {
       "idx": 4,
       "version": "7",
-      "when": 1796664134000,
-      "tag": "0004_project_stages",
+      "when": 1796665765220,
+      "tag": "0004_waitlist",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796665765503,
+      "tag": "0005_waitlist_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797072192197,
+      "tag": "0006_team_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797072193151,
+      "tag": "0007_team_invites_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797072193152,
+      "tag": "0008_project_stages",
       "breakpoints": true
     }
   ]
