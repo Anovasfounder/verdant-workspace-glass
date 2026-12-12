@@ -42,6 +42,22 @@ describe("project input validation", () => {
     expect(projectPatch.safeParse({}).success).toBe(false);
     expect(projectPatch.safeParse({ startDate: null }).success).toBe(true);
   });
+  it("validates per-stage task names, statuses, progress and stable IDs", () => {
+    const task = { id: "task-1", name: "  Review homepage  ", done: false, progress: 40 };
+    const stage = { status: "review", progress: 25, tasks: [task] };
+    expect(projectPatch.parse({ stageDetails: { Design: stage } }).stageDetails?.["Design"]?.tasks[0]?.name).toBe("Review homepage");
+    expect(projectPatch.safeParse({ stageDetails: { Design: { ...stage, status: "next" } } }).success).toBe(false);
+    expect(projectPatch.safeParse({ stageDetails: { Design: { ...stage, tasks: [task, task] } } }).success).toBe(false);
+    expect(projectPatch.safeParse({ stageDetails: { Design: { ...stage, tasks: [{ ...task, progress: 101 }] } } }).success).toBe(false);
+  });
+  it("accepts the studio's own stages, in order, and rejects repeats", () => {
+    expect(projectPatch.safeParse({ stageDetails: { Kickoff: { status: "active", progress: 0, tasks: [], position: 0 } } }).success).toBe(true);
+    expect(projectPatch.safeParse({ stageDetails: { Kickoff: { status: "active", progress: 0, tasks: [], position: 40 } } }).success).toBe(false);
+    expect(projectPatch.safeParse({ stageDetails: { Design: { status: "active", progress: 0, tasks: [] }, design: { status: "planning", progress: 0, tasks: [] } } }).success).toBe(false);
+    expect(projectCreate.safeParse({ ...project, stages: ["Kickoff", "Build", "Launch"] }).success).toBe(true);
+    expect(projectCreate.safeParse({ ...project, stages: [] }).success).toBe(false);
+    expect(projectCreate.safeParse({ ...project, stages: ["Build", "build"] }).success).toBe(false);
+  });
   it("checks team assignments", () => {
     expect(projectTeam.safeParse({ team: ["m-1"], lead: "m-1" }).success).toBe(true);
     expect(projectTeam.safeParse({ team: [], lead: "m-1" }).success).toBe(false);

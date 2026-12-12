@@ -132,7 +132,7 @@ function DocRow({ d, i, onOpen }: { d: ClientDoc; i: number; onOpen: () => void 
   const s = statusChip[d.status];
   return (
     <motion.li layout="position" {...reveal(i)}
-      whileHover={{ y: -2 }} className="glass group flex items-center gap-3 rounded-[24px] p-2.5 pr-3 sm:gap-4 sm:rounded-full sm:pr-3">
+      whileHover={{ y: -2 }} className="cursor-pointer glass group flex items-center gap-3 rounded-[24px] p-2.5 pr-3 sm:gap-4 sm:rounded-full sm:pr-3">
       <span className="metal grid h-11 w-11 shrink-0 place-items-center rounded-full"><Icon className="h-[18px] w-[18px] text-primary" /></span>
       <button onClick={onOpen} className="min-w-0 flex-1 text-left">
         <p className="truncate text-[13.5px] font-medium">{d.name}{d.version && <span className="ml-1.5 text-muted-foreground">· v{d.version}</span>}</p>

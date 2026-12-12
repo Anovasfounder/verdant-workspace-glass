@@ -1,4 +1,6 @@
 import { describe, expect, it } from "bun:test";
+import { phaseLabel, phaseProgress } from "@/data/clientProjects";
+import { draftProblems, draftToStages, newProjectStages, savedStageDetails, stageDetailsFor, stageDraft, stageListOk, stageNames, stagesForType } from "@/data/project-stages";
 import { deviceSession, stageSteps, toClientWorkspace, type ClientView } from "@/lib/client-view";
 import { deviceLabel, placeFrom } from "@/lib/device-label";
 import { newSecret, pairCode, sha256, TOKEN_RE } from "@/server/client-access";
@@ -41,6 +43,90 @@ describe("client portal from a shared link", () => {
     expect(noMoney.clientPayments.plan).toEqual([]);
     expect(noMoney.client.amountDue).toBeNull();
     expect(noMoney.clientPayments.project).toBeNull();
+  });
+  it("shows each saved stage's own status and tasks in the client portal", () => {
+    const project = view.projects[0]!;
+    const w = toClientWorkspace({ ...view, projects: [{
+      ...project,
+      stageDetails: {
+        Discovery: { status: "completed", progress: 100, tasks: [] },
+        Design: { status: "on-hold", progress: 10, tasks: [{ id: "design", name: "Review wireframes", done: false, progress: 50 }] },
+        Frontend: { status: "review", progress: 0, tasks: [{ id: "build", name: "Build checkout", done: true }, { id: "qa", name: "Test mobile checkout", done: false, progress: 50 }] },
+        Backend: { status: "active", progress: 35, tasks: [] },
+      },
+    }] });
+    const [design, frontend, backend] = ["Design", "Frontend", "Backend"].map((name) => w.clientProjects.phases.find((phase) => phase.name === name)!);
+    expect(design!.tasks.map((task) => task.name)).toEqual(["Review wireframes"]);
+    expect(frontend!.tasks.map((task) => task.name)).toEqual(["Build checkout", "Test mobile checkout"]);
+    expect(frontend!.current).toBe(true);
+    expect(phaseLabel(frontend!)).toBe("In review");
+    expect(phaseLabel(design!)).toBe("On hold");
+    expect(phaseProgress(frontend!)).toBe(75);
+    expect(phaseProgress(backend!)).toBe(35);
+    expect(w.client.milestones.find((step) => step.name === "Design")?.done).toBe(false);
+    // Started stages away from the current one still read as in progress, not "Up next".
+    expect(design!.status).toBe("current");
+    expect(backend!.status).toBe("current");
+    expect(phaseLabel(backend!)).toBe("In progress");
+    const content = w.clientProjects.phases.find((phase) => phase.name === "Content")!;
+    expect([content.status, phaseLabel(content)]).toEqual(["next", "Up next"]);
+    expect(w.client.project?.progress).toBe(37);
+    expect(w.clientProjects.requirements?.map((task) => task.name)).toEqual(["UPI checkout", "Order emails"]);
+  });
+  it("counts a stage with every task finished as done", () => {
+    const project = view.projects[0]!;
+    const w = toClientWorkspace({ ...view, projects: [{
+      ...project,
+      stageDetails: { Design: { status: "active", progress: 0, tasks: [{ id: "a", name: "Wireframes", done: true }] } },
+    }] });
+    const design = w.clientProjects.phases.find((phase) => phase.name === "Design")!;
+    expect([design.status, phaseLabel(design), phaseProgress(design)]).toEqual(["done", "Completed", 100]);
+  });
+  it("trusts each saved stage's status over the project's overall status", () => {
+    const project = view.projects[0]!;
+    const w = toClientWorkspace({ ...view, projects: [{
+      ...project, status: "completed",
+      stageDetails: { Discovery: { status: "completed", progress: 100, tasks: [] }, Frontend: { status: "active", progress: 40, tasks: [] } },
+    }] });
+    const done = w.clientProjects.phases.filter((phase) => phase.status === "done").map((phase) => phase.name);
+    expect(done).toEqual(["Discovery"]);
+    expect(w.clientProjects.phases.find((phase) => phase.name === "Frontend")!.status).toBe("current");
+  });
+  it("keeps a legacy project's values when its stages are first saved, and keeps skipped stages open", () => {
+    const project = view.projects[0]!;
+    const switched = { ...project, stage: "Launch", stageDetails: savedStageDetails(project) };
+    expect(stageNames(switched)).toEqual(["Discovery", "Design", "Frontend", "Backend", "Content", "Testing", "Launch"]);
+    expect(stageDetailsFor(switched, "Discovery")).toMatchObject({ status: "completed", position: 0 });
+    expect(stageDetailsFor(switched, "Frontend")).toMatchObject({ status: "active", progress: 55 });
+    expect(stageDetailsFor(switched, "Testing")).toMatchObject({ status: "planning", progress: 0 });
+  });
+  it("saves the studio's own stage names and order", () => {
+    const project = view.projects[0]!;
+    const draft = stageDraft(project);
+    // Rename Frontend (the current stage), drop Content, and move Launch to the front.
+    const rows = draft.rows.filter((r) => r.name !== "Content").map((r) => (r.name === "Frontend" ? { ...r, name: "Storefront" } : r));
+    const reordered = { rows: [rows.at(-1)!, ...rows.slice(0, -1)], current: draft.current };
+    const saved = { ...project, ...draftToStages(reordered) };
+    expect(saved.stage).toBe("Storefront");
+    expect(stageNames(saved)).toEqual(["Launch", "Discovery", "Design", "Storefront", "Backend", "Testing"]);
+    expect(stageDetailsFor(saved, "Storefront")).toMatchObject({ status: "active", progress: 55 });
+    const w = toClientWorkspace({ ...view, projects: [saved] });
+    expect(w.clientProjects.phases.map((p) => p.name)).toEqual(["Launch", "Discovery", "Design", "Storefront", "Backend", "Testing"]);
+  });
+  it("flags blank, repeated and missing stage names", () => {
+    expect(stageListOk(["Design", "Build"])).toBe(true);
+    expect(stageListOk([])).toBe(false);
+    expect(stageListOk(["Design", " design "])).toBe(false);
+    expect(stageListOk(["Design", "  "])).toBe(false);
+    const draft = stageDraft({ ...view.projects[0]!, stageDetails: newProjectStages(["Kickoff", "Work"], "active"), stage: "Kickoff" });
+    expect(draftProblems(draft)).toEqual([]);
+    expect(draftProblems({ ...draft, rows: [] })).toContain("Add at least one stage");
+  });
+  it("starts a new project on its first stage", () => {
+    const stages = newProjectStages(stagesForType("Branding"), "active");
+    expect(Object.keys(stages)).toEqual(["Discovery", "Moodboard", "Concepts", "Refinement", "Handover"]);
+    expect(stages["Discovery"]).toMatchObject({ status: "active", position: 0 });
+    expect(stages["Handover"]).toMatchObject({ status: "planning", position: 4 });
   });
   it("shows an empty portal when nothing is shared yet", () => {
     const w = toClientWorkspace({ ...view, projects: [] });

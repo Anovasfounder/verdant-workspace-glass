@@ -2,7 +2,8 @@
 // Pure functions with no "server-only" import, so they are unit-tested.
 import type { ChatMsg, ClientDetails, ClientProfile, ClientStatus, ClientUpdate, PortalAccess } from "@/data/clients";
 import type { Tint } from "@/data/home";
-import type { Commitments, PayMilestone, Priority, ProjectFile, ProjectFull, ProjectStatus, Quote } from "@/data/projects";
+import { projectProgress } from "@/data/project-stages";
+import type { Commitments, PayMilestone, Priority, ProjectFile, ProjectFull, ProjectStages, ProjectStatus, Quote } from "@/data/projects";
 import type { Member, Role, SectionId } from "@/data/team";
 import { dayMonth, monthYear, timeAgo } from "@/lib/dates";
 
@@ -11,6 +12,7 @@ const iso = (v: Date | string | null | undefined) => (v instanceof Date ? v.toIS
 export interface ProjectRow {
   id: string; clientId: string; clientName: string | null; name: string; type: string;
   status: ProjectStatus; stage: string; progress: number; priority: Priority;
+  stageDetails?: ProjectStages;
   startDate: string | null; dueDate: string | null; brief: string; deliverables: string[];
   links: { label: string; url: string }[]; tags: string[];
   commitments: Commitments; quote: Quote; milestones: PayMilestone[]; paymentTerms: string;
@@ -24,6 +26,7 @@ export function toProject(r: ProjectRow): ProjectFull {
   return {
     id: r.id, name: r.name, clientId: r.clientId, client: r.clientName ?? "", type: r.type,
     status: r.status, stage: r.stage, progress: r.progress, priority: r.priority,
+    stageDetails: r.stageDetails ?? {},
     start: dayMonth(r.startDate) || dayMonth(created), due: dayMonth(r.dueDate),
     startDate: r.startDate ?? undefined, dueDate: r.dueDate ?? undefined,
     brief: r.brief, deliverables: r.deliverables, requirements: r.requirements ?? [],
@@ -70,5 +73,5 @@ export function toMember(r: MemberRow): Member {
 export function currentProjectOf(clientId: string, list: ProjectFull[]): ClientProfile["project"] {
   const open = list.filter((p) => p.clientId === clientId && !p.archived);
   const p = open.find((x) => x.status !== "completed") ?? open[0];
-  return p ? { name: p.name, stage: p.stage, progress: p.progress, due: p.due } : undefined;
+  return p ? { name: p.name, stage: p.stage, progress: projectProgress(p), due: p.due } : undefined;
 }

@@ -134,7 +134,7 @@ function ToolCard({ t, i, onGenerate }: { t: DocTool; i: number; onGenerate: () 
     timer.current = setTimeout(() => { setCasting(false); onGenerate(); }, 420);
   };
   return (
-    <motion.article {...reveal(i)} className={`tool-spell tc-${t.tint} nest-card glass bg-glass-strong ${casting ? "is-casting" : ""}`}>
+    <motion.article {...reveal(i)} className={`tool-spell tc-${t.tint} nest-card glass cursor-pointer bg-glass-strong ${casting ? "is-casting" : ""}`}>
       <div className="p-pad">
         <div className="flex items-center gap-2">
           <p className="type-caption text-muted-foreground">{t.group}</p>
@@ -160,7 +160,7 @@ const heroSparks: [number, number, number, number][] = [[80, 12, 20, 0], [86, 56
 function Hero({ q, setQ, best, onPick }: { q: string; setQ: (v: string) => void; best: DocTool | undefined; onPick: (t: DocTool) => void }) {
   const popular = docTools.filter((t) => t.popular);
   return (
-    <motion.section {...reveal(0)} className="tool-hero nest-card glass bg-glass-strong md:flex-row!">
+    <motion.section {...reveal(0)} className="tool-hero nest-card glass cursor-pointer bg-glass-strong md:flex-row!">
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-5 p-pad md:py-8 md:pl-8">
         <div>
           <p className="type-caption flex items-center gap-1.5 text-muted-foreground"><Sparkles className="h-3.5 w-3.5" /> Generate</p>

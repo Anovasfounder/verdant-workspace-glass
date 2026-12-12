@@ -28,7 +28,7 @@ function PublicPage({ onToast }: { onToast: (m: string) => void }) {
         </div>
       }>
       <div className="flex items-start gap-4">
-        <motion.div whileHover={{ rotate: -3, scale: 1.04 }} className="bg-success grid h-16 w-16 shrink-0 place-items-center rounded-[22px] text-[26px] font-semibold text-primary-foreground">{(pg.name[0] ?? "Q").toUpperCase()}</motion.div>
+        <motion.div whileHover={{ rotate: -3, scale: 1.04 }} className="cursor-pointer bg-success grid h-16 w-16 shrink-0 place-items-center rounded-[22px] text-[26px] font-semibold text-primary-foreground">{(pg.name[0] ?? "Q").toUpperCase()}</motion.div>
         <div className="min-w-0 flex-1">
           <p className="text-[18px] font-semibold tracking-[-0.02em]">{pg.name}</p>
           <p className="text-[13px] text-muted-foreground">{pg.tagline}</p>
@@ -154,7 +154,7 @@ function Reviews({ onToast }: { onToast: (m: string) => void }) {
       <div className="flex items-center justify-between"><p className="text-[15px] font-semibold">Reviews</p><p className="text-[12px] text-muted-foreground">Happy clients bring new ones</p></div>
       <div className="-mx-5 mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
         {testimonials.map((t) => (
-          <motion.figure key={t.id} whileHover={{ y: -3 }} className="w-[250px] shrink-0 snap-start rounded-[22px] bg-muted/50 p-4">
+          <motion.figure key={t.id} whileHover={{ y: -3 }} className="cursor-pointer w-[250px] shrink-0 snap-start rounded-[22px] bg-muted/50 p-4">
             <div className="flex gap-0.5">{Array.from({ length: 5 }).map((_, i) => <Star key={i} className={`h-3.5 w-3.5 ${i < t.rating ? "fill-[oklch(0.8_0.15_80)] text-[oklch(0.8_0.15_80)]" : "text-muted-foreground/40"}`} />)}</div>
             <blockquote className="mt-2 text-[13px] leading-snug">“{t.quote}”</blockquote>
             <figcaption className="mt-2 text-[11.5px] text-muted-foreground">{t.name} · {t.company}</figcaption>

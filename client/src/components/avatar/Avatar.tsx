@@ -82,7 +82,7 @@ export function Avatar({ config, size = 40, mood: forced, live = false, still = 
   return (
     <span ref={wrap} onPointerDown={poke ? onPoke : undefined}
       onPointerEnter={hover ? () => setHovered(true) : undefined} onPointerLeave={hover ? () => setHovered(false) : undefined}
-      className={`av-wrap relative inline-block shrink-0 ${depth ? "av-depth" : ""} ${poke ? "cursor-pointer" : ""} ${className}`}
+      className={`av-wrap relative inline-block shrink-0 ${depth ? "av-depth" : ""} ${poke || hover ? "cursor-pointer" : ""} ${className}`}
       style={{ width: size, height: size, "--blink": blink } as CSSProperties}>
       <AvatarSvg config={config} mood={mood} phase={phase} uid={uid} still={still} small={small} bust={bust} label={label} />
     </span>

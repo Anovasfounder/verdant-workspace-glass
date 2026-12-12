@@ -1,24 +1,26 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, CheckCircle2, ChevronRight, Crown, FileText, FolderKanban, Link2, Lock, Paperclip, PencilLine, Plus, Search, Sparkles, Trash2, UploadCloud, UserPlus, Users, X } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { milestoneAmounts, projectTypes, quoteTotals, statusLabel, type LineItem, type PayMilestone, type Priority, type ProjectFile, type ProjectFull, type ProjectPatch, type ProjectStatus } from "@/data/projects";
+import { draftProblems, draftToStages, newProjectStages, savedStageDetails, stageDetailsFor, stageDraft, stageListOk, stagePlace, stageProgress, stagesForType, type StageDraft } from "@/data/project-stages";
 import type { ClientProfile } from "@/data/clients";
 import { roles } from "@/data/team";
 import { canAssignProjectTeam, canCreateProject, canDeleteProject, canEditProject, canSee } from "@/lib/access";
-import { createProject, deleteProject, newId, setProgress, setProjectTeam, toggleRequirement, updateProject } from "@/lib/data-actions";
+import { createProject, deleteProject, newId, setProjectTeam, toggleRequirement, updateProject } from "@/lib/data-actions";
 import { dayMonth, todayIso } from "@/lib/dates";
 import { membersStore, useClientsWithProjects } from "@/lib/session";
 import { uid } from "@/lib/store";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, Slider, StepBody, StepRail, TermsSlider, areaCls, fieldCls, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
 import { NestSlot, SectionHead, Segmented, Switch, Toast } from "./Widgets";
+import { ProjectStageFields, StageTrack } from "./ProjectStageFields";
+import { StageListInput } from "./StageListInput";
 import { AvatarStack, MemberAvatar, useAccess, useMyProjects } from "./Workspace";
 import { reveal } from "./reveal";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const statusTone: Record<ProjectStatus, string> = { planning: "capsule", active: "capsule-done", review: "capsule", completed: "capsule-done", "on-hold": "capsule" };
-const stages = ["Discovery", "Design", "Frontend", "Backend", "Content", "Testing", "Launch"];
 
 /** Who may start a project: freelancers, owners, admins and managers. */
 function useCanCreate() {
@@ -105,18 +107,21 @@ export function ProjectsPage() {
 
 function ProjectCard({ p, i, onOpen }: { p: ProjectFull; i: number; onOpen: () => void }) {
   const left = p.commitments.revisions - p.commitments.revisionsUsed;
+  const stage = stageDetailsFor(p, p.stage);
+  const progress = stageProgress(stage);
+  const place = stagePlace(p);
   return (
     <motion.article layout="position" {...reveal(i)}
-      whileHover={{ y: -4 }} className="nest-card flex flex-col">
+      whileHover={{ y: -4 }} className="cursor-pointer nest-card flex flex-col">
       <button onClick={onOpen} className="flex flex-1 flex-col text-left">
         <div className="flex items-start gap-3 px-2 pt-1">
           <GlossIcon name="folder" className="h-11 w-11" />
           <div className="min-w-0 flex-1"><p className="type-headline truncate">{p.name}</p><p className="type-footnote truncate text-muted-foreground">{p.client} · {p.type}</p></div>
-          <span className={`type-caption shrink-0 rounded-full px-2.5 py-1 font-medium ${statusTone[p.status]}`}>{statusLabel[p.status]}</span>
+          <span className={`type-caption shrink-0 rounded-full px-2.5 py-1 font-medium ${statusTone[stage.status]}`}>{statusLabel[stage.status]}</span>
         </div>
         <NestSlot className="mt-3">
-          <div className="flex items-baseline justify-between"><span className="type-footnote text-muted-foreground">{p.stage}</span><span className="display-num text-[22px] leading-none">{p.progress}%</span></div>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><motion.div className="bg-progress h-full rounded-full" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ width: `${p.progress}%`, originX: 0 }} transition={{ delay: 0.2, duration: 0.8, ease }} /></div>
+          <div className="flex items-baseline justify-between"><span className="type-footnote min-w-0 truncate text-muted-foreground"><span className="font-medium text-foreground">{p.stage}</span> · Stage {place.index + 1} of {place.count}</span><span className="display-num text-[22px] leading-none">{progress}%</span></div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><motion.div className="bg-progress h-full rounded-full" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ width: `${progress}%`, originX: 0 }} transition={{ delay: 0.2, duration: 0.8, ease }} /></div>
           <div className="type-footnote mt-3 flex items-center justify-between text-muted-foreground"><span className="flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" />Due {p.due}</span><span>{left} revision{left === 1 ? "" : "s"} left</span></div>
         </NestSlot>
       </button>
@@ -134,11 +139,12 @@ function ProjectCard({ p, i, onOpen }: { p: ProjectFull; i: number; onOpen: () =
 /* ======================================================================= */
 
 type DTab = "overview" | "scope" | "money" | "files" | "team";
+type EditorTab = "details" | "stages";
 
 function ProjectDetail({ p, onClose, onToast }: { p: ProjectFull; onClose: () => void; onToast: (msg: string) => void }) {
   const { actor, agency } = useAccess();
   const [tab, setTab] = useState<DTab>("overview");
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<EditorTab | null>(null);
   const [confirm, setConfirm] = useState(false);
   const money = canSee(actor, "money", agency);
   const canEdit = canEditProject(actor, p);
@@ -150,7 +156,7 @@ function ProjectDetail({ p, onClose, onToast }: { p: ProjectFull; onClose: () =>
     ? <><span className="type-footnote mr-auto text-destructive">Delete {p.name}? Its requirements and team assignments go too. This can't be undone.</span><GhostBtn onClick={() => setConfirm(false)}>Keep</GhostBtn><button type="button" onClick={remove} className="type-callout h-11 rounded-[10px] bg-destructive px-5 font-semibold text-white">Delete</button></>
     : <>{canDelete && <button type="button" onClick={() => setConfirm(true)} className="type-footnote mr-auto flex items-center gap-1.5 font-medium text-destructive"><Trash2 className="h-4 w-4" />Delete</button>}
         {canEdit && <GhostBtn onClick={archive}>{p.archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}{p.archived ? "Restore" : "Archive"}</GhostBtn>}
-        {canEdit && <InkBtn onClick={() => setEditing(true)}><PencilLine className="h-4 w-4" />Edit details</InkBtn>}</>) : undefined;
+        {canEdit && <InkBtn onClick={() => setEditing("details")}><PencilLine className="h-4 w-4" />Edit project</InkBtn>}</>) : undefined;
   return (
     <>
     <Modal wide label={p.name} onClose={onClose} footer={footer} icon={<FolderKanban className="h-5 w-5" />} title={p.name} sub={`${p.client} · ${p.type} · ${p.start} → ${p.due}${p.archived ? " · Archived" : ""}`}>
@@ -158,21 +164,7 @@ function ProjectDetail({ p, onClose, onToast }: { p: ProjectFull; onClose: () =>
       <StepBody k={tab}>
         {tab === "overview" && (
           <div className="space-y-4">
-            <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
-              <Panel title="Status">
-                <select disabled={!canEdit} value={p.status} onChange={(e) => void updateProject(p.id, { status: e.target.value as ProjectStatus })} className={fieldCls}>
-                  {(Object.keys(statusLabel) as ProjectStatus[]).map((s) => <option key={s} value={s}>{statusLabel[s]}</option>)}
-                </select>
-              </Panel>
-              <Panel title="Stage">
-                <select disabled={!canEdit} value={p.stage} onChange={(e) => void updateProject(p.id, { stage: e.target.value })} className={fieldCls}>
-                  {[...new Set([...stages, p.stage])].map((s) => <option key={s}>{s}</option>)}
-                </select>
-              </Panel>
-              <Panel title="Progress" right={<span className="display-num text-[20px]">{p.progress}%</span>}>
-                <input type="range" min={0} max={100} step={5} disabled={!canEdit} value={p.progress} onChange={(e) => setProgress(p.id, +e.target.value)} className="form-range" style={{ "--pct": `${p.progress}%` } as CSSProperties} aria-label="Progress" />
-              </Panel>
-            </div>
+            <StageTrack project={p} onManage={canEdit ? () => setEditing("stages") : undefined} />
             <Panel title="Brief"><p className="type-callout text-foreground/80">{p.brief || "No brief yet."}</p></Panel>
             <Panel title="Requirements" right={<span className="type-footnote text-muted-foreground">{p.requirements.filter((r) => r.done).length}/{p.requirements.length} done</span>}>
               <ul className="space-y-1.5">
@@ -214,47 +206,69 @@ function ProjectDetail({ p, onClose, onToast }: { p: ProjectFull; onClose: () =>
         {tab === "team" && <TeamTab p={p} canEdit={canAssignProjectTeam(actor)} />}
       </StepBody>
     </Modal>
-    <AnimatePresence>{editing && <ProjectEditor key="e" p={p} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); onToast("Project saved"); }} />}</AnimatePresence>
+    <AnimatePresence>{editing && <ProjectEditor key={`e-${p.id}`} p={p} initialTab={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); onToast("Project saved"); }} />}</AnimatePresence>
     </>
   );
 }
 
-/** Edit what a project is: name, client, type, priority, dates and brief. */
-function ProjectEditor({ p, onClose, onSaved }: { p: ProjectFull; onClose: () => void; onSaved: () => void }) {
+const projectFields = (p: ProjectFull) => ({ name: p.name, clientId: p.clientId, type: p.type, priority: p.priority, status: p.status, startDate: p.startDate ?? "", dueDate: p.dueDate ?? "", brief: p.brief });
+
+function ProjectEditor({ p, initialTab, onClose, onSaved }: { p: ProjectFull; initialTab: EditorTab; onClose: () => void; onSaved: () => void }) {
   const clients = useClientsWithProjects();
-  const [f, setF] = useState({ name: p.name, clientId: p.clientId, type: p.type, priority: p.priority, startDate: p.startDate ?? "", dueDate: p.dueDate ?? "", brief: p.brief });
+  const [f, setF] = useState(() => projectFields(p));
+  const [version, setVersion] = useState(p.version);
+  const [tab, setTab] = useState(initialTab);
+  const [stages, setStages] = useState<StageDraft | null>(null);
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
-  const ok = !!f.name.trim() && !!f.dueDate && !!f.clientId && (!f.startDate || f.startDate <= f.dueDate);
+  const stale = version !== p.version;
+  const problems = stages ? draftProblems(stages) : [];
+  const ok = !!f.name.trim() && !!f.clientId && (!p.dueDate || !!f.dueDate) && (!f.startDate || !f.dueDate || f.startDate <= f.dueDate) && !problems.length;
   const save = async () => {
+    if (!ok || busy || stale) return;
     const patch: ProjectPatch = {};
     if (f.name.trim() !== p.name) patch.name = f.name.trim();
     if (f.clientId !== p.clientId) patch.clientId = f.clientId;
     if (f.type !== p.type) patch.type = f.type;
     if (f.priority !== p.priority) patch.priority = f.priority;
+    if (f.status !== p.status) {
+      patch.status = f.status;
+      if (!Object.keys(p.stageDetails ?? {}).length) patch.stageDetails = savedStageDetails(p);
+    }
     if (f.brief.trim() !== p.brief) patch.brief = f.brief.trim();
     if (f.startDate !== (p.startDate ?? "")) patch.startDate = f.startDate || null;
-    if (f.dueDate !== (p.dueDate ?? "")) patch.dueDate = f.dueDate;
+    if (f.dueDate && f.dueDate !== p.dueDate) patch.dueDate = f.dueDate;
+    if (stages) Object.assign(patch, draftToStages(stages));
     if (!Object.keys(patch).length) return onClose();
     setBusy(true);
-    const saved = await updateProject(p.id, patch, true);
+    const saved = await updateProject(p.id, patch, version ?? true);
     setBusy(false);
     if (saved) onSaved();
   };
   return (
     <Modal label={`Edit ${p.name}`} onClose={onClose} icon={<PencilLine className="h-5 w-5" />} title="Edit project" sub={p.name}
-      footer={<><GhostBtn onClick={onClose}><X className="h-4 w-4" />Cancel</GhostBtn><span className="mr-auto" /><InkBtn disabled={!ok || busy} onClick={save}><Check className="h-4 w-4" />{busy ? "Saving…" : "Save"}</InkBtn></>}>
-      <div className="space-y-6">
+      footer={<><GhostBtn onClick={onClose}><X className="h-4 w-4" />Cancel</GhostBtn><span className="type-footnote mr-auto ml-2 truncate text-destructive" role="status">{problems[0] ?? ""}</span><InkBtn disabled={!ok || busy || stale} onClick={save}><Check className="h-4 w-4" />{busy ? "Saving…" : "Save"}</InkBtn></>}>
+      <Segmented id="edit-project" fill value={tab} onChange={setTab} className="mb-5" items={[{ id: "details", label: "Details" }, { id: "stages", label: "Stages" }]} />
+      {stale && <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <p className="type-footnote text-muted-foreground">This project changed while you were editing.</p>
+        <GhostBtn onClick={() => { setF(projectFields(p)); setStages(null); setVersion(p.version); }}>Load latest and discard edits</GhostBtn>
+      </div>}
+      {tab === "stages" ? <ProjectStageFields draft={stages ?? stageDraft(p)} onChange={setStages} disabled={busy || stale} /> : <div className="space-y-6">
         <Label label="Project name"><input autoFocus value={f.name} onChange={(e) => set("name", e.target.value)} className={fieldCls} /></Label>
         <Label label="Client"><select value={f.clientId} onChange={(e) => set("clientId", e.target.value)} className={fieldCls}>{clients.map((c) => <option key={c.id} value={c.id}>{c.company} · {c.name}</option>)}</select></Label>
         <Label group label="Type"><Chips items={projectTypes} value={f.type} onChange={(v) => set("type", v)} /></Label>
+        <Label label="Project status" hint="The whole project. Each stage has its own status under Stages.">
+          <select value={f.status} onChange={(e) => set("status", e.target.value as ProjectStatus)} className={fieldCls}>
+            {(Object.keys(statusLabel) as ProjectStatus[]).map((s) => <option key={s} value={s}>{statusLabel[s]}</option>)}
+          </select>
+        </Label>
         <Label label="Priority"><Segmented id="e-priority" fill size="sm" value={f.priority} onChange={(v) => set("priority", v)} items={(["low", "medium", "high"] as const).map((x) => ({ id: x, label: x[0]!.toUpperCase() + x.slice(1) }))} /></Label>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-6 sm:grid-cols-2">
           <Label label="Start date"><input type="date" value={f.startDate} max={f.dueDate || undefined} onChange={(e) => set("startDate", e.target.value)} className={fieldCls} /></Label>
           <Label label="Due date"><input type="date" value={f.dueDate} min={f.startDate || undefined} onChange={(e) => set("dueDate", e.target.value)} className={fieldCls} /></Label>
         </div>
         <Label label="Brief"><textarea rows={4} value={f.brief} onChange={(e) => set("brief", e.target.value)} className={areaCls} /></Label>
-      </div>
+      </div>}
     </Modal>
   );
 }
@@ -325,6 +339,8 @@ interface Draft {
   revisions: number; extraRevisionRate: number; responseHours: number; supportDays: number; channel: string; meetings: string;
   items: LineItem[]; gst: boolean; discount: number; milestones: PayMilestone[]; paymentTerms: string;
   files: ProjectFile[]; team: string[]; lead: string | null; sendToClient: boolean;
+  /** The project's stages in order; `stagesEdited` stops a type change from replacing them. */
+  stages: string[]; stagesEdited: boolean;
 }
 
 const presets: { id: string; label: string; rows: [string, number][] }[] = [
@@ -343,6 +359,7 @@ function blank(): Draft {
     revisions: 3, extraRevisionRate: 2500, responseHours: 24, supportDays: 14, channel: "WhatsApp + email", meetings: "Weekly call",
     items: [{ id: uid("q"), label: "Design", qty: 1, rate: 25000 }, { id: uid("q"), label: "Development", qty: 1, rate: 40000 }], gst: true, discount: 0,
     milestones: toMilestones(presets[1]!.rows), paymentTerms: "Net 7", files: [], team: [], lead: null, sendToClient: true,
+    stages: stagesForType("Website"), stagesEdited: false,
   };
 }
 
@@ -357,8 +374,8 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
   const client = clients.find((c) => c.id === d.clientId);
   const clientOk = !!client || (!!d.newClient && !!d.newClient.name.trim() && !!d.newClient.company.trim());
   const shareSum = d.milestones.reduce((s, m) => s + m.share, 0);
-  const valid = [clientOk, !!d.name.trim() && !!d.due, d.deliverables.length > 0, d.revisions >= 0, d.items.length > 0 && shareSum === 100, true, true];
-  const hint = ["Pick a client or add a new one", "Add a project name and due date", "Add at least one deliverable", "", shareSum !== 100 ? `Milestones add up to ${shareSum}%, they need 100%` : "Add at least one line", "", ""][at];
+  const valid = [clientOk, !!d.name.trim() && !!d.due, stageListOk(d.stages) && d.deliverables.length > 0, d.revisions >= 0, d.items.length > 0 && shareSum === 100, true, true];
+  const hint = ["Pick a client or add a new one", "Add a project name and due date", !stageListOk(d.stages) ? "Check the stage names: each needs a name of its own" : "Add at least one deliverable", "", shareSum !== 100 ? `Milestones add up to ${shareSum}%, they need 100%` : "Add at least one line", "", ""][at];
 
   const create = async () => {
     let clientId = d.clientId, clientName = client?.company ?? "";
@@ -370,7 +387,8 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
     }
     const team = agency ? [...new Set([...d.team, ...(actor && actor.role !== "owner" && actor.role !== "admin" ? [actor.id] : [])])] : [];
     const p: ProjectFull = {
-      id: newId("p"), name: d.name.trim(), clientId, client: clientName, type: d.type, status: d.status, stage: "Discovery", progress: 0, priority: d.priority,
+      id: newId("p"), name: d.name.trim(), clientId, client: clientName, type: d.type, status: d.status, stage: d.stages[0]!, progress: 0, priority: d.priority,
+      stageDetails: newProjectStages(d.stages, d.status),
       start: fmtDate(d.start) || fmtDate(todayIso()), due: fmtDate(d.due), startDate: d.start || undefined, dueDate: d.due, brief: d.brief.trim(), deliverables: d.deliverables,
       requirements: d.requirements.map((text) => ({ id: uid("r"), text, done: false })), links: d.links, tags: d.tags,
       commitments: { revisions: d.revisions, revisionsUsed: 0, extraRevisionRate: d.extraRevisionRate, responseHours: d.responseHours, supportDays: d.supportDays, channel: d.channel, meetings: d.meetings },
@@ -452,7 +470,7 @@ function StepBasics({ d, set }: StepProps) {
   return (
     <div className="space-y-6">
       <Label label="Project name"><input autoFocus value={d.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Online store" className={fieldCls} /></Label>
-      <Label group label="Type"><Chips items={projectTypes} value={d.type} onChange={(v) => set("type", v)} /></Label>
+      <Label group label="Type"><Chips items={projectTypes} value={d.type} onChange={(v) => { set("type", v); if (!d.stagesEdited) set("stages", stagesForType(v)); }} /></Label>
       <Label label="Brief" hint="What are we making, and why?"><textarea rows={3} value={d.brief} onChange={(e) => set("brief", e.target.value)} placeholder="A fast online store with UPI checkout and order tracking…" className={areaCls} /></Label>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-6 sm:grid-cols-2">
         <Label label="Start date"><input type="date" value={d.start} onChange={(e) => set("start", e.target.value)} className={fieldCls} /></Label>
@@ -505,6 +523,9 @@ function StepScope({ d, set }: StepProps) {
   const [ll, setLl] = useState({ label: "", url: "" });
   return (
     <div className="space-y-6">
+      <Label group label="Stages" hint="The steps your client follows, in order">
+        <StageListInput value={d.stages} onChange={(v) => { set("stages", v); set("stagesEdited", true); }} />
+      </Label>
       <Label label="Deliverables" hint="What the client gets"><ListInput value={d.deliverables} onChange={(v) => set("deliverables", v)} placeholder="Add a deliverable" suggestions={deliverableIdeas[d.type] ?? []} /></Label>
       <Label label="Requirements" hint="Must-haves to tick off"><ListInput value={d.requirements} onChange={(v) => set("requirements", v)} placeholder="e.g. Razorpay checkout with UPI" /></Label>
       <Label label="Links" hint="Figma, references, drive">
@@ -671,6 +692,7 @@ function StepReview({ d, client, agency, goTo, set }: { d: Draft; client: string
           <Row step={0} k="Client" v={client} />
           <Row step={1} k="Project" v={`${d.name} · ${d.type}`} />
           <Row step={1} k="Dates" v={`${fmtDate(d.start) || "Today"} → ${fmtDate(d.due)}`} />
+          <Row step={2} k="Stages" v={d.stages.join(" → ")} />
           <Row step={2} k="Deliverables" v={d.deliverables.join(", ")} />
           <Row step={2} k="Requirements" v={d.requirements.length ? `${d.requirements.length} must-haves` : "None"} />
           <Row step={3} k="Commitments" v={`${d.revisions} revisions · reply in ${d.responseHours} h · ${d.supportDays} days support`} />

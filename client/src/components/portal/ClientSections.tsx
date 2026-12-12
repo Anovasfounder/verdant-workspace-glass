@@ -186,7 +186,7 @@ export function SharedFiles({ items, no = "03" }: { items: SharedFile[]; no?: st
       <SecLabel no={no} title="Shared with you" count={items.length} action="All documents" onAction={() => open("documents")} />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-g sm:grid-cols-3">
         {items.map((f, i) => (
-          <motion.div key={f.id} {...rise(9 + i)} whileHover={{ y: -3 }} className="glass glass-thin flex items-center gap-3 rounded-[24px] bg-glass-strong p-[clamp(14px,0.6vw+8px,22px)]">
+          <motion.div key={f.id} {...rise(9 + i)} whileHover={{ y: -3 }} className="cursor-pointer glass glass-thin flex items-center gap-3 rounded-[24px] bg-glass-strong p-[clamp(14px,0.6vw+8px,22px)]">
             <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-[11px]"><FileText className="h-5 w-5 text-primary" /></span>
             <div className="min-w-0 flex-1"><p className="t-sm truncate font-semibold">{f.name}</p><p className="t-xs text-muted-foreground">{f.meta}</p></div>
             {f.tag && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground">{f.tag}</span>}

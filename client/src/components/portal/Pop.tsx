@@ -87,7 +87,7 @@ export function Pop({ open, onClose, children, width = 340, align = "right", lab
     <AnimatePresence>
       {open && phone && (
         <motion.div key="pop-phone" className="fixed inset-0 z-[90] flex items-end" initial="hidden" animate="shown" exit="hidden">
-          <motion.div variants={glassFade} className="absolute inset-0 bg-[oklch(0.2_0.004_260/0.28)]" onClick={onClose} />
+          <motion.div variants={glassFade} className="absolute inset-0 cursor-pointer bg-[oklch(0.2_0.004_260/0.28)]" onClick={onClose} />
           <motion.div role="dialog" aria-label={label} variants={{ hidden: { y: "100%" }, shown: { y: 0 } }} transition={{ type: "spring", stiffness: 380, damping: 36 }}
             drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.6 }} onDragEnd={(_, i) => { if (i.offset.y > 90 || i.velocity.y > 500) onClose(); }}
             className="pop-glass relative m-2 max-h-[85dvh] w-full overflow-y-auto rounded-[34px] p-3 pb-[max(12px,env(safe-area-inset-bottom))]">

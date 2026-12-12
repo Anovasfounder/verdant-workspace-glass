@@ -29,6 +29,13 @@
       "when": 1796648484647,
       "tag": "0003_client_access_security",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796664134000,
+      "tag": "0004_project_stages",
+      "breakpoints": true
     }
   ]
 }

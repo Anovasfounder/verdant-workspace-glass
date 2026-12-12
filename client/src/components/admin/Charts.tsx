@@ -65,7 +65,7 @@ export function LineChart({ data, labels, format, height = 220, goal, goalLabel,
   return (
     <div ref={ref} className="admin-viz relative w-full" style={{ height }}>
       {w > 0 && (
-        <svg width={w} height={height} role="img" aria-label={label} tabIndex={0} className="block outline-none focus-visible:rounded-[12px] focus-visible:ring-2 focus-visible:ring-primary/30"
+        <svg width={w} height={height} role="img" aria-label={label} tabIndex={0} className="cursor-pointer block outline-none focus-visible:rounded-[12px] focus-visible:ring-2 focus-visible:ring-primary/30"
           onPointerMove={(e) => pick(e.clientX, e.currentTarget)} onPointerLeave={() => setHover(null)}
           onKeyDown={(e) => { if (e.key === "ArrowRight") setHover((h) => Math.min(lastI, (h ?? -1) + 1)); if (e.key === "ArrowLeft") setHover((h) => Math.max(0, (h ?? lastI + 1) - 1)); }}
           onBlur={() => setHover(null)}>
@@ -137,7 +137,7 @@ export function Columns({ data, labels, format, height = 180, label, axisFormat 
                 {i === lastI && <text x={cx} y={y0 - 7} textAnchor="middle" className="fill-foreground text-[11px] font-semibold [font-feature-settings:'tnum']">{axisFormat(v)}</text>}
                 {/* hit target: the whole band */}
                 <rect x={padL + band * i} y={padT} width={band} height={ih} fill="transparent" tabIndex={0} aria-label={`${labels[i]}: ${format(v)}`}
-                  onPointerEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} className="outline-none" />
+                  onPointerEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} className="cursor-pointer outline-none" />
               </g>
             );
           })}
@@ -190,7 +190,7 @@ export function Bridge({ steps, format, height = 240, label }: { steps: BridgeSt
                 {next && <line x1={cx + bw / 2} x2={cx + band - bw / 2} y1={y(b.to)} y2={y(b.to)} strokeDasharray="2 3" style={{ stroke: "var(--muted-foreground)", opacity: 0.5 }} />}
                 <text x={cx} y={yTop - 8} textAnchor="middle" className="fill-foreground text-[12px] font-semibold [font-feature-settings:'tnum']">{s.kind === "down" ? "−" : s.kind === "up" ? "+" : ""}{format(s.value)}</text>
                 <text x={cx} y={height - 24} textAnchor="middle" className="fill-muted-foreground text-[11px] font-medium">{s.label}</text>
-                <rect x={padX + band * i} y={0} width={band} height={height} fill="transparent" tabIndex={0} aria-label={`${s.label}: ${format(s.value)}`} className="outline-none"
+                <rect x={padX + band * i} y={0} width={band} height={height} fill="transparent" tabIndex={0} aria-label={`${s.label}: ${format(s.value)}`} className="cursor-pointer outline-none"
                   onPointerEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} />
               </g>
             );
@@ -220,7 +220,7 @@ export function SegBar({ parts, format, label }: { parts: { id: string; label: s
           const share = p.value / total;
           return (
             <div key={p.id} onPointerEnter={() => setHover(p.id)} onPointerLeave={() => setHover(null)}
-              className="relative flex min-w-0 items-center rounded-[4px] px-2 transition-opacity" style={{ flexBasis: `${share * 100}%`, background: p.color, opacity: hover && hover !== p.id ? 0.55 : 1 }}>
+              className="cursor-pointer relative flex min-w-0 items-center rounded-[4px] px-2 transition-opacity" style={{ flexBasis: `${share * 100}%`, background: p.color, opacity: hover && hover !== p.id ? 0.55 : 1 }}>
               {share > 0.12 && <span className="type-footnote truncate font-semibold text-white">{Math.round(share * 100)}%</span>}
             </div>
           );
@@ -255,7 +255,7 @@ export function Cohorts({ rows }: { rows: { month: string; size: number; kept: n
               const text = `${r.month} cohort, month ${i}: ${Math.round(v * 100)}% still paying (${Math.round(v * r.size)} of ${r.size})`;
               return (
                 <span key={i} tabIndex={0} aria-label={text} title={text} onPointerEnter={() => setTip(text)} onPointerLeave={() => setTip(null)} onFocus={() => setTip(text)} onBlur={() => setTip(null)}
-                  className="type-footnote grid h-11 place-items-center rounded-[8px] font-semibold outline-none [font-feature-settings:'tnum'] focus-visible:ring-2 focus-visible:ring-primary/40"
+                  className="cursor-pointer type-footnote grid h-11 place-items-center rounded-[8px] font-semibold outline-none [font-feature-settings:'tnum'] focus-visible:ring-2 focus-visible:ring-primary/40"
                   style={{ background: `var(--seq-${s})`, color: s >= 4 ? "#fff" : "#0e1b2c" }}>
                   {Math.round(v * 100)}%
                 </span>

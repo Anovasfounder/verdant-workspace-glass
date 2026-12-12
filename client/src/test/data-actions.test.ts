@@ -6,9 +6,10 @@ import type { ActionResult } from "@/lib/action-result";
 // optimistic changes, saving, and rolling back when the server says no.
 let next: ActionResult<unknown> = { ok: true, data: null };
 const calls: string[] = [];
+let projectSaveArgs: unknown[] = [];
 const respond = (name: string) => async () => { calls.push(name); return next; };
 mock.module("@/app/actions/data", () => ({
-  createProjectAction: respond("createProject"), updateProjectAction: respond("updateProject"), setRequirementAction: respond("setRequirement"),
+  createProjectAction: respond("createProject"), updateProjectAction: (...args: unknown[]) => { projectSaveArgs = args; return respond("updateProject")(); }, setRequirementAction: respond("setRequirement"),
   setProjectTeamAction: respond("setProjectTeam"), deleteProjectAction: respond("deleteProject"), createClientAction: respond("createClient"),
   updateClientAction: respond("updateClient"), createMemberAction: respond("createMember"), updateMemberAction: respond("updateMember"),
   deleteMemberAction: respond("deleteMember"),
@@ -28,7 +29,7 @@ function useAccount(fromServer: boolean) {
 }
 
 afterAll(() => setAccountScope(""));
-beforeEach(() => { calls.length = 0; toasts.length = 0; next = { ok: true, data: null }; localStorage.clear(); });
+beforeEach(() => { calls.length = 0; toasts.length = 0; projectSaveArgs = []; next = { ok: true, data: null }; localStorage.clear(); });
 
 describe("data actions in the browser (demo / not connected)", () => {
   it("changes the stores without calling the server", async () => {
@@ -68,6 +69,14 @@ describe("data actions on a database account", () => {
     next = { ok: false, error: "conflict", message: "Someone else changed this.", latest: { ...project, name: "Renamed elsewhere", version: 5 } };
     expect(await updateProject(project.id, { name: "My name" }, true)).toBe(false);
     expect(projectsStore.get()[0]?.name).toBe("Renamed elsewhere");
+  });
+  it("saves the selected stage and its task data together using the editor's version", async () => {
+    useAccount(true);
+    const patch = { stage: "Design", stageDetails: { Design: { status: "review" as const, progress: 0, tasks: [{ id: "task-1", name: "Review design", done: true }] } } };
+    next = { ok: true, data: { ...project, ...patch, version: 2 } };
+    expect(await updateProject(project.id, patch, 1)).toBe(true);
+    expect(projectSaveArgs).toEqual([project.id, patch, 1]);
+    expect(projectsStore.get()[0]).toMatchObject({ ...patch, status: project.status, version: 2 });
   });
   it("keeps member project lists in step with the team", async () => {
     useAccount(true);

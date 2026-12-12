@@ -9,7 +9,7 @@ import type { Activity, SearchItem } from "./activity";
 import type { Thread } from "./chats";
 import type { CMsg } from "./clientMessages";
 import type { ClientPayment, Instalment, PaymentRequest } from "./clientPayments";
-import type { Deliverable, Phase } from "./clientProjects";
+import type { Deliverable, Phase, Task } from "./clientProjects";
 import type { ClientDoc } from "./documents";
 import type { FDoc } from "./freelancerDocs";
 import type { ActionItem, Notice, Stat } from "./home";
@@ -57,7 +57,7 @@ export interface WorkspaceData {
     /** Questions the assistant suggests, and its answers to them. */
     ai: { suggestions: string[]; answers: Record<string, string> };
   };
-  clientProjects: { project: (ClientProjectSummary & { freelancer: string; lead: string; nextCall: string }) | null; phases: Phase[]; deliverables: Deliverable[] };
+  clientProjects: { project: (ClientProjectSummary & { freelancer: string; lead: string; nextCall: string }) | null; phases: Phase[]; deliverables: Deliverable[]; requirements?: Task[] };
   clientPayments: {
     project: { name: string; contractTotal: number; freelancer: string; payee: string; gstin: string } | null;
     request: PaymentRequest | null;

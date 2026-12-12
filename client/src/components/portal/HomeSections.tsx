@@ -30,7 +30,7 @@ const tintClass = { mint: "tint-mint", lime: "tint-lime", peach: "tint-peach", r
 function StatTile({ s, i }: { s: Stat; i: number }) {
   const Icon = statIcon[s.id as keyof typeof statIcon] ?? Users;
   return (
-    <motion.div {...rise(i)} whileHover={{ y: -4 }} className={`stat-card stat-${s.tint} relative flex min-h-[clamp(150px,8vw+40px,250px)] flex-col justify-between gap-4 overflow-hidden rounded-[24px] p-pad sm:rounded-[30px]`}>
+    <motion.div {...rise(i)} whileHover={{ y: -4 }} className={`cursor-pointer stat-card stat-${s.tint} relative flex min-h-[clamp(150px,8vw+40px,250px)] flex-col justify-between gap-4 overflow-hidden rounded-[24px] p-pad sm:rounded-[30px]`}>
       {s.trend && <Spark data={s.trend} tone={statTone[s.tint]} id={s.id} />}
       <div className="relative flex items-start justify-between gap-2">
         <span className="display-num t-num min-w-0 truncate text-foreground">
@@ -227,7 +227,7 @@ export function Projects({ items, no = "03" }: { items: Project[]; no?: string }
       {items.length === 0 ? <div className="glass glass-thin rounded-[32px]"><Empty text="No active projects yet. Start one from + New." /></div> : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-g sm:grid-cols-2 xl:grid-cols-3">
           {items.map((p, i) => (
-            <motion.article key={p.id} {...rise(9 + i)} whileHover={{ y: -4 }} className="nest-card glass bg-glass-strong">
+            <motion.article key={p.id} {...rise(9 + i)} whileHover={{ y: -4 }} className="cursor-pointer nest-card glass bg-glass-strong">
               <div className="flex items-start justify-between gap-4 p-pad">
                 <div className="min-w-0">
                   <p className="t-xs truncate text-muted-foreground">{p.client}</p>

@@ -233,7 +233,7 @@ function Spotlight({ def, inSheet, step, onStep, onEnd }: { def: TourDef; inShee
   return (
     <motion.div className="ui-scale fixed inset-0 z-[90]" initial="hidden" animate={geo ? "shown" : "hidden"} exit="hidden">
       {/* Tap outside the card to leave the tour; the dim is the spot's own shadow. */}
-      <div aria-hidden className="absolute inset-0" onClick={() => onEnd("skipped")} />
+      <div aria-hidden className="absolute inset-0 cursor-pointer" onClick={() => onEnd("skipped")} />
       <motion.div aria-hidden variants={fade} className="tour-spot pointer-events-none absolute left-0 top-0" style={{ x: sx, y: sy, width: sw, height: sh, borderRadius: geo?.radius ?? 16 }} />
       <motion.div ref={card} variants={fade} role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body"
         style={{ x: tx, y: ty, width: `min(${TIP_W}px, calc(100vw - 24px))` }}

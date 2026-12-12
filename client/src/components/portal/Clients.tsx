@@ -51,7 +51,7 @@ function Insight({ clients }: { clients: ClientProfile[] }) {
 function ClientCard({ c, i, onOpen }: { c: ClientProfile; i: number; onOpen: (tab?: Tab) => void }) {
   return (
     <motion.article layout="position" {...reveal(i)}
-      whileHover={{ y: -4 }} className="glass group relative flex flex-col rounded-[32px] p-2.5">
+      whileHover={{ y: -4 }} className="cursor-pointer glass group relative flex flex-col rounded-[32px] p-2.5">
       {/* Fills the card (grid rows stretch every card to the tallest), so an extra line such as the
           portal pill never pushes one card's footer lower than its neighbours'. */}
       <button onClick={() => onOpen()} className={`stat-card stat-${c.tint} relative flex flex-1 flex-col overflow-hidden rounded-[24px] p-4 text-left`}>
