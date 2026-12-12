@@ -113,7 +113,7 @@ function Bubble({ m, t, first, last, onToggle }: { m: ChatMsg; t: Thread; first:
         {!me && (last ? <Avatar t={t} size={32} /> : <span aria-hidden className="w-8 shrink-0" />)}
         <div className={`flex min-w-0 max-w-[min(620px,75%)] ${me ? "justify-end" : ""}`}>{body}</div>
       </div>
-      {last && <p className={`type-footnote mt-1.5 flex items-center gap-1 text-muted-foreground ${me ? "justify-end pr-1" : "pl-11"}`}>{m.time}{me && <CheckCheck className="h-3.5 w-3.5 text-primary" />}</p>}
+      {last && <p className={`type-footnote mt-1.5 flex items-center gap-1 text-muted-foreground ${me ? "justify-end pr-1" : "pl-11"}`}>{m.author && me && m.author+" · "}{m.time}{me && <CheckCheck className="h-3.5 w-3.5 text-primary" />}</p>}
     </motion.div>);
 }
 
@@ -156,8 +156,8 @@ function Conversation({ t, tab, onBack, onSend, onToggle,chat }: {chat:ReturnTyp
         </div>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-6 pt-2 sm:px-6 lg:px-8">
-        <p className="type-caption mx-auto mt-4 w-fit rounded-full bg-surface-2 px-3 py-1 text-muted-foreground shadow-soft">{usesServerData()?"Conversation":"Today"}</p>
-        <AnimatePresence initial={false}>{msgs.map((m, i) => <div key={m.id}><Bubble m={m} t={t} first={!sameRun(msgs[i - 1], m)} last={!sameRun(m, msgs[i + 1])} onToggle={() => onToggle(m.id)} />{chat.run && chat.messages.some(row=>row.id===m.id&&row.mine) && <MessageActions run={chat.run} id={m.id} text={m.text}/>}</div>)}</AnimatePresence>
+        <p className="type-caption mx-auto mt-4 w-fit rounded-full bg-surface-2 px-3 py-1 text-muted-foreground shadow-soft">{msgs[0]?.day ?? "Today"}</p>
+        <AnimatePresence initial={false}>{msgs.map((m, i) => <div key={m.id}>{i>0 && m.day && m.day!==msgs[i-1]?.day && <p className="type-caption my-4 text-center text-muted-foreground">{m.day}</p>}<Bubble m={m} t={t} first={!sameRun(msgs[i - 1], m)} last={!sameRun(m, msgs[i + 1])} onToggle={() => onToggle(m.id)} />{chat.run && chat.messages.some(row=>row.id===m.id&&row.mine) && <MessageActions run={chat.run} id={m.id} text={m.text}/>}</div>)}</AnimatePresence>
         {!msgs.length && <p className="type-subhead py-12 text-center text-muted-foreground">No {kindMeta[view].label.toLowerCase()} with {t.name.split(" ")[0]} yet.</p>}
         <div ref={end} />
       </div>

@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from "react";
+﻿import { dayLabel } from "./messages";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { fileUrl, mediaMimes } from "./attachments";
 import {
@@ -36,6 +37,9 @@ export function asChat(
       : {}),
     id: m.id,
     text: m.text,
+    day: dayLabel(m.sent),
+    ...(m.name ? {author:m.name} : {}),
+    ...(m.round ? {round:m.round} : {}),
     kind: m.kind,
     from: m.client === portal ? "me" : "them",
     time: new Date(m.sent).toLocaleTimeString([], {

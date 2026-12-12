@@ -43,7 +43,7 @@ function clientQuery(d: Db) {
     id: clients.id, name: clients.name, company: clients.company, email: clients.email, phone: clients.phone,
     city: clients.city, status: clients.status, tint: clients.tint, since: clients.since,
     billed: clients.billed, outstanding: clients.outstanding, contacts: clients.contacts, tags: clients.tags,
-    notes: clients.notes, chat: clients.chat, details: clients.details, portal: clients.portal,
+    notes: clients.notes, details: clients.details, portal: clients.portal,
     updates: sql<ClientRow["updates"]>`(select json_agg(u) from (select cu.id, cu.text, cu.kind, cu.created_at as at from client_updates cu where cu.workspace_id = ${clients.workspaceId} and cu.client_id = ${clients.id} order by cu.created_at desc limit 50) u)`,
   }).from(clients);
 }

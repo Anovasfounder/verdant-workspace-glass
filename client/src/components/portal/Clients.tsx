@@ -227,7 +227,7 @@ function Profile({ c, tab, setTab, onClose, onSend }: { c: ClientProfile; tab: T
           </div>
         </div>
         <div className="mx-4"><Segmented id="profile-tab" fill size="sm" value={tab} onChange={setTab}
-          items={(["overview", "chat", "updates", "portal"] as Tab[]).map((t) => ({ id: t, label: `${t[0]!.toUpperCase()}${t.slice(1)}${t === "chat" ? ` · ${c.chat.length}` : ""}` }))} /></div>
+          items={(["overview", "chat", "updates", "portal"] as Tab[]).map((t) => ({ id: t, label: `${t[0]!.toUpperCase()}${t.slice(1)}${t === "chat" && !cloudEnabled() ? ` · ${c.chat.length}` : ""}` }))} /></div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <AnimatePresence mode="wait">
             <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.2 }} className="h-full">

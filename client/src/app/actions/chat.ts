@@ -30,15 +30,17 @@ const command = z.discriminatedUnion("op", [
     upload: pendingFile.optional(),
     kind: z.enum(["normal", "revision", "payment", "update"]),
   }),
-  z.object({ op: z.literal("edit"), id: uuid, text }),
-  z.object({ op: z.literal("delete"), id: uuid }),
-  z.object({ op: z.literal("resolve"), id: uuid, done: z.boolean() }),
+  z.object({ op: z.literal("edit"), id, text }),
+  z.object({ op: z.literal("delete"), id }),
+  z.object({ op: z.literal("resolve"), id, done: z.boolean() }),
 ]);
 export type Command = z.infer<typeof command>;
 export type Message = {
   attachment?: import("@/lib/attachments").Attachment | null;
   id: string;
   seq: number;
+  round?: number | null;
+  name?: string;
   mine: boolean;
   sent: string;
   client: boolean;

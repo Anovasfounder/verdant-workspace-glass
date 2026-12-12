@@ -28,7 +28,7 @@ describe("database rows to portal shapes", () => {
     const now = new Date("2026-12-07T12:00:00Z");
     const c = toClient({
       id: "c-1", name: "Asha", company: "Asha Foods", email: "", phone: "", city: "", status: "active", tint: "mint", since: "Dec 2026",
-      billed: "125000.00", outstanding: "0", contacts: [], tags: [], notes: "", chat: [], details: null, portal: null,
+      billed: "125000.00", outstanding: "0", contacts: [], tags: [], notes: "", details: null, portal: null,
       updates: [{ id: "u1", text: "Project started", kind: "project", at: "2026-12-07T11:58:30Z" }],
     }, now);
     expect(c.billed).toBe(125000);

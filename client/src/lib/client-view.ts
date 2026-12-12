@@ -82,7 +82,6 @@ export function toClientWorkspace(v: ClientView, now = new Date()): WorkspaceDat
 
   return {
     ...emptyWorkspace,
-    clientMessages: {...emptyWorkspace.clientMessages,with:v.permissions.includes("messages")?{name:studio,studio,online:false,replies:"Studio chat"}:null},
     client: {
       ...emptyWorkspace.client,
       user: { name: v.client.name, company: v.client.company, freelancer: studio, email: v.client.email },
@@ -96,6 +95,11 @@ export function toClientWorkspace(v: ClientView, now = new Date()): WorkspaceDat
       phases,
       ...(p?.stageDetails && { requirements }),
       deliverables: [],
+    },
+    // Messages are loaded live by the Messages sheet (useLiveChat); this names who they're with.
+    clientMessages: {
+      ...emptyWorkspace.clientMessages,
+      with: v.permissions.includes("messages") ? { name: p?.lead || studio, studio, online: false, replies: "Replies here in your portal" } : null,
     },
     clientPayments: {
       ...emptyWorkspace.clientPayments,

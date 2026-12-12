@@ -11,7 +11,9 @@ import { inr } from "./useCountUp";
 import { haptic, useSheet } from "./Sheet";
 import { Thumb } from "./TopMenus";
 import { SectionHead, Segmented, Widget, springy } from "./Widgets";
-import { Composer } from "./Composer";
+import { usePortalLive } from "./useMessages";
+import { dayLabel } from "@/lib/messages";
+import { Composer, ComposerChip } from "./Composer";
 import { downloadStandIn } from "@/lib/download";
 
 type Filter = "all" | "revision" | "payment" | "file";
@@ -77,10 +79,13 @@ export function MessagesPage() {
 function Conversation({ chatWith }: { chatWith: { name: string; studio: string; online: boolean; replies: string } }) {
   const { messages, autoReplies, fallbackReply } = useWorkspaceData().clientMessages;
   const session=useSession();
-  const cid=session?.accountId.startsWith("portal-")?session.clientId:null;
+  const live=usePortalLive();
+  const cid=live?session?.clientId??null:null;
+  const [revision,setRevision]=useState(false);
+  const canRevise=live?.permissions.includes("revisions");
   const chat=useLiveChat(cid??null,true);
   const [local, setMsgs] = useState(messages);
-  const msgs:CMsg[]=cid?chat.messages.map(m=>({...asChat(m,true,cid),kind:m.attachment?"file":m.kind==="revision"?"revision":"text",status:m.done?"done":"requested",day:new Date(m.sent).toLocaleDateString()})):local;
+  const msgs:CMsg[]=cid?chat.messages.map(m=>({...asChat(m,true,cid),kind:m.attachment?"file":m.kind==="revision"?"revision":"text",status:m.done?"done":"requested",day:dayLabel(m.sent)})):local;
   const [filter, setFilter] = useState<Filter>("all");
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
@@ -93,7 +98,7 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
     if (!t.trim()) return;
     haptic();
     setFilter("all");
-    if(cid){void chat.send(t.trim());setText("");return;}
+    if(cid){void chat.send(t.trim(),canRevise&&revision?"revision":"normal");setRevision(false);setText("");return;}
     setMsgs((l) => [...l, { id: `x${Date.now()}`, from: "me", kind: "text", text: t.trim(), time: "Now", day: "Today" }]);
     setText("");
     // Sample replies (demo only) until messages come from the backend.
@@ -137,7 +142,7 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
           </ul>
           <div ref={end} />
         </div>
-        <Composer upload={chat.upload} value={text} onChange={setText} onSend={() => send(text)} label={`Message ${chatWith.name}`} placeholder={`Message ${chatWith.name.split(" ")[0]}…`}
+        <Composer tools={canRevise && <ComposerChip on={revision} onClick={()=>setRevision(v=>!v)} icon={<PenLine size={16}/>}>Revision</ComposerChip>} upload={chat.upload} value={text} onChange={setText} onSend={() => send(text)} label={`Message ${chatWith.name}`} placeholder={`Message ${chatWith.name.split(" ")[0]}…`}
           above={quickReplies.map((q) => <motion.button key={q} type="button" whileTap={{ scale: 0.94 }} onClick={() => send(q)} className="capsule type-footnote h-8 shrink-0 rounded-full px-3.5 font-medium">{q}</motion.button>)} />
       </section>
 
