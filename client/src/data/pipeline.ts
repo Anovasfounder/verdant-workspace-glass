@@ -41,6 +41,8 @@ export interface PDoc {
   signedAt?: string;
   paidAt?: string;
   paidVia?: PayVia;
+  /** Invoices: ids of the studio's payment methods (Money → Where you get paid) the client may use. Empty or missing = all of them. */
+  payTo?: string[];
   /** What the client asked to change, or why they declined. */
   note?: string;
   /** The client says an open invoice is paid; it stays open until the studio confirms it. */
@@ -166,7 +168,7 @@ export function ago(iso: string, now: string) {
 
 /* ---------- making documents ---------- */
 
-export interface DocDraft { clientId?: string; kind: PKind; title: string; client: string; contact: string; lines: { label: string; amount: number }[]; gstRate?: number; due?: string; leadId?: string; parentId?: string; needsSignature?: boolean; terms?: string[] }
+export interface DocDraft { clientId?: string; kind: PKind; title: string; client: string; contact: string; lines: { label: string; amount: number }[]; gstRate?: number; due?: string; leadId?: string; parentId?: string; needsSignature?: boolean; terms?: string[]; payTo?: string[] }
 
 export function createDoc(p: Pipeline, draft: DocDraft, now: string, who: PWho = "you"): [Pipeline, PDoc] {
   const n = p.counters[draft.kind] + 1;
@@ -190,6 +192,7 @@ export function createDoc(p: Pipeline, draft: DocDraft, now: string, who: PWho =
     ...(draft.due ? { due: draft.due } : {}),
     ...(draft.leadId ? { leadId: draft.leadId } : {}),
     ...(draft.parentId ? { parentId: draft.parentId } : {}),
+    ...(draft.kind === "invoice" && draft.payTo?.length ? { payTo: [...new Set(draft.payTo)] } : {}),
   };
   return [{ ...p, docs: [doc, ...p.docs], counters: { ...p.counters, [draft.kind]: n } }, doc];
 }

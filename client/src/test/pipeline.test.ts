@@ -119,3 +119,14 @@ test("paginate clamps the page", () => {
   const r = paginate([1, 2, 3, 4, 5], 9, 2);
   expect(r).toEqual({ items: [5], page: 3, pages: 3 });
 });
+
+describe("invoice payment options", () => {
+  test("an invoice keeps the payment methods chosen for it, once each", () => {
+    const [, inv] = createDoc(base, { kind: "invoice", title: "Milestone", client: "Menon Realty", contact: "Ravi", lines: [{ label: "x", amount: 1000 }], payTo: ["m1", "m2", "m1"] }, now);
+    expect(inv.payTo).toEqual(["m1", "m2"]);
+  });
+  test("only invoices carry payment options", () => {
+    const [, prop] = createDoc(base, { kind: "proposal", title: "Site", client: "Menon Realty", contact: "Ravi", lines: [{ label: "x", amount: 1000 }], payTo: ["m1"] }, now);
+    expect(prop.payTo).toBeUndefined();
+  });
+});

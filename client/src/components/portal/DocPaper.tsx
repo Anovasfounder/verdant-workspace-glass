@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Ban, Bell, Check, CopyPlus, Download, FileSignature, Link2, Mail, MessageCircle, PenLine, Plus, Send, Trash2, Wallet, X } from "lucide-react";
 import "./paper.css";
+import type { PayMethod } from "@/data/money";
 import { Lee } from "@/components/brand/Brand";
 import {
   ago, clientAction, kindName, leeInsight, leeReminder, overdueDays, packFor, payVia, shortDate, signedKind, totals,
@@ -16,7 +17,7 @@ import {
 import { docOpener, pipe, pipelineStore, toast, useNow, usePipeline } from "@/lib/pipeline-store";
 import { usePortalBase } from "@/lib/portal-base";
 import { navigateSheet } from "@/lib/navigate-sheet";
-import { clientsStore } from "@/lib/session";
+import { clientsStore, methodsStore } from "@/lib/session";
 import { Layer, SlideToAct } from "./Widgets";
 import { haptic } from "./Sheet";
 
@@ -59,9 +60,20 @@ export function DocSteps({ d, now }: { d: PDoc; now: string }) {
   );
 }
 
+/** "Pay by UPI (GPay) or bank transfer (HDFC)…" from the methods chosen for this invoice. */
+function payLine(d: PDoc, all: PayMethod[]) {
+  const usable = all.filter((m) => m.kind !== "card");
+  const chosen = d.payTo?.length ? usable.filter((m) => d.payTo!.includes(m.id)) : usable;
+  if (!chosen.length) return "Pay by UPI or bank transfer; the details are in your portal.";
+  const names = chosen.map((m) => `${m.kind === "bank" ? "bank transfer" : m.kind === "qr" ? "QR" : "UPI"} (${m.label})`);
+  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}` : names[0];
+  return `Pay by ${list}; the details are in your portal.`;
+}
+
 /* ---------- the paper itself ---------- */
 export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing: boolean }) {
   const t = totals(d);
+  const invoiceMethods = methodsStore.use();
   const stamp = stampFor[d.stage];
   const setLine = (id: string, patch: { label?: string; amount?: number }) => pipe.edit(d.id, { lines: d.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) });
   return (
@@ -119,7 +131,7 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
             : <><p className="flex h-6 items-end gap-1 text-[11px] text-[oklch(0.6_0.15_60)]"><PenLine className="h-3.5 w-3.5" />Signature needed</p><p className="doc-rule mt-1 border-t border-dashed pt-1.5 doc-muted">For {d.client}</p></>}</div>
         </section>
       ) : d.kind === "invoice" ? (
-        <p className="doc-muted mt-9 text-[11.5px]">{d.stage === "paid" ? `Paid ${d.paidAt ? shortDate(d.paidAt) : ""} by ${payVia.find((v) => v.id === d.paidVia)?.label ?? "transfer"}.` : "No signature needed. Pay by UPI or bank transfer; the details are in your portal."}</p>
+        <p className="doc-muted mt-9 text-[11.5px]">{d.stage === "paid" ? `Paid ${d.paidAt ? shortDate(d.paidAt) : ""} by ${payVia.find((v) => v.id === d.paidVia)?.label ?? "transfer"}.` : `No signature needed. ${payLine(d, invoiceMethods)}`}</p>
       ) : null}
       <span className="doc-curl" aria-hidden />
     </article>

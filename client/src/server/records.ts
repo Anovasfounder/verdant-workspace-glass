@@ -52,6 +52,7 @@ const shapes = {
     signedAt: str.optional(),
     paidAt: str.optional(),
     paidVia: via.optional(),
+    payTo: z.array(key).max(20).optional(),
     note: str.optional(),
     claim: z
       .object({

@@ -14,6 +14,7 @@ import { intent } from "./Forms";
 import { useSheet } from "./Sheet";
 import { reveal, tabSwap } from "./reveal";
 import { avatarEngine } from "@/components/avatar/engine";
+import { useInvoiceMethods } from "./FreelancerDocuments";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const rise = reveal;
@@ -136,12 +137,14 @@ function Methods() {
   const list = demo ? demoList : stored;
   const setList = (fn: (l: PayMethod[]) => PayMethod[]) => (demo ? setDemoList(fn) : methodsStore.set(fn));
   const [adding, setAdding] = useState(false);
+  const p = usePipeline();
+  const openUsing = (id: string) => p.docs.filter((d) => d.kind === "invoice" && (d.stage === "sent" || d.stage === "viewed" || d.stage === "draft") && d.payTo?.includes(id)).length;
   return (
     <Card i={3} tour="money-methods">
       <Head title="Where you get paid" sub={list.length ? "Clients see your UPI, bank and QR details on their invoices." : "Add UPI or bank details so clients can pay your invoices."} right={<button onClick={() => setAdding(true)} className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-medium text-ink-foreground transition-transform active:scale-95"><Plus className="h-4 w-4" /> Add</button>} />
       <div className="grid grid-cols-1 gap-4 pt-2 min-[520px]:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-5">
         {list.map((m) => <MethodCard key={m.id} m={m} onDefault={() => setList((l) => l.map((x) => ({ ...x, isDefault: x.id === m.id })))}
-          onRemove={() => setList((l) => { const rest = l.filter((x) => x.id !== m.id); return m.isDefault && rest[0] ? [{ ...rest[0], isDefault: true }, ...rest.slice(1)] : rest; })} />)}
+          onRemove={() => { const n = openUsing(m.id); if (n) toast.show(`${n} open invoice${n === 1 ? "" : "s"} listed ${m.label}; clients will see your other methods`); setList((l) => { const rest = l.filter((x) => x.id !== m.id); return m.isDefault && rest[0] ? [{ ...rest[0], isDefault: true }, ...rest.slice(1)] : rest; }); }} />)}
         <button onClick={() => setAdding(true)} className="grid h-[200px] w-full place-items-center rounded-[26px] border border-dashed border-foreground/10 bg-wall text-muted-foreground transition-colors hover:text-foreground">
           <span className="flex flex-col items-center gap-2 text-[12.5px]"><span className="grid h-11 w-11 place-items-center rounded-full gloss-btn"><Plus className="h-5 w-5" /></span>New method</span>
         </button>
@@ -152,21 +155,38 @@ function Methods() {
 }
 
 /* ---------- Hero panels ---------- */
+/** Revenue from invoices paid (the paper trail), by month for the last 6 months. */
+function useRevenue() {
+  const sample = useWorkspaceData().money.revenue;
+  const p = usePipeline();
+  if (sample.series.length) return { ...sample, range: "Jun – Nov", label: "Total revenue · 2026" };
+  const now = new Date();
+  const keys = Array.from({ length: 6 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1); return { key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, label: d.toLocaleString("en-IN", { month: "short" }) }; });
+  const byMonth = (k: string) => p.payments.filter((x) => x.at.slice(0, 7) === k).reduce((a, x) => a + x.amount, 0);
+  const series = keys.map((k) => byMonth(k.key));
+  const year = String(now.getFullYear());
+  const total = p.payments.filter((x) => x.at.slice(0, 4) === year).reduce((a, x) => a + x.amount, 0);
+  const last3 = series.slice(3).reduce((a, b) => a + b, 0), prev3 = series.slice(0, 3).reduce((a, b) => a + b, 0);
+  const change = prev3 ? Math.round(((last3 - prev3) / prev3) * 100) : 0;
+  return { total, change, months: keys.map((k) => k.label), series: p.payments.length ? series : [], range: `${keys[0]!.label} – ${keys[5]!.label}`, label: `Paid invoices · ${year}` };
+}
+
 function RevenueHero() {
   const [show, setShow] = useState(true);
-  const { revenue } = useWorkspaceData().money;
+  const revenue = useRevenue();
   return (
     <Card i={2} className="lg:col-span-2" tour="money-hero">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Total revenue · 2026</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">{revenue.label}</p>
           <div className="mt-1 flex items-center gap-3">
             {show ? <Big n={revenue.total} className="text-[44px] leading-none sm:text-[60px]" /> : <span className="display-num text-[44px] leading-none sm:text-[60px]">₹ ••••••</span>}
             <button onClick={() => setShow((v) => !v)} aria-label="Hide amount" className="grid h-10 w-10 shrink-0 place-items-center rounded-full gloss-btn">{show ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}</button>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px]"><span className="capsule-done inline-flex items-center gap-1 px-2.5 py-0.5 font-semibold"><ArrowUpRight className="h-3 w-3" /> {revenue.change}%</span><span className="text-muted-foreground">vs last 6 months</span></div>
+          {revenue.series.length > 0 ? <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px]"><span className="capsule-done inline-flex items-center gap-1 px-2.5 py-0.5 font-semibold"><ArrowUpRight className="h-3 w-3" /> {revenue.change}%</span><span className="text-muted-foreground">vs the 3 months before</span></div>
+            : <p className="mt-2 text-[12px] text-muted-foreground">Counts every invoice you mark paid.</p>}
         </div>
-        <span className="capsule hidden px-3 py-1.5 text-[12px] font-medium sm:inline">Jun – Nov</span>
+        <span className="capsule hidden px-3 py-1.5 text-[12px] font-medium sm:inline">{revenue.range}</span>
       </div>
       <div className="mt-5"><Chart series={revenue.series} labels={revenue.months} /></div>
     </Card>
@@ -268,6 +288,12 @@ const statusChip = (s: string) => {
   return <span className={`${map[s] ?? "capsule"} px-2 py-0.5 text-[10.5px] font-semibold capitalize`}>{s}</span>;
 };
 
+/** " · UPI, Bank": the ways the client was offered on this invoice. */
+function payNames(d: { payTo?: string[] }, methods: PayMethod[]) {
+  const chosen = d.payTo?.length ? methods.filter((m) => d.payTo!.includes(m.id)) : [];
+  return chosen.length ? ` · ${chosen.map((m) => m.label).join(", ")}` : "";
+}
+
 function PendingRequests() {
   const p = usePipeline();
   const now = useNow();
@@ -276,6 +302,15 @@ function PendingRequests() {
   // Every invoice sent and not yet paid, most overdue first.
   const list = p.docs.filter((d) => d.kind === "invoice" && (d.stage === "sent" || d.stage === "viewed")).sort((a, b) => overdueDays(b, now) - overdueDays(a, now));
   const total = list.reduce((a, d) => a + totalOf(d), 0);
+  const methods = useInvoiceMethods();
+  // The ways this invoice can be paid (what you chose when you made it), plus cash.
+  const waysFor = (d: (typeof list)[number]): PayVia[] => {
+    const chosen = d.payTo?.length ? methods.filter((m) => d.payTo!.includes(m.id)) : methods;
+    const set = new Set<PayVia>(chosen.map((m) => (m.kind === "bank" ? "bank" : "upi")));
+    if (!set.size) { set.add("upi"); set.add("bank"); }
+    set.add("cash");
+    return payViaList.map((v) => v.id).filter((v) => set.has(v));
+  };
   const record = (id: string, via: PayVia) => { const before = pipelineStore.get(); pipe.pay(id, via, "you"); setPaying(null); toast.show("Payment recorded · receipt sent", () => pipelineStore.set(before)); };
   return (
     <Card i={3}>
@@ -284,9 +319,9 @@ function PendingRequests() {
       <ul className="-mx-2"><AnimatePresence initial={false}>
         {list.map((d, i) => (
           <Row key={d.id} i={i} name={d.client} amount={`₹${inr(totalOf(d))}`} onOpen={() => docOpener.open(d.id)}
-            sub={<><span>{d.number}{d.due ? ` · due ${shortDate(d.due)}` : ""}</span>{statusChip(isOverdue(d, now) ? "overdue" : d.stage === "viewed" ? "seen" : "pending")}</>}
+            sub={<><span>{d.number}{d.due ? ` · due ${shortDate(d.due)}` : ""}{payNames(d, methods)}</span>{statusChip(isOverdue(d, now) ? "overdue" : d.stage === "viewed" ? "seen" : "pending")}</>}
             right={paying === d.id ? (
-              <div className="flex flex-wrap justify-end gap-1">{payViaList.slice(0, 3).map((v) => <button key={v.id} type="button" onClick={() => record(d.id, v.id)} className="capsule h-7 px-2.5 text-[11px] font-medium">{v.label}</button>)}</div>
+              <div className="flex flex-wrap justify-end gap-1">{waysFor(d).map((v) => <button key={v} type="button" onClick={() => record(d.id, v)} className="capsule h-7 px-2.5 text-[11px] font-medium">{payViaList.find((x) => x.id === v)?.label ?? v}</button>)}</div>
             ) : (
               <div className="flex gap-1">
                 <button type="button" onClick={() => { pipe.nudge(d.id); toast.show(`Reminder sent to ${d.contact.split(" ")[0]}`); }} className="capsule inline-flex h-7 items-center gap-1 px-2.5 text-[11px] font-medium"><Bell className="h-3 w-3" />Remind</button>
@@ -360,9 +395,10 @@ function SourceStack() {
 /* ---------- Page ---------- */
 type Mode = "manual" | "auto";
 export function MoneyPage({ top }: { top: ReactNode }) {
-  const [mode, setMode] = useState<Mode>("auto");
   const money = useWorkspaceData().money;
   const { funds, revenue } = money;
+  // Open on the invoice view until online payments have something to show.
+  const [mode, setMode] = useState<Mode>(funds.series.length ? "auto" : "manual");
   const [available, setAvailable] = useState(funds.available);
   const [wds, setWds] = useState(money.withdrawals);
   const [withdrawing, setWithdrawing] = useState(false);

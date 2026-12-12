@@ -221,15 +221,19 @@ function Sign({ d, signer, respond, onBack }: { d: PDoc; signer: string; respond
 }
 
 /* ---------- step 2: pay ---------- */
-function usePayMethods(): PayMethod[] {
+/** The studio's UPI / bank / QR details, limited to the ones chosen for this invoice (none chosen = all). */
+function usePayMethods(d: PDoc): PayMethod[] {
   const stored = methodsStore.use();
   const sample = useWorkspaceData().money.methods;
-  return (stored.length ? stored : sample).filter((m) => m.kind !== "card").sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault));
+  const all = (stored.length ? stored : sample).filter((m) => m.kind !== "card").sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault));
+  const chosen = d.payTo?.length ? all.filter((m) => d.payTo!.includes(m.id)) : [];
+  // If every chosen method was removed since, fall back to what the studio has now rather than nothing.
+  return chosen.length ? chosen : all;
 }
 const isUpiId = (s: string) => /^[\w.-]{2,}@[\w.-]{2,}$/.test(s.trim());
 
 function Pay({ d, studio, respond, onBack }: { d: PDoc; studio: string; respond: Respond; onBack: () => void }) {
-  const methods = usePayMethods();
+  const methods = usePayMethods(d);
   const live = usePortalLive();
   const { open } = useSheet();
   const canMessage = !live || live.permissions.includes("messages");

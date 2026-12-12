@@ -1,9 +1,11 @@
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
-import { Bell, ChevronRight, FilePlus2, FileSignature, FileText, Handshake, Plus, Receipt, Search, Send, ShieldCheck, Sparkles, Wallet, Wand2 } from "lucide-react";
+import { Bell, Building2, ChevronRight, QrCode, Smartphone, FilePlus2, FileSignature, FileText, Handshake, Plus, Receipt, Search, Send, ShieldCheck, Sparkles, Wallet, Wand2 } from "lucide-react";
 import { ago, draftLines, kindName, kindPlural, money, isOverdue, paginate, signedKind, totals, type PDoc, type PKind } from "@/data/pipeline";
 import { docOpener, pipe, toast, useNow, usePipeline } from "@/lib/pipeline-store";
-import { clientsStore } from "@/lib/session";
+import { clientsStore, methodsStore, useSession } from "@/lib/session";
+import { useWorkspaceData } from "@/data/workspace";
+import type { MethodKind, PayMethod } from "@/data/money";
 import { Lee } from "@/components/brand/Brand";
 import { inr } from "./useCountUp";
 import { haptic, useSheet } from "./Sheet";
@@ -58,6 +60,59 @@ function DocRow({ d, i, now }: { d: PDoc; i: number; now: string }) {
   );
 }
 
+/* ---------- how the client pays an invoice ---------- */
+/** The studio's payment methods clients can use (cards are for the studio's own records). */
+export function useInvoiceMethods(): PayMethod[] {
+  const stored = methodsStore.use();
+  const sample = useWorkspaceData().money.methods;
+  return (stored.length ? stored : sample).filter((m) => m.kind !== "card").sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault));
+}
+const methodIcon: Record<Exclude<MethodKind, "card">, typeof Smartphone> = { upi: Smartphone, bank: Building2, qr: QrCode };
+const methodName = (m: PayMethod) => (m.kind === "bank" ? "Bank" : m.kind === "qr" ? "QR" : "UPI");
+
+/** Pick which of your UPI / bank / QR details go on the invoice; add one here if there are none yet. */
+function PayOptions({ methods, value, onChange }: { methods: PayMethod[]; value: string[]; onChange: (ids: string[]) => void }) {
+  const holder = useSession()?.name ?? "";
+  const [kind, setKind] = useState<"upi" | "bank" | "qr">("upi");
+  const [label, setLabel] = useState("");
+  const [detail, setDetail] = useState("");
+  const [adding, setAdding] = useState(methods.length === 0);
+  const canSave = !!(label.trim() && detail.trim());
+  const save = () => {
+    if (!canSave) return;
+    const m: PayMethod = { id: `m${Date.now()}`, kind, label: label.trim(), detail: detail.trim(), holder };
+    methodsStore.set((l) => [...l, l.some((x) => x.isDefault) ? m : { ...m, isDefault: true }]);
+    onChange([...value, m.id]);
+    setLabel(""); setDetail(""); setAdding(false);
+    toast.show("Saved to Money · Where you get paid");
+  };
+  const ph = { upi: ["UPI app, e.g. GPay", "yourname@okaxis"], bank: ["Bank name", "Account no. · IFSC"], qr: ["QR name, e.g. PhonePe QR", "yourname@ybl"] }[kind];
+  return (
+    <Label group label="How can they pay?" hint={methods.length ? "Only these show on the invoice" : "Add where you get paid. It's saved to Money for next time."}>
+      {methods.length > 0 && (
+        <Chips multi items={methods.map((m) => { const I = methodIcon[m.kind as "upi"]; return { id: m.id, label: <><I className="h-4 w-4" />{methodName(m)} · {m.label}</> }; })}
+          value={value} onChange={(id) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id])} />
+      )}
+      {adding ? (
+        <div className="mt-3 space-y-3 rounded-[18px] border border-border p-3.5">
+          <Chips items={[{ id: "upi" as const, label: "UPI" }, { id: "bank" as const, label: "Bank" }, { id: "qr" as const, label: "QR" }]} value={kind} onChange={setKind} />
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
+            <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder={ph[0]} aria-label="Name" className={fieldCls} />
+            <input value={detail} onChange={(e) => setDetail(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); save(); } }} placeholder={ph[1]} aria-label="Details" className={fieldCls} />
+          </div>
+          <div className="flex gap-2">
+            {methods.length > 0 && <GhostBtn onClick={() => setAdding(false)}>Cancel</GhostBtn>}
+            <span className="flex-1" />
+            <button type="button" onClick={save} disabled={!canSave} className="h-9 rounded-full bg-ink px-4 text-[13px] font-medium text-ink-foreground disabled:opacity-40">Save method</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setAdding(true)} className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-medium text-muted-foreground hover:text-foreground"><Plus className="h-3.5 w-3.5" />Add another way to pay</button>
+      )}
+    </Label>
+  );
+}
+
 /* ---------- new document: Lee prices it, you check it ---------- */
 const kinds: { id: PKind; label: string }[] = [{ id: "proposal", label: "Proposal" }, { id: "contract", label: "Contract" }, { id: "invoice", label: "Invoice" }, { id: "nda", label: "NDA" }];
 export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }) {
@@ -71,6 +126,11 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
   const [amount, setAmount] = useState("");
   const [due, setDue] = useState(7);
   const [sign, setSign] = useState(true);
+  const methods = useInvoiceMethods();
+  // Start with the default method ticked (or every method when none is the default).
+  const [payTo, setPayTo] = useState<string[]>(() => []);
+  const [touchedPay, setTouchedPay] = useState(false);
+  const picked = touchedPay ? payTo.filter((id) => methods.some((m) => m.id === id)) : (methods.find((m) => m.isDefault) ? [methods.find((m) => m.isDefault)!.id] : methods.map((m) => m.id));
   // Everyone the studio already knows: clients, plus companies from leads and past documents.
   const known = useMemo(() => {
     const m = new Map<string, string>();
@@ -85,7 +145,7 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
     setRecipient(clients.find((c) => c.company.trim().toLowerCase() === v.trim().toLowerCase())?.id ?? "");
     const hit = known.find(([c]) => c.toLowerCase() === v.toLowerCase()); if (hit && !contact) setContact(hit[1]);
   };
-  const ok = !!client.trim() && (kind === "nda" || Number(amount) > 0);
+  const ok = !!client.trim() && (kind === "nda" || Number(amount) > 0) && (kind !== "invoice" || picked.length > 0);
   const create = () => {
     if (!ok) return;
     const value = Number(amount) || 0;
@@ -93,6 +153,7 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
       ...(recipient?{clientId:recipient}:{}),kind, client, contact: contact || client, title: title || (kind === "nda" ? "Mutual NDA" : kindName[kind]),
       lines: kind === "nda" ? [] : kind === "invoice" ? [{ label: title || "Work completed", amount: value }] : draftLines(title || "project", value),
       needsSignature: signedKind(kind) && sign,
+      ...(kind === "invoice" ? { payTo: picked } : {}),
       ...(kind === "invoice" ? { due: new Date(Date.now() + due * 86_400_000).toISOString() } : kind === "proposal" ? { due: new Date(Date.now() + 14 * 86_400_000).toISOString() } : {}),
     }, kind === "proposal" || kind === "contract" ? "lee" : "you");
     onClose();
@@ -123,7 +184,7 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
             <input type="checkbox" checked={sign} onChange={(e) => setSign(e.target.checked)} className="h-4 w-4 accent-[oklch(0.6_0.15_150)]" />
             <span>Client signs it<span className="block text-[11.5px] text-muted-foreground">With a one-time code. Turn off for a read-only document.</span></span>
           </label>
-        ) : <p className="flex items-center gap-2 text-[12px] text-muted-foreground"><Wallet className="h-4 w-4" />Invoices are paid, not signed — the client gets a pay link.</p>}
+        ) : kind === "invoice" ? <PayOptions methods={methods} value={picked} onChange={(ids) => { setTouchedPay(true); setPayTo(ids); }} /> : null}
         <button type="submit" hidden />
       </form>
     </Modal>
