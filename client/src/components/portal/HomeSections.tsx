@@ -172,7 +172,7 @@ function NoticeCard({ n, i, open, gap, total, onRemove }: { n: Notice; i: number
           <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-[11px]"><Icon className="h-5 w-5 text-primary" /></span>
           <div className="min-w-0 flex-1">
             <p className="t-sm truncate font-semibold tracking-[-0.01em] text-wall-foreground">{n.text}</p>
-            <p className="t-xs text-wall-muted">{n.tone === "success" ? "Money · Documents" : n.tone === "info" ? "Documents" : "Sales"}</p>
+            <p className="t-xs text-wall-muted">{n.meta ?? (n.tone === "success" ? "Money · Documents" : n.tone === "info" ? "Documents" : "Sales")}</p>
           </div>
           <span className="t-xs shrink-0 pr-2 text-wall-muted transition-opacity group-hover:opacity-0">{n.time}</span>
         </motion.div>
@@ -187,8 +187,10 @@ function NoticeCard({ n, i, open, gap, total, onRemove }: { n: Notice; i: number
   );
 }
 
-export function Notifications({ items, title = "Recent notifications", no = "02" }: { items: Notice[]; title?: string; no?: string }) {
-  const [list, setList] = useState(items);
+export function Notifications({ items, title = "Recent notifications", no = "02", onRemove }: { items: Notice[]; title?: string; no?: string; /** Live lists: removal is saved by the owner, and the list follows `items`. */ onRemove?: (id: string) => void }) {
+  const [local, setLocal] = useState(items);
+  const list = onRemove ? items : local;
+  const setList = onRemove ? (f: (l: Notice[]) => Notice[]) => { const next = f(items); items.filter((n) => !next.includes(n)).forEach((n) => onRemove(n.id)); } : setLocal;
   return (
     <motion.section {...rise(5)} className="flex w-full min-w-0 flex-col gap-g">
       <SecLabel no={no} title={title} count={list.length} />

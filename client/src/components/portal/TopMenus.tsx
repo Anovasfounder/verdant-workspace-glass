@@ -54,6 +54,7 @@ function LatestPanel({ items, account, onPick, read }: { items: Activity[]; acco
       </div>
       <div className="widget-inner px-3 pb-1">
         <p className="border-b border-border/70 px-1 py-2.5 text-[13px] text-muted-foreground">Latest</p>
+        {!items.length && <p className="px-1 py-8 text-center text-[13px] text-muted-foreground">You're all caught up. When a client opens, signs or pays something, or messages you, it shows here.</p>}
         <ul>
           {items.map((a, i) => {
             const Icon = actIcon[a.icon];
@@ -79,12 +80,17 @@ function LatestPanel({ items, account, onPick, read }: { items: Activity[]; acco
   );
 }
 
-export function BellMenu({ items, account, label = "Notifications" }: { items: Activity[]; account: string; label?: string }) {
+export function BellMenu({ items, account, label = "Notifications", onSeen }: { items: Activity[]; account: string; label?: string; /** Saves "seen" (live feeds); without it, read is kept for this visit only. */ onSeen?: () => void }) {
   const [open, setOpen] = useState(false);
   const [read, setRead] = useState(false);
   const { open: openSheet } = useSheet();
   const unread = read ? 0 : items.filter((a) => a.unread).length;
-  useEffect(() => { if (!open || read) return; const t = setTimeout(() => setRead(true), 1800); return () => clearTimeout(t); }, [open, read]);
+  // Opening the bell marks everything read a moment later (so the dots are seen first).
+  useEffect(() => {
+    if (!open || !unread) return;
+    const t = setTimeout(() => { if (onSeen) onSeen(); else setRead(true); }, 1800);
+    return () => clearTimeout(t);
+  }, [open, unread, onSeen]);
   return (
     <div className="relative">
       <NotifBell count={unread} label={label} onClick={() => setOpen((v) => !v)} />

@@ -144,6 +144,9 @@ function Overview({ c }: { c: ClientProfile }) {
 import { Composer } from "./Composer";
 import { Attachment } from "./Attachment";
 import { useLiveChat,asChat } from "@/lib/live-chat";
+import { useHappenings } from "@/lib/activity-feed";
+import { forClient } from "@/data/live-activity";
+import { timeAgo } from "@/lib/dates";
 import { usesServerData as cloudEnabled } from "@/lib/store";
 function Chat({ c, onSend }: { c: ClientProfile; onSend: (t: string) => void }) {
   const [v, setV] = useState("");
@@ -180,17 +183,34 @@ function Chat({ c, onSend }: { c: ClientProfile; onSend: (t: string) => void }) 
 
 const kindIcon = { payment: IndianRupee, doc: FileText, project: FolderKanban, message: MessageCircle };
 
+/**
+ * The client's timeline, newest first. Live accounts: everything that happened with them
+ * (documents sent, opened, signed, paid; changes asked; projects started; messages), from
+ * the same feed as the bell. /demo and browser-only data: the client's saved updates.
+ */
 function Updates({ c }: { c: ClientProfile }) {
+  const all = useHappenings();
+  const live = cloudEnabled();
+  const first = c.name.split(" ")[0] || c.company;
+  const rows = live
+    ? forClient(all, c.id).map((h) => ({ id: h.id, kind: h.kind, time: timeAgo(h.at), byClient: h.byClient,
+        text: h.id.startsWith("upd-") ? h.verb.charAt(0).toUpperCase() + h.verb.slice(1) : `${h.byClient ? first : h.subject} ${h.verb}` }))
+    : c.updates.map((u) => ({ id: u.id, kind: u.kind, time: u.time, byClient: false, text: u.text }));
+  if (!rows.length) return (
+    <div className="capsule rounded-[20px] px-4 py-8 text-center">
+      <p className="text-[13.5px] font-medium">Nothing here yet</p>
+      <p className="mt-1 text-[12.5px] text-muted-foreground">Documents you send, what {first} opens, signs and pays, and new projects show up here.</p>
+    </div>);
   return (
     <ol className="relative space-y-3 pl-5 before:absolute before:bottom-2 before:left-[7px] before:top-2 before:w-px before:bg-border">
-      {c.updates.map((u, k) => {
+      {rows.map((u, k) => {
         const I = kindIcon[u.kind];
         return (
-          <motion.li key={u.id} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: k * 0.05 }} className="relative">
-            <span className="bg-success absolute -left-5 top-4 h-3.5 w-3.5 rounded-full ring-4 ring-background" />
+          <motion.li key={u.id} {...reveal(k)} className="relative">
+            <span className={`absolute -left-5 top-4 h-3.5 w-3.5 rounded-full ring-4 ring-background ${u.byClient ? "bg-success" : "bg-muted-foreground/40"}`} />
             <div className="capsule flex items-center gap-3 rounded-[20px] px-3 py-2.5">
-              <span className="metal grid h-8 w-8 place-items-center rounded-[10px]"><I className="h-4 w-4" /></span>
-              <p className="min-w-0 flex-1 text-[13px]">{u.text}</p><span className="text-[11px] text-muted-foreground">{u.time}</span>
+              <span className="metal grid h-8 w-8 shrink-0 place-items-center rounded-[10px]"><I className="h-4 w-4" /></span>
+              <p className="min-w-0 flex-1 text-[13px]">{u.text}</p><span className="shrink-0 text-[11px] text-muted-foreground">{u.time}</span>
             </div>
           </motion.li>
         );

@@ -16,6 +16,9 @@ import { Lee } from "@/components/brand/Brand";
 import { isOverdue, nextActions } from "@/data/pipeline";
 import { pipe, pipelineStore, runAction, toast, useNow, usePipeline } from "@/lib/pipeline-store";
 import { intent } from "./Forms";
+import { useNotifications } from "@/lib/activity-feed";
+import { timeAgo } from "@/lib/dates";
+import type { Activity } from "@/data/activity";
 
 // Every item except Home opens as a sheet over the Home page (see Sheet.tsx).
 // Section icons are GlossLine glass icons (GlossIcon, .claude/skills/glossline-icons).
@@ -157,6 +160,10 @@ export function TopPill({ inSheet = false }: { inSheet?: boolean }) {
   const me = useSignedInMember(); // who signed in (not who they're viewing as)
   const { activity } = useWorkspaceData();
   const { current } = useSheet();
+  // /demo shows its sample activity; a real account shows what its clients actually did.
+  const notes = useNotifications();
+  const bell: Activity[] = activity.freelancer.length ? activity.freelancer
+    : notes.list.map((h) => ({ id: h.id, subject: h.subject, verb: h.verb, time: timeAgo(h.at), icon: h.icon, thumb: h.thumb, sheet: h.sheet, unread: notes.isUnread(h) }));
   useAvatarContext("pay", inSheet && current === "money");
   const name = useMyName() || "You";
   const org = `${session?.workspace ?? "Workspace"} · ${session?.kind === "agency" ? (me ? roles[me.role].label : "Agency") : "Freelancer"}`;
@@ -168,7 +175,7 @@ export function TopPill({ inSheet = false }: { inSheet?: boolean }) {
       <SearchMenu items={activity.search} hotkey={inSheet || current === null} />
       <NewMenu />
       <RefreshButton />
-      <BellMenu items={activity.freelancer} account={session?.email ?? ""} />
+      <BellMenu items={bell} account={session?.email ?? ""} {...(activity.freelancer.length ? {} : { onSeen: notes.markSeen })} />
       <ProfileMenu profile name={name} org={org} letter={name[0]?.toUpperCase() ?? "A"} switcher={session?.kind === "agency"} settings extra={{ label: "Founder console", to: "/admin" }} />
     </motion.div>
   );

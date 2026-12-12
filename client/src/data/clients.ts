@@ -3,7 +3,7 @@ import type { WelcomeKit } from "./welcome";
 
 export type ClientStatus = "active" | "lead" | "past";
 export interface ChatMsg { id: string; from: "me" | "them"; text: string; time: string }
-export interface ClientUpdate { id: string; text: string; time: string; kind: "payment" | "doc" | "project" | "message" }
+export interface ClientUpdate { id: string; text: string; time: string; kind: "payment" | "doc" | "project" | "message"; /** ISO time, when known (always for saved accounts). */ at?: string }
 export interface ClientProfile {
   id: string; name: string; company: string; email: string; phone: string; city: string;
   status: ClientStatus; tint: Tint; since: string;

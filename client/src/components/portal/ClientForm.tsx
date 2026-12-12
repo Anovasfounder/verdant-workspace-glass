@@ -59,7 +59,7 @@ export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c:
       tint: tints[Math.floor(Math.random() * 4)]!, since: "Dec 2026", billed: 0, outstanding: 0,
       contacts: [{ name: f.name.trim(), role: f.contactRole || "Primary contact" }, ...f.contacts.filter((x) => x.name.trim())],
       tags: [...new Set([f.status === "lead" ? "Lead" : "Client", ...(f.industry ? [f.industry] : []), ...f.tags])], notes: f.notes.trim() || "Added just now.",
-      chat: [], updates: [{ id: "n", text: "Client profile created", time: "Just now", kind: "project" }],
+      chat: [], updates: [{ id: "n", text: "Client profile created", time: "Just now", kind: "project", at: new Date().toISOString() }],
       details: { contactRole: f.contactRole, whatsapp: f.sameWa ? f.phone : f.whatsapp, website: f.website, industry: f.industry, source: f.source, gstin: f.gstin, pan: f.pan, address: { line: f.line, city: f.city, state: f.state, pin: f.pin }, currency: f.currency, paymentTerms: f.paymentTerms, preferredChannel: f.preferredChannel },
       portal: { ...f.portal, email: portalEmail.trim() },
     };

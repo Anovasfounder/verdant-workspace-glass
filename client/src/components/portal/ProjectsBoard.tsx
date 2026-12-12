@@ -394,7 +394,7 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
     let newClient: ClientProfile | null = null;
     if (!client && d.newClient) {
       const nc = d.newClient;
-      newClient = { id: newId("c"), name: nc.name.trim(), company: nc.company.trim(), email: nc.email.trim(), phone: nc.phone.trim(), city: "", status: "active", tint: "mint", since: new Date().toLocaleString("en-IN", { month: "short", year: "numeric" }), billed: 0, outstanding: 0, contacts: [{ name: nc.name.trim(), role: "Primary contact" }], tags: [d.type], notes: "Added while creating a project.", chat: [], updates: [{ id: "n", text: "Client profile created", time: "Just now", kind: "project" }] };
+      newClient = { id: newId("c"), name: nc.name.trim(), company: nc.company.trim(), email: nc.email.trim(), phone: nc.phone.trim(), city: "", status: "active", tint: "mint", since: new Date().toLocaleString("en-IN", { month: "short", year: "numeric" }), billed: 0, outstanding: 0, contacts: [{ name: nc.name.trim(), role: "Primary contact" }], tags: [d.type], notes: "Added while creating a project.", chat: [], updates: [{ id: "n", text: "Client profile created", time: "Just now", kind: "project", at: new Date().toISOString() }] };
       clientId = newClient.id; clientName = newClient.company;
     }
     const team = agency ? [...new Set([...d.team, ...(actor && actor.role !== "owner" && actor.role !== "admin" ? [actor.id] : [])])] : [];

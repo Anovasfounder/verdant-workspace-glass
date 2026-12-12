@@ -19,6 +19,10 @@ import { money, nextActions } from "@/data/pipeline";
 import type { ActionItem } from "@/data/home";
 import { runAction, useNow, usePipeline } from "@/lib/pipeline-store";
 import { homeStats } from "@/data/home-stats";
+import { useNotifications } from "@/lib/activity-feed";
+import { timeAgo } from "@/lib/dates";
+
+const sheetLabel: Record<string, string> = { documents: "Documents", money: "Money", chats: "Chats", clients: "Clients" };
 import { clientsStore } from "@/lib/session";
 import { useSheet } from "@/components/portal/Sheet";
 
@@ -50,7 +54,13 @@ const actionSection: Record<string, SectionId> = { Invoice: "money", Revision: "
 
 const HomeBody = memo(function HomeBody() {
   const { session, actor, can } = useAccess();
-  const { stats, actions, notices } = useWorkspaceData().home;
+  const { stats, actions, notices: sampleNotices } = useWorkspaceData().home;
+  // A real account's notifications are what its clients did (the same list as the bell).
+  const notes = useNotifications();
+  const liveNotices = !stats.length;
+  const notices = useMemo(() => (liveNotices
+    ? notes.list.map((h) => ({ id: h.id, text: `${h.subject} ${h.verb}`, time: timeAgo(h.at), tone: h.tone, meta: sheetLabel[h.sheet] ?? "Clients" }))
+    : sampleNotices), [liveNotices, notes.list, sampleNotices]);
   const mine = useMyProjects();
   const trail = usePipeline();
   const now = useNow();
@@ -95,7 +105,7 @@ const HomeBody = memo(function HomeBody() {
         {myStats.length > 0 && <div data-tour="stats"><StatGrid stats={myStats} /></div>}
         <div className="gap-s grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 lg:gap-g">
           {myActions.length > 0 && <div data-tour="actions" className="flex min-w-0 lg:col-span-7"><ActionStack key={`${who?.id ?? "me"}:${myActions.map((x) => x.id).join()}`} items={myActions} onDo={(id) => { const a = lee.find((x) => x.id === id); if (a) runAction(a, open); }} /></div>}
-          <div className={`flex min-w-0 ${myActions.length ? "lg:col-span-5" : "lg:col-span-12"}`}><Notifications items={notices} /></div>
+          <div className={`flex min-w-0 ${myActions.length ? "lg:col-span-5" : "lg:col-span-12"}`}><Notifications items={notices} {...(liveNotices ? { onRemove: notes.dismiss } : {})} /></div>
         </div>
         {can("projects") && <Projects key={who?.id ?? "me"} items={cards} />}
       </div>

@@ -56,7 +56,7 @@ export function createProject(p: ProjectFull, newClient: ClientProfile | null) {
     if (newClient) clientsStore.set((l) => [newClient, ...l]);
     projectsStore.set((l) => [p, ...l]);
     syncMemberProjects(p.id, p.team);
-    clientsStore.set((l) => l.map((c) => (c.id === p.clientId ? { ...c, status: "active", updates: [{ id: newId("u"), text: `Project “${p.name}” started`, time: "Just now", kind: "project" }, ...c.updates] } : c)));
+    clientsStore.set((l) => l.map((c) => (c.id === p.clientId ? { ...c, status: "active", updates: [{ id: newId("u"), text: `Project “${p.name}” started`, time: "Just now", kind: "project", at: new Date().toISOString() }, ...c.updates] } : c)));
   }, () => createProjectAction({
     id: p.id, clientId: p.clientId, name: p.name, type: p.type, status: p.status, priority: p.priority,
     startDate: p.startDate ?? null, dueDate: p.dueDate ?? "", brief: p.brief, deliverables: p.deliverables,

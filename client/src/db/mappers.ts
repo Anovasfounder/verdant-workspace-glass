@@ -51,7 +51,7 @@ export function toClient(r: ClientRow, now = new Date()): ClientProfile {
     status: r.status, tint: r.tint, since: r.since, billed: Number(r.billed), outstanding: Number(r.outstanding),
     // Conversations live in the messages table now (src/lib/messages.ts); this stays empty.
     contacts: r.contacts, tags: r.tags, notes: r.notes, chat: [],
-    updates: (r.updates ?? []).map((u) => ({ id: u.id, text: u.text, kind: u.kind, time: timeAgo(u.at, now) })),
+    updates: (r.updates ?? []).map((u) => ({ id: u.id, text: u.text, kind: u.kind, at: u.at, time: timeAgo(u.at, now) })),
     ...(r.details ? { details: r.details } : {}),
     ...(r.portal ? { portal: r.portal } : {}),
   };
