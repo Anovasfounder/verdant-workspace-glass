@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { ArrowLeftRight, Asterisk, Briefcase, Compass, FolderKanban, CloudUpload, Eye, FileSignature, FileText, IndianRupee, LayoutGrid, LogOut, MessageCircle, PenLine, Plus, Receipt, Search, Settings, Sparkles, User, UserPlus, Wand2 } from "lucide-react";
+import { setSound, soundOn } from "@/lib/chime";
+import { ArrowLeftRight, Asterisk, Briefcase, Compass, FolderKanban, CloudUpload, Eye, FileSignature, FileText, IndianRupee, LayoutGrid, LogOut, MessageCircle, PenLine, Plus, Receipt, Search, Settings, Sparkles, User, UserPlus, Wand2, Volume2, VolumeX } from "lucide-react";
 import type { Activity, ActivityIcon, ActivityThumb, SearchItem, SearchKind } from "@/data/activity";
 import { searchItems } from "@/data/activity";
 import { Pop } from "./Pop";
@@ -45,6 +46,20 @@ export function Thumb({ kind }: { kind: ActivityThumb }) {
   );
 }
 
+/** Notification sound on/off (saved on this device). */
+function SoundToggle() {
+  const [on, setOn] = useState(true);
+  useEffect(() => setOn(soundOn()), []);
+  const Icon = on ? Volume2 : VolumeX;
+  return (
+    <button type="button" aria-pressed={on} aria-label={on ? "Turn notification sound off" : "Turn notification sound on"} title={on ? "Sound on" : "Sound off"}
+      onClick={() => { setSound(!on); setOn(!on); }}
+      className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground">
+      <Icon className="h-3.5 w-3.5" />{on ? "Sound on" : "Sound off"}
+    </button>
+  );
+}
+
 function LatestPanel({ items, account, onPick, read }: { items: Activity[]; account: string; onPick: (a: Activity) => void; read: boolean }) {
   return (
     <div>
@@ -53,7 +68,10 @@ function LatestPanel({ items, account, onPick, read }: { items: Activity[]; acco
         <span className="truncate text-[14px] font-medium">{account}</span>
       </div>
       <div className="widget-inner px-3 pb-1">
-        <p className="border-b border-border/70 px-1 py-2.5 text-[13px] text-muted-foreground">Latest</p>
+        <div className="flex items-center justify-between border-b border-border/70 px-1 py-1.5">
+          <p className="text-[13px] text-muted-foreground">Latest</p>
+          <SoundToggle />
+        </div>
         {!items.length && <p className="px-1 py-8 text-center text-[13px] text-muted-foreground">You're all caught up. When a client opens, signs or pays something, or messages you, it shows here.</p>}
         <ul>
           {items.map((a, i) => {

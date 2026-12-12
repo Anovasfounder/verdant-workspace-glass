@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { AccessRequestPrompts } from "./ClientAccess";
+import { NotificationAlerts } from "./NotificationAlerts";
 import type { Session } from "@/lib/identity";
 import { clientsStore, membersStore, projectsStore, SessionContext, storeKeys } from "@/lib/session";
 import { cloudStore } from "@/lib/records";
@@ -56,6 +57,7 @@ export function Gate({ session, seeds, data, device, children }: { session: Sess
       {children}
       {fromServer && <Toaster position="bottom-center" closeButton />}
       {fromServer && kind !== "client" && <AccessRequestPrompts />}
+      {fromServer && kind !== "client" && <NotificationAlerts />}
     </SessionContext.Provider>
   );
 }

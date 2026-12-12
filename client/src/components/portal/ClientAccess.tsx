@@ -14,6 +14,7 @@ import { usesServerData } from "@/lib/store";
 import type { AccessRequest, ClientAccess, DeviceInfo } from "@/server/client-access";
 import { GhostBtn, InkBtn, Panel } from "./Forms";
 import { haptic } from "./Sheet";
+import { chime } from "@/lib/chime";
 
 const linkFor = (token: string) => `${window.location.origin}/c/${token}`;
 
@@ -143,6 +144,7 @@ export function AccessRequestPrompts() {
       if (shown.current.has(d.id)) continue;
       shown.current.add(d.id);
       haptic(14);
+      chime();
       toast.custom((t) => <AccessRequestCard request={d} onDone={() => toast.dismiss(t)} />, { id: d.id, duration: Infinity });
     }
   }, []);

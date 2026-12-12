@@ -136,3 +136,22 @@ export async function prepareUpload(
     error: "Could not start upload. Check chat access and storage settings.",
   };
 }
+
+/**
+ * The live channel of every client's conversation, for the studio's notifications: the portal
+ * pings a conversation's channel when the client sends, so the studio hears it at once.
+ * Empty for roles without chat (app.chat refuses them).
+ */
+export async function chatTopicsAction(): Promise<string[]> {
+  try {
+    const { userId } = await requireDbActor();
+    const [result] = await asUser(userId, (d) => [
+      d.execute(
+        sql`select app.chat(c.id, null, '{"op":"prepare"}'::jsonb)->>'topic' as topic from public.clients c where c.workspace_id = app.workspace_id() order by c.created_at desc limit 300`,
+      ),
+    ]);
+    return (result.rows as { topic: string | null }[]).map((r) => r.topic).filter((t): t is string => !!t);
+  } catch {
+    return [];
+  }
+}

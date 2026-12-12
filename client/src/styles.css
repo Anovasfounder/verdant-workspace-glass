@@ -1120,6 +1120,10 @@ html.theme-fade :is(*, *::before, *::after) { transition: background-color 0.45s
 .composer-send:disabled { background: color-mix(in oklab, var(--foreground) 9%, transparent); color: var(--muted-foreground); box-shadow: none; }
 .dark .composer { background: var(--surface-2); box-shadow: 0 0 0 1px oklch(1 0 0 / 0.08), 0 14px 34px -20px oklch(0 0 0 / 0.7); }
 .dark .composer:focus-within { box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 55%, transparent), 0 0 0 4px color-mix(in oklab, var(--primary) 16%, transparent), 0 14px 34px -20px oklch(0 0 0 / 0.7); }
+/* Live notification card: the dot pings twice, then rests. */
+.alert-ping::after { content: ""; position: absolute; inset: 0; border-radius: 9999px; background: var(--primary); animation: alert-ping 1s cubic-bezier(0, 0, 0.2, 1) 2; }
+@keyframes alert-ping { 75%, 100% { transform: scale(2.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .alert-ping::after { animation: none; } }
 /* iOS zooms the page into any field under 16px: keep chat fields at 16px+ on touch screens. */
 @media (pointer: coarse) { .composer textarea { font-size: max(16px, var(--fs-body)); } }
 
