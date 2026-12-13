@@ -1,4 +1,5 @@
-﻿import { z } from "zod";
+﻿import { adObjectives, adPlatforms, adStages, contentGoals, contentStages, formats, platforms, playbookSections } from "@/data/marketing";
+import { z } from "zod";
 import { supportTopics, integrations, automations } from "@/data/settings";
 
 const str = z.string().max(16000);
@@ -6,6 +7,7 @@ const key = z.string().min(1).max(128);
 const number = z.number().finite();
 const via = z.enum(["upi", "bank", "card", "netbanking", "cash"]);
 const kind = z.enum(["proposal", "contract", "nda", "invoice", "receipt"]);
+const count = z.int().min(0).max(1_000_000_000);
 const shapes = {
   leads: z.object({
     id: key,
@@ -95,13 +97,62 @@ const shapes = {
       .array(
         z.object({
           id: key,
-          platform: z.enum(["LinkedIn", "Instagram", "Website"]),
+          platform: z.enum(platforms),
           title: z.string().max(300),
-          day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+          day: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/),
           time: z.string().max(20),
+          status: z.enum(contentStages.map((x) => x.id)).optional(),
+          format: z.enum(formats).optional(),
+          goal: z.enum(contentGoals).optional(),
+          notes: z.string().max(3000).optional(),
+          link: z.string().max(500).optional(),
+          views: count.optional(),
+          leads: count.optional(),
         }),
       )
       .max(1000),
+    ads: z
+      .array(
+        z.object({
+          id: key,
+          name: z.string().max(120),
+          platform: z.enum(adPlatforms),
+          objective: z.enum(adObjectives),
+          status: z.enum(adStages.map((x) => x.id)),
+          budget: count,
+          spend: count,
+          clicks: count,
+          leads: count,
+          start: z.string().max(10),
+          end: z.string().max(10),
+          audience: z.string().max(500),
+          copy: z.string().max(2000),
+          notes: z.string().max(2000),
+        }),
+      )
+      .max(500)
+      .optional(),
+    goals: z
+      .array(
+        z.object({
+          id: z.string().regex(/^\d{4}-\d{2}$/),
+          revenue: count,
+          leads: count,
+          posts: count,
+          note: z.string().max(500),
+        }),
+      )
+      .max(240)
+      .optional(),
+    playbook: z
+      .object({
+        ...Object.fromEntries(playbookSections.map((x) => [x.id, z.string().max(4000).optional()])),
+        links: z
+          .array(z.object({ id: key, label: z.string().max(80), url: z.string().max(500).regex(/^https?:\/\//) }))
+          .max(30)
+          .optional(),
+      })
+      .optional(),
     asked: z.array(key).max(2000),
     available: z.boolean(),
     referral: z.object({ on: z.boolean(), reward: z.int().min(0).max(1000000) }),

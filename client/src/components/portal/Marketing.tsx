@@ -1,10 +1,9 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { tabSwap } from "./reveal";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Check, Copy, ExternalLink, Eye, EyeOff, Globe, Pencil, Plus, Send, Share2, Star, X } from "lucide-react";
-import { platformColor, sourceStats, type Platform, type Post } from "@/data/marketing";
+import { Check, Copy, ExternalLink, Eye, EyeOff, Globe, Pencil, Send, Share2, Star } from "lucide-react";
 import { useWorkspaceData } from "@/data/workspace";
-import { dayKey, emptyPage, slugRe, stripKey, toSlug, weekStart, type PageSettings, type PlannedPost } from "@/data/marketing";
+import { dayKey, emptyPage, slugRe, stageOf, toSlug, type PageSettings } from "@/data/marketing";
 import { claimPageAction, createReviewAskAction, pageStatsAction } from "@/app/actions/marketing";
 import type { PageStats } from "@/server/marketing";
 import { usesServerData } from "@/lib/store";
@@ -12,8 +11,13 @@ import { clientsStore, marketingStore, reviewsStore, useSession } from "@/lib/se
 import { usePipeline } from "@/lib/pipeline-store";
 import { CountUp, inr } from "./useCountUp";
 import { haptic } from "./Sheet";
-import { Chips, GhostBtn, InkBtn, Label, fieldCls } from "./Forms";
-import { EventRow, SectionHead, Segmented, Switch, Toast, WeekCalendar, Widget, ease, springy } from "./Widgets";
+import { GhostBtn, InkBtn, Label, fieldCls, intent } from "./Forms";
+import { AdsTab } from "./marketing/Ads";
+import { ContentTab } from "./marketing/Content";
+import { GoalsTab } from "./marketing/Goals";
+import { PlaybookTab } from "./marketing/Playbook";
+import { useBoard, useIsDemo } from "./marketing/store";
+import { SectionHead, Segmented, Switch, Toast, Widget, springy } from "./Widgets";
 
 /* ---------- Public page card ---------- */
 function SamplePage({ onToast }: { onToast: (m: string) => void }) {
@@ -62,94 +66,6 @@ function SamplePage({ onToast }: { onToast: (m: string) => void }) {
           className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-muted/70 px-4 text-left text-[13px]"><Globe className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="truncate">{pg.url}</span><Copy className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" /></motion.button>
         <motion.button whileTap={{ scale: 0.92 }} onClick={share} className="flex h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-ink-foreground"><Share2 className="h-4 w-4" />Share</motion.button>
       </div>
-    </Widget>
-  );
-}
-
-/* ---------- Content calendar ---------- */
-const TODAY = 1030;
-function SampleCalendar({ onToast }: { onToast: (m: string) => void }) {
-  const [posts, setPosts] = useState(useWorkspaceData().marketing.posts);
-  const [day, setDay] = useState(TODAY);
-  const [adding, setAdding] = useState(false);
-  const [title, setTitle] = useState("");
-  const [platform, setPlatform] = useState<Platform>("LinkedIn");
-  const marks = Object.fromEntries(Object.entries(posts).filter(([, l]) => l.length).map(([k, l]) => [Number(k), platformColor[l[0]!.platform]]));
-  const list = posts[day] ?? [];
-  const date = new Date(2026, Math.floor(day / 100), day % 100).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
-  const add = () => {
-    if (title.trim().length < 3) return;
-    const p: Post = { id: `n${Date.now()}`, platform, title: title.trim(), time: "10:00 AM" };
-    setPosts((m) => ({ ...m, [day]: [...(m[day] ?? []), p] }));
-    setTitle(""); setAdding(false); haptic(14); onToast(`Scheduled for ${date.split(",")[0]}`);
-  };
-  return (
-    <Widget i={2} innerClassName="p-5">
-      <p className="text-[24px] font-semibold tracking-[-0.02em]">Good morning!</p>
-      <p className="text-[15px] text-muted-foreground">{date}</p>
-      <div className="widget mt-4 p-1.5"><div className="widget-inner rounded-[22px] p-3">
-        <WeekCalendar start={new Date(2026, 10, 30)} today={TODAY} marks={marks} picked={day} onPick={(d) => { haptic(); setDay(d); setAdding(false); }} />
-      </div></div>
-      <AnimatePresence mode="wait">
-        <motion.div key={day} {...tabSwap} className="mt-3 flex flex-col gap-2">
-          {list.map((p) => <EventRow key={p.id} color={platformColor[p.platform]} title={p.title} sub={`${p.platform} · ${p.time}`} />)}
-          {!list.length && !adding && <p className="py-2 text-center text-[12.5px] text-muted-foreground">Nothing planned. A short post keeps leads coming.</p>}
-        </motion.div>
-      </AnimatePresence>
-      <AnimatePresence initial={false} mode="wait">
-        {adding ? (
-          <motion.div key="f" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-            <div className="mt-4 space-y-4 px-px pb-px">
-              <Label group label="Where"><Chips items={(Object.keys(platformColor) as Platform[]).map((pl) => ({ id: pl, label: <><span className="h-2 w-2 rounded-full" style={{ background: platformColor[pl] }} />{pl}</> }))} value={platform} onChange={setPlatform} /></Label>
-              <Label label="What will you post?"><input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="Before/after of the Asha Foods site" className={fieldCls} /></Label>
-              <div className="flex gap-2"><GhostBtn onClick={() => setAdding(false)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn onClick={add} disabled={title.trim().length < 3}><Check className="h-4 w-4" strokeWidth={3} /> Schedule</InkBtn></div>
-            </div>
-          </motion.div>
-        ) : (
-          <motion.button key="b" initial={{ opacity: 0 }} animate={{ opacity: 1 }} whileTap={{ scale: 0.97 }} onClick={() => setAdding(true)} className="gloss-btn mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-full text-[13px] font-medium"><Plus className="h-4 w-4" />Plan a post for this day</motion.button>
-        )}
-      </AnimatePresence>
-    </Widget>
-  );
-}
-
-/* ---------- Lead sources ---------- */
-function Sources() {
-  const sample = useWorkspaceData().leads;
-  const own = usePipeline().leads;
-  const leads = useIsDemo() ? sample : own;
-  const stats = useMemo(() => sourceStats(leads), [leads]);
-  const [sel, setSel] = useState(stats[0]?.source);
-  const max = Math.max(1, ...stats.map((s) => s.value));
-  const s = stats.find((x) => x.source === sel);
-  if (!s) return (
-    <Widget i={3} innerClassName="p-5">
-      <p className="text-[15px] font-semibold">Where clients find you</p>
-      <p className="mt-3 text-[13px] text-muted-foreground">Once you add leads, you'll see which sources bring the most work.</p>
-    </Widget>
-  );
-  return (
-    <Widget i={3} innerClassName="p-5">
-      <div className="flex items-center justify-between"><p className="text-[15px] font-semibold">Where clients find you</p><p className="text-[12px] text-muted-foreground">Tap a source</p></div>
-      <ul className="mt-4 flex flex-col gap-2.5">
-        {stats.map((x, i) => (
-          <li key={x.source}>
-            <button onClick={() => { haptic(); setSel(x.source); }} className="flex w-full items-center gap-3 text-left">
-              <span className={`w-20 shrink-0 text-[13px] ${sel === x.source ? "font-semibold" : "text-muted-foreground"}`}>{x.source}</span>
-              <span className="relative h-8 flex-1 overflow-hidden rounded-[10px] bg-muted/60">
-                <motion.span className={`absolute inset-y-0 left-0 rounded-[10px] ${sel === x.source ? "bg-success" : "bg-foreground/15"}`} initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ width: `${Math.max(12, (x.value / max) * 100)}%`, originX: 0 }} transition={{ delay: 0.2 + i * 0.06, duration: 0.8, ease }} />
-                <span className={`absolute inset-y-0 left-3 flex items-center text-[12px] font-semibold ${sel === x.source ? "text-primary-foreground" : ""}`}>₹{inr(x.value)}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <AnimatePresence mode="wait">
-        <motion.p key={sel} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 rounded-[18px] bg-muted/50 px-4 py-3 text-[13px] leading-snug">
-          <b className="font-semibold">{s.source}</b> brought {s.leads} lead{s.leads === 1 ? "" : "s"} worth ₹{inr(s.value)}{s.won ? `, and ${s.won} became a client` : ""}.
-          {s.won ? " Post there more often." : " Follow up faster to turn these into clients."}
-        </motion.p>
-      </AnimatePresence>
     </Widget>
   );
 }
@@ -225,31 +141,51 @@ function Referral({ onToast }: { onToast: (m: string) => void }) {
   );
 }
 
-/** /demo shows the sample studio's marketing; a real account shows its own, saved with the workspace. */
-function useIsDemo() {
-  return !!useWorkspaceData().marketing.page.url;
-}
 function PublicPage(props: { onToast: (m: string) => void }) { return useIsDemo() ? <SamplePage {...props} /> : <LivePage {...props} />; }
-function ContentCalendar(props: { onToast: (m: string) => void }) { return useIsDemo() ? <SampleCalendar {...props} /> : <LiveCalendar {...props} />; }
 function Reviews(props: { onToast: (m: string) => void }) { return useIsDemo() ? <SampleReviews {...props} /> : <LiveReviews {...props} />; }
+
+type Tab = "content" | "ads" | "goals" | "playbook" | "page";
+const tabs: { id: Tab; label: string }[] = [
+  { id: "content", label: "Content" }, { id: "ads", label: "Ads" }, { id: "goals", label: "Goals" },
+  { id: "playbook", label: "Playbook" }, { id: "page", label: "Page & reviews" },
+];
 
 export function MarketingPage() {
   const pg = useWorkspaceData().marketing.page;
   const [toast, setToast] = useState<string | null>(null);
-  const demo = useIsDemo();
-  const posts = marketingStore.use().posts;
-  const today = dayKey(new Date());
-  const upcoming = posts.filter((p) => p.day >= today).length;
+  const [tab, setTab] = useState<Tab>("content");
+  const { board, demo, now } = useBoard();
+  const want = intent.use();
+  useEffect(() => { if (want === "new-post") setTab("content"); }, [want]);
+  const today = dayKey(now);
+  const making = board.posts.filter((p) => stageOf(p) !== "published").length;
+  const upcoming = board.posts.filter((p) => p.day >= today && stageOf(p) === "scheduled").length;
+  const running = (board.ads ?? []).filter((a) => a.status === "running").length;
+  const summary = [
+    demo ? `${pg.views} people saw your page this week` : "",
+    making ? `${making} in the works` : "",
+    upcoming ? `${upcoming} scheduled` : "",
+    running ? `${running} ad${running === 1 ? "" : "s"} running` : "",
+  ].filter(Boolean).join(" · ");
   return (
     <>
-      <SectionHead eyebrow="Get your next client" title="Marketing" sub={demo ? `${pg.views} ${pg.views === 1 ? "person" : "people"} saw your page this week · ${pg.enquiries} asked about work` : upcoming ? `${upcoming} post${upcoming === 1 ? "" : "s"} planned · see where your leads come from` : "Plan posts, ask happy clients for reviews and see where your leads come from."} />
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-5 lg:col-span-2">
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2"><PublicPage onToast={setToast} /><Sources /></div>
-          <Reviews onToast={setToast} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-5"><ContentCalendar onToast={setToast} /><Referral onToast={setToast} /></div>
-      </div>
+      <SectionHead eyebrow="Get your next client" title="Marketing" sub={summary || "Plan content, track ads and goals, and keep your public page fresh."} />
+      <Segmented id="mk-tab" className="mb-5 w-fit" value={tab} onChange={setTab} items={tabs} />
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={tab} {...tabSwap} className="min-w-0">
+          {tab === "content" && <ContentTab onToast={setToast} />}
+          {tab === "ads" && <AdsTab onToast={setToast} />}
+          {tab === "goals" && <GoalsTab onToast={setToast} />}
+          {tab === "playbook" && <PlaybookTab onToast={setToast} />}
+          {tab === "page" && (
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-3">
+              <PublicPage onToast={setToast} />
+              <Reviews onToast={setToast} />
+              <Referral onToast={setToast} />
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
       <Toast msg={toast} onDone={() => setToast(null)} />
     </>
   );
@@ -381,63 +317,6 @@ function PageForm({ studio, page, slug, onSaved, onCancel }: { studio: string; p
       <Label label="City" hint="Optional"><input value={city} maxLength={80} onChange={(e) => setCity(e.target.value)} placeholder="Pune" className={fieldCls} /></Label>
       <div className="flex gap-2">{onCancel && <GhostBtn onClick={onCancel}>Cancel</GhostBtn>}<span className="flex-1" /><InkBtn onClick={save} disabled={!valid || busy}><Check className="h-4 w-4" strokeWidth={3} />{busy ? "Saving…" : slug ? "Save" : "Publish page"}</InkBtn></div>
     </div>
-  );
-}
-
-const greeting = (h: number) => (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening");
-const showTime = (t: string) => { const [h = 0, m = 0] = t.split(":").map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }); };
-
-function LiveCalendar({ onToast }: { onToast: (m: string) => void }) {
-  const { posts } = marketingStore.use();
-  const [now] = useState(() => new Date());
-  const start = weekStart(now);
-  // The strip's 14 days, keyed the way WeekCalendar keys them, mapped to real dates.
-  const days = useMemo(() => Array.from({ length: 14 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)), [start.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
-  const iso = useMemo(() => new Map(days.map((d) => [stripKey(d), dayKey(d)])), [days]);
-  const [day, setDay] = useState(stripKey(now));
-  const [adding, setAdding] = useState(false);
-  const [title, setTitle] = useState("");
-  const [time, setTime] = useState("10:00");
-  const [platform, setPlatform] = useState<Platform>("LinkedIn");
-  const picked = iso.get(day) ?? dayKey(now);
-  const marks = Object.fromEntries([...iso].flatMap(([k, d]) => { const first = posts.find((p) => p.day === d); return first ? [[k, platformColor[first.platform]]] : []; }));
-  const list = posts.filter((p) => p.day === picked).sort((a, b) => a.time.localeCompare(b.time));
-  const label = new Date(`${picked}T00:00:00`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
-  const past = picked < dayKey(now);
-  const add = () => {
-    if (title.trim().length < 3) return;
-    const p: PlannedPost = { id: `post-${Date.now().toString(36)}`, platform, title: title.trim(), day: picked, time };
-    marketingStore.set((m) => ({ ...m, posts: [...m.posts, p] }));
-    setTitle(""); setAdding(false); haptic(14); onToast(`Planned for ${label.split(",")[0]}`);
-  };
-  const remove = (id: string) => marketingStore.set((m) => ({ ...m, posts: m.posts.filter((p) => p.id !== id) }));
-  return (
-    <Widget i={2} innerClassName="p-5">
-      <p className="text-[24px] font-semibold tracking-[-0.02em]">{greeting(now.getHours())}</p>
-      <p className="text-[15px] text-muted-foreground">{label}</p>
-      <div className="widget mt-4 p-1.5"><div className="widget-inner rounded-[22px] p-3">
-        <WeekCalendar start={start} today={stripKey(now)} marks={marks} picked={day} onPick={(d) => { haptic(); setDay(d); setAdding(false); }} />
-      </div></div>
-      <div className="mt-3 flex flex-col gap-2">
-        {list.map((p) => <EventRow key={p.id} color={platformColor[p.platform]} title={p.title} sub={`${p.platform} · ${showTime(p.time)}`}
-          right={<button type="button" aria-label="Remove post" onClick={() => remove(p.id)} className="grid h-8 w-8 place-items-center rounded-full text-muted-foreground hover:bg-muted"><X className="h-3.5 w-3.5" /></button>} />)}
-        {!list.length && !adding && <p className="py-2 text-center text-[12.5px] text-muted-foreground">{past ? "Nothing was planned for this day." : "Nothing planned. A short post keeps leads coming."}</p>}
-      </div>
-      <AnimatePresence initial={false} mode="wait">
-        {adding ? (
-          <motion.div key="f" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-            <div className="mt-4 space-y-4 px-px pb-px">
-              <Label group label="Where"><Chips items={(Object.keys(platformColor) as Platform[]).map((pl) => ({ id: pl, label: <><span className="h-2 w-2 rounded-full" style={{ background: platformColor[pl] }} />{pl}</> }))} value={platform} onChange={setPlatform} /></Label>
-              <Label label="What will you post?"><input autoFocus value={title} maxLength={300} onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="Before and after of a recent project" className={fieldCls} /></Label>
-              <Label label="Time"><input type="time" value={time} onChange={(e) => setTime(e.target.value || "10:00")} className={fieldCls} /></Label>
-              <div className="flex gap-2"><GhostBtn onClick={() => setAdding(false)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn onClick={add} disabled={title.trim().length < 3}><Check className="h-4 w-4" strokeWidth={3} /> Plan it</InkBtn></div>
-            </div>
-          </motion.div>
-        ) : !past && (
-          <motion.button key="b" initial={{ opacity: 0 }} animate={{ opacity: 1 }} whileTap={{ scale: 0.97 }} onClick={() => setAdding(true)} className="gloss-btn mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-full text-[13px] font-medium"><Plus className="h-4 w-4" />Plan a post for this day</motion.button>
-        )}
-      </AnimatePresence>
-    </Widget>
   );
 }
 

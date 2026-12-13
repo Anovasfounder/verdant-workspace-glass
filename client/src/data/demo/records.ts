@@ -10,7 +10,7 @@ import type { ClientDoc } from "../documents";
 import type { FDoc } from "../freelancerDocs";
 import type { ActionItem, Notice, Stat } from "../home";
 import type { Lead } from "../leads";
-import type { Post, ReviewAsk, Testimonial } from "../marketing";
+import type { MonthActual, ReviewAsk, Testimonial, Workboard } from "../marketing";
 import type { ClientRequest, Payment, PayMethod, SentItem, Withdrawal } from "../money";
 import type { Commitments, ProjectFull } from "../projects";
 import { roles, type Member } from "../team";
@@ -310,12 +310,40 @@ export const publicPage = {
   services: ["Online stores", "Brand sites", "Web apps"],
   rating: 4.9, reviews: 12, views: 214, enquiries: 9, viewsTrend: [12, 18, 25, 30, 22, 41, 66],
 };
-// Keys are month index * 100 + day (Nov = 10, Dec = 11), matching WeekCalendar.
-export const postsSeed: Record<number, Post[]> = {
-  1030: [{ id: "p1", platform: "LinkedIn", title: "Case study: Asha Foods online store", time: "09:00 AM" }],
-  1102: [{ id: "p2", platform: "Instagram", title: "Before / after: Bloom Café logo", time: "06:30 PM" }],
-  1104: [{ id: "p3", platform: "LinkedIn", title: "3 things to fix before you launch a store", time: "10:00 AM" }, { id: "p4", platform: "Website", title: "New portfolio piece: Joshi Exports", time: "12:00 PM" }],
-  1108: [{ id: "p5", platform: "Instagram", title: "Reel: a product page in 60 seconds", time: "07:00 PM" }],
+export const marketingBoard: Workboard = {
+  posts: [
+    { id: "p1", platform: "LinkedIn", format: "Post", goal: "Show work", status: "scheduled", title: "Case study: Asha Foods online store", day: "2026-11-30", time: "09:00", notes: "Problem, what we built, one number from the first week." },
+    { id: "p2", platform: "Instagram", format: "Carousel", goal: "Show work", status: "editing", title: "Before / after: Bloom Café logo", day: "2026-12-02", time: "18:30" },
+    { id: "p3", platform: "LinkedIn", format: "Article", goal: "Build trust", status: "script", title: "3 things to fix before you launch a store", day: "2026-12-04", time: "10:00", notes: "1. Delivery pincodes\n2. Product photos\n3. Return policy" },
+    { id: "p4", platform: "Website", format: "Post", goal: "Show work", status: "scheduled", title: "New portfolio piece: Joshi Exports", day: "2026-12-04", time: "12:00" },
+    { id: "p5", platform: "Instagram", format: "Reel", goal: "Grow audience", status: "production", title: "Reel: a product page in 60 seconds", day: "2026-12-08", time: "19:00" },
+    { id: "p6", platform: "YouTube", format: "Video", goal: "Get leads", status: "idea", title: "What a store really costs in India", day: "", time: "10:00" },
+    { id: "p7", platform: "Email", format: "Newsletter", goal: "Sell a service", status: "idea", title: "Year-end offer for past clients", day: "", time: "10:00" },
+    { id: "p8", platform: "Instagram", format: "Reel", goal: "Get leads", status: "published", title: "Why your checkout loses buyers", day: "2026-11-18", time: "19:00", views: 4200, leads: 3 },
+    { id: "p9", platform: "LinkedIn", format: "Post", goal: "Build trust", status: "published", title: "How we price a brand site", day: "2026-11-11", time: "09:00", views: 1850, leads: 2 },
+  ],
+  ads: [
+    { id: "a1", name: "Store launch leads", platform: "Meta", objective: "Leads", status: "running", budget: 500, spend: 7200, clicks: 410, leads: 14, start: "2026-11-16", end: "", audience: "D2C founders, Pune and Mumbai, 25–45", copy: "Your store, live in 4 weeks.", notes: "" },
+    { id: "a2", name: "Search: website designer Pune", platform: "Google", objective: "Traffic", status: "paused", budget: 300, spend: 3100, clicks: 190, leads: 4, start: "2026-10-05", end: "2026-11-05", audience: "Searches in Pune", copy: "Websites that bring enquiries.", notes: "Pause until the landing page is faster." },
+  ],
+  goals: [
+    { id: "2026-12", revenue: 150000, leads: 20, posts: 8, note: "Push the year-end offer" },
+    { id: "2026-11", revenue: 120000, leads: 15, posts: 8, note: "" },
+    { id: "2026-10", revenue: 100000, leads: 12, posts: 6, note: "" },
+  ],
+  playbook: {
+    audience: "Owner-run Indian brands doing ₹10–80L a year, selling on Instagram or WhatsApp.",
+    problem: "Orders arrive in DMs and get lost. They want a store but fear it will be slow and costly.",
+    offer: "An online store in 4 weeks, from ₹45,000, with payments, shipping and one hour of training.",
+    voice: "Plain and friendly. Show the work, skip the jargon.",
+    pillars: "Client work\nStore advice\nBehind the scenes",
+    links: [{ id: "l1", label: "Portfolio", url: "https://arjun.studio" }],
+  },
+};
+/** Sample results for the goal months (the demo's leads and payments aren't dated). */
+export const marketingActuals: Record<string, MonthActual> = {
+  "2026-11": { revenue: 132500, leads: 17, posts: 7 },
+  "2026-10": { revenue: 91000, leads: 12, posts: 6 },
 };
 
 export const testimonials: Testimonial[] = [

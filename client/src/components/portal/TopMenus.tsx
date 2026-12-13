@@ -293,7 +293,7 @@ export function NewMenu() {
     { Icon: FileText, label: "New proposal", hint: "Lee prices it from a one-line brief", sheet: "documents", want: "new-proposal", show: can("documents") },
     { Icon: Receipt, label: "New invoice", hint: "Client pays by UPI from the link", sheet: "documents", want: "new-invoice", show: can("documents") },
     { Icon: Briefcase, label: "Add client", hint: "Profile, billing and portal login", sheet: "clients", want: "new-client", show: can("clients") },
-    { Icon: Sparkles, label: "Schedule a post", hint: "Plan this week's marketing", sheet: "marketing", show: can("marketing") },
+    { Icon: Sparkles, label: "Schedule a post", hint: "Plan this week's marketing", sheet: "marketing", want: "new-post", show: can("marketing") },
   ].filter((r) => r.show);
   return (
     <div className="relative">

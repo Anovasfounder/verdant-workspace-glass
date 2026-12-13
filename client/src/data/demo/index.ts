@@ -18,7 +18,7 @@ export const demoWorkspace: WorkspaceData = {
   threads: r.threadsSeed,
   leads: r.leadsSeed,
   documents: r.fdocsSeed,
-  marketing: { page: r.publicPage, posts: r.postsSeed, testimonials: r.testimonials, reviewAsks: r.reviewAsks },
+  marketing: { page: r.publicPage, board: r.marketingBoard, actuals: r.marketingActuals, testimonials: r.testimonials, reviewAsks: r.reviewAsks },
   money: { methods: r.methods, revenue: r.revenue, funds: r.funds, requests: r.requests, sent: r.sent, payments: r.payments, withdrawals: r.withdrawals },
   client: {
     user: { ...r.clientUser, email: "asha@ashafoods.in", logo: "/demo/studio-logo.svg" },

@@ -44,12 +44,8 @@ const layouts: Record<string, () => ReactNode> = {
   </>),
   marketing: () => (<>
     <Head />
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3">
-      <Card c="h-80"><div className="flex gap-3"><div className="h-16 w-16 rounded-[22px] bg-skeleton" /><div className="flex-1 space-y-2"><B c="h-4 w-1/2" /><B c="h-3 w-3/4" /></div></div><B c="h-20 w-full" /><B c="h-11 w-full" /></Card>
-      <Card c="h-80"><B c="h-4 w-1/2" />{[90, 80, 60, 40, 25].map((w) => <div key={w} style={{ width: `${w}%` }}><B c="h-7" /></div>)}</Card>
-      <Card c="h-80"><B c="h-6 w-1/2" /><B c="h-3 w-1/3" /><div className="h-24 rounded-[22px] bg-skeleton-2" /><B c="h-12 w-full" /></Card>
-    </div>
-    <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-3"><Card c="h-64 lg:col-span-2"><Grid n={3} c="grid-cols-3" item="h-32" /></Card><Card c="h-64"><B c="h-10 w-full" /><B c="h-16 w-full" /></Card></div>
+    <div className="mb-5 h-11 w-full max-w-md rounded-full bg-skeleton" />
+    <Card c="h-[520px]"><B c="h-10 w-full" /><Grid n={4} c="grid-cols-2 lg:grid-cols-4" item="h-64" /></Card>
   </>),
   clients: () => (<><Head button /><Card c="h-24" /><Grid n={6} c="mt-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" item="h-56" /></>),
   documents: () => (<>

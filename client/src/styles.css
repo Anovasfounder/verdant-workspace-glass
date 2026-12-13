@@ -379,7 +379,7 @@ select.form-field {
   --money-green: oklch(0.86 0.17 140);
   --money-ink: oklch(0.36 0.11 145);
 }
-@source inline("tag-sky tag-lime tag-mint tag-peach tag-lilac");
+@source inline("tag-sky tag-lime tag-mint tag-peach tag-lilac tag-rose");
 @utility leather {
   background-image: var(--grain), radial-gradient(120% 80% at 30% 0%, oklch(0.32 0.008 260), var(--leather) 60%, oklch(0.14 0.005 260));
   background-size: 160px 160px, cover;
@@ -406,6 +406,7 @@ select.form-field {
 @utility tag-mint { background-image: linear-gradient(180deg, oklch(0.95 0.06 160), oklch(0.89 0.09 160)); color: oklch(0.5 0.12 160); }
 @utility tag-peach { background-image: linear-gradient(180deg, oklch(0.96 0.06 75), oklch(0.9 0.11 70)); color: oklch(0.6 0.15 55); }
 @utility tag-lilac { background-image: linear-gradient(180deg, oklch(0.95 0.04 300), oklch(0.89 0.08 300)); color: oklch(0.52 0.17 300); }
+@utility tag-rose { background-image: linear-gradient(180deg, oklch(0.95 0.035 15), oklch(0.89 0.07 15)); color: oklch(0.54 0.18 18); }
 
 /* Top notch (dynamic-island style, hangs from the top edge) */
 @utility notch {
@@ -1011,6 +1012,7 @@ svg.lucide:is([stroke-width="2.5"], [stroke-width="2.6"], [stroke-width="3"], [s
 .dark .tag-mint { background-image: linear-gradient(180deg, oklch(0.38 0.08 160), oklch(0.31 0.07 160)); color: oklch(0.86 0.13 160); }
 .dark .tag-peach { background-image: linear-gradient(180deg, oklch(0.42 0.09 65), oklch(0.34 0.08 60)); color: oklch(0.88 0.12 70); }
 .dark .tag-lilac { background-image: linear-gradient(180deg, oklch(0.37 0.08 300), oklch(0.3 0.08 300)); color: oklch(0.85 0.11 300); }
+.dark .tag-rose { background-image: linear-gradient(180deg, oklch(0.39 0.09 18), oklch(0.32 0.08 18)); color: oklch(0.85 0.1 18); }
 .dark .notch { box-shadow: inset 0 -1px 0 oklch(1 0 0 / 0.14), 0 14px 30px -14px oklch(0 0 0 / 0.8); }
 .dark .widget { background: linear-gradient(180deg, oklch(0.2 0.004 286), oklch(0.178 0.004 286)); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.06), inset 0 1px 0 oklch(1 0 0 / 0.08), 0 18px 40px -26px oklch(0 0 0 / 0.85); }
 .dark .widget-inner { background: var(--surface); box-shadow: 0 0 0 1px oklch(1 0 0 / 0.06), inset 0 1px 0 oklch(1 0 0 / 0.05), 0 8px 18px -14px oklch(0 0 0 / 0.7); }
