@@ -43,14 +43,18 @@ const RIYA: Key[] = [[0, 640, 610], [600, 640, 610], [1600, 695, 348], [1900, 69
 const ASHA: Key[] = [[0, 1010, 640], [6600, 1010, 640], [7600, 913, 459], [7900, 913, 459], [9100, 1049, 459], [9500, 1049, 459], [10400, 1000, 600]];
 const CLICKS: { at: number; who: "riya" | "asha" }[] = [{ at: 1700, who: "riya" }, { at: 5700, who: "riya" }, { at: 7800, who: "asha" }];
 
-function Cursor({ x, y, name, tone, show, click }: { x: number; y: number; name: string; tone: string; show: boolean; click: number | null }) {
+/** A modern multiplayer cursor: a rounded pointer in the person's colour with a squared name tag. It squishes on press. */
+function Cursor({ x, y, name, tone, show, click, down }: { x: number; y: number; name: string; tone: string; show: boolean; click: number | null; down: boolean }) {
   return (
-    <div className="pointer-events-none absolute left-0 top-0 z-30 transition-opacity duration-300" style={{ transform: `translate3d(${x}px,${y}px,0)`, opacity: show ? 1 : 0 }}>
+    <div className="ql-cursor pointer-events-none absolute left-0 top-0 z-30 transition-opacity duration-300" data-down={down}
+      style={{ transform: `translate3d(${x}px,${y}px,0)`, opacity: show ? 1 : 0, ["--c" as string]: tone }}>
       {click !== null && <span key={click} className="ql-click" />}
-      <svg width="22" height="24" viewBox="0 0 22 24" className="-ml-[3px] -mt-[2px] drop-shadow-[0_3px_6px_rgb(0_0_0/0.35)]">
-        <path d="M3 2 L3 19 L7.6 14.8 L10.7 21.6 L13.8 20.2 L10.8 13.6 L17 13.4 Z" fill="#0d1210" stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />
+      <svg width="26" height="26" viewBox="0 0 24 24" className="ql-cursor-arrow -ml-[5px] -mt-[3px] drop-shadow-[0_4px_8px_rgb(0_0_0/0.35)]">
+        <path d="M5.5 3.2c0-.9 1-1.4 1.7-.8l13.4 11.1c.7.6.3 1.8-.7 1.8h-5.6c-.5 0-.9.2-1.2.6l-3.6 4.6c-.6.8-1.9.4-1.9-.6L5.5 3.2z" fill={tone} stroke="#0b1a12" strokeWidth="1.5" strokeLinejoin="round" />
       </svg>
-      <span className="absolute left-4 top-5 whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold shadow-[0_6px_14px_-6px_rgb(0_0_0/0.5)]" style={{ background: tone, color: "#0b1a12" }}>{name}</span>
+      <span className="ql-cursor-tag absolute left-[18px] top-[20px] flex h-6 items-center gap-1.5 whitespace-nowrap rounded-[7px] pl-1.5 pr-2 text-[12px] font-semibold text-[#0b1a12] shadow-[inset_0_1px_0_rgb(255_255_255/0.6),0_0_0_1px_rgb(11_26_18/0.25),0_8px_16px_-8px_rgb(0_0_0/0.55)]" style={{ background: tone }}>
+        <span className="grid h-4 w-4 place-items-center rounded-[4px] bg-[#0b1a12] text-[9px] font-bold text-white">{name[0]}</span>{name}
+      </span>
     </div>
   );
 }
@@ -74,7 +78,7 @@ function Stage({ t }: { t: number }) {
   const fade = 1 - seg(t, 13600, 14400) + seg(t, 14600, 15000);
 
   return (
-    <div className="ql-stage" style={{ opacity: Math.min(1, fade) }}>
+    <div className="ql-stage text-[var(--l-ink)]" style={{ opacity: Math.min(1, fade) }}>
       {/* ---------- The dashboard window ---------- */}
       <div className="ql-win absolute left-0 top-[30px] h-[600px] w-[820px] overflow-hidden rounded-[26px]">
         <div className="flex h-10 items-center gap-2 border-b border-black/[0.06] bg-white/70 px-4">
@@ -202,8 +206,8 @@ function Stage({ t }: { t: number }) {
         </div>
       </div>
 
-      <Cursor x={riya.x} y={riya.y} name="Riya" tone="#e2ff7a" show click={click("riya")} />
-      <Cursor x={asha.x} y={asha.y} name="Asha · client" tone="#d9ccff" show={t >= 6500 && t < 12000} click={click("asha")} />
+      <Cursor x={riya.x} y={riya.y} name="Riya" tone="#e2ff7a" show click={click("riya")} down={CLICKS.some((c) => c.who === "riya" && t >= c.at - 120 && t < c.at + 140)} />
+      <Cursor x={asha.x} y={asha.y} name="Asha · client" tone="#d9ccff" show={t >= 6500 && t < 12000} click={click("asha")} down={t >= 7700 && t < 9150} />
     </div>
   );
 }
@@ -242,7 +246,7 @@ export function Showcase() {
 
   // Phones: zoom in and let a camera follow the action (laptop → phone → the money landing).
   const narrow = boxW < 900;
-  const zoom = narrow ? Math.min(1, boxW / 600) : Math.min(1.25, boxW / W);
+  const zoom = narrow ? Math.min(1, boxW / 600) : Math.min(1.1, boxW / W);
   const focus = t < 6000 ? 600 : t < 9700 ? 980 : 430;
   const camX = narrow ? Math.max(boxW - W * zoom, Math.min(0, boxW / 2 - focus * zoom)) : (boxW - W * zoom) / 2;
 
@@ -250,15 +254,15 @@ export function Showcase() {
 
   return (
     <div id="watch" className="ql-wrap ql-pad scroll-mt-10">
-      <SectionHead dark center eyebrow="Watch it work" title="Invoice sent." accent="Paid in a minute." lead="Make it, send it on WhatsApp, and your client pays from their portal. Here's the whole loop, running on its own." className="mx-auto" />
+      <SectionHead center eyebrow="Watch it work" title="Invoice sent." accent="Paid in a minute." lead="Send it on WhatsApp. Your client pays from their portal." className="mx-auto" />
 
-      <div ref={box} className="relative mx-auto mt-16 w-full max-w-[1400px] overflow-hidden" style={{ height: H * zoom }}>
+      <div ref={box} className="relative mx-auto mt-12 w-full max-w-[1240px] overflow-hidden" style={{ height: H * zoom }}>
         <div className="absolute left-0 top-0 transition-transform duration-[900ms] ease-[cubic-bezier(0.65,0,0.35,1)]" style={{ width: W, height: H, transform: `translateX(${camX}px) scale(${zoom})`, transformOrigin: "0 0" }}>
           <Stage t={t} />
         </div>
       </div>
 
-      <div className="ql-steps mx-auto mt-10 flex max-w-[640px] gap-2 rounded-full bg-white/[0.06] p-1.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]" role="group" aria-label="Demo steps">
+      <div className="ql-steps mx-auto mt-8 flex max-w-[640px] gap-2 rounded-full bg-white/[0.06] p-1.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]" role="group" aria-label="Demo steps">
         {STEPS.map((s, i) => {
           const end = STEPS[i + 1]?.at ?? 13600;
           const fill = i < step ? 1 : i === step ? seg(t, s.at, end) : 0;

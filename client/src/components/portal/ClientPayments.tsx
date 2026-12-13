@@ -110,7 +110,7 @@ function PayWidget({ via, setVia, state, confirming, onPay }: { via: PayVia; set
             <div className="mt-4 rounded-[20px] bg-muted/60 px-4 py-2">
               {[["Name", payeeBank.name], ["Account", payeeBank.account], ["IFSC", payeeBank.ifsc], ["Reference", req.invoice]].map(([k, v]) => (
                 <div key={k} className="flex items-center gap-2 py-1.5">
-                  <span className="w-20 shrink-0 text-[12px] text-muted-foreground">{k}</span><span className="min-w-0 flex-1 truncate font-mono text-[12.5px]">{v}</span>
+                  <span className="w-20 shrink-0 text-[12px] text-muted-foreground">{k}</span><span className="min-w-0 flex-1 truncate tabular-nums text-[12.5px]">{v}</span>
                   <motion.button whileTap={{ scale: 0.85 }} onClick={() => copy(k!, v!)} aria-label={`Copy ${k}`} className="gloss-btn grid h-8 w-8 place-items-center rounded-full">{copied === k ? <Check className="h-3.5 w-3.5 text-primary" strokeWidth={3} /> : <Copy className="h-3.5 w-3.5" />}</motion.button>
                 </div>
               ))}
@@ -208,7 +208,7 @@ function ReceiptPrinter() {
           <AnimatePresence initial={false}>
             {open && (
               <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={{ duration: 0.9, ease: [0.3, 0.7, 0.2, 1] }}>
-                <div className="paper-thumb receipt-edge rounded-none px-4 pb-6 pt-5 font-mono text-[12px]">
+                <div className="paper-thumb receipt-edge rounded-none px-4 pb-6 pt-5 tabular-nums text-[12px]">
                   <p className="text-center text-[11px] uppercase tracking-[0.2em] text-muted-foreground">{project.freelancer}</p>
                   <p className="text-center text-[10.5px] text-muted-foreground">GSTIN {project.gstin}</p>
                   <div className="my-3 border-t border-dashed border-border" />
@@ -381,7 +381,7 @@ function PortalPayments({ docs }: { docs: PDoc[] }) {
                 {methods.map((m) => (
                   <li key={m.id} className="py-2.5">
                     <p className="type-footnote text-muted-foreground">{m.kind === "bank" ? "Bank transfer" : m.kind === "qr" ? "QR" : "UPI"}{m.label ? ` · ${m.label}` : ""}</p>
-                    <p className="type-subhead break-all font-mono">{m.detail}</p>
+                    <p className="type-subhead break-all tabular-nums">{m.detail}</p>
                   </li>
                 ))}
               </ul>

@@ -73,7 +73,7 @@ export function SystemPage() {
             {deploys.map((d) => (
               <li key={d.id} className="flex items-center gap-3 border-b border-[var(--hairline)] py-2.5 last:border-0">
                 <GitCommitHorizontal className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 flex-1"><span className="type-callout block truncate">{d.msg}</span><span className="type-footnote block font-mono text-muted-foreground">{d.sha} · {d.at}</span></span>
+                <span className="min-w-0 flex-1"><span className="type-callout block truncate">{d.msg}</span><span className="type-footnote block tabular-nums text-muted-foreground">{d.sha} · {d.at}</span></span>
                 <span className="type-footnote inline-flex items-center gap-1.5 font-medium">
                   {d.ok ? <CircleCheck className="h-4 w-4" style={{ color: "var(--good)" }} /> : <CircleX className="h-4 w-4" style={{ color: "var(--crit)" }} />}{d.ok ? "Ready" : "Failed"}
                 </span>

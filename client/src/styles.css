@@ -82,7 +82,7 @@
   --color-pane: var(--pane);
   --color-skeleton: var(--skeleton);
   --color-skeleton-2: var(--skeleton-2);
-  --font-sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Geist", "Helvetica Neue", sans-serif;
+  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif; /* one family on every device and page (DESIGN_SYSTEM.md §2) */
 }
 
 :root {
@@ -1251,7 +1251,7 @@ html.theme-fade :is(*, *::before, *::after) { transition: background-color 0.45s
   background: linear-gradient(180deg, var(--g-a), var(--g-b)); }
 .env-card { position: absolute; left: 9%; right: 9%; top: 5%; height: 60%; z-index: 1; padding: 12px 16px; border-radius: 16px;
   background: oklch(0.995 0 0); box-shadow: 0 0 0 1px oklch(0.2 0 0 / 0.05), 0 8px 18px -10px oklch(0.2 0 0 / 0.3); }
-.env-script { font-family: "Snell Roundhand", "Apple Chancery", "Segoe Script", "Brush Script MT", cursive; font-size: 36px; line-height: 1; color: var(--g-c); letter-spacing: 0; }
+.env-script { font-family: var(--font-sans); font-weight: 600; font-size: 32px; line-height: 1; color: var(--g-c); letter-spacing: -0.03em; }
 .env-line { margin-top: 6px; font-size: 12.5px; line-height: 1.35; color: oklch(0.36 0.01 260); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .env-front { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; z-index: 2; display: flex; align-items: flex-end; justify-content: center; padding: 0 16px 16px; overflow: hidden; border-radius: 26px;
   background: radial-gradient(120% 80% at 30% 0%, oklch(1 0 0 / 0.45), transparent 60%), linear-gradient(180deg, var(--g-a), var(--g-b) 70%, var(--g-c));
@@ -1309,7 +1309,7 @@ html.theme-fade :is(*, *::before, *::after) { transition: background-color 0.45s
 .kit-folder { position: relative; }
 .kit-folder-back { position: absolute; inset: 0 0 3% 0; border-radius: 22px; background: linear-gradient(160deg, oklch(0.8 0.17 128), oklch(0.6 0.16 136)); }
 .kit-folder-code { position: absolute; right: 0; top: -9%; width: 32%; height: 14%; display: flex; align-items: flex-start; justify-content: center; padding-top: 2.2%; border-radius: 16px 16px 0 0;
-  background: oklch(0.76 0.17 129); color: oklch(0.99 0.02 120); font-family: ui-serif, Georgia, serif; font-weight: 600; font-size: clamp(13px, 2.4vw, 20px); letter-spacing: 0.02em; }
+  background: oklch(0.76 0.17 129); color: oklch(0.99 0.02 120); font-weight: 600; font-size: clamp(13px, 2.4vw, 20px); font-feature-settings: "tnum"; letter-spacing: 0; }
 .kit-folder-tab { position: absolute; left: 0; top: 4%; width: 46%; height: 10%; border-radius: 14px 18px 0 0; background: oklch(0.965 0.045 112); }
 .kit-folder-front { position: absolute; inset: 9% 0 0 0; overflow: hidden; border-radius: 0 22px 22px 22px; color: oklch(0.26 0.06 140);
   background: radial-gradient(80% 90% at 0% 100%, oklch(0.99 0.01 110), transparent 62%), linear-gradient(132deg, oklch(0.965 0.045 112), oklch(0.91 0.15 122) 52%, oklch(0.8 0.18 128));

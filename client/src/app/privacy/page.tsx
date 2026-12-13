@@ -1,0 +1,108 @@
+import Link from "next/link";
+import { LegalPage } from "@/components/landing/Legal";
+
+export const metadata = {
+  title: "Privacy · Quicklee",
+  description: "What Quicklee collects, why, who processes it, and the choices you have.",
+};
+
+/*
+ * Written to match how the app works today (see CLAUDE.md). When a processor, cookie or data
+ * flow changes, change this page in the same commit. Have it reviewed by a lawyer before launch.
+ */
+export default function Page() {
+  return (
+    <LegalPage
+      title="Privacy policy"
+      updated="13 December 2026"
+      intro="Quicklee holds your client work, so we keep as little as we can, never sell it, and lock chats so even we can't read them."
+    >
+      <h2>Who we are</h2>
+      <p>
+        Quicklee is a workspace for freelancers and studios, made in India. In this policy, “we” means Quicklee, “you” means the
+        freelancer or studio with an account, and “your clients” means the people you invite to a client portal.
+      </p>
+      <p>
+        For the client work you put into Quicklee, you decide what goes in and why; we process it for you, to run the service.
+        For your account itself, we are responsible for it.
+      </p>
+
+      <h2>What we collect</h2>
+      <ul>
+        <li><strong>Account.</strong> Your name, email address and sign-in details, and your studio’s brand name and logo if you add them.</li>
+        <li><strong>Your work.</strong> Clients, projects, leads, documents, meetings, to-dos, invoices and payment records you create, and files you upload.</li>
+        <li><strong>Messages.</strong> Chats with clients and teammates, stored end-to-end encrypted (see below).</li>
+        <li><strong>Client portal devices.</strong> When a client opens a portal link, a record of that device and whether you allowed it. We store a hash of the device secret, never the secret itself.</li>
+        <li><strong>Connections.</strong> If you connect Google or Zoom, the access tokens they give us, encrypted at rest, used only to create and cancel the meetings you book.</li>
+        <li><strong>Waitlist.</strong> If you join the waitlist, your email address and the details you choose to give.</li>
+        <li><strong>Technical data.</strong> IP address and basic request data, used to keep the service secure and to apply rate limits.</li>
+      </ul>
+      <p>We don’t run advertising, ad trackers or third-party analytics on Quicklee.</p>
+
+      <h2>Chats are end-to-end encrypted</h2>
+      <p>
+        Messages and chat attachments are encrypted in the browser before they’re sent. The keys stay on the devices in the
+        conversation. Our servers store only sealed messages and can’t read them. If every device that holds a key is lost, those
+        messages can’t be recovered.
+      </p>
+
+      <h2>Lee, the assistant</h2>
+      <p>
+        When you ask Lee something, we send your question and a short text summary of what you can already see in Quicklee
+        (for example clients, upcoming meetings, amounts due and unread counts) to Google’s Gemini service to write the answer.
+        Chat message text is never sent to Lee. Lee only proposes actions; nothing happens until you confirm it.
+      </p>
+      <p>
+        While Quicklee is in early access, Lee may run on Gemini’s free tier, where Google may use prompts to improve its
+        products. Don’t ask Lee about anything you wouldn’t want processed that way. We’ll update this page when that changes.
+      </p>
+
+      <h2>Who processes data for us</h2>
+      <ul>
+        <li><strong>Supabase.</strong> Sign-in, and storage for project files.</li>
+        <li><strong>Neon.</strong> The database for your workspace.</li>
+        <li><strong>Vercel.</strong> Hosting for the app.</li>
+        <li><strong>Google.</strong> Gemini for Lee, Google Calendar and Meet if you connect them, and Google Fonts for the typeface.</li>
+        <li><strong>Zoom.</strong> Meetings, if you connect it.</li>
+      </ul>
+      <p>These providers may store or process data outside India. We don’t sell personal data or share it for anyone’s marketing.</p>
+
+      <h2>Cookies and local storage</h2>
+      <ul>
+        <li><strong>Sign-in cookies</strong> keep you signed in.</li>
+        <li><strong>A device cookie</strong> (<code>ql_device</code>, httpOnly) remembers a client’s approved browser for their portal.</li>
+        <li><strong>Local storage</strong> remembers preferences such as light or dark theme and which tips you’ve seen, and keeps some sections of the workspace in your browser while they move to the database.</li>
+      </ul>
+      <p>We don’t use advertising or tracking cookies, so there’s no cookie banner.</p>
+
+      <h2>Who can see what</h2>
+      <p>
+        Everything in your workspace is locked to your studio in the database. Teammates see only the sections their role allows.
+        Your clients see only what you share in their portal, and only from devices you’ve approved.
+      </p>
+
+      <h2>How long we keep it</h2>
+      <p>
+        We keep your data while your account is open. Portal device requests expire after 15 minutes, and approved devices after
+        90 days without a visit. Removed files are deleted from storage. When you close your account we delete your workspace,
+        apart from anything the law requires us to keep, such as billing records.
+      </p>
+
+      <h2>Your choices</h2>
+      <p>
+        You can see, correct, export or delete your data, withdraw consent, or ask us questions about it. Contact us from{" "}
+        <strong>Settings → Support</strong> in the app. If your clients ask about data you hold about them, we’ll help you answer.
+        If you’re unhappy with our answer, you can complain to the data protection authority where you live.
+      </p>
+
+      <h2>Children</h2>
+      <p>Quicklee is for businesses and isn’t meant for anyone under 18.</p>
+
+      <h2>Changes</h2>
+      <p>
+        If we change this policy in a way that matters, we’ll tell you in the app before it applies. See also our{" "}
+        <Link href="/terms">terms of service</Link>.
+      </p>
+    </LegalPage>
+  );
+}

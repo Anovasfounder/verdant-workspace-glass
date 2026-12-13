@@ -96,7 +96,7 @@
 /* ---------- Till roll (today's charges as a receipt) ---------- */
 .till {
   background: var(--surface);
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-feature-settings: "tnum";
   box-shadow: 0 0 0 1px var(--hairline), 0 18px 40px -24px oklch(0.2 0 0 / 0.35);
 }
 .dark .till { background: oklch(0.93 0.004 90); color: oklch(0.2 0.004 260); }

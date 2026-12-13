@@ -24,6 +24,14 @@ breakpoint-by-breakpoint font sizes to fake this.
 
 ## 2. Typography
 
+### One family
+
+**Geist, everywhere**: the workspace, the client portal, the founder console, the landing page, the legal pages, links, buttons and headings (`--font-sans` in `styles.css`; loaded in `app/layout.tsx`). It is set first on every device, so Apple devices don't fall back to SF Pro.
+
+- No serif, script or monospace in the interface. Emphasis in a heading is a second colour (the landing's `.ql-accent`), never a second typeface.
+- Numbers, codes and amounts use tabular figures (`tabular-nums` or `[font-feature-settings:'tnum']`), not `font-mono`.
+- The only exceptions are the document templates and signatures in `paper.css` (`.doc-serif`, `.doc-script`): they are the client's printed paper, not the interface.
+
 ### Type roles
 
 Use the role class. Don't pick a px size.

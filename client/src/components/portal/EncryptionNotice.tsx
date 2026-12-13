@@ -85,7 +85,7 @@ export function EncryptionNotice({
             <p className="type-footnote font-medium">Security code</p>
             {sec.code ? (
               <p
-                className="mt-2 grid grid-cols-4 gap-x-3 gap-y-1 font-mono text-[13px] tabular-nums tracking-wide"
+                className="mt-2 grid grid-cols-4 gap-x-3 gap-y-1 text-[13px] tabular-nums tracking-wide"
                 aria-label="Security code"
               >
                 {sec.code.map((g, i) => (

@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { Check, Plus } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { plans, yearlySaving, type Cycle } from "@/data/settings";
 import { CtaButton, EASE, Reveal, SectionHead } from "./kit";
@@ -19,14 +19,17 @@ const TRUST: { icon: GlossName; title: string; line: string }[] = [
 export function Trust() {
   return (
     <div id="security" className="ql-wrap ql-pad scroll-mt-10">
-      <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:items-end">
+      <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-end">
         <SectionHead eyebrow="Security" title="Private" accent="by default." lead="Client work is confidential. Quicklee is built that way from the database up." />
-        <div className="grid gap-4 sm:grid-cols-3">
+        {/* Mobile: a bento (one wide card, two halves). Desktop: three across. */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {TRUST.map((t, i) => (
-            <Reveal key={t.title} delay={0.06 * i} className="flex min-h-[280px] flex-col rounded-[30px] bg-white p-7 shadow-[0_0_0_1px_var(--l-hair),0_20px_40px_-30px_rgb(13_18_16/0.3)]">
-              <GlossIcon name={t.icon} className="!h-14 !w-14" />
-              <h3 className="mt-auto text-[21px] font-semibold leading-tight tracking-[-0.03em]">{t.title}</h3>
-              <p className="mt-2.5 text-[15px] leading-snug text-[var(--l-mute)]">{t.line}</p>
+            <Reveal key={t.title} delay={0.06 * i} className={`ql-shell flex ${i === 0 ? "col-span-2 sm:col-span-1" : ""}`} style={{ "--sh-r": "28px", "--sh-p": "6px" } as CSSProperties}>
+              <div className={`ql-inner flex w-full flex-col p-4 sm:min-h-[248px] sm:p-6 ${i === 0 ? "min-h-[168px]" : "min-h-[200px]"}`}>
+                <GlossIcon name={t.icon} className="!h-11 !w-11 sm:!h-12 sm:!w-12" />
+                <h3 className="mt-auto pt-6 text-[17px] font-semibold leading-tight tracking-[-0.025em] sm:text-[19px]">{t.title}</h3>
+                <p className="mt-1.5 text-[13px] leading-snug text-[var(--l-mute)] sm:text-[14px]">{t.line}</p>
+              </div>
             </Reveal>
           ))}
         </div>
@@ -63,33 +66,35 @@ export function Pricing() {
         <Reveal delay={0.12}><CycleSwitch cycle={cycle} setCycle={setCycle} /></Reveal>
       </div>
 
-      <div className="mt-14 grid gap-4 lg:grid-cols-3">
+      <div className="mx-auto mt-12 grid max-w-[1120px] gap-4 lg:grid-cols-3 lg:items-stretch">
         {plans.map((p, i) => {
           const pro = p.id === "pro";
           const price = cycle === "monthly" ? p.monthly : p.yearly;
           return (
-            <Reveal key={p.id} delay={0.06 * i}
-              className={`ql-grain flex flex-col rounded-[34px] p-8 ${pro ? "ql-dk bg-[var(--l-forest)] text-white shadow-[0_40px_80px_-40px_rgb(11_26_18/0.8)]" : "bg-white shadow-[0_0_0_1px_var(--l-hair)]"}`}>
-              <div className="flex items-center justify-between">
-                <h3 className="text-[22px] font-semibold tracking-[-0.03em]">{p.name}</h3>
-                {pro && <span className="ql-tag">Recommended</span>}
-              </div>
-              <p className={`mt-1 text-[15px] ${pro ? "text-white/55" : "text-[var(--l-mute)]"}`}>{p.tag}</p>
-              <p className="mt-8 flex items-baseline gap-1.5">
-                <motion.span key={`${p.id}-${cycle}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }}
-                  className={`ql-num text-[56px] font-semibold leading-none tracking-[-0.05em] ${pro ? "text-[var(--l-spark)]" : ""}`}>{inr(price)}</motion.span>
-                <span className={`text-[15px] ${pro ? "text-white/55" : "text-[var(--l-mute)]"}`}>{price ? (cycle === "monthly" ? "/ month" : "/ year") : "forever"}</span>
-              </p>
-              <ul className={`mt-8 flex flex-col gap-3 border-t pt-6 text-[15px] ${pro ? "border-white/10" : "border-[var(--l-hair)]"}`}>
-                {p.features.map((f) => (
-                  <li key={f} className="flex items-start gap-2.5">
-                    <Check className={`mt-0.5 h-4 w-4 shrink-0 ${pro ? "text-[var(--l-mint)]" : "text-[var(--l-green)]"}`} />{f}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-auto pt-10">
-                {pro ? <CtaButton className="w-full justify-between">Start with Pro</CtaButton>
-                  : <Link href="/signup" className="ql-ghost ql-ghost-light w-full justify-center !bg-[var(--l-bg)]">{p.monthly ? `Start with ${p.name}` : "Start free"}</Link>}
+            /* Double border, like the app's .widget: a shell with an inset card. Pro gets a lit rim. */
+            <Reveal key={p.id} delay={0.06 * i} className={`ql-shell flex ${pro ? "ql-shell-pro lg:-my-3" : ""}`} style={{ "--sh-r": "32px", "--sh-p": pro ? "5px" : "7px" } as CSSProperties}>
+              <div className={`ql-grain flex w-full flex-col p-6 sm:p-7 ${pro ? "ql-inner-pro ql-dk rounded-[27px]" : "ql-inner"}`}>
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[20px] font-semibold tracking-[-0.03em]">{p.name}</h3>
+                  {pro && <span className="ql-tag">Recommended</span>}
+                </div>
+                <p className={`mt-1 text-[14px] ${pro ? "text-white/55" : "text-[var(--l-mute)]"}`}>{p.tag}</p>
+                <p className="mt-7 flex items-baseline gap-1.5">
+                  <motion.span key={`${p.id}-${cycle}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }}
+                    className={`ql-num text-[46px] font-semibold leading-none tracking-[-0.05em] ${pro ? "bg-[linear-gradient(180deg,#f4ffd0,#b8f5cf)] bg-clip-text text-transparent" : ""}`}>{inr(price)}</motion.span>
+                  <span className={`text-[14px] ${pro ? "text-white/55" : "text-[var(--l-mute)]"}`}>{price ? (cycle === "monthly" ? "/ month" : "/ year") : "forever"}</span>
+                </p>
+                <ul className={`mt-7 flex flex-col gap-2.5 border-t pt-5 text-[14px] ${pro ? "border-white/10 text-white/85" : "border-[var(--l-hair)]"}`}>
+                  {p.features.map((f) => (
+                    <li key={f} className="flex items-start gap-2.5">
+                      <Check className={`mt-0.5 h-4 w-4 shrink-0 ${pro ? "text-[var(--l-mint)]" : "text-[var(--l-green)]"}`} />{f}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-auto pt-8">
+                  {pro ? <CtaButton className="w-full justify-between">Start with Pro</CtaButton>
+                    : <Link href="/signup" className="ql-ghost ql-ghost-light w-full justify-center !bg-[var(--l-bg)]">{p.monthly ? `Start with ${p.name}` : "Start free"}</Link>}
+                </div>
               </div>
             </Reveal>
           );
@@ -114,16 +119,16 @@ const FAQ = [
 export function Faq() {
   return (
     <div id="faq" className="ql-wrap ql-pad scroll-mt-10">
-      <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr]">
+      <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr]">
         <SectionHead eyebrow="FAQ" title="Good" accent="questions." />
         <Reveal delay={0.1} className="flex flex-col">
           {FAQ.map(([q, a]) => (
             <details key={q} className="ql-faq group border-b border-[var(--l-hair)] first:border-t">
-              <summary className="flex items-center justify-between gap-6 py-6 text-[clamp(18px,1.5vw,22px)] font-semibold tracking-[-0.025em]">
+              <summary className="flex items-center justify-between gap-6 py-5 text-[clamp(17px,1.4vw,20px)] font-semibold tracking-[-0.025em]">
                 {q}
-                <span className="ql-plus grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white shadow-[0_0_0_1px_var(--l-hair)]"><Plus className="h-4 w-4" /></span>
+                <span className="ql-plus grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white shadow-[0_0_0_1px_var(--l-hair)]"><Plus className="h-4 w-4" /></span>
               </summary>
-              <p className="-mt-1 max-w-[56ch] pb-6 text-[16px] leading-relaxed text-[var(--l-mute)]">{a}</p>
+              <p className="-mt-1 max-w-[56ch] pb-5 text-[15px] leading-relaxed text-[var(--l-mute)]">{a}</p>
             </details>
           ))}
         </Reveal>

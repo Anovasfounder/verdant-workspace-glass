@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Lee } from "@/components/brand/Brand";
+import { Lee, Wordmark } from "@/components/brand/Brand";
 import { CtaButton, Reveal } from "./kit";
 
 /** A torn paper edge: jagged, seeded so server and browser draw the same line. */
@@ -18,53 +18,62 @@ const TEAR = (() => {
 })();
 
 const COLS = [
-  { title: "Product", links: [["Features", "#product"], ["Watch it work", "#watch"], ["How it works", "#flow"], ["Lee", "#lee"], ["Pricing", "#pricing"]] },
+  { title: "Product", links: [["Features", "/landing#product"], ["Watch it work", "/landing#watch"], ["How it works", "/landing#flow"], ["Lee", "/landing#lee"], ["Pricing", "/landing#pricing"]] },
   { title: "Get started", links: [["Start free", "/signup"], ["Sign in", "/login"], ["Live demo", "/demo"], ["Waitlist", "/waitlist"]] },
+  { title: "Legal", links: [["Privacy", "/privacy"], ["Terms", "/terms"], ["Security", "/landing#security"], ["FAQ", "/landing#faq"]] },
 ] as const;
 
-export function Footer() {
+export function Footer({ cta = true }: { cta?: boolean }) {
   return (
     <footer className="ql-under relative z-[3] overflow-hidden bg-[#fbfbf8]">
 
       {/* The last word, on paper. */}
       <div className="ql-paper ql-grain relative z-[1]">
-        <div className="ql-wrap flex flex-col items-center pb-16 pt-[clamp(96px,12vw,180px)] text-center">
-          <Reveal><Lee mood="hello" size={72} /></Reveal>
-          <Reveal delay={0.05}><h2 className="ql-h2 mt-8 max-w-[14ch]">Start with your <span className="ql-serif">next client.</span></h2></Reveal>
-          <Reveal delay={0.1}><p className="ql-lead mt-5">Free for your first three clients. Set up in minutes.</p></Reveal>
-          <Reveal delay={0.15} className="mt-10 flex flex-wrap justify-center gap-3">
-            <CtaButton>Start free</CtaButton>
-            <Link href="/demo" className="ql-ghost ql-ghost-light">Try the live demo</Link>
-          </Reveal>
-        </div>
+        {cta ? (
+          <div className="ql-wrap flex flex-col items-center pb-[clamp(88px,10vw,150px)] pt-[clamp(88px,10vw,150px)] text-center">
+            <Reveal><Lee mood="hello" size={64} /></Reveal>
+            <Reveal delay={0.05}><h2 className="ql-h2 mt-7 max-w-[13ch]">Start with your <span className="ql-accent">next client.</span></h2></Reveal>
+            <Reveal delay={0.1}><p className="ql-lead mt-4">Free for your first three clients. Set up in minutes.</p></Reveal>
+            <Reveal delay={0.15} className="mt-9 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
+              <CtaButton className="w-full max-w-[280px] justify-between sm:w-auto">Start free</CtaButton>
+              <Link href="/demo" className="ql-ghost ql-ghost-light w-full max-w-[280px] justify-center sm:w-auto">Try the live demo</Link>
+            </Reveal>
+          </div>
+        ) : <div className="h-[clamp(40px,5vw,72px)]" />}
       </div>
       {/* The field, under a torn edge of the paper. */}
       <div className="relative">
-      <img src="/landing/field.webp" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_100%]" />
-      <div className="ql-foot-scrim absolute inset-0" />
-      <svg aria-hidden viewBox="0 0 1440 72" preserveAspectRatio="none" className="ql-tear relative -mt-px block h-[clamp(36px,5vw,72px)] w-full"><path d={TEAR} fill="#fbfbf8" /></svg>
+        <img src="/landing/field.webp" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_100%]" />
+        <div className="ql-foot-scrim absolute inset-0" />
+        <svg aria-hidden viewBox="0 0 1440 72" preserveAspectRatio="none" className="ql-tear relative -mt-px block h-[clamp(36px,5vw,72px)] w-full"><path d={TEAR} fill="#fbfbf8" /></svg>
 
-      <div className="ql-wrap relative flex min-h-[clamp(380px,38vw,540px)] flex-col justify-end gap-14 pb-8 pt-[clamp(96px,12vw,180px)] text-white">
-        <div className="flex flex-col justify-between gap-12 md:flex-row md:items-end">
-          <div className="max-w-[30ch]">
-            <p className="text-[26px] font-semibold tracking-[-0.04em] [text-shadow:0_1px_16px_rgb(0_0_0/0.25)]">Quicklee</p>
-            <p className="mt-2 text-[15px] leading-snug text-white/85 [text-shadow:0_1px_12px_rgb(0_0_0/0.3)]">Run every client, from the first hello to the final payment.</p>
+        <div className="ql-wrap relative flex min-h-[clamp(440px,42vw,600px)] flex-col justify-end gap-12 pb-7 pt-[clamp(140px,16vw,240px)] text-white">
+          <div className="flex flex-col justify-between gap-10 md:flex-row md:items-end">
+            <div className="max-w-[32ch]">
+              <Link href="/landing" aria-label="Quicklee home" className="inline-block [filter:drop-shadow(0_2px_14px_rgb(0_0_0/0.3))]">
+                <Wordmark height={34} className="ql-word-belly" />
+              </Link>
+              <p className="mt-3 text-[14px] leading-snug text-white/85 [text-shadow:0_1px_12px_rgb(0_0_0/0.3)]">Run every client, from the first hello to the final payment.</p>
+            </div>
+            {/* Mobile: link groups as frosted bento tiles, two across. */}
+            <nav aria-label="Footer" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:flex md:gap-14">
+              {COLS.map((c, i) => (
+                <div key={c.title} className={`ql-foot-tile ${i === 2 ? "col-span-2 sm:col-span-1" : ""}`}>
+                  <p className="text-[13px] font-semibold text-white">{c.title}</p>
+                  <ul className={`mt-2.5 grid gap-x-4 gap-y-2 ${i === 2 ? "grid-cols-2 sm:grid-cols-1" : ""}`}>
+                    {c.links.map(([label, href]) => (
+                      <li key={href}><Link href={href} className="text-[14px] text-white/80 transition-colors hover:text-white [text-shadow:0_1px_10px_rgb(0_0_0/0.3)]">{label}</Link></li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </nav>
           </div>
-          <nav aria-label="Footer" className="flex gap-16">
-            {COLS.map((c) => (
-              <div key={c.title}>
-                <p className="text-[13px] font-semibold text-white">{c.title}</p>
-                <ul className="mt-3 flex flex-col gap-2">
-                  {c.links.map(([label, href]) => (
-                    <li key={href}><a href={href} className="text-[14px] text-white/80 transition-colors hover:text-white [text-shadow:0_1px_10px_rgb(0_0_0/0.3)]">{label}</a></li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </nav>
+          <div className="flex flex-col items-center justify-between gap-2 border-t border-white/20 pt-5 text-[13px] text-white/75 sm:flex-row">
+            <p>© {new Date().getFullYear()} Quicklee. Made in India for people who make things.</p>
+            <p className="flex gap-4"><Link href="/privacy" className="hover:text-white">Privacy</Link><Link href="/terms" className="hover:text-white">Terms</Link></p>
+          </div>
         </div>
-        <p className="text-center text-[13px] text-white/75">© {new Date().getFullYear()} Quicklee. Made in India for people who make things.</p>
-      </div>
       </div>
     </footer>
   );

@@ -281,7 +281,7 @@ function MethodRow({ m, d, studio, total }: { m: PayMethod; d: PDoc; studio: str
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="type-footnote text-muted-foreground">{name}{m.label ? ` · ${m.label}` : ""}</p>
-          <p className="type-callout mt-0.5 break-all font-mono text-[14px]">{m.detail}</p>
+          <p className="type-callout mt-0.5 break-all tabular-nums text-[14px]">{m.detail}</p>
           {m.holder && <p className="type-footnote mt-0.5 text-muted-foreground">{m.holder}</p>}
         </div>
         <Copyable text={m.detail} label={name} />

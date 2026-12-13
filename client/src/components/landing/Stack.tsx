@@ -13,7 +13,7 @@ const Pill = ({ children, className = "" }: { children: ReactNode; className?: s
 
 const STORIES: Story[] = [
   {
-    n: "01", img: "/landing/pink-clouds.webp", title: <>Win the <span className="ql-serif">lead.</span></>,
+    n: "01", img: "/landing/pink-clouds.webp", title: <>Win the <span className="text-white/60">lead.</span></>,
     line: "Your public page takes enquiries. Every lead lands in one pipeline.",
     ui: (
       <>
@@ -25,7 +25,7 @@ const STORIES: Story[] = [
     ),
   },
   {
-    n: "02", img: "/landing/green-hills.webp", title: <>Run the <span className="ql-serif">project.</span></>,
+    n: "02", img: "/landing/green-hills.webp", title: <>Run the <span className="text-white/60">project.</span></>,
     line: "Scope, stages, revisions and files, agreed up front.",
     ui: (
       <>
@@ -37,7 +37,7 @@ const STORIES: Story[] = [
     ),
   },
   {
-    n: "03", img: "/landing/cloud-sea.webp", title: <>Share the <span className="ql-serif">portal.</span></>,
+    n: "03", img: "/landing/cloud-sea.webp", title: <>Share the <span className="text-white/60">portal.</span></>,
     line: "One private link per client. No account, no password to forget.",
     ui: (
       <>
@@ -49,7 +49,7 @@ const STORIES: Story[] = [
     ),
   },
   {
-    n: "04", img: "/landing/dusk-sea.webp", title: <>Get paid <span className="ql-serif">in full.</span></>,
+    n: "04", img: "/landing/dusk-sea.webp", title: <>Get paid <span className="text-white/60">in full.</span></>,
     line: "GST invoices, UPI details and WhatsApp reminders. Money in, on time.",
     ui: (
       <>
@@ -66,7 +66,7 @@ function Card({ s, i, n, progress }: { s: Story; i: number; n: number; progress:
   const scale = useTransform(progress, [i / n, 1], [1, 1 - (n - 1 - i) * 0.045]);
   const dim = useTransform(progress, [i / n, (i + 1) / n], [0, i === n - 1 ? 0 : 0.35]);
   return (
-    <div className="sticky h-[min(78svh,720px)] min-h-[560px]" style={{ top: `calc(92px + ${i * 22}px)` }}>
+    <div className="sticky h-[min(74svh,640px)] min-h-[540px]" style={{ top: `calc(92px + ${i * 22}px)` }}>
       <motion.article style={{ scale }} className="relative h-full origin-top overflow-hidden rounded-[32px] bg-[#1d2433] shadow-[0_-20px_60px_-30px_rgb(0_0_0/0.5)] sm:rounded-[44px]">
         <img src={s.img} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
         <div className="ql-story-scrim absolute inset-0" />
@@ -74,10 +74,10 @@ function Card({ s, i, n, progress }: { s: Story; i: number; n: number; progress:
         <div className="relative flex h-full flex-col justify-end gap-8 p-6 lg:justify-between text-white sm:p-10 lg:flex-row lg:items-end lg:p-14">
           <span className="ql-glass-clear ql-grain ql-num absolute left-6 top-6 inline-flex h-9 items-center rounded-full px-4 text-[13px] font-semibold sm:left-10 sm:top-10 lg:left-14 lg:top-14">{s.n} / 0{n}</span>
           <div className="flex flex-col pt-14 lg:pt-0">
-            <h3 className="mt-auto text-[clamp(44px,6.4vw,104px)] font-semibold leading-[0.92] tracking-[-0.055em] [text-shadow:0_2px_30px_rgb(0_0_0/0.2)] lg:pt-40">{s.title}</h3>
-            <p className="mt-4 max-w-[34ch] text-[17px] leading-snug text-white/85 sm:text-xl">{s.line}</p>
+            <h3 className="mt-auto text-[clamp(38px,5vw,78px)] font-semibold leading-[0.96] tracking-[-0.05em] [text-shadow:0_2px_30px_rgb(0_0_0/0.2)] lg:pt-40">{s.title}</h3>
+            <p className="mt-3 max-w-[32ch] text-[16px] leading-snug text-white/85 sm:text-[18px]">{s.line}</p>
           </div>
-          <div className="ql-glass ql-grain w-full max-w-[400px] shrink-0 rounded-[28px] p-6 text-[var(--l-ink)]">{s.ui}</div>
+          <div className="ql-shell ql-shell-glass w-full max-w-[380px] shrink-0 text-[var(--l-ink)]" style={{ ["--sh-r" as string]: "30px", ["--sh-p" as string]: "6px" }}><div className="ql-inner ql-grain p-5">{s.ui}</div></div>
         </div>
       </motion.article>
     </div>
@@ -89,8 +89,8 @@ export function Stack() {
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   return (
     <div id="flow" className="ql-wrap ql-pad scroll-mt-10">
-      <SectionHead eyebrow="How it works" title="From hello" accent="to paid." lead="Four steps, one workspace. Nothing slips through a chat thread again." />
-      <div ref={ref} className="mt-16 flex flex-col gap-[14vh]">
+      <SectionHead eyebrow="How it works" title="From hello" accent="to paid." lead="Four steps. Nothing slips through a chat thread again." />
+      <div ref={ref} className="mt-12 flex flex-col gap-[12vh]">
         {STORIES.map((s, i) => <Card key={s.n} s={s} i={i} n={STORIES.length} progress={scrollYProgress} />)}
       </div>
     </div>

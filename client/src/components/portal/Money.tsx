@@ -73,7 +73,7 @@ function MethodCard({ m, onDefault, onRemove }: { m: PayMethod; onDefault: () =>
           <span className="truncate">{m.holder}</span>
           <span className="font-semibold tracking-wide">{m.kind === "card" ? "VISA" : m.kind === "upi" ? "UPI" : m.kind === "bank" ? "IMPS · NEFT" : "QR"}</span>
         </div>
-        <div className="mt-1 font-mono text-[11px] opacity-80">{m.kind === "card" ? `•••• •••• •••• ${m.detail}` : m.detail}</div>
+        <div className="mt-1 tabular-nums text-[11px] opacity-80">{m.kind === "card" ? `•••• •••• •••• ${m.detail}` : m.detail}</div>
       </motion.div>
       {/* leather pocket */}
       <div className="leather absolute inset-x-0 bottom-0 h-[148px] overflow-hidden rounded-[26px] p-4 text-ink-foreground">
@@ -95,7 +95,7 @@ function MethodCard({ m, onDefault, onRemove }: { m: PayMethod; onDefault: () =>
           ) : (
             <div className="flex items-end justify-between gap-2">
               <div className="min-w-0"><div className="truncate text-[13px] font-semibold">{m.label}</div>
-                <div className="truncate font-mono text-[11px] opacity-60">{m.kind === "card" ? `•••• ${m.detail}` : hide && m.kind === "bank" ? m.detail.replace(/\d(?=\d{2})/g, "•") : m.detail}</div></div>
+                <div className="truncate tabular-nums text-[11px] opacity-60">{m.kind === "card" ? `•••• ${m.detail}` : hide && m.kind === "bank" ? m.detail.replace(/\d(?=\d{2})/g, "•") : m.detail}</div></div>
               <button onClick={() => setHide((v) => !v)} aria-label={hide ? "Show details" : "Hide details"} className="chip-glass grid h-8 w-8 shrink-0 place-items-center rounded-full">{hide ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}</button>
             </div>
           )}
