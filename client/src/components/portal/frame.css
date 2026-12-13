@@ -47,6 +47,8 @@
   .sheet-grab { display: none; }
   .sheet-body { margin: 0 12px 12px 0; border: 1px solid var(--border); border-top: 0; border-radius: 0 0 28px 28px; background: var(--surface); }
   .sheet-backdrop { background: transparent; }
+  /* White cards on the white panel need the hairline the client page's cards have. */
+  :root:not(.dark) :is(.home-frame, .sheet-body) :is(.glass, .widget, .nest-card) { border: 1px solid var(--border); }
   /* The page behind stays still: it is the same frame, so shrinking it would only show a seam. */
   html:root.sheet-open .sheet-scene { transform: none; opacity: 1; border-radius: 0; }
 }
