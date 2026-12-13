@@ -73,6 +73,15 @@ Public pre-launch page (no sign-in): `app/waitlist/page.tsx` → `components/wai
 - The table and function also hold invite codes, freelancer/agency and a total count (`app.waitlist_total`); the page doesn't use them now.
 - Without `DATABASE_URL`, `bun run dev` fakes a successful join so the page can be worked on; production shows an error instead.
 
+### Landing page (`/landing`)
+
+Public marketing page (no sign-in): `app/landing/page.tsx` → `components/landing/Landing.tsx`. Light only (scoped to `.ql` in `landing.css`; the theme toggle, page gradient and vignette are hidden there), bold sans headings with one serif-italic accent word (Instrument Serif, loaded by the page), no gradient backgrounds.
+
+- **Sections** (each a rounded "sheet" that tucks over the next): Nav (floating glass pill with grain) · Hero (pinned cinematic sky, the Ask Lee prompt types real requests; the first sheet slides over it) · Bento (`Bento.tsx`, pastel tiles with GlossLine icons) · Watch it work (`Showcase.tsx`, see below) · How it works (`Stack.tsx`, four photo cards that pin and stack on scroll) · Lee (`LeeSection.tsx`, Lee proposes a message, you confirm) · Who it's for (`Audience.tsx`, coverflow) · Security, Pricing (reads `plans` from `data/settings.ts`), FAQ (`More.tsx`) · Footer (`Footer.tsx`, closing call to action on paper, torn edge over a field photo).
+- **Watch it work** is a scripted demo on a fixed 1120 × 660 stage: one clock (`t`, 15s loop, runs only in view) drives two labelled cursors (Riya the freelancer, Asha the client) through create invoice → send on WhatsApp → slide to pay → paid. Cursor paths are keyframes in stage coordinates (`RIYA`, `ASHA`), so moving anything on the stage means updating them. Phones zoom in and pan the camera between laptop and phone. Reduced motion shows the paid state.
+- **The button** is `CtaButton` (`kit.tsx`, `.ql-cta`): Spark → Mint gradient, frosted glass, grain, a glass arrow chip and a sheen on hover. Use it for the main call to action only.
+- Copy says only what the product does today (no scheduled sends, no online checkout yet). Photos are in `public/landing/` (Unsplash License; credits in `Landing.tsx`).
+
 ### Founder console (`/admin`)
 
 Quicklee's own dashboard for the founder: Quicklee as a SaaS business, not a workspace. Page `app/admin/page.tsx` → `Admin.tsx`; components in `src/components/admin/`; sample data and tested helpers in `src/data/admin.ts` (`src/test/admin.test.ts`).

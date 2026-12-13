@@ -2,8 +2,8 @@
 // drizzle/0019_project_files.sql): what the studio and the client portal get back.
 import type { ProjectFile } from "@/data/projects";
 
-/** 500 MB a file. */
-export const MAX_FILE_BYTES = 500 * 1024 * 1024;
+/** 50 MB a file: the most Supabase Storage takes on its free plan. */
+export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
 export type FileStatus = "private" | "shared" | "review" | "approved" | "changes";
 export type FileKind = ProjectFile["kind"];
@@ -40,7 +40,7 @@ export const guessKind = (n: string): FileKind =>
 export const previewable = (mime: string) => /^image\/(png|jpeg|gif|webp|avif)$/.test(mime);
 
 export const fileSize = (b: number) =>
-  b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
+  b <= 0 ? "0 KB" : b >= 1e9 ? `${(b / 1e9).toFixed(1)} GB` : b >= 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`;
 
-/** Names R2 and every browser accept: no slashes, control or bidi characters. */
-export const FILE_NAME_RE = /^[^\\/\p{Cc}‪-‮⁦-⁩]{1,240}$/u;
+/** Names storage and every browser accept: no slashes, control or bidi characters. */
+export const FILE_NAME_RE = /^[^\\/\p{Cc}\u202a-\u202e\u2066-\u2069]{1,240}$/u;

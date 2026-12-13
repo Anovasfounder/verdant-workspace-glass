@@ -20,15 +20,17 @@ The first authorized upload creates the private quicklee-chat bucket with a 25,0
 
 The composer accepts up to ten files per send. Files are separate messages. Browser-supported image and video formats preview inline. Other formats are downloaded. No transcoding or malware scanning is provided. Deleting an individual message attempts to remove the object. Interrupted uploads, failed removals and deleted clients can leave unlinked objects in the private bucket.
 
-## Project files (Cloudflare R2)
+## Project files (Supabase Storage)
 
-Apply migration 0019_project_files before using project files. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET in client/.env.local and in the server environment on Vercel. Never prefix them with NEXT_PUBLIC_. Use an R2 API token with Object Read & Write on that bucket only. Keep the bucket private: no public access and no custom domain. The bucket's CORS policy must allow PUT and GET from the site's origins (the Vercel URL, any custom domain and http://localhost:3000) with the Content-Type header. Without CORS, uploads fail in the browser.
+Apply migrations 0019_project_files and 0020_storage_usage before using project files. They use the same SUPABASE_SECRET_KEY as chat uploads (see above). The first authorized upload creates the private quicklee-projects bucket with a 50 MB file limit, the most the Supabase free plan allows. The free plan also caps the whole Supabase project at 1 GB of storage, chat attachments included. Do not make the bucket public.
 
-Browsers upload and download directly to R2 through signed links. Upload links expire in 15 minutes and download links in 5 minutes. Files are up to 500 MB each. After an upload, the server checks the object's size before saving the file to the project. Object keys are derived from the uploader, project, file id, name and size, so a browser cannot attach another object. Files are encrypted at rest by R2 but are not end-to-end encrypted like chat. No malware scanning is provided.
+Browsers upload and download directly to Supabase through signed links. Download links expire in 5 minutes. After an upload, the server checks the object's size before saving the file to the project. Object keys are derived from the uploader, project, file id, name and size, so a browser cannot attach another object. Unlike chat, project files are not end-to-end encrypted. No malware scanning is provided.
 
 Everyone who can see a project can list, upload and download its files and change who sees each one. Removing a file takes its uploader or someone who can edit the project. Only someone who can edit the project can hide or show it in the client portal. A new file is private. "Shared" lets the client download it. "Ask to approve" lets the client approve it or ask for changes with a note, once. The studio sees the answer on the file and in the client's updates, and can send the file again. The client needs the Projects permission. A project hidden from the portal disappears from the client's view, files included.
 
-Removed files, and the files of a deleted project, go into a trash table. The server deletes them from R2 right after the change. If a deletion fails, the object stays in the bucket without any database row pointing to it.
+Removed files, and the files of a deleted project, go into a trash table. The server deletes them from storage right after the change. If a deletion fails, the object stays in the bucket without any database row pointing to it.
+
+The Storage meter in Settings → Subscription shows the workspace's project files and chat attachments (app.storage_used). The plan limit next to it is not enforced yet.
 
 ## Verification
 

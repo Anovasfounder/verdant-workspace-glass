@@ -1,6 +1,6 @@
 "use client";
 
-// A project's Files tab on a real workspace: files in storage (R2), who sees each one, the
+// A project's Files tab on a real workspace: files in storage (Supabase), who sees each one, the
 // client's answers, and whether the project shows in the client portal at all.
 import { Check, Download, FileText, Image as ImageIcon, Loader2, MessageSquareText, Trash2, UploadCloud } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -61,7 +61,7 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
 
       <button type="button" onClick={() => input.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); void add(e.dataTransfer.files); }}
         className="flex w-full flex-col items-center gap-2 rounded-[10px] border-2 border-dashed border-foreground/15 py-6 text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground">
-        <UploadCloud className="h-6 w-6" /><span className="type-subhead font-medium">Drop files or browse</span><span className="type-footnote">Up to 500 MB each. New files are private until you share them.</span>
+        <UploadCloud className="h-6 w-6" /><span className="type-subhead font-medium">Drop files or browse</span><span className="type-footnote">Up to 50 MB each. New files are private until you share them.</span>
       </button>
       <input ref={input} type="file" multiple hidden onChange={(e) => { void add(e.target.files); e.target.value = ""; }} />
 

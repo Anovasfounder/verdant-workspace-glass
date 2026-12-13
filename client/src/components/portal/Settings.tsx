@@ -11,6 +11,8 @@ import { automationsStore, connectionsStore, subscriptionStore, ticketsStore } f
 import { usesServerData } from "@/lib/store";
 import { providerOf, refreshConnections, startConnect, useConnections, useOAuthState } from "@/lib/connections";
 import { disconnectAction } from "@/app/actions/meetings";
+import { storageUsedAction } from "@/app/actions/project-files";
+import { fileSize } from "@/lib/project-files";
 import { Branding } from "./Branding";
 import { GhostBtn, InkBtn, Label, Modal, Chips, areaCls, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
@@ -251,6 +253,11 @@ function Billing({ onToast }: { onToast: (m: string) => void }) {
   const [pick, setPick] = useState<Plan | null>(null);
   const current = plans.find((p) => p.id === sub.plan)!;
   const price = sub.cycle === "monthly" ? current.monthly : current.yearly;
+  // On a real workspace the Storage meter shows what is actually stored (project files and chat
+  // attachments); /demo keeps its sample numbers.
+  const [stored, setStored] = useState<number | null | undefined>(usesServerData() ? undefined : null);
+  useEffect(() => { if (usesServerData()) void storageUsedAction().then(setStored); }, []);
+  const meters = usage.map((u) => (u.id === "storage" && stored !== null ? { ...u, used: stored === undefined ? 0 : Math.round((stored / 1e9) * 100) / 100, loading: stored === undefined } : { ...u, loading: false }));
   const switchTo = (p: Plan) => {
     const renews = new Date(); renews.setMonth(renews.getMonth() + (cycle === "monthly" ? 1 : 12));
     subscriptionStore.set((s) => ({ ...s, plan: p.id, cycle, renews: renews.toISOString().slice(0, 10) }));
@@ -271,11 +278,11 @@ function Billing({ onToast }: { onToast: (m: string) => void }) {
             </div>
           </div>
           <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-3">
-            {usage.map((u) => {
+            {meters.map((u) => {
               const pct = Math.min(100, (u.used / u.limit) * 100);
               return (
                 <div key={u.id}>
-                  <div className="type-footnote flex justify-between"><span className="text-muted-foreground">{u.label}</span><span className="font-semibold tabular-nums">{u.used}{u.unit} / {u.limit}{u.unit}</span></div>
+                  <div className="type-footnote flex justify-between"><span className="text-muted-foreground">{u.label}</span><span className="font-semibold tabular-nums">{u.loading ? "…" : u.id === "storage" && stored != null ? fileSize(stored) : `${u.used}${u.unit}`} / {u.limit}{u.unit}</span></div>
                   <div className="mt-2 h-2 overflow-hidden rounded-full bg-foreground/[0.08]">
                     <motion.div className={`h-full rounded-full ${pct > 85 ? "bg-destructive" : "bg-ink"}`} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ ...springy, delay: 0.2 }} />
                   </div>

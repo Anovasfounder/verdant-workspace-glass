@@ -666,7 +666,7 @@ function StepFiles({ d, set, agency }: StepProps & { agency: boolean }) {
   const add = (files: FileList | null) => {
     if (!files) return;
     const picked = [...files].filter((f) => !live || (f.size > 0 && f.size <= MAX_FILE_BYTES)).map((file) => ({ file, entry: { id: uid("f"), name: file.name, kind: guessKind(file.name), size: size(file.size) } }));
-    if (picked.length < files.length) toast.error("Files have to be under 500 MB.");
+    if (picked.length < files.length) toast.error("Files have to be under 50 MB.");
     set("files", [...d.files, ...picked.map((x) => x.entry)]);
     if (live) set("blobs", { ...d.blobs, ...Object.fromEntries(picked.map((x) => [x.entry.id, x.file])) });
   };
@@ -676,7 +676,7 @@ function StepFiles({ d, set, agency }: StepProps & { agency: boolean }) {
       <Panel title="Attach documents" right={<span className="type-footnote text-muted-foreground">Proposal, contract, NDA, brief…</span>}>
         <button type="button" onClick={() => input.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add(e.dataTransfer.files); }}
           className="flex w-full flex-col items-center gap-2 rounded-[10px] border-2 border-dashed border-foreground/15 py-7 text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground">
-          <UploadCloud className="h-6 w-6" /><span className="type-subhead font-medium">Drop files or browse</span><span className="type-footnote">{live ? "Uploaded when you create the project, private to your team. Up to 500 MB each." : "Saves the file name and type"}</span>
+          <UploadCloud className="h-6 w-6" /><span className="type-subhead font-medium">Drop files or browse</span><span className="type-footnote">{live ? "Uploaded when you create the project, private to your team. Up to 50 MB each." : "Saves the file name and type"}</span>
         </button>
         <input ref={input} type="file" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
         <div className="mt-3 flex flex-wrap gap-1.5">

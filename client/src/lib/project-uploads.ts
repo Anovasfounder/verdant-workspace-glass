@@ -21,9 +21,9 @@ export async function uploadProjectFile(
   projectId: string, file: File,
   opts: { kind?: FileKind; status?: "private" | "shared" | "review"; onProgress?: (share: number) => void } = {},
 ): Promise<UploadResult> {
-  if (file.size > MAX_FILE_BYTES) return { ok: false, message: `${file.name} is over 500 MB.` };
+  if (file.size > MAX_FILE_BYTES) return { ok: false, message: `${file.name} is over 50 MB.` };
   if (!file.size) return { ok: false, message: `${file.name} is empty.` };
-  const name = file.name.replace(/[\\/\p{Cc}‪-‮⁦-⁩]/gu, "_").slice(0, 240);
+  const name = file.name.replace(/[\\/\p{Cc}\u202a-\u202e\u2066-\u2069]/gu, "_").slice(0, 240);
   const prep = await prepareProjectUploadAction(projectId, { name, size: file.size });
   if (!prep.ok) return prep;
   if (!(await put(prep.data.url, file, opts.onProgress))) return { ok: false, message: `${file.name} didn't upload. Check your connection and try again.` };

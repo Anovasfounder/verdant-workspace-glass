@@ -1,8 +1,8 @@
 "use server";
 
-// Project files (Cloudflare R2). The studio uploads to a project and decides who sees each file;
+// Project files (Supabase Storage). The studio uploads to a project and decides who sees each file;
 // a client device downloads what was shared and approves or sends back what was asked.
-// Uploads: prepare (a signed PUT link) → the browser PUTs to R2 → finish (checks the object, saves
+// Uploads: prepare (a signed PUT link) → the browser PUTs to storage → finish (checks the object, saves
 // the row). Every call checks access in the database (app.project_files / app.portal_files).
 import { cookies } from "next/headers";
 import { sql } from "drizzle-orm";
@@ -29,7 +29,7 @@ const command = z.discriminatedUnion("op", [
 
 function message(e: unknown) {
   if (e instanceof ActionAuthError) return "Your session ended. Sign in again.";
-  if (e instanceof z.ZodError) return "Check the file name and size (up to 500 MB).";
+  if (e instanceof z.ZodError) return "Check the file name and size (up to 50 MB).";
   if ((e as { code?: unknown })?.code === "42501") return "You don't have access to this.";
   console.error("[project files] failed", (e as { code?: string })?.code ?? (e as Error)?.name);
   return "Couldn't reach file storage. Check your connection and try again.";
@@ -41,7 +41,7 @@ async function studio(userId: string, projectId: string, cmd: Record<string, unk
   return r.rows[0]?.["v"] as ProjectFilesState & { key?: string; name?: string; mime?: string };
 }
 
-/** Deletes from R2 whatever this workspace's removed files left behind. */
+/** Deletes from storage whatever this workspace's removed files left behind. */
 async function sweep(userId: string) {
   if (!filesConfigured()) return;
   const [r] = await asUser(userId, (d) => [d.execute(sql`select app.take_trash() as keys`)]);
@@ -79,7 +79,7 @@ export async function prepareProjectUploadAction(projectId: unknown, input: unkn
   }
 }
 
-/** Step 3: the file is in R2; check it is the one announced and save it to the project. */
+/** Step 3: the file is in storage; check it is the one announced and save it to the project. */
 export async function finishProjectUploadAction(projectId: unknown, input: unknown): Promise<Result<ProjectFilesState>> {
   if (!dbConfigured || !filesConfigured()) return { ok: false, message: NOT_SET_UP };
   try {
@@ -167,5 +167,17 @@ export async function portalFileLinkAction(fileId: unknown, inline = false): Pro
     return { ok: true, data: await downloadUrl(f.key, f.name, inline && previewable(f.mime)) };
   } catch {
     return { ok: false, message: "This file isn't shared with you any more." };
+  }
+}
+
+/** Bytes this workspace keeps in storage (project files and chat attachments), or null. */
+export async function storageUsedAction(): Promise<number | null> {
+  try {
+    if (!dbConfigured) return null;
+    const { userId } = await requireDbActor();
+    const [r] = await asUser(userId, (d) => [d.execute(sql`select app.storage_used()::text as v`)]);
+    return Number(r.rows[0]?.["v"] ?? 0);
+  } catch {
+    return null;
   }
 }

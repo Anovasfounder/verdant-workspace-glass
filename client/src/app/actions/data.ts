@@ -77,7 +77,7 @@ export async function deleteProjectAction(projectId: unknown) {
   const pid = parse(id, projectId);
   if (!pid) return invalid;
   const result = await run((u) => data.deleteProject(u, pid));
-  // The project's files went to the storage trash with it; delete them from R2 too.
+  // The project's files went to the storage trash with it; delete them from storage too.
   if (result.ok) await sweepProjectFilesAction();
   return result;
 }
