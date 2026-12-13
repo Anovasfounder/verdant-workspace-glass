@@ -4,15 +4,22 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import { Play } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CloudShader } from "@/components/ui/cloud-shader";
 import { Brand, CtaButton, EASE } from "./kit";
 
 const LINKS = [["Product", "/landing#product"], ["Watch it work", "/landing#watch"], ["Lee", "/landing#lee"], ["Pricing", "/landing#pricing"]] as const;
 
-/** Floating glass pill with grain. Links fold away on phones; the button stays. */
+/**
+ * Floating glass pill with grain. Links fold away on phones; the button stays.
+ * On load it sits well inside the hero frame, clear of its rounded top edge; once
+ * the page scrolls it eases up closer to the top of the window.
+ */
 export function Nav() {
+  const { scrollY } = useScroll();
+  const top = useTransform(scrollY, [0, 140], [32, 12]);
   return (
     <motion.header initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE, delay: 0.85 }}
-      className="fixed inset-x-0 top-3 z-50 px-3 sm:top-4">
+      style={{ top }} className="fixed inset-x-0 z-50 px-3">
       <nav aria-label="Main" className="ql-glass ql-grain mx-auto flex h-[60px] max-w-[1100px] items-center gap-1 rounded-full px-2">
         <Link href="/landing" aria-label="Quicklee home" className="ql-brand mr-auto"><Brand size={28} /></Link>
         <ul className="hidden items-center md:flex">
@@ -28,7 +35,7 @@ export function Nav() {
 }
 
 /**
- * Soft white clouds in a rounded frame, one line of headline, one line under it, two buttons.
+ * Soft white clouds (a live WebGL shader) in a rounded frame, one line of headline, one line under it, two buttons.
  * Sticky: put it in a wrapper with the next sheet, which slides over it while it eases back.
  */
 export function Hero() {
@@ -42,7 +49,7 @@ export function Hero() {
   return (
     <motion.section style={{ scale }} className="sticky top-0 z-0 h-[100svh] min-h-[620px] origin-top p-2.5 sm:p-3">
       <div className="relative h-full overflow-hidden rounded-[30px] bg-[#dfe8f1] sm:rounded-[40px]">
-        <img src="/landing/hero.webp" alt="" fetchPriority="high" decoding="async" className="ql-hero-img absolute inset-0 h-full w-full object-cover object-[50%_70%]" />
+        <CloudShader className="!absolute inset-0 !min-h-0" speed={0.8} cloudColor="#fdfcfa" skyTopColor="#a7c0d8" skyBottomColor="#e6edf4" />
         <div className="ql-haze absolute inset-0" />
 
         <motion.div style={{ y: lift, opacity: fade }} className="relative flex h-full flex-col items-center justify-center px-6 pb-[8vh] text-center">
