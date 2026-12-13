@@ -1,6 +1,7 @@
+import { GlossIcon } from "@/components/brand/GlossIcon";
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
-import { Check, Download, Eye, FileText, Paperclip, PenLine, Sparkles, Wallet } from "lucide-react";
+import { Check, Download, Eye, Paperclip, PenLine, Sparkles, Wallet } from "lucide-react";
 import { useRevisionRequest } from "@/lib/portal-revision";
 import { usePortalLive } from "./useMessages";
 import { Hero, SecLabel, rise } from "./HomeSections";
@@ -228,7 +229,7 @@ export function SharedFiles({ items, no = "03" }: { items: SharedFile[]; no?: st
       <div className="grid grid-cols-[minmax(0,1fr)] gap-g sm:grid-cols-3">
         {items.map((f, i) => (
           <motion.div key={f.id} {...rise(9 + i)} whileHover={{ y: -3 }} className="cursor-pointer glass glass-thin flex items-center gap-3 rounded-[24px] bg-glass-strong p-[clamp(14px,0.6vw+8px,22px)]">
-            <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-[11px]"><FileText className="h-5 w-5 text-primary" /></span>
+            <GlossIcon name="documents" className="!h-10 !w-10" />
             <div className="min-w-0 flex-1"><p className="t-sm truncate font-semibold">{f.name}</p><p className="t-xs text-muted-foreground">{f.meta}</p></div>
             {f.tag && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground">{f.tag}</span>}
             <button aria-label={`Download ${f.name}`} onClick={() => downloadStandIn(f.name, "your studio")} className="gloss-btn grid h-9 w-9 shrink-0 place-items-center rounded-full"><Download className="h-4 w-4" /></button>

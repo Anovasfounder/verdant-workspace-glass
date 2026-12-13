@@ -1,3 +1,4 @@
+import { BlockSkeleton } from "./Skeleton";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeftRight, Check, Copy, Link2, Mail, MoreHorizontal, Share2, ShieldCheck, UserPlus, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
@@ -269,7 +270,7 @@ function InvitePanel({ m }: { m: Member }) {
 
   return (
     <Panel title="Invite link" right={invite ? <span className="type-footnote text-muted-foreground">Works until {expires}</span> : undefined}>
-      {invite === undefined ? <p className="type-footnote text-muted-foreground">Loading…</p> : invite ? (
+      {invite === undefined ? <BlockSkeleton rows={1} label="Loading the invite link" /> : invite ? (
         <div className="space-y-3">
           <div className="capsule flex items-center gap-2 rounded-[16px] py-1.5 pl-3 pr-1.5">
             <Link2 className="h-4 w-4 shrink-0 text-muted-foreground" />

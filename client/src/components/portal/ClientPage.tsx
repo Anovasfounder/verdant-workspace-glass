@@ -4,11 +4,11 @@
 // the left (Overview, Projects, Payments, Documents, Chat, Activity, Portal) with a "Request a
 // payment" card under it, the section in the middle, and the money at a glance on the right.
 // Phones get the same sections as a strip under the header.
+import { SideBrand, SideCard, SideNav } from "./SideNav";
+import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  Activity, ArrowLeft, Building2, FileText, FolderKanban, IndianRupee, KeyRound, LayoutGrid, Mail, MapPin, MessageCircle, Phone, Plus, Send, StickyNote, X,
-} from "lucide-react";
+import { Activity, ArrowLeft, Building2, FileText, FolderKanban, IndianRupee, KeyRound, LayoutGrid, Mail, MapPin, MessageCircle, Phone, Plus, Send, StickyNote, X } from "lucide-react";
 import { Layer, Segmented } from "./Widgets";
 import { PortalLinkPanel } from "./ClientAccess";
 import { PortalSettings } from "./ClientForm";
@@ -49,8 +49,8 @@ export function Avatar({ name, size = 36, ring = false }: { name: string; size?:
 
 
 
-function Node({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`capsule relative rounded-[20px] px-3.5 py-3 ${className}`}>{children}</div>;
+function Node({ children, className = "", i = 0 }: { children: ReactNode; className?: string; i?: number }) {
+  return <motion.div {...reveal(i)} className={`capsule relative rounded-[20px] px-3.5 py-3 ${className}`}>{children}</motion.div>;
 }
 
 function Overview({ c }: { c: ClientProfile }) {
@@ -61,7 +61,7 @@ function Overview({ c }: { c: ClientProfile }) {
         <Node className="mx-auto w-fit"><p className="text-[12.5px]"><span className="text-muted-foreground">Client:</span> <b className="font-semibold">{c.company}</b> <span className="ml-1 text-[10.5px] text-muted-foreground">since {c.since}</span></p></Node>
         <div className="mx-auto h-5 w-px bg-primary/50" />
         {c.project ? (
-          <Node>
+          <Node i={2}>
             <p className="text-[13px] font-semibold">Project: {c.project.name}</p>
             <p className="text-[11px] text-muted-foreground">{c.project.stage} · due {c.project.due}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">{c.tags.map((t) => <span key={t} className="rounded-full bg-[color-mix(in_oklab,var(--stat-peach)_60%,transparent)] px-2 py-0.5 text-[10.5px]">{t}</span>)}</div>
@@ -130,7 +130,7 @@ function Chat({ c, onSend }: { c: ClientProfile; onSend: (t: string) => void }) 
   );
 }
 
-const kindIcon = { payment: IndianRupee, doc: FileText, project: FolderKanban, message: MessageCircle };
+const kindIcon: Record<string, GlossName> = { payment: "wallet", doc: "documents", project: "folder", message: "chat" };
 
 /**
  * The client's timeline, newest first. Live accounts: everything that happened with them
@@ -153,12 +153,12 @@ function Updates({ c }: { c: ClientProfile }) {
   return (
     <ol className="relative space-y-3 pl-5 before:absolute before:bottom-2 before:left-[7px] before:top-2 before:w-px before:bg-border">
       {rows.map((u, k) => {
-        const I = kindIcon[u.kind];
+        const icon = kindIcon[u.kind] ?? "documents";
         return (
           <motion.li key={u.id} {...reveal(k)} className="relative">
             <span className={`absolute -left-5 top-4 h-3.5 w-3.5 rounded-full ring-4 ring-background ${u.byClient ? "bg-success" : "bg-muted-foreground/40"}`} />
             <div className="capsule flex items-center gap-3 rounded-[20px] px-3 py-2.5">
-              <span className="metal grid h-8 w-8 shrink-0 place-items-center rounded-[10px]"><I className="h-4 w-4" /></span>
+              <GlossIcon name={icon} className="!h-9 !w-9" />
               <p className="min-w-0 flex-1 text-[13px]">{u.text}</p><span className="shrink-0 text-[11px] text-muted-foreground">{u.time}</span>
             </div>
           </motion.li>
@@ -212,7 +212,7 @@ function DocRows({ docs }: { docs: PDoc[] }) {
       {docs.map((d, i) => (
         <motion.li key={d.id} {...reveal(i)} className="border-b border-border last:border-0">
           <button type="button" onClick={() => docOpener.open(d.id)} className="flex w-full items-center gap-3 rounded-[14px] px-2 py-3 text-left transition-colors hover:bg-foreground/[0.03]">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-foreground/[0.05]">{d.kind === "invoice" ? <IndianRupee className="h-4 w-4" /> : <FileText className="h-4 w-4" />}</span>
+            <GlossIcon name={d.kind === "invoice" ? "wallet" : "documents"} className="!h-10 !w-10" />
             <span className="min-w-0 flex-1">
               <span className="type-callout block truncate">{d.title}</span>
               <span className="type-footnote block text-muted-foreground">{docLabel(d)} · {d.number}{d.due && d.stage !== "paid" ? ` · due ${shortDate(d.due)}` : ""}</span>
@@ -288,32 +288,32 @@ function Rail({ c }: { c: ClientProfile }) {
   const due = m.invoices.length ? m.due : c.outstanding;
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-[24px] border border-border p-5">
+      <motion.section {...reveal(1)} className="rounded-[24px] border border-border p-5">
         {[[inr(billed), "billed"], [inr(due), due ? "still to come in" : "due"], [c.since, "client since"]].map(([v, k]) => (
           <p key={k} className="flex items-baseline gap-2 py-1.5"><span className="display-num text-[30px] leading-none">{v}</span><span className="type-subhead text-muted-foreground">{k}</span></p>
         ))}
-      </section>
-      <section className="rounded-[24px] border border-border p-5">
+      </motion.section>
+      <motion.section {...reveal(3)} className="rounded-[24px] border border-border p-5">
         <p className="type-headline">Contact</p>
         <ul className="mt-3 flex flex-col gap-2.5">
           {([[Mail, c.email, c.email ? `mailto:${c.email}` : ""], [Phone, c.phone, c.phone ? `tel:${c.phone.replace(/\s/g, "")}` : ""], [MapPin, c.city, ""]] as const).filter(([, v]) => v).map(([I, v, href]) => (
             <li key={v} className="type-subhead flex items-center gap-2.5"><I className="h-4 w-4 shrink-0 text-muted-foreground" />{href ? <a href={href} className="min-w-0 truncate hover:underline">{v}</a> : <span className="min-w-0 truncate">{v}</span>}</li>
           ))}
         </ul>
-      </section>
+      </motion.section>
     </div>
   );
 }
 
 /* ---------- the page ---------- */
-const menu: { id: ClientTab; label: string; Icon: typeof LayoutGrid }[] = [
-  { id: "overview", label: "Overview", Icon: LayoutGrid },
-  { id: "projects", label: "Projects", Icon: FolderKanban },
-  { id: "payments", label: "Payments", Icon: IndianRupee },
-  { id: "documents", label: "Documents", Icon: FileText },
-  { id: "chat", label: "Chat", Icon: MessageCircle },
-  { id: "updates", label: "Activity", Icon: Activity },
-  { id: "portal", label: "Portal", Icon: KeyRound },
+const menu: { id: ClientTab; label: string; gloss: GlossName }[] = [
+  { id: "overview", label: "Overview", gloss: "home" },
+  { id: "projects", label: "Projects", gloss: "folder" },
+  { id: "payments", label: "Payments", gloss: "wallet" },
+  { id: "documents", label: "Documents", gloss: "documents" },
+  { id: "chat", label: "Chat", gloss: "chat" },
+  { id: "updates", label: "Activity", gloss: "pulse" },
+  { id: "portal", label: "Portal", gloss: "connections" },
 ];
 const heading: Record<ClientTab, (c: ClientProfile) => string> = {
   overview: (c) => c.company, projects: () => "Projects", payments: () => "Payments", documents: () => "Documents",
@@ -336,41 +336,17 @@ export function ClientPage({ c, tab, setTab, onClose, onSend }: { c: ClientProfi
     <Layer onClose={onClose}>
       <motion.div role="dialog" aria-modal="true" aria-label={c.company} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: 0.28, ease }}
         className="fixed inset-0 z-[85] flex bg-background">
-        {/* Menu (tablet and up) */}
-        <aside className="hidden w-[260px] shrink-0 flex-col gap-6 overflow-y-auto px-4 py-5 [scrollbar-width:none] md:flex">
-          <button type="button" onClick={onClose} className="type-subhead -ml-1 flex w-fit items-center gap-1.5 rounded-full px-2 py-1.5 text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft className="h-4 w-4" />All clients</button>
-          <div className="flex items-center gap-3 px-1">
-            <Avatar name={c.company} size={44} />
-            <div className="min-w-0"><p className="type-headline truncate">{c.company}</p><p className="type-footnote truncate text-muted-foreground">{c.name} · {statusLabel[c.status]}</p></div>
-          </div>
-          <nav aria-label={`${c.company} sections`}>
-            <ul className="flex flex-col gap-1">
-              {menu.map(({ id, label, Icon }) => (
-                <li key={id}>
-                  <button type="button" onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined}
-                    className={`type-callout flex h-11 w-full items-center gap-3 rounded-[12px] px-3 text-left transition-colors ${tab === id ? "bg-foreground/[0.07] font-medium text-foreground" : "text-foreground/75 hover:bg-foreground/[0.04] hover:text-foreground"}`}>
-                    <Icon className="h-[18px] w-[18px] shrink-0" />
-                    <span className="flex-1">{label}</span>
-                    {badge(id) > 0 && <span className="type-footnote grid h-5 min-w-5 place-items-center rounded-full bg-foreground/[0.08] px-1.5 font-medium tabular-nums">{badge(id)}</span>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div className="flex-1" />
-          {bill && (
-            <section className="rounded-[20px] border border-border bg-surface p-4">
-              <p className="type-callout font-medium">Extra work?</p>
-              <p className="type-footnote mt-1 text-muted-foreground">Bill {c.name.split(" ")[0] || c.company} in one step. They pay from their portal.</p>
-              <button type="button" onClick={() => quickPay.open(c.id)} className="type-callout mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-ink font-medium text-ink-foreground"><IndianRupee className="h-4 w-4" />Request a payment</button>
-            </section>
-          )}
-          {canDelete && (
-            <DeleteButton size="sm" onClick={() => {
+        {/* Menu (tablet and up): the app's side menu, showing this client */}
+        <SideNav page active={tab} onOpen={(id) => setTab(id as ClientTab)} back={{ label: "All clients", onClick: onClose }}
+          items={menu.map((x) => ({ ...x, badge: badge(x.id) }))}
+          brand={<SideBrand mark={<Avatar name={c.company} size={32} />} title={<p className="type-headline truncate">{c.company}</p>} sub={`${c.name} · ${statusLabel[c.status]}`} />}
+          mark={<Avatar name={c.company} size={40} />}
+          card={bill ? <SideCard title="Extra work?" sub={`Bill ${c.name.split(" ")[0] || c.company} in one step. They pay from their portal.`} Icon={IndianRupee} cta="Request a payment" onClick={() => quickPay.open(c.id)} /> : undefined}
+          foot={canDelete ? (
+            <div className="flex justify-center pb-3"><DeleteButton size="sm" onClick={() => {
               if (confirm("Delete this client, their portal access and chat history? Linked projects must be removed first.")) void deleteClient(c.id).then((ok) => { if (ok) onClose(); });
-            }}>Delete client</DeleteButton>
-          )}
-        </aside>
+            }}>Delete client</DeleteButton></div>
+          ) : undefined} />
 
         {/* Section */}
         <div className="flex min-w-0 flex-1 flex-col md:py-3 md:pr-3">

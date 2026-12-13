@@ -280,7 +280,7 @@ The thread is the product. It should read like a professional messenger, not a f
 
 ## 12. Layout
 
-- **App frame** (`AppFrame.tsx` + `frame.css` + `SideNav.tsx`, tablet and up), matching the client page: a floating side menu (`SideNav`): the dock's glass with a double rounded rim, GlossLine icons, the Quicklee lockup (the studio's own mark in the client portal, with "Powered by" Quicklee below) and a fold button, folded by default below 1280px, and one `--surface` panel with 28px corners, 12px from the edges, holding the page and the top bar. Phones are unchanged.
+- **App frame** (`AppFrame.tsx` + `frame.css` + `SideNav.tsx`, tablet and up), matching the client page: a floating side menu (`SideNav`): the dock's glass with a double rounded rim, GlossLine icons, the Quicklee lockup (the studio's own mark in the client portal, with "Powered by" Quicklee below) and a fold button, folded by default below 1280px, and one `--surface` panel with 28px corners, 12px from the edges, holding the page and the top bar. Phones are unchanged. A client's page and a project's page use the same `SideNav` (`page` prop), with GlossLine icons in the menu and on list rows; lucide stays for small button and inline icons. Loading parts use `BlockSkeleton`, whole sections their own `Skeleton` layout.
 - **Page frame:** sections sit in the sheet with fluid side padding, content capped at 1760px. Home pages cap at 1960px.
 - **Grids:** 12 columns; preferred splits 7/5 and 8/4 (asymmetry, Fukinsei). 3-up for equal items. `gap-g` between cards. Single-column mobile grids use `grid-cols-[minmax(0,1fr)]`.
 - **Headers:** every section starts with `SectionHead`. The page title sits at the same height on every section.

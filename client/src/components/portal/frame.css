@@ -25,6 +25,8 @@
   .app-side { display: block; position: fixed; inset: 12px auto 12px 10px; z-index: 65; width: calc(var(--side) - 20px); }
   /* Two concentric rims: the dock's glass outside, a hairline card inside. */
   .side-shell { height: 100%; padding: 5px; }
+  .app-side.is-page { position: static; flex-shrink: 0; width: calc(var(--side) - 10px); height: 100%; margin-left: 10px; padding-block: 12px; }
+  .is-page .side-core { padding-bottom: 6px; }
   .side-core { display: flex; flex-direction: column; gap: 18px; height: 100%; padding: 20px 10px 0; border: 1px solid var(--border); border-radius: 20px; }
   .side-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
   .side-foot { display: flex; flex-shrink: 0; align-items: center; height: 68px; padding-inline: 8px; border-top: 1px solid var(--border); }
@@ -65,8 +67,12 @@
   html:root[data-side="closed"]:has(.app-side) .theme-toggle { left: calc(var(--side) / 2 - 33px); scale: 0.88; }
 }
 
+/* Short screens keep the card's button and drop its sentence. */
 @media (max-height: 860px) {
-  .app-side-card { display: none; }
+  .side-card-sub { display: none; }
+  .side-scroll ul { gap: 2px; }
+  .side-scroll li > button { height: 38px; }
+  .side-core { gap: 12px; }
 }
 
 /* Lee docked on the right: the frame makes room for the pane. */
@@ -75,3 +81,12 @@
   html:has([data-lee-split]) .sticky-top.frame-top { right: calc(28px + var(--lee-space)); }
   html:has([data-lee-split]) .sheet-panel { right: var(--lee-space); }
 }
+
+/* A section's blocks arrive one after another as it opens. */
+.sheet-content > * { animation: card-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.sheet-content > :nth-child(2) { animation-delay: 0.05s; }
+.sheet-content > :nth-child(3) { animation-delay: 0.1s; }
+.sheet-content > :nth-child(4) { animation-delay: 0.15s; }
+.sheet-content > :nth-child(5) { animation-delay: 0.2s; }
+.sheet-content > :nth-child(n + 6) { animation-delay: 0.25s; }
+@media (prefers-reduced-motion: reduce) { .sheet-content > * { animation: none; } }

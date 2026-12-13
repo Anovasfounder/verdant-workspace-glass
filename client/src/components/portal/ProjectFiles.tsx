@@ -2,7 +2,9 @@
 
 // A project's Files tab on a real workspace: files in storage (Supabase), who sees each one, the
 // client's answers, and whether the project shows in the client portal at all.
-import { Check, Download, FileText, Image as ImageIcon, Loader2, MessageSquareText, UploadCloud } from "lucide-react";
+import { BlockSkeleton } from "./Skeleton";
+import { GlossIcon } from "@/components/brand/GlossIcon";
+import { Check, Download, FileText, Loader2, MessageSquareText, UploadCloud } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { projectFileLinkAction, projectFilesAction } from "@/app/actions/project-files";
@@ -50,7 +52,7 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
   };
 
   if (error) return <p className="type-footnote text-muted-foreground">{error}</p>;
-  if (!state) return <p className="type-footnote flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading files…</p>;
+  if (!state) return <BlockSkeleton rows={3} label="Loading files" />;
   const waiting = state.files.filter((f) => f.status === "review").length;
   return (
     <div className="space-y-4">
@@ -82,7 +84,7 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
               return (
                 <li key={f.id} className="capsule rounded-[18px] px-3 py-2.5">
                   <div className="flex items-center gap-3">
-                    <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-[12px]">{previewable(f.mime) ? <ImageIcon className="h-4 w-4" /> : <FileText className="h-4 w-4" />}</span>
+                    <GlossIcon name="documents" className="!h-10 !w-10" />
                     <div className="min-w-0 flex-1">
                       <p className="type-subhead truncate font-medium">{f.name}</p>
                       <p className="type-footnote truncate text-muted-foreground"><span className="capitalize">{f.kind}</span> · {fileSize(f.size)}{f.uploader ? ` · ${f.uploader.split(" ")[0]}` : ""} · {dayMonth(f.createdAt.slice(0, 10))}</p>

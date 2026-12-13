@@ -1,5 +1,6 @@
+import { BlockSkeleton } from "./Skeleton";
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Loader2, } from "lucide-react";
+import { ImagePlus } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import { brandAction, saveBrandAction, type Brand } from "@/app/actions/brand";
 import { useSession } from "@/lib/session";
@@ -76,7 +77,7 @@ export function Branding({ onToast }: { onToast: (m: string) => void }) {
         {!live ? (
           <p className="type-subhead mt-6 text-muted-foreground">Branding is saved with your workspace. It's available once you're signed in to your own workspace (not the demo).</p>
         ) : loading ? (
-          <div className="mt-6 flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /><span className="type-footnote">Loading your branding…</span></div>
+          <div className="mt-6"><BlockSkeleton rows={2} label="Loading your branding" /></div>
         ) : !brand ? (
           <p className="type-subhead mt-6 text-muted-foreground">Couldn't load your branding. Reload the page to try again.</p>
         ) : (

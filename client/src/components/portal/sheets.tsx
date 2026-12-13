@@ -39,7 +39,7 @@ const Messages = lazyNamed(() => import("./ClientMessages"), "MessagesPage");
 const CMeetings = lazyNamed(() => import("./ClientMeetings"), "MeetingsPage");
 
 export const freelancerSheets: SheetDef[] = [
-  { id: "projects", title: "Projects", eyebrow: "Work", skeleton: "clients", preload: WorkProjects.preload, render: () => guard("projects", "clients", <WorkProjects.C />) },
+  { id: "projects", title: "Projects", eyebrow: "Work", skeleton: "work-projects", preload: WorkProjects.preload, render: () => guard("projects", "work-projects", <WorkProjects.C />) },
   { id: "leads", title: "Leads", eyebrow: "Sales", preload: Leads.preload, render: () => guard("leads", "leads", <Leads.C top={null} />) },
   { id: "chats", title: "Chats", eyebrow: "Conversations", preload: Chats.preload, render: () => guard("chats", "chats", <Chats.C top={null} />) },
   { id: "marketing", title: "Marketing", eyebrow: "Growth", preload: Marketing.preload, render: () => guard("marketing", "marketing", <Marketing.C />) },
@@ -47,11 +47,11 @@ export const freelancerSheets: SheetDef[] = [
   { id: "documents", title: "Documents", eyebrow: "Paperwork", preload: FDocs.preload, render: () => guard("documents", "documents", <FDocs.C />) },
   { id: "money", title: "Money", eyebrow: "Earnings", preload: Money.preload, render: () => guard("money", "money", <Money.C top={null} />) },
   { id: "tools", title: "Tools", eyebrow: "Generators", preload: Tools.preload, render: () => guard("tools", "tools", <Tools.C top={null} />) },
-  { id: "team", title: "Team", eyebrow: "Agency", skeleton: "clients", preload: Team.preload, render: () => guard("team", "clients", <Team.C />) },
+  { id: "team", title: "Team", eyebrow: "Agency", skeleton: "team", preload: Team.preload, render: () => guard("team", "team", <Team.C />) },
   // Account settings: opened from the profile menu, not the dock. Everyone signed in can open it.
-  { id: "settings", title: "Settings", eyebrow: "Account", skeleton: "clients", preload: Settings.preload, render: () => wrap("clients", <Settings.C />) },
+  { id: "settings", title: "Settings", eyebrow: "Account", skeleton: "settings", preload: Settings.preload, render: () => wrap("settings", <Settings.C />) },
   // The user's living avatar and names (profile menu → My profile). Workspace users only; clients have no profile sheet.
-  { id: "profile", title: "My profile", eyebrow: "Account", skeleton: "clients", preload: Profile.preload, render: () => wrap("clients", <Profile.C />) },
+  { id: "profile", title: "My profile", eyebrow: "Account", skeleton: "profile", preload: Profile.preload, render: () => wrap("profile", <Profile.C />) },
 ];
 
 /** The client portal's sheets; the eyebrow is the client's company. */
@@ -60,7 +60,7 @@ export const clientSheets = (user: { company: string; freelancer: string }): She
   { id: "documents", title: "Documents", eyebrow: user.company || "Client portal", skeleton: "client-documents", preload: CDocs.preload, render: () => wrap("client-documents", <CDocs.C top={null} freelancer={user.freelancer} />) },
   { id: "payments", title: "Payments", eyebrow: user.company || "Client portal", preload: Payments.preload, render: () => wrap("payments", <Payments.C />) },
   { id: "messages", title: "Messages", eyebrow: user.company || "Client portal", preload: Messages.preload, render: () => wrap("messages", <Messages.C />) },
-  { id: "meetings", title: "Meetings", eyebrow: user.company || "Client portal", skeleton: "clients", preload: CMeetings.preload, render: () => wrap("clients", <CMeetings.C />) },
+  { id: "meetings", title: "Meetings", eyebrow: user.company || "Client portal", skeleton: "meetings", preload: CMeetings.preload, render: () => wrap("meetings", <CMeetings.C />) },
 ];
 
 export const sheetSearch = (s: Record<string, unknown>): { sheet?: string } => (typeof s["sheet"] === "string" && s["sheet"] ? { sheet: s["sheet"] } : {});

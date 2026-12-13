@@ -3,12 +3,11 @@
 // A project's own page, laid out like the client page (ClientPage): a menu on the left, the
 // section in the middle and, on the right, the deadline, money and people at a glance. Overview
 // opens with "what's next", built only from what the project's record actually says.
+import { SideBrand, SideCard, SideNav } from "./SideNav";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  AlertCircle, Archive, ArchiveRestore, ArrowLeft, ArrowRight, Check, CheckCircle2, Crown, FileText, IndianRupee, LayoutGrid, Link2, ListChecks, Lock, Paperclip, PencilLine, Users, Workflow, X,
-} from "lucide-react";
-import { GlossIcon } from "@/components/brand/GlossIcon";
+import { AlertCircle, Archive, ArchiveRestore, ArrowLeft, ArrowRight, Check, CheckCircle2, Crown, FileText, IndianRupee, LayoutGrid, Link2, ListChecks, Lock, Paperclip, PencilLine, Users, Workflow, X } from "lucide-react";
+import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { milestoneAmounts, projectTypes, quoteTotals, statusLabel, type ProjectFull, type ProjectPatch, type ProjectStatus } from "@/data/projects";
 import { draftProblems, draftToStages, projectProgress, savedStageDetails, stageDetailsFor, stageDraft, stagePlace, type StageDraft } from "@/data/project-stages";
 import { roles } from "@/data/team";
@@ -32,12 +31,12 @@ const ease = [0.22, 1, 0.36, 1] as const;
 type DTab = "overview" | "scope" | "money" | "files" | "team";
 type EditorTab = "details" | "stages";
 
-const menu: { id: DTab; label: string; Icon: typeof LayoutGrid }[] = [
-  { id: "overview", label: "Overview", Icon: LayoutGrid },
-  { id: "scope", label: "Scope", Icon: ListChecks },
-  { id: "money", label: "Money", Icon: IndianRupee },
-  { id: "files", label: "Files", Icon: Paperclip },
-  { id: "team", label: "Team", Icon: Users },
+const menu: { id: DTab; label: string; gloss: GlossName }[] = [
+  { id: "overview", label: "Overview", gloss: "home" },
+  { id: "scope", label: "Scope", gloss: "todo" },
+  { id: "money", label: "Money", gloss: "wallet" },
+  { id: "files", label: "Files", gloss: "documents" },
+  { id: "team", label: "Team", gloss: "users" },
 ];
 
 /** Whole days from today to an ISO date; negative once it has passed. */
@@ -52,7 +51,7 @@ function deadline(p: ProjectFull) {
 }
 
 /* ---------- what's next: one row per thing the record says is waiting ---------- */
-interface Step { id: string; Icon: typeof LayoutGrid; title: string; sub: string; cta: string; run: () => void }
+interface Step { id: string; icon: GlossName; title: string; sub: string; cta: string; run: () => void }
 
 function NextSteps({ p, steps }: { p: ProjectFull; steps: Step[] }) {
   return (
@@ -61,10 +60,10 @@ function NextSteps({ p, steps }: { p: ProjectFull; steps: Step[] }) {
       <p className="type-subhead mt-1 text-muted-foreground">{steps.length ? "Start at the top. Each one takes a minute or two." : "Nothing is waiting on you here."}</p>
       {steps.length > 0 && (
         <ul className="mt-4 flex flex-col gap-2.5">
-          {steps.map(({ id, Icon, title, sub, cta, run }, i) => (
+          {steps.map(({ id, icon, title, sub, cta, run }, i) => (
             <motion.li key={id} layout="position" {...reveal(i)}
               className={`group flex flex-wrap items-center gap-3 rounded-[18px] border px-3.5 py-3 sm:flex-nowrap sm:gap-4 sm:px-4 ${i ? "border-border" : "border-transparent bg-foreground/[0.055]"}`}>
-              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-[12px] ${i ? "bg-foreground/[0.05]" : "bg-surface"}`}><Icon className="h-[18px] w-[18px]" /></span>
+              <GlossIcon name={icon} className="!h-10 !w-10" />
               <span className="min-w-0 flex-1">
                 <span className="type-callout block font-medium">{title}</span>
                 <span className="type-footnote block text-muted-foreground">{sub}</span>
@@ -165,13 +164,13 @@ export function ProjectPage({ p, onClose, onToast }: { p: ProjectFull; onClose: 
   const late = deadline(p).late;
   const steps: Step[] = [];
   if (!p.archived) {
-    if (late && canEdit) steps.push({ id: "late", Icon: AlertCircle, title: `The due date, ${p.due}, has passed`, sub: "Move it, or mark the project completed.", cta: "Update", run: () => setEditing("details") });
-    if (bill && dueAt >= 0 && (amounts[dueAt] ?? 0) > 0) steps.push({ id: "pay", Icon: IndianRupee, title: `${p.milestones[dueAt]!.label}: ${inr(amounts[dueAt]!)} is due`, sub: `Send ${p.client} a payment request.`, cta: "Request", run: () => quickPay.open(p.clientId) });
-    if (canEdit && p.status !== "completed") steps.push({ id: "stage", Icon: Workflow, title: `${p.stage} is the current stage`, sub: `Update it so ${p.client} sees where things stand.`, cta: "Update", run: () => setEditing("stages") });
-    if (open && canEdit) steps.push({ id: "reqs", Icon: ListChecks, title: `${plural(open, "requirement")} still open`, sub: "Tick them off as you finish.", cta: "Review", run: () => setTab("scope") });
-    if (canEdit && !p.brief) steps.push({ id: "brief", Icon: PencilLine, title: "Add a short brief", sub: "A few lines on what this project is for.", cta: "Write", run: () => setEditing("details") });
+    if (late && canEdit) steps.push({ id: "late", icon: "calendar", title: `The due date, ${p.due}, has passed`, sub: "Move it, or mark the project completed.", cta: "Update", run: () => setEditing("details") });
+    if (bill && dueAt >= 0 && (amounts[dueAt] ?? 0) > 0) steps.push({ id: "pay", icon: "wallet", title: `${p.milestones[dueAt]!.label}: ${inr(amounts[dueAt]!)} is due`, sub: `Send ${p.client} a payment request.`, cta: "Request", run: () => quickPay.open(p.clientId) });
+    if (canEdit && p.status !== "completed") steps.push({ id: "stage", icon: "analytics", title: `${p.stage} is the current stage`, sub: `Update it so ${p.client} sees where things stand.`, cta: "Update", run: () => setEditing("stages") });
+    if (open && canEdit) steps.push({ id: "reqs", icon: "todo", title: `${plural(open, "requirement")} still open`, sub: "Tick them off as you finish.", cta: "Review", run: () => setTab("scope") });
+    if (canEdit && !p.brief) steps.push({ id: "brief", icon: "documents", title: "Add a short brief", sub: "A few lines on what this project is for.", cta: "Write", run: () => setEditing("details") });
     // Live uploads are listed separately from the record, so "no files" is only known without them.
-    if (canEdit && !p.files.length && !(usesServerData() && p.version !== undefined)) steps.push({ id: "files", Icon: Paperclip, title: "No files yet", sub: "Keep the proposal, contract and designs together.", cta: "Add", run: () => setTab("files") });
+    if (canEdit && !p.files.length && !(usesServerData() && p.version !== undefined)) steps.push({ id: "files", icon: "folder", title: "No files yet", sub: "Keep the proposal, contract and designs together.", cta: "Add", run: () => setTab("files") });
   }
 
   const requirements = (
@@ -201,37 +200,12 @@ export function ProjectPage({ p, onClose, onToast }: { p: ProjectFull; onClose: 
     <Layer onClose={() => (editing ? setEditing(null) : onClose())}>
       <motion.div role="dialog" aria-modal="true" aria-label={p.name} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: 0.28, ease }}
         className="fixed inset-0 z-[85] flex bg-background">
-        {/* Menu (tablet and up) */}
-        <aside className="hidden w-[260px] shrink-0 flex-col gap-6 overflow-y-auto px-4 py-5 [scrollbar-width:none] md:flex">
-          <button type="button" onClick={onClose} className="type-subhead -ml-1 flex w-fit items-center gap-1.5 rounded-full px-2 py-1.5 text-muted-foreground transition-colors hover:text-foreground"><ArrowLeft className="h-4 w-4" />All projects</button>
-          <div className="flex items-center gap-3 px-1">
-            <GlossIcon name="folder" className="h-11 w-11 shrink-0" />
-            <div className="min-w-0"><p className="type-headline truncate">{p.name}</p><p className="type-footnote truncate text-muted-foreground">{p.client} · {p.type}</p></div>
-          </div>
-          <nav aria-label={`${p.name} sections`}>
-            <ul className="flex flex-col gap-1">
-              {tabs.map(({ id, label, Icon }) => (
-                <li key={id}>
-                  <button type="button" onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined}
-                    className={`type-callout relative flex h-11 w-full items-center gap-3 rounded-[12px] px-3 text-left transition-colors ${tab === id ? "font-medium text-foreground" : "text-foreground/75 hover:bg-foreground/[0.04] hover:text-foreground"}`}>
-                    {tab === id && <motion.span layoutId="project-menu" className="absolute inset-0 rounded-[12px] bg-foreground/[0.07]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
-                    <Icon className="relative h-[18px] w-[18px] shrink-0" />
-                    <span className="relative flex-1">{label}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-          <div className="flex-1" />
-          {bill && (
-            <section className="rounded-[20px] border border-border bg-surface p-4">
-              <p className="type-callout font-medium">Extra work?</p>
-              <p className="type-footnote mt-1 text-muted-foreground">Bill {p.client} in one step. They pay from their portal.</p>
-              <button type="button" onClick={() => quickPay.open(p.clientId)} className="type-callout mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-ink font-medium text-ink-foreground"><IndianRupee className="h-4 w-4" />Request a payment</button>
-            </section>
-          )}
-          {canDelete && <DeleteButton size="sm" onClick={remove}>Delete project</DeleteButton>}
-        </aside>
+        {/* Menu (tablet and up): the app's side menu, showing this project */}
+        <SideNav page active={tab} onOpen={(id) => setTab(id as DTab)} back={{ label: "All projects", onClick: onClose }} items={tabs}
+          brand={<SideBrand mark={<GlossIcon name="folder" className="!h-8 !w-8" />} title={<p className="type-headline truncate">{p.name}</p>} sub={`${p.client} · ${p.type}`} />}
+          mark={<GlossIcon name="folder" className="!h-10 !w-10" />}
+          card={bill ? <SideCard title="Extra work?" sub={`Bill ${p.client} in one step. They pay from their portal.`} Icon={IndianRupee} cta="Request a payment" onClick={() => quickPay.open(p.clientId)} /> : undefined}
+          foot={canDelete ? <div className="flex justify-center pb-3"><DeleteButton size="sm" onClick={remove}>Delete project</DeleteButton></div> : undefined} />
 
         {/* Section */}
         <div className="flex min-w-0 flex-1 flex-col md:py-3 md:pr-3">
@@ -286,7 +260,7 @@ export function ProjectPage({ p, onClose, onToast }: { p: ProjectFull; onClose: 
                     {tab === "files" && !(usesServerData() && p.version !== undefined) && (
                       <div className="space-y-2">
                         {p.files.map((f, i) => (
-                          <motion.div key={f.id} {...reveal(i)} className="capsule flex items-center gap-3 rounded-[20px] px-3 py-2.5"><span className="metal grid h-9 w-9 place-items-center rounded-[12px]"><FileText className="h-4 w-4" /></span>
+                          <motion.div key={f.id} {...reveal(i)} className="capsule flex items-center gap-3 rounded-[20px] px-3 py-2.5"><GlossIcon name="documents" className="!h-10 !w-10" />
                             <div className="min-w-0 flex-1"><p className="type-subhead truncate font-medium">{f.name}</p><p className="type-footnote text-muted-foreground capitalize">{f.kind} · {f.size}</p></div></motion.div>
                         ))}
                         {!p.files.length && <p className="type-footnote text-muted-foreground">No files attached.</p>}

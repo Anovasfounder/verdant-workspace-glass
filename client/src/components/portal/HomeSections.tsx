@@ -1,6 +1,7 @@
+import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useState } from "react";
-import { AlertTriangle, ArrowUpRight, Bell, Check, CircleCheck, FileText, Inbox, RefreshCw, Users, Wallet, X } from "lucide-react";
+import { Bell, Check, CircleCheck, X } from "lucide-react";
 import type { ActionItem, Notice, Project, Stat } from "@/data/home";
 import { CountUp } from "./useCountUp";
 import { useSheet } from "./Sheet";
@@ -9,9 +10,9 @@ import { daysUntil } from "@/lib/dates";
 import { DeleteButton } from "./DeleteButton";
 
 const ease = [0.22, 1, 0.36, 1] as const;
-export const rise = (i = 0) => ({ initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { delay: Math.min(i, 6) * 0.025, duration: 0.3, ease } });
+export const rise = (i = 0) => ({ initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { delay: Math.min(i, 8) * 0.045, duration: 0.45, ease } });
 
-const statIcon = { clients: Users, collected: Wallet, outstanding: AlertTriangle, leads: ArrowUpRight, progress: RefreshCw, paid: CircleCheck, due: Wallet, reviews: Bell } as const;
+const statIcon: Record<string, GlossName> = { clients: "users", collected: "wallet", outstanding: "pulse", leads: "analytics", progress: "analytics", paid: "wallet", due: "calendar", reviews: "todo" };
 const statTone = { mint: "var(--stat-mint)", lime: "var(--stat-lime)", peach: "var(--stat-peach)", rose: "var(--stat-rose)" } as const;
 
 function Spark({ data, tone, id }: { data: number[]; tone: string; id: string }) {
@@ -29,7 +30,7 @@ function Spark({ data, tone, id }: { data: number[]; tone: string; id: string })
 const tintClass = { mint: "tint-mint", lime: "tint-lime", peach: "tint-peach", rose: "tint-rose" } as const;
 
 function StatTile({ s, i }: { s: Stat; i: number }) {
-  const Icon = statIcon[s.id as keyof typeof statIcon] ?? Users;
+  const icon = statIcon[s.id] ?? "users";
   return (
     <motion.div {...rise(i)} whileHover={{ y: -4 }} className={`cursor-pointer stat-card stat-${s.tint} relative flex min-h-[clamp(150px,8vw+40px,250px)] flex-col justify-between gap-4 overflow-hidden rounded-[24px] p-pad sm:rounded-[30px]`}>
       {s.trend && <Spark data={s.trend} tone={statTone[s.tint]} id={s.id} />}
@@ -37,7 +38,7 @@ function StatTile({ s, i }: { s: Stat; i: number }) {
         <span className="display-num t-num min-w-0 truncate text-foreground">
           {s.prefix && <span className="mr-0.5 align-top text-[0.5em] text-foreground/50">{s.prefix}</span>}<CountUp to={s.value} />
         </span>
-        <span className="metal hidden h-[clamp(36px,1.2vw+18px,44px)] w-[clamp(36px,1.2vw+18px,44px)] shrink-0 place-items-center rounded-xl sm:grid"><Icon className="h-[45%] w-[45%]" /></span>
+        <GlossIcon name={icon} className="!hidden !h-[clamp(36px,1.2vw+18px,46px)] !w-[clamp(36px,1.2vw+18px,46px)] sm:!inline-block" />
       </div>
       <div className="relative mb-[22%]">
         <p className="t-sm font-medium tracking-tight text-foreground/85">{s.label}</p>
@@ -85,7 +86,7 @@ export function SecLabel({ no, title, count, action, onAction }: { no: string; t
   );
 }
 
-const actionIcon = { Invoice: FileText, Revision: RefreshCw, "Follow-up": Bell } as const;
+const actionIcon: Record<string, GlossName> = { Invoice: "documents", Revision: "todo", "Follow-up": "pulse" };
 
 /**
  * Everything waiting on you, as one calm list: each row reads left to right (what, then
@@ -108,14 +109,14 @@ export function ActionStack({ items, no = "01", title = "Needs your action", onD
           <ul className="flex h-full flex-col">
             <AnimatePresence initial={false}>
               {list.map((a, i) => {
-                const Icon = actionIcon[a.kind as keyof typeof actionIcon] ?? FileText;
+                const icon = actionIcon[a.kind] ?? "documents";
                 const snoozed = later.includes(a.id);
                 return (
                   <motion.li key={a.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.18 } }}
                     transition={{ type: "spring", stiffness: 420, damping: 36 }}
                     className={`group flex flex-col justify-center gap-3 px-pad py-[clamp(16px,1vw+4px,28px)] sm:flex-row sm:items-center sm:gap-5 lg:max-h-[170px] lg:flex-1 ${i ? "border-t border-foreground/[0.06]" : ""}`}>
                     <div className="flex min-w-0 flex-1 items-center gap-[clamp(12px,0.8vw+4px,20px)]">
-                      <span className="metal grid h-[clamp(38px,1.2vw+20px,48px)] w-[clamp(38px,1.2vw+20px,48px)] shrink-0 place-items-center rounded-[12px]"><Icon className="h-[45%] w-[45%] text-muted-foreground" /></span>
+                      <GlossIcon name={icon} className="!h-[clamp(38px,1.2vw+20px,48px)] !w-[clamp(38px,1.2vw+20px,48px)]" />
                       <div className="min-w-0">
                         <p className="t-xs truncate text-muted-foreground">{a.meta}{snoozed && <span className="ml-2 text-foreground/40">· snoozed</span>}</p>
                         <h3 className="t-md truncate font-semibold tracking-[-0.015em]">{a.title}</h3>
@@ -142,10 +143,10 @@ export function ActionStack({ items, no = "01", title = "Needs your action", onD
   );
 }
 
-const toneIcon = { success: CircleCheck, info: FileText, neutral: Users } as const;
+const toneIcon: Record<Notice["tone"], GlossName> = { success: "wallet", info: "documents", neutral: "users" };
 
 function NoticeCard({ n, i, open, gap, total, onRemove }: { n: Notice; i: number; open: boolean; gap: number; total: number; onRemove: () => void }) {
-  const Icon = toneIcon[n.tone];
+  const icon = toneIcon[n.tone];
   const x = useMotionValue(0);
   const remove = () => animate(x, -40, { duration: 0.12 }).then(onRemove);
   const trashOpacity = useTransform(x, [-140, -40, 0], [1, 0.6, 0]);
@@ -169,7 +170,7 @@ function NoticeCard({ n, i, open, gap, total, onRemove }: { n: Notice; i: number
         className="pill-glass relative flex h-full cursor-grab items-center gap-3.5 rounded-full px-3 active:cursor-grabbing sm:px-4"
       >
         <motion.div animate={{ opacity: open || i === 0 ? 1 : 0 }} className="flex min-w-0 flex-1 items-center gap-3.5">
-          <span className="metal grid h-9 w-9 shrink-0 place-items-center rounded-[11px]"><Icon className="h-5 w-5 text-primary" /></span>
+          <GlossIcon name={icon} className="!h-10 !w-10" />
           <div className="min-w-0 flex-1">
             <p className="t-sm truncate font-semibold tracking-[-0.01em] text-wall-foreground">{n.text}</p>
             <p className="t-xs text-wall-muted">{n.meta ?? (n.tone === "success" ? "Money · Documents" : n.tone === "info" ? "Documents" : "Sales")}</p>
@@ -264,5 +265,5 @@ export function Projects({ items, no = "03" }: { items: Project[]; no?: string }
 }
 
 export function Empty({ text }: { text: string }) {
-  return <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground"><Inbox className="h-6 w-6" /><p className="text-sm">{text}</p></div>;
+  return <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground"><GlossIcon name="folder" className="!h-12 !w-12" /><p className="text-sm">{text}</p></div>;
 }

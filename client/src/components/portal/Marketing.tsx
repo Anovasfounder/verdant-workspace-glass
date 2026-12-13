@@ -1,3 +1,4 @@
+import { BlockSkeleton } from "./Skeleton";
 import { AnimatePresence, motion } from "framer-motion";
 import { tabSwap } from "./reveal";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -260,7 +261,7 @@ function LivePage({ onToast }: { onToast: (m: string) => void }) {
       {!live ? (
         <p className="mt-4 rounded-[18px] bg-muted/50 px-4 py-3 text-[13px] text-muted-foreground">Your public page needs the database to be connected.</p>
       ) : !st ? (
-        <p className="mt-4 text-[13px] text-muted-foreground">Loading your page…</p>
+        <div className="mt-4"><BlockSkeleton rows={2} label="Loading your page" /></div>
       ) : ready ? (
         <>
           {page.services.length > 0 && <div className="mt-4 flex flex-wrap gap-1.5">{page.services.map((x) => <span key={x} className="rounded-full px-3 py-1 text-[12px] shadow-[inset_0_0_0_1px_var(--hairline)]">{x}</span>)}</div>}

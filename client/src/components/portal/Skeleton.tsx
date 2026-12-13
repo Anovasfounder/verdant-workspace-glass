@@ -69,6 +69,17 @@ const layouts: Record<string, () => ReactNode> = {
       <div className="space-y-5"><Card c="h-72"><B c="h-16 w-24" /><B c="h-14 w-full" /><B c="h-14 w-full" /></Card><Card c="h-48" /></div>
     </div>
   </>),
+  "work-projects": () => (<><Head button /><Grid n={4} c="grid-cols-2 lg:grid-cols-4" item="h-24" /><div className="mt-6 flex gap-3"><B c="h-11 w-80" /><B c="h-11 w-64" /></div><Grid n={6} c="mt-5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3" item="h-60" /></>),
+  team: () => (<>
+    <Head button />
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-12">
+      <Card c="h-96 lg:col-span-5"><B c="h-4 w-32" /><div className="mx-auto mt-6 h-24 w-24 rounded-full bg-skeleton" /><B c="mx-auto h-3 w-32" /></Card>
+      <div className="lg:col-span-7"><B c="mb-4 h-11 w-56" /><Grid n={6} c="grid-cols-1 sm:grid-cols-2" item="h-[72px]" /></div>
+    </div>
+  </>),
+  settings: () => (<><Head /><div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[240px_1fr]"><Card c="h-fit"><Rows n={5} /></Card><div className="space-y-5"><Card c="h-56"><B c="h-4 w-40" /><B c="h-11 w-full" /><B c="h-11 w-full" /></Card><Card c="h-48"><Rows n={2} /></Card></div></div></>),
+  profile: () => (<><Head /><div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[1fr_1.3fr]"><Card c="h-96"><div className="mx-auto h-40 w-40 rounded-full bg-skeleton" /><B c="mx-auto h-4 w-32" /></Card><Card c="h-96"><B c="h-11 w-full" /><Grid n={8} c="grid-cols-4" item="h-20" /></Card></div></>),
+  meetings: () => (<><Head /><div className="space-y-4"><Card><Rows n={3} /></Card><Card><Rows n={4} /></Card></div></>),
   "client-documents": () => (<><Head /><Grid n={4} c="grid-cols-2 lg:grid-cols-4" item="h-40" /><div className="mt-8"><B c="h-10 w-full" /></div><div className="mt-4 space-y-2.5"><Rows n={5} /></div></>),
   payments: () => (<>
     <Head />
@@ -109,6 +120,16 @@ export class SectionBoundary extends Component<{ children: ReactNode; onRetry?: 
       </div></div>
     );
   }
+}
+
+/** A part of a page loading: a few rows in the shape of a list. */
+export function BlockSkeleton({ rows = 3, label = "Loading" }: { rows?: number; label?: string }) {
+  return (
+    <div aria-busy="true" aria-label={label} className="relative overflow-hidden">
+      <Rows n={rows} />
+      <div aria-hidden className="skeleton-sweep" />
+    </div>
+  );
 }
 
 /* ---------- Chat skeletons (shown while a live thread or the chat list loads) ---------- */
