@@ -1,13 +1,13 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowDownToLine, ArrowUpRight, Bell, Building2, Check, CreditCard, Eye, EyeOff, Plus, QrCode, Smartphone, Sparkles, Zap, Hand } from "lucide-react";
-import { SectionHead, Segmented } from "./Widgets";
+import { Pager, SectionHead, Segmented } from "./Widgets";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Options, QuickPicks, fieldCls } from "./Forms";
 import { CountUp, inr } from "./useCountUp";
 import type { MethodKind, PayMethod, Withdrawal } from "@/data/money";
 import { useWorkspaceData } from "@/data/workspace";
 import { methodsStore, useSession } from "@/lib/session";
-import { isOverdue, overdueDays, payVia as payViaList, shortDate, totalOf, type PayVia } from "@/data/pipeline";
+import { isOverdue, overdueDays, paginate, payVia as payViaList, shortDate, totalOf, type PayVia } from "@/data/pipeline";
 import { docOpener, pipe, pipelineStore, toast, useNow, usePipeline } from "@/lib/pipeline-store";
 import { downloadCsv } from "@/lib/download";
 import { intent } from "./Forms";
@@ -348,11 +348,14 @@ function SentHistory() {
 }
 
 function PaymentHistory() {
-  const payments = usePaymentsLedger();
+  const all = usePaymentsLedger();
+  const [page, setPage] = useState(1);
+  const { items: payments, page: at, pages } = paginate(all, page, 8);
   return (
     <Card i={4}>
       <Head title="Payment history" sub="Paid by clients through your checkout" />
       <ul className="-mx-2">{payments.map((p, i) => <Row key={p.id} i={i} name={p.client} {...(p.docId ? { onOpen: () => docOpener.open(p.docId!) } : {})} amount={<span className="text-primary">+₹{inr(p.amount)}</span>} sub={<><span>{p.invoice} · {p.date}</span><Tag kind={p.via} /></>} right={<span className="text-[10.5px] text-muted-foreground">fee ₹{inr(p.fee)}</span>} />)}</ul>
+      <Pager page={at} pages={pages} onChange={setPage} className="mt-3" />
     </Card>
   );
 }

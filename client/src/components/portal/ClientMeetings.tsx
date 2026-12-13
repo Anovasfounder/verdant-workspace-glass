@@ -9,7 +9,8 @@ import {
 } from "@/data/meetings";
 import { SecLabel } from "./HomeSections";
 import { haptic, useSheet } from "./Sheet";
-import { SectionHead, Segmented, Widget } from "./Widgets";
+import { Pager, SectionHead, Segmented, Widget } from "./Widgets";
+import { paginate } from "@/data/pipeline";
 
 /**
  * The client's meetings: what the studio booked with them (Meetings in the studio's quick dock).
@@ -19,6 +20,8 @@ import { SectionHead, Segmented, Widget } from "./Widgets";
  */
 const modeIcon: Record<MeetingMode, typeof Video> = { meet: Video, zoom: Video, call: Phone, office: MapPin };
 const statusTone: Record<MeetingStatus, string> = { scheduled: "tag-sky", done: "tag-lime", cancelled: "tag-lilac", "no-show": "tag-peach" };
+/** Meetings per page in each view, so years of history stay a short page. */
+const PAGE = 8;
 const safeLink = (m: ClientMeeting) => (m.link && /^https:\/\//.test(m.link) ? m.link : null);
 
 function useNow() {
@@ -108,10 +111,12 @@ function EmptyState({ title, sub }: { title: string; sub: string }) {
 
 function Upcoming({ list, now, studio }: { list: ClientMeeting[]; now: Date; studio: string }) {
   const [copied, setCopied] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const { items, page: at, pages } = paginate(list, page, PAGE);
   if (!list.length) return <EmptyState title="No meetings coming up" sub={`When ${studio} books a call with you, it shows up here with the time and a link to join.`} />;
   return (
     <div className="flex flex-col gap-6">
-      {groupBy(list, (m) => dayLabel(m.start, now)).map((g) => (
+      {groupBy(items, (m) => dayLabel(m.start, now)).map((g) => (
         <section key={g.label}>
           <p className="type-footnote mb-2 px-1 font-semibold uppercase tracking-[0.08em] text-muted-foreground">{g.label}</p>
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-2">
@@ -147,17 +152,20 @@ function Upcoming({ list, now, studio }: { list: ClientMeeting[]; now: Date; stu
           </ul>
         </section>
       ))}
+      <Pager page={at} pages={pages} onChange={setPage} />
     </div>
   );
 }
 
 function History({ list, now }: { list: ClientMeeting[]; now: Date }) {
+  const [page, setPage] = useState(1);
+  const { items, page: at, pages } = paginate(list, page, PAGE);
   if (!list.length) return <EmptyState title="No past meetings yet" sub="Meetings you've had with your studio show up here, with what was agreed." />;
   return (
     <div className="flex flex-col gap-6">
-      {groupBy(list, (m) => monthLabel(m.start)).map((g) => (
+      {groupBy(items, (m) => monthLabel(m.start)).map((g) => (
         <Widget key={g.label} innerClassName="p-5">
-          <p className="type-footnote mb-3 flex justify-between font-semibold uppercase tracking-[0.08em] text-muted-foreground"><span>{g.label}</span><span className="tabular-nums">{g.items.length}</span></p>
+          <p className="type-footnote mb-3 flex justify-between font-semibold uppercase tracking-[0.08em] text-muted-foreground"><span>{g.label}</span><span className="tabular-nums">{list.filter((m) => monthLabel(m.start) === g.label).length}</span></p>
           <ol className="relative ml-1.5 border-l border-[var(--hairline)] pl-5">
             {g.items.map((m) => {
               const st = effectiveStatus(m, now);
@@ -183,6 +191,7 @@ function History({ list, now }: { list: ClientMeeting[]; now: Date }) {
           </ol>
         </Widget>
       ))}
+      <Pager page={at} pages={pages} onChange={setPage} />
     </div>
   );
 }

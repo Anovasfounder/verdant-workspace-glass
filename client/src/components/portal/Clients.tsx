@@ -1,7 +1,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, Building2, ChevronRight, FileText, FolderKanban, IndianRupee, KeyRound, Lightbulb, Mail, MapPin, MessageCircle, Phone, Plus, Search, Send, StickyNote, X } from "lucide-react";
-import { Layer, SectionHead, Segmented, Toast } from "./Widgets";
+import { Layer, Pager, SectionHead, Segmented, Toast } from "./Widgets";
+import { paginate } from "@/data/pipeline";
 import { PortalLinkPanel } from "./ClientAccess";
 import { ClientForm, PortalSettings } from "./ClientForm";
 import { intent } from "./Forms";
@@ -286,6 +287,9 @@ export function ClientsPage({ top }: { top: ReactNode }) {
   const [adding, setAdding] = useState(false);
   useEffect(() => { if (want === "new-client" && intent.take("new-client")) setAdding(true); }, [want]);
   const shown = useMemo(() => list.filter((c) => (filter === "all" || c.status === filter) && `${c.name} ${c.company}`.toLowerCase().includes(q.toLowerCase())), [list, filter, q]);
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [filter, q]);
+  const { items: pageItems, page: at, pages } = paginate(shown, page, 12);
   const current = list.find((c) => c.id === open?.id);
   const send = (text: string) => current && void updateClient(current.id, { chat: [...current.chat, { id: crypto.randomUUID(), from: "me", text, time: "Now" }] });
 
@@ -300,11 +304,12 @@ export function ClientsPage({ top }: { top: ReactNode }) {
         <label className="capsule flex h-11 min-w-[12rem] flex-1 items-center gap-2 rounded-full px-4 sm:max-w-xs"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" /></label>
       </div>
       <div key={filter} className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        <AnimatePresence>{shown.map((c, i) => <ClientCard key={c.id} c={c} i={i} onOpen={(tab = "overview") => setOpen({ id: c.id, tab })} />)}</AnimatePresence>
+        <AnimatePresence>{pageItems.map((c, i) => <ClientCard key={c.id} c={c} i={i} onOpen={(tab = "overview") => setOpen({ id: c.id, tab })} />)}</AnimatePresence>
         <motion.button layout="position" {...reveal(shown.length)} onClick={() => setAdding(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
           <span className="ink-ball grid h-12 w-12 place-items-center rounded-full text-ink-foreground"><Plus className="h-5 w-5" /></span><span className="text-[13px] font-medium">Add a new client</span>
         </motion.button>
       </div>
+      <Pager page={at} pages={pages} onChange={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="mt-6" />
       {!shown.length && <p className="mt-6 text-center text-[13px] text-muted-foreground">No clients match. Try another filter.</p>}
       <AnimatePresence>
         {current && open && <Profile key="p" c={current} tab={open.tab} setTab={(tab) => setOpen({ id: current.id, tab })} onClose={() => setOpen(null)} onSend={send} />}

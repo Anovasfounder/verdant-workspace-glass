@@ -15,7 +15,8 @@ import { uid, usesServerData } from "@/lib/store";
 import { DockPanel } from "./DockPanel";
 import { Chips, InkBtn, Label, QuickPicks, areaCls, fieldCls, intent } from "./Forms";
 import { haptic, useSheet } from "./Sheet";
-import { Segmented } from "./Widgets";
+import { Pager, Segmented } from "./Widgets";
+import { paginate } from "@/data/pipeline";
 
 /**
  * Meeting scheduler (quick dock): book a meeting with a client (who, when, how, optional
@@ -26,6 +27,8 @@ import { Segmented } from "./Widgets";
  */
 type View = "upcoming" | "history" | "new";
 const modeIcon: Record<MeetingMode, typeof Video> = { meet: Video, zoom: Video, call: Phone, office: MapPin };
+/** Meetings per page in the dock, so a long list never stretches the panel's scroll forever. */
+const PAGE = 6;
 const statusTone: Record<MeetingStatus, string> = { scheduled: "tag-sky", done: "tag-lime", cancelled: "tag-lilac", "no-show": "tag-peach" };
 
 /** Re-renders every 30s so countdowns, "Join" and the upcoming/history split stay current. */
@@ -85,6 +88,8 @@ function Upcoming({ list, now, onNew }: { list: Meeting[]; now: Date; onNew: () 
   const [open, setOpen] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const [page, setPage] = useState(1);
+  const { items, page: at, pages } = paginate(list, page, PAGE);
   const set = (id: string, status: MeetingStatus) => { haptic(12); meetingsStore.set((l) => l.map((m) => (m.id === id ? { ...m, status } : m))); setOpen(null); };
   const cancel = async (m: Meeting) => {
     setNote("");
@@ -109,7 +114,7 @@ function Upcoming({ list, now, onNew }: { list: Meeting[]; now: Date; onNew: () 
   return (
     <div className="px-4 pb-4 pt-1">
       {note && <p role="status" className="type-footnote mt-3 rounded-[12px] bg-foreground/[0.04] px-3 py-2">{note}</p>}
-      {groupBy(list, (m) => dayLabel(m.start, now)).map((g) => (
+      {groupBy(items, (m) => dayLabel(m.start, now)).map((g) => (
         <section key={g.label} className="mt-3">
           <p className="mb-1.5 px-1 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{g.label}</p>
           <ul className="flex flex-col gap-2">
@@ -154,6 +159,7 @@ function Upcoming({ list, now, onNew }: { list: Meeting[]; now: Date; onNew: () 
           </ul>
         </section>
       ))}
+      <Pager page={at} pages={pages} onChange={(p) => { setPage(p); setOpen(null); }} className="mt-4" />
     </div>
   );
 }
@@ -168,6 +174,9 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
   const remove = (id: string) => { haptic(14); meetingsStore.set((l) => l.filter((x) => x.id !== id)); setDeleting(null); };
   const people = useMemo(() => [...new Map(list.map((m) => [m.clientId, m.clientName.split(" ")[0]!])).entries()], [list]);
   const shown = who === "all" || !people.some(([id]) => id === who) ? list : list.filter((m) => m.clientId === who);
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [who]);
+  const { items, page: at, pages } = paginate(shown, page, PAGE);
   const save = (id: string) => { meetingsStore.set((l) => l.map((m) => (m.id === id ? { ...m, outcome: note.trim() || undefined, status: effectiveStatus(m, now) } : m))); setEditing(null); };
   if (!list.length) return <p className="px-6 py-10 text-center text-[13px] text-muted-foreground">Meetings you've held show up here.</p>;
   return (
@@ -176,9 +185,9 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
         <Segmented id="meetings-history-who" size="sm" className="mt-3" value={who} onChange={setWho}
           items={[{ id: "all", label: "Everyone" }, ...people.map(([id, label]) => ({ id, label }))]} />
       )}
-      {groupBy(shown, (m) => monthLabel(m.start)).map((g) => (
+      {groupBy(items, (m) => monthLabel(m.start)).map((g) => (
         <section key={g.label} className="mt-4">
-          <p className="mb-1.5 flex justify-between px-1 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-muted-foreground"><span>{g.label}</span><span className="tabular-nums">{g.items.length}</span></p>
+          <p className="mb-1.5 flex justify-between px-1 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-muted-foreground"><span>{g.label}</span><span className="tabular-nums">{shown.filter((m) => monthLabel(m.start) === g.label).length}</span></p>
           <ol className="relative ml-2 border-l border-[var(--hairline)] pl-4">
             <AnimatePresence initial={false}>
             {g.items.map((m) => {
@@ -225,6 +234,7 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
           </ol>
         </section>
       ))}
+      <Pager page={at} pages={pages} onChange={(p) => { setPage(p); setEditing(null); setDeleting(null); }} className="mt-4" />
     </div>
   );
 }

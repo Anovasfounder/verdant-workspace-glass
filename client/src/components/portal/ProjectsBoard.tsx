@@ -14,7 +14,8 @@ import { uid } from "@/lib/store";
 import { takeProjectPrefill } from "./projectPrefill";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, Slider, StepBody, StepRail, TermsSlider, areaCls, fieldCls, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
-import { NestSlot, SectionHead, Segmented, Switch, Toast } from "./Widgets";
+import { NestSlot, Pager, SectionHead, Segmented, Switch, Toast } from "./Widgets";
+import { paginate } from "@/data/pipeline";
 import { ProjectStageFields, StageTrack } from "./ProjectStageFields";
 import { StageListInput } from "./StageListInput";
 import { AvatarStack, MemberAvatar, useAccess, useMyProjects } from "./Workspace";
@@ -51,6 +52,9 @@ export function ProjectsPage() {
   const all = list;
   const archivedCount = all.filter((p) => p.archived).length;
   const shown = useMemo(() => all.filter((p) => (filter === "archived" ? !!p.archived : !p.archived && (filter === "all" || p.status === filter)) && `${p.name} ${p.client} ${p.type}`.toLowerCase().includes(q.toLowerCase())), [all, filter, q]);
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [filter, q]);
+  const { items: pageItems, page: at, pages } = paginate(shown, page, 12);
   const current = all.find((p) => p.id === openId) ?? null;
   const money = canSee(actor, "money", agency);
   list = all.filter((p) => !p.archived);
@@ -87,7 +91,7 @@ export function ProjectsPage() {
       </div>
 
       <div key={filter} data-tour="projects-grid" className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        <AnimatePresence>{shown.map((p, i) => <ProjectCard key={p.id} p={p} i={i} onOpen={() => setOpenId(p.id)} />)}</AnimatePresence>
+        <AnimatePresence>{pageItems.map((p, i) => <ProjectCard key={p.id} p={p} i={i} onOpen={() => setOpenId(p.id)} />)}</AnimatePresence>
         {canCreate && filter !== "archived" && (
           <motion.button layout="position" {...reveal(shown.length)} onClick={() => setWizard(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
             <span className="ink-ball grid h-12 w-12 place-items-center rounded-full"><Plus className="h-5 w-5" /></span><span className="type-subhead font-medium">Start a new project</span>
@@ -95,6 +99,7 @@ export function ProjectsPage() {
           </motion.button>
         )}
       </div>
+      <Pager page={at} pages={pages} onChange={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="mt-6" />
       {!shown.length && <p className="type-footnote mt-6 text-center text-muted-foreground">{filter === "archived" ? "No archived projects." : list.length ? "No projects match. Try another filter." : canCreate ? "No projects yet. Start one above." : "No projects assigned to you yet."}</p>}
 
       <AnimatePresence>

@@ -95,7 +95,7 @@ function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () =>
   const bars = 28;
   return (
     <Panel title="Today's tasks" sub={`Reminders · ${time}`} onClose={onClose}>
-      <div className="px-5 pt-4">
+      <div className="shrink-0 px-5 pt-4">
         <div className="flex justify-between text-[12px]"><span className="text-muted-foreground">{done} of {list.length} done</span><span className="font-semibold text-primary">{pct}%</span></div>
         <div className="mt-2 flex h-6 gap-[3px] rounded-full p-1 capsule">
           {Array.from({ length: bars }).map((_, i) => (
@@ -103,7 +103,7 @@ function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () =>
           ))}
         </div>
       </div>
-      <ul className="mt-4 flex max-h-[260px] flex-col gap-2 overflow-y-auto px-4 pb-1 [scrollbar-width:none]">
+      <ul className="mt-4 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pb-1 [scrollbar-width:none]">
         <AnimatePresence initial={false}>
           {list.map((t) => (
             <motion.li key={t.id} layout="position" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30, transition: { duration: 0.15 } }} transition={spring}
@@ -120,7 +120,7 @@ function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () =>
         </AnimatePresence>
         {list.length === 0 && <li className="py-6 text-center text-[13px] text-muted-foreground">All clear. Add your first task.</li>}
       </ul>
-      <form onSubmit={(e) => { e.preventDefault(); add(); }} className="m-4 mt-3 flex items-center gap-2">
+      <form onSubmit={(e) => { e.preventDefault(); add(); }} className="m-4 mt-3 flex shrink-0 items-center gap-2">
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a task…" aria-label="New task" className={`${fieldCls} min-w-0 flex-1`} />
         <button aria-label="Add task" className="grid h-12 w-12 shrink-0 place-items-center rounded-[10px] bg-ink text-ink-foreground transition-transform active:scale-95"><Plus className="h-5 w-5" /></button>
       </form>
@@ -147,14 +147,14 @@ function CalcPanel({ onClose }: { onClose: () => void }) {
   const preview = res ?? calc(expr);
   return (
     <Panel title="Calculator" sub="Quick math" onClose={onClose}>
-      <div className="mx-4 mt-4 rounded-[22px] capsule px-4 py-3 text-right">
+      <div className="mx-4 mt-4 shrink-0 rounded-[22px] capsule px-4 py-3 text-right">
         <p className="h-4 truncate text-[12px] text-muted-foreground">{expr || "0"}</p>
         <p className="display-num truncate text-[28px] leading-tight">{preview ? `₹${Number(preview).toLocaleString("en-IN")}` : "₹0"}</p>
       </div>
-      <div className="grid grid-cols-4 gap-2 p-4">
+      <div className="grid min-h-[260px] flex-1 auto-rows-fr grid-cols-4 gap-2 p-4">
         {keys.map((k) => (
           <motion.button key={k} whileTap={{ scale: 0.92 }} onClick={() => press(k)}
-            className={`h-11 rounded-full text-[14px] font-medium ${k === "=" ? "bg-success row-span-2 h-auto text-primary-foreground" : k === "18% GST" ? "capsule-done col-span-4 text-[12px]" : /[\d.]/.test(k) ? "capsule" : "gloss-btn text-muted-foreground"}`}>
+            className={`min-h-11 rounded-full text-[14px] font-medium ${k === "=" ? "bg-success row-span-2 text-primary-foreground" : k === "18% GST" ? "capsule-done col-span-4 text-[12px]" : /[\d.]/.test(k) ? "capsule" : "gloss-btn text-muted-foreground"}`}>
             {k}
           </motion.button>
         ))}
