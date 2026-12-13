@@ -46,12 +46,13 @@ export function MeetingsPanel({ onClose }: { onClose: () => void }) {
   const [flash, setFlash] = useState<string | null>(null);
   const { upcoming, history } = useMemo(() => splitMeetings(list, now), [list, now]);
   const next = upcoming[0];
+  const heldToday = dayGrid(list, now).slots.length;
   const thisMonth = history.filter((m) => effectiveStatus(m, now) === "done" && new Date(m.start).getMonth() === now.getMonth() && new Date(m.start).getFullYear() === now.getFullYear()).length;
 
   useEffect(() => { if (!flash) return; const t = setTimeout(() => setFlash(null), 2600); return () => clearTimeout(t); }, [flash]);
 
   return (
-    <DockPanel wide title={view === "new" ? "New meeting" : "Meetings"} sub={view === "new" ? "Schedule with a client" : next ? `Next: ${dayLabel(next.start, now)}, ${timeLabel(next.start)}` : "Nothing booked yet"}
+    <DockPanel wide title={view === "new" ? "New meeting" : "Meetings"} sub={view === "new" ? "Schedule with a client" : next ? `Next: ${dayLabel(next.start, now)}, ${timeLabel(next.start)}` : heldToday ? "Done for today" : "Nothing coming up"}
       onClose={onClose} head={<GlossIcon name="calendar" className="!h-10 !w-10" />}>
       <AnimatePresence mode="wait" initial={false}>
         {view === "new" ? (
@@ -59,13 +60,13 @@ export function MeetingsPanel({ onClose }: { onClose: () => void }) {
             <Scheduler now={now} list={list} onBack={() => setView("upcoming")} onBooked={(m) => { setView("upcoming"); setFlash(`Booked with ${m.clientName.split(" ")[0]} · ${dayLabel(m.start, now)}, ${timeLabel(m.start)}`); }} />
           </motion.div>
         ) : (
-          <motion.div key="list" initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.18 }}>
-            <div className="mt-4 grid grid-cols-3 gap-2 px-4">
+          <motion.div key="list" className={view === "today" ? "flex min-h-0 flex-1 flex-col" : ""} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.18 }}>
+            {view !== "today" && <div className="mt-4 grid grid-cols-3 gap-2 px-4">
               {[{ n: upcoming.length, l: "Upcoming" }, { n: upcoming.filter((m) => dayLabel(m.start, now) === "Today").length, l: "Left today" }, { n: thisMonth, l: "Held this month" }].map((s) => (
                 <div key={s.l} className="capsule rounded-[18px] px-3 py-2"><p className="display-num text-[22px] leading-tight tabular-nums">{s.n}</p><p className="truncate text-[11px] text-muted-foreground">{s.l}</p></div>
               ))}
-            </div>
-            <div className="mt-3 flex items-center gap-2 px-4">
+            </div>}
+            <div className={`${view === "today" ? "mt-4" : "mt-3"} flex shrink-0 items-center gap-2 px-4`}>
               <Segmented id="meetings-view" size="sm" fill className="min-w-0 flex-1" value={view} onChange={(v) => setView(v)}
                 items={[{ id: "today", label: "Today" }, { id: "upcoming", label: <>Upcoming <span className="tabular-nums opacity-60">{upcoming.length}</span></> }, { id: "history", label: <>History <span className="tabular-nums opacity-60">{history.length}</span></> }]} />
               <motion.button whileTap={{ scale: 0.94 }} onClick={() => { haptic(); setView("new"); }} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-semibold text-ink-foreground">
@@ -86,7 +87,9 @@ export function MeetingsPanel({ onClose }: { onClose: () => void }) {
 /* ---------- Today: the day as an hour grid with a NOW line ---------- */
 
 /** Hour height on the Today grid, px. */
-const HOUR = 56;
+const HOUR = 64;
+/** Blocks shorter than this (px) put the title and time on one line. */
+const TWO_LINES = 40;
 /** A steady hue per client, so the same client reads as the same colour all day. */
 const hues = [250, 25, 85, 300, 160, 200];
 const hueOf = (id: string) => hues[[...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % hues.length]!;
@@ -98,22 +101,24 @@ function Today({ list, now, onNew }: { list: Meeting[]; now: Date; onNew: () => 
   const next = g.slots.find((s) => effectiveStatus(s.m, now) === "scheduled" && new Date(s.m.start) > now)?.m;
   const left = g.slots.filter((s) => effectiveStatus(s.m, now) === "scheduled").length;
   const [clock, half] = [now.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }).replace(/\s?[ap]m$/i, ""), now.getHours() < 12 ? "AM" : "PM"];
-  // Keep the NOW line in view when the grid is taller than the panel.
-  useEffect(() => { const el = scroller.current; if (el) el.scrollTop = Math.max(0, g.now * HOUR - el.clientHeight / 2); }, [g.now]);
+  // Open where the day is: on NOW while something is still to come, else on the last meeting.
+  const last = g.slots[g.slots.length - 1];
+  const anchor = left || !last ? g.now : last.top;
+  useEffect(() => { const el = scroller.current; if (el) el.scrollTop = Math.max(0, anchor * HOUR - el.clientHeight / 3); }, [anchor, g.slots.length]);
   return (
-    <div className="px-4 pb-4">
-      <div className="mt-4 text-center">
-        <p className="leading-none"><span className="display-num text-[46px] tracking-[-0.04em]">{clock}</span> <span className="text-[16px] font-semibold">{half}</span></p>
-        <p className="type-footnote mt-2 text-muted-foreground">
+    <div className="flex min-h-0 flex-1 flex-col px-4 pb-3">
+      <div className="mt-3 shrink-0 text-center">
+        <p className="leading-none"><span className="display-num text-[40px] tracking-[-0.04em]">{clock}</span> <span className="text-[15px] font-semibold">{half}</span></p>
+        <p className="type-footnote mt-1.5 text-muted-foreground">
           {live ? <>Live now: <span className="font-medium text-foreground">{live.title}</span> with {live.clientName.split(" ")[0]}</>
             : next ? <>Next: <span className="font-medium text-foreground">{next.title}</span> at {timeLabel(next.start)} · {countdown(next.start, now).toLowerCase()}</>
-            : g.slots.length ? "No more meetings today" : "Nothing booked today"}
+            : g.slots.length ? `${g.slots.length === 1 ? "Your meeting" : `All ${g.slots.length} meetings`} today ${g.slots.length === 1 ? "is" : "are"} done` : "Nothing booked today"}
         </p>
-        {g.slots.length > 0 && <p className="type-footnote text-muted-foreground">{left ? `${left} of ${g.slots.length} still to go` : `All ${g.slots.length} done`}</p>}
+        {left > 0 && g.slots.length > 1 && <p className="type-footnote text-muted-foreground">{left} of {g.slots.length} still to go</p>}
       </div>
       {g.slots.length ? (
-        <div ref={scroller} className="mt-3 max-h-[200px] overflow-y-auto overscroll-contain rounded-[18px] [scrollbar-width:none]">
-          <div className="relative" style={{ height: g.hours * HOUR }}>
+        <div ref={scroller} className="mt-2 min-h-[140px] flex-1 overflow-y-auto overscroll-contain [mask-image:linear-gradient(transparent,black_16px,black_calc(100%-16px),transparent)] [scrollbar-width:none]">
+          <div className="relative my-3" style={{ height: g.hours * HOUR }}>
             {Array.from({ length: g.hours + 1 }, (_, i) => (
               <div key={i} className="absolute inset-x-0 flex items-center gap-2" style={{ top: i * HOUR - 6 }}>
                 <span className={`w-11 shrink-0 text-right text-[10.5px] tabular-nums text-muted-foreground/80 ${Math.abs(i - g.now) < 0.3 ? "invisible" : ""}`}>{hourLabel(g.from + i)}</span>
@@ -123,14 +128,22 @@ function Today({ list, now, onNew }: { list: Meeting[]; now: Date; onNew: () => 
             {g.slots.map(({ m, top, height }) => {
               const st = effectiveStatus(m, now);
               const on = isLive(m, now);
+              const h = Math.max(height * HOUR - 2, 26);
+              const short = h < TWO_LINES;
+              const Icon = st === "done" ? Check : modeIcon[m.mode];
+              const when = `${timeLabel(m.start)} · ${m.clientName.split(" ")[0]}`;
               return (
-                <div key={m.id} className={`day-ev absolute left-14 z-[2] right-1 flex items-start justify-between gap-2 overflow-hidden rounded-[10px] py-1.5 pl-3 pr-2 ${st !== "scheduled" && !on ? "opacity-55" : ""} ${on ? "day-ev-live" : ""}`}
-                  style={{ top: top * HOUR + 1, height: Math.max(height * HOUR - 2, 30), ["--h" as string]: hueOf(m.clientId) }}>
-                  <span className="min-w-0">
-                    <span className="block truncate text-[12.5px] font-semibold leading-tight">{m.title}</span>
-                    <span className="day-ev-sub block truncate text-[11px] leading-tight">{timeLabel(m.start)} · {m.clientName.split(" ")[0]}</span>
-                  </span>
-                  {st === "done" ? <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={3} /> : (() => { const Icon = modeIcon[m.mode]; return <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" />; })()}
+                <div key={m.id} title={`${m.title} · ${when}`} className={`day-ev absolute left-14 right-1 z-[2] flex justify-between gap-2 overflow-hidden rounded-[10px] pl-3 pr-2 ${short ? "items-center" : "items-start py-1.5"} ${st !== "scheduled" && !on ? "opacity-70" : ""} ${on ? "day-ev-live" : ""}`}
+                  style={{ top: top * HOUR + 1, height: h, ["--h" as string]: hueOf(m.clientId) }}>
+                  {short ? (
+                    <span className="min-w-0 truncate text-[12px] leading-none"><span className="font-semibold">{m.title}</span> <span className="day-ev-sub">· {when}</span></span>
+                  ) : (
+                    <span className="min-w-0">
+                      <span className="block truncate text-[12.5px] font-semibold leading-tight">{m.title}</span>
+                      <span className="day-ev-sub block truncate text-[11px] leading-tight">{when}</span>
+                    </span>
+                  )}
+                  <Icon className={`h-3.5 w-3.5 shrink-0 ${short ? "" : "mt-0.5"}`} />
                 </div>
               );
             })}
