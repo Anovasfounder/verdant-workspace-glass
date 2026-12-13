@@ -6,7 +6,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, Ban, Bell, Check, CopyPlus, Download, FileSignature, Link2, PenLine, Plus, Send, Wallet, X } from "lucide-react";
+import { ArrowRight, Ban, Bell, Check, Clock, CopyPlus, Download, FileSignature, Link2, PenLine, Plus, Send, Wallet, X } from "lucide-react";
 import "./paper.css";
 import type { PayMethod } from "@/data/money";
 import { Lee } from "@/components/brand/Brand";
@@ -276,7 +276,7 @@ function History({ d, now, audience }: { d: PDoc; now: string; audience: "studio
 const sentRe = /^(Sent|Revised and resent) by/;
 const stamp = (iso?: string) => iso ? { day: shortDate(iso), time: new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) } : null;
 
-/** Status chip on the summary card: a turning ring while it waits on someone, a tick when done. */
+/** The clock marks a document that's waiting on someone to act. */
 function StatusChip({ d, now, audience }: { d: PDoc; now: string; audience: "studio" | "client" }) {
   const act = clientAction(d);
   const text = audience === "client" && act === "sign" ? "Needs your signature" : audience === "client" && act === "pay" ? "To pay" : stageLabel(d, now);
@@ -286,7 +286,7 @@ function StatusChip({ d, now, audience }: { d: PDoc; now: string; audience: "stu
   const tone = bad ? "bg-destructive/10 text-destructive" : done ? "capsule-done" : d.claim ? "bg-[oklch(0.8_0.14_80/0.22)] text-[oklch(0.5_0.12_70)] dark:text-[oklch(0.85_0.12_80)]" : waiting ? "bg-[oklch(0.62_0.13_250/0.12)] text-[oklch(0.5_0.15_250)] dark:text-[oklch(0.8_0.1_250)]" : "bg-muted text-muted-foreground";
   return (
     <span className={`flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-semibold ${tone}`}>
-      {done ? <Check className="h-3 w-3" strokeWidth={3} /> : waiting && <span aria-hidden className="h-3 w-3 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin" />}
+      {done ? <Check aria-hidden className="h-3 w-3" strokeWidth={3} /> : waiting && <Clock aria-hidden className="h-3 w-3" />}
       {d.kind === "receipt" ? "Issued" : text}
     </span>
   );
