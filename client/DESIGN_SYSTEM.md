@@ -280,6 +280,8 @@ The thread is the product. It should read like a professional messenger, not a f
 
 ## 12. Layout
 
+- **Work beside numbers** (`PageKit.tsx`): the things to do sit in a wide main column, the numbers and news in a narrow one (320–340px) from `xl` up; below that the numbers come first. Use `Split` + `SideStack` / `SideStat`, and `NextSteps` for rows that each do one thing. A row only appears when the records say something is waiting.
+
 - **Page frame:** sections sit in the sheet with fluid side padding, content capped at 1760px. Home pages cap at 1960px.
 - **Grids:** 12 columns; preferred splits 7/5 and 8/4 (asymmetry, Fukinsei). 3-up for equal items. `gap-g` between cards. Single-column mobile grids use `grid-cols-[minmax(0,1fr)]`.
 - **Headers:** every section starts with `SectionHead`. The page title sits at the same height on every section.

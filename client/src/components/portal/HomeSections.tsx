@@ -14,12 +14,12 @@ export const rise = (i = 0) => ({ initial: { opacity: 0 }, animate: { opacity: 1
 const statIcon = { clients: Users, collected: Wallet, outstanding: AlertTriangle, leads: ArrowUpRight, progress: RefreshCw, paid: CircleCheck, due: Wallet, reviews: Bell } as const;
 const statTone = { mint: "var(--stat-mint)", lime: "var(--stat-lime)", peach: "var(--stat-peach)", rose: "var(--stat-rose)" } as const;
 
-function Spark({ data, tone, id }: { data: number[]; tone: string; id: string }) {
+function Spark({ data, tone, id, side }: { data: number[]; tone: string; id: string; side: boolean }) {
   const max = Math.max(...data), min = Math.min(...data), w = 200, h = 56;
   const pts = data.map((d, i) => [(i / (data.length - 1)) * w, h - 6 - ((d - min) / (max - min || 1)) * (h - 14)] as const);
   const line = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] w-full">
+    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className={`pointer-events-none absolute bottom-0 right-0 ${side ? "h-[55%] w-[42%]" : "h-[46%] w-full"}`}>
       <defs><linearGradient id={`sp-${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={tone} stopOpacity="0.45" /><stop offset="1" stopColor={tone} stopOpacity="0" /></linearGradient></defs>
       <motion.path d={`${line} L${w},${h} L0,${h} Z`} fill={`url(#sp-${id})`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.4 }} />
       <motion.path d={line} fill="none" stroke={tone} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2, ease, delay: 0.25 }} />
@@ -28,18 +28,18 @@ function Spark({ data, tone, id }: { data: number[]; tone: string; id: string })
 }
 const tintClass = { mint: "tint-mint", lime: "tint-lime", peach: "tint-peach", rose: "tint-rose" } as const;
 
-function StatTile({ s, i }: { s: Stat; i: number }) {
+function StatTile({ s, i, side }: { s: Stat; i: number; side: boolean }) {
   const Icon = statIcon[s.id as keyof typeof statIcon] ?? Users;
   return (
-    <motion.div {...rise(i)} whileHover={{ y: -4 }} className={`cursor-pointer stat-card stat-${s.tint} relative flex min-h-[clamp(150px,8vw+40px,250px)] flex-col justify-between gap-4 overflow-hidden rounded-[24px] p-pad sm:rounded-[30px]`}>
-      {s.trend && <Spark data={s.trend} tone={statTone[s.tint]} id={s.id} />}
+    <motion.div {...rise(i)} whileHover={{ y: -4 }} className={`cursor-pointer stat-card stat-${s.tint} relative flex flex-col justify-between overflow-hidden rounded-[24px] ${side ? "min-h-[132px] gap-2 p-4" : "min-h-[clamp(150px,8vw+40px,250px)] gap-4 p-pad sm:rounded-[30px]"}`}>
+      {s.trend && <Spark data={s.trend} tone={statTone[s.tint]} id={s.id} side={side} />}
       <div className="relative flex items-start justify-between gap-2">
-        <span className="display-num t-num min-w-0 truncate text-foreground">
+        <span className={`display-num min-w-0 truncate text-foreground ${side ? "text-[30px] leading-none" : "t-num"}`}>
           {s.prefix && <span className="mr-0.5 align-top text-[0.5em] text-foreground/50">{s.prefix}</span>}<CountUp to={s.value} />
         </span>
         <span className="metal hidden h-[clamp(36px,1.2vw+18px,44px)] w-[clamp(36px,1.2vw+18px,44px)] shrink-0 place-items-center rounded-xl sm:grid"><Icon className="h-[45%] w-[45%]" /></span>
       </div>
-      <div className="relative mb-[22%]">
+      <div className={`relative ${side ? "max-w-[68%]" : "mb-[22%]"}`}>
         <p className="t-sm font-medium tracking-tight text-foreground/85">{s.label}</p>
         <p className="t-xs text-muted-foreground">{s.note}</p>
       </div>
@@ -47,8 +47,9 @@ function StatTile({ s, i }: { s: Stat; i: number }) {
   );
 }
 
-export function StatGrid({ stats }: { stats: Stat[] }) {
-  return <div className="grid grid-cols-2 gap-g lg:grid-cols-4">{stats.map((s, i) => <StatTile key={s.id} s={s} i={i} />)}</div>;
+/** `side`: compact tiles for the column beside the page. */
+export function StatGrid({ stats, side = false }: { stats: Stat[]; side?: boolean }) {
+  return <div className={`grid grid-cols-2 gap-g ${side ? "xl:grid-cols-1" : "lg:grid-cols-4"}`}>{stats.map((s, i) => <StatTile key={s.id} s={s} i={i} side={side} />)}</div>;
 }
 
 /**
@@ -227,7 +228,7 @@ export function Projects({ items, no = "03" }: { items: Project[]; no?: string }
     <motion.section {...rise(8)} className="flex flex-col gap-g">
       <SecLabel no={no} title="Active projects" count={items.length} action="All projects" onAction={() => open("projects")} />
       {items.length === 0 ? <div className="glass glass-thin rounded-[32px]"><Empty text="No active projects yet. Start one from + New." /></div> : (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-g sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-g sm:grid-cols-2 2xl:grid-cols-3">
           {items.map((p, i) => (
             <motion.article key={p.id} {...rise(9 + i)} whileHover={{ y: -4 }} className="cursor-pointer nest-card glass bg-glass-strong">
               <div className="flex items-start justify-between gap-4 p-pad">

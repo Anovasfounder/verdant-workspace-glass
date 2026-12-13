@@ -1,4 +1,5 @@
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
+import { Split } from "./PageKit";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, FileText, Flame, FolderPlus, Globe, Hand, Instagram, Linkedin, MessageCircle, Plus, Snowflake, Sun, UserPlus, Users, X, Briefcase } from "lucide-react";
 import { Layer, SectionHead, Segmented } from "./Widgets";
@@ -301,20 +302,21 @@ export function LeadsPage({ top }: { top: ReactNode }) {
         </motion.div>
       )}</AnimatePresence>
 
-      <div data-tour="leads-summary" className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        <PipelineCard leads={leads} />
-        <SourcesCard leads={leads} active={src} onPick={setSrc} />
-        <QualityStack leads={leads} active={q} onPick={setQ} />
-      </div>
-
-      <div data-tour="leads-tools" className="mt-8 flex flex-col gap-3 md:flex-row md:items-center">
+      <Split side={
+        <div data-tour="leads-summary" className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3 xl:grid-cols-1">
+          <PipelineCard leads={leads} />
+          <SourcesCard leads={leads} active={src} onPick={setSrc} />
+          <QualityStack leads={leads} active={q} onPick={setQ} />
+        </div>
+      }>
+      <div data-tour="leads-tools" className="flex flex-col gap-3 md:flex-row md:items-center">
         <Segmented id="q" value={q} onChange={setQ} fill className="w-full md:w-auto" items={[{ id: "all", label: `All · ${leads.length}` }, ...qualities.map((x) => { const I = qIcon[x.id]; return { id: x.id, label: <><I className="h-3.5 w-3.5" />{x.label}</> }; })]} />
         <SearchBox className="flex-1 md:max-w-xs" value={search} onChange={setSearch} placeholder="Search leads" suggestions={leads.flatMap((l) => [{ label: l.name, hint: l.company !== "—" ? l.company : l.need }, ...(l.company && l.company !== "—" ? [{ label: l.company, hint: l.need }] : [])])} />
         <motion.button whileTap={{ scale: 0.95 }} onClick={() => setAdding(true)} className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-ink px-5 text-[13px] font-medium text-ink-foreground md:ml-auto"><Plus className="h-4 w-4" /> Add lead</motion.button>
       </div>
 
       <div data-tour="leads-board" className="-mx-4 mt-5 snap-x snap-mandatory scroll-px-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:snap-none sm:px-0">
-        <div className="grid grid-cols-[repeat(4,minmax(244px,1fr))] gap-3">
+        <div className="grid grid-cols-[repeat(4,minmax(244px,1fr))] xl:grid-cols-[repeat(4,minmax(206px,1fr))] gap-3">
           {stages.map((s, i) => {
             const col = shown.filter((l) => l.stage === s.id);
             return (
@@ -338,6 +340,7 @@ export function LeadsPage({ top }: { top: ReactNode }) {
         </div>
       </div>
       {archived > 0 && <p className="mt-3 text-[11.5px] text-muted-foreground">{archived} archived lead{archived > 1 ? "s" : ""} hidden from the board.</p>}
+      </Split>
 
       <AnimatePresence>
         {adding && <AddLead key="add" onClose={() => setAdding(false)} onAdd={(l) => { pipe.addLead(l); setAdding(false); setOpenId(l.id); }} />}

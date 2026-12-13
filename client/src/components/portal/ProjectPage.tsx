@@ -6,7 +6,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  AlertCircle, Archive, ArchiveRestore, ArrowLeft, ArrowRight, Check, CheckCircle2, Crown, FileText, IndianRupee, LayoutGrid, Link2, ListChecks, Lock, Paperclip, PencilLine, Users, Workflow, X,
+  AlertCircle, Archive, ArchiveRestore, ArrowLeft, Check, CheckCircle2, Crown, FileText, IndianRupee, LayoutGrid, Link2, ListChecks, Lock, Paperclip, PencilLine, Users, Workflow, X,
 } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import { milestoneAmounts, projectTypes, quoteTotals, statusLabel, type ProjectFull, type ProjectPatch, type ProjectStatus } from "@/data/projects";
@@ -19,6 +19,7 @@ import { membersStore, useClientsWithProjects } from "@/lib/session";
 import { usesServerData } from "@/lib/store";
 import { DeleteButton } from "./DeleteButton";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, areaCls, fieldCls, inr } from "./Forms";
+import { NextSteps, type Step } from "./PageKit";
 import { ProjectFilesLive } from "./ProjectFiles";
 import { ProjectStageFields, StageTrack } from "./ProjectStageFields";
 import { quickPay } from "./QuickPayRequest";
@@ -49,36 +50,6 @@ function deadline(p: ProjectFull) {
   if (!p.dueDate) return { text: "", late: false };
   const d = daysTo(p.dueDate);
   return { text: d < 0 ? `${plural(-d, "day")} overdue` : d === 0 ? "Due today" : `${plural(d, "day")} left`, late: d < 0 };
-}
-
-/* ---------- what's next: one row per thing the record says is waiting ---------- */
-interface Step { id: string; Icon: typeof LayoutGrid; title: string; sub: string; cta: string; run: () => void }
-
-function NextSteps({ p, steps }: { p: ProjectFull; steps: Step[] }) {
-  return (
-    <section className="rounded-[24px] border border-border p-4 sm:p-5">
-      <h3 className="type-headline">{steps.length ? `What ${p.name} needs next` : `${p.name} is up to date`}</h3>
-      <p className="type-subhead mt-1 text-muted-foreground">{steps.length ? "Start at the top. Each one takes a minute or two." : "Nothing is waiting on you here."}</p>
-      {steps.length > 0 && (
-        <ul className="mt-4 flex flex-col gap-2.5">
-          {steps.map(({ id, Icon, title, sub, cta, run }, i) => (
-            <motion.li key={id} layout="position" {...reveal(i)}
-              className={`group flex flex-wrap items-center gap-3 rounded-[18px] border px-3.5 py-3 sm:flex-nowrap sm:gap-4 sm:px-4 ${i ? "border-border" : "border-transparent bg-foreground/[0.055]"}`}>
-              <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-[12px] ${i ? "bg-foreground/[0.05]" : "bg-surface"}`}><Icon className="h-[18px] w-[18px]" /></span>
-              <span className="min-w-0 flex-1">
-                <span className="type-callout block font-medium">{title}</span>
-                <span className="type-footnote block text-muted-foreground">{sub}</span>
-              </span>
-              <button type="button" onClick={() => { haptic(); run(); }}
-                className={`type-subhead ml-auto flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 font-medium transition-transform active:scale-95 ${i ? "gloss-btn" : "bg-ink text-ink-foreground"}`}>
-                {cta}<ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </button>
-            </motion.li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
 }
 
 /* ---------- right column ---------- */
@@ -261,7 +232,7 @@ export function ProjectPage({ p, onClose, onToast }: { p: ProjectFull; onClose: 
                   <motion.div key={tab} {...tabSwap} className="min-w-0 space-y-4">
                     {tab === "overview" && (
                       <>
-                        <NextSteps p={p} steps={steps} />
+                        <NextSteps steps={steps} title={steps.length ? `What ${p.name} needs next` : `${p.name} is up to date`} sub={steps.length ? "Start at the top. Each one takes a minute or two." : "Nothing is waiting on you here."} />
                         <StageTrack project={p} onManage={canEdit ? () => setEditing("stages") : undefined} />
                         <Panel title="Brief"><p className="type-callout text-foreground/80">{p.brief || "No brief yet."}</p></Panel>
                         <Panel title="Commitments">

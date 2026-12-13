@@ -7,6 +7,9 @@ import { MobileBar, Sidebar, TopPill } from "@/components/portal/Shell";
 import { ActionStack, Hero, Notifications, Projects, StatGrid } from "@/components/portal/HomeSections";
 import { navigateSheet } from "@/lib/navigate-sheet";
 import { SheetProvider, SheetScene } from "@/components/portal/Sheet";
+import { FileText, FolderPlus, UserPlus } from "lucide-react";
+import { NextSteps, type Step } from "@/components/portal/PageKit";
+import { intent } from "@/components/portal/Forms";
 import { Tour } from "@/components/portal/Tour";
 import { freelancerSheets } from "@/components/portal/sheets";
 import { ViewingAsBanner, useAccess, useMyProjects } from "@/components/portal/Workspace";
@@ -88,6 +91,14 @@ const HomeBody = memo(function HomeBody() {
   const viewing = !!session?.actingAs && session.actingAs !== session.userId;
   const name = firstName((viewing ? who?.name : display) || who?.name || session?.name || "there");
   const eyebrow = `${session?.workspace ?? "Workspace"} · ${session?.kind === "agency" ? (who && who.role !== "owner" ? roles[who.role].label : "Agency") : "Freelancer"}`;
+  // A brand-new workspace has nothing to show, so it gets the first three things to do instead.
+  const fresh = !myActions.length && !cards.length && !clients.length;
+  const start = (sheet: SectionId, what: "new-client" | "new-project" | "new-proposal") => () => { intent.set(what); open(sheet); };
+  const steps: Step[] = !fresh ? [] : [
+    ...(can("clients") ? [{ id: "client", Icon: UserPlus, title: "Add your first client", sub: "Their projects, money and messages live on one page.", cta: "Add", run: start("clients", "new-client") }] : []),
+    ...(can("projects") ? [{ id: "project", Icon: FolderPlus, title: "Start a project", sub: "Stages, files and payments in one place.", cta: "Start", run: start("projects", "new-project") }] : []),
+    ...(can("documents") ? [{ id: "proposal", Icon: FileText, title: "Send a proposal", sub: "Your client opens and signs it from their portal.", cta: "Write", run: start("documents", "new-proposal") }] : []),
+  ];
   return (
     <>
       {/* On wide screens the top bar shares the first row with the greeting instead of taking its own. */}
@@ -104,12 +115,16 @@ const HomeBody = memo(function HomeBody() {
         </Hero>
       </div>
       <div className="gap-s mt-[var(--section)] flex flex-col">
-        {myStats.length > 0 && <div data-tour="stats"><StatGrid stats={myStats} /></div>}
-        <div className="gap-s grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 lg:gap-g">
-          {myActions.length > 0 && <div data-tour="actions" className="flex min-w-0 lg:col-span-7"><ActionStack key={`${who?.id ?? "me"}:${myActions.map((x) => x.id).join()}`} items={myActions} onDo={(id) => { const a = lee.find((x) => x.id === id); if (a) runAction(a, open); }} /></div>}
-          <div className={`flex min-w-0 ${myActions.length ? "lg:col-span-5" : "lg:col-span-12"}`}><Notifications items={notices} {...(liveNotices ? { onRemove: notes.dismiss } : {})} /></div>
+        {/* Phones read numbers, work, news. Wide screens put numbers and news beside the work. */}
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-g xl:grid-cols-[minmax(0,1fr)_340px] xl:grid-rows-[auto_1fr]">
+          {myStats.length > 0 && <div data-tour="stats" className="min-w-0 xl:col-start-2 xl:row-start-1"><StatGrid side stats={myStats} /></div>}
+          <div className="flex min-w-0 flex-col gap-[var(--section)] xl:col-start-1 xl:row-span-2 xl:row-start-1">
+            {steps.length > 0 && <NextSteps title="Let's set up your workspace" sub="Three steps and your dashboard starts filling itself." steps={steps} />}
+            {myActions.length > 0 && <div data-tour="actions" className="flex min-w-0"><ActionStack key={`${who?.id ?? "me"}:${myActions.map((x) => x.id).join()}`} items={myActions} onDo={(id) => { const a = lee.find((x) => x.id === id); if (a) runAction(a, open); }} /></div>}
+            {can("projects") && <Projects key={who?.id ?? "me"} items={cards} no={myActions.length ? "02" : "01"} />}
+          </div>
+          <div className="flex min-w-0 xl:col-start-2"><Notifications no={can("projects") ? "03" : "02"} items={notices} {...(liveNotices ? { onRemove: notes.dismiss } : {})} /></div>
         </div>
-        {can("projects") && <Projects key={who?.id ?? "me"} items={cards} />}
       </div>
     </>
   );
