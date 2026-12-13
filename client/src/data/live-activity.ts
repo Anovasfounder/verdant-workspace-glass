@@ -28,7 +28,7 @@ export interface Happening {
 }
 
 /** An unread conversation, as the inbox reports it. */
-export interface UnreadThread { clientId: string; unread: number; at: string }
+export interface UnreadThread { clientId: string; unread: number; at: string; kind?: "normal" | "revision" | "payment" | "update" }
 
 const docName: Record<PDoc["kind"], string> = { proposal: "proposal", contract: "contract", nda: "NDA", invoice: "invoice", receipt: "receipt" };
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -59,11 +59,13 @@ function fromEvent(d: PDoc, e: PEvent, n: number, clientId: string | undefined):
 /** Unread counts can predate a studio reply. Only an incoming message can trigger an alert. */
 export function incomingThreads(inbox: Record<string, {
   unread: number;
-  last: { client: boolean; mine: boolean; sent: string } | null;
+  last: { client: boolean; mine: boolean; sent: string; kind?: UnreadThread["kind"] } | null;
+  lastIncoming?: { sent: string; kind: UnreadThread["kind"] } | null;
 }>): UnreadThread[] {
-  return Object.entries(inbox).flatMap(([clientId, { unread, last }]) =>
-    unread > 0 && last?.client && !last.mine ? [{ clientId, unread, at: last.sent }] : [],
-  );
+  return Object.entries(inbox).flatMap(([clientId, { unread, last, lastIncoming }]) => {
+    const incoming = lastIncoming ?? (unread > 0 && last?.client && !last.mine ? last : null);
+    return incoming ? [{ clientId, unread, at: incoming.sent, ...(incoming.kind ? { kind: incoming.kind } : {}) }] : [];
+  });
 }
 
 const updateIcon: Record<ClientUpdate["kind"], ActivityIcon> = { payment: "paid", doc: "upload", project: "upload", message: "message" };
@@ -82,10 +84,13 @@ export function happenings(p: Pipeline, clients: Pick<ClientProfile, "id" | "nam
     }
   }
   for (const t of unread) {
-    if (t.unread < 1) continue;
+    if (t.unread < 1 && !t.kind) continue;
     const c = clients.find((x) => x.id === t.clientId);
     if (!c) continue;
-    out.push({ id: `chat-${t.clientId}-${t.at}`, at: t.at, clientId: t.clientId, subject: c.name || c.company, verb: t.unread > 1 ? `sent you ${t.unread} messages` : "sent you a message", icon: "message", thumb: "chat", sheet: "chats", byClient: true, kind: "message", tone: "neutral" });
+    const revision = t.kind === "revision";
+    out.push({ id: `chat-${t.clientId}-${t.at}`, at: t.at, clientId: t.clientId, subject: c.name || c.company,
+      verb: revision ? "requested a revision" : t.unread > 1 ? `sent you ${t.unread} messages` : "sent you a message",
+      icon: revision ? "revision" : "message", thumb: "chat", sheet: "chats", byClient: true, kind: "message", tone: "neutral" });
   }
   return out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }

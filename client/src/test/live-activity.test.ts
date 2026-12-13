@@ -68,4 +68,12 @@ describe("live activity", () => {
   test("no unread chat, no message notification", () => {
     expect(happenings(emptyPipeline, [client], [{ clientId: "c1", unread: 0, at: "2026-12-08T10:00:00.000Z" }]).some((h) => h.kind === "message")).toBe(false);
   });
+  test("a client revision stays in notifications after a reply and read receipt", () => {
+    const rows = incomingThreads({
+      c1: { unread: 0, last: { client: false, mine: true, sent: "2026-12-09T10:00:00.000Z" },
+        lastIncoming: { sent: "2026-12-08T10:00:00.000Z", kind: "revision" } },
+    });
+    const alert = notifications(happenings(emptyPipeline, [client], rows))[0];
+    expect(alert).toMatchObject({ verb: "requested a revision", icon: "revision", sheet: "chats" });
+  });
 });
