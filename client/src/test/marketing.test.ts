@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { writes } from "@/server/records";
 import { costPer, monthActual, stageOf, type PlannedPost } from "@/data/marketing";
 import { marketingBoard } from "@/data/demo/records";
+import { blanksIn, fillBlanks, starterTemplates } from "@/data/templates";
 
 const record = (payload: unknown) => [{ bucket: "marketing", id: "single", previous: null, revision: crypto.randomUUID(), payload }];
 const base = { asked: [], available: true, referral: { on: false, reward: 1000 } };
@@ -19,6 +20,15 @@ describe("marketing workspace", () => {
   it("refuses a quick link that isn't a web address", () => {
     const bad = { ...base, posts: [], playbook: { links: [{ id: "l", label: "x", url: "javascript:alert(1)" }] } };
     expect(writes.safeParse(record(bad)).success).toBe(false);
+  });
+  it("saves the studio's own message templates", () => {
+    const templates = [{ ...starterTemplates[0]!, id: "tpl-1" }];
+    expect(writes.parse(record({ ...base, posts: [], templates }))[0]!.payload).toEqual({ ...base, posts: [], templates });
+  });
+  it("fills a template's blanks and leaves the unknown ones visible", () => {
+    const text = "Hi [First Name], [first_name] at [my_company]: [XX]%";
+    expect(blanksIn(text).map((b) => b.key)).toEqual(["firstname", "mycompany", "xx"]);
+    expect(fillBlanks(text, { firstname: "Asha", mycompany: " " })).toBe("Hi Asha, Asha at [my_company]: [XX]%");
   });
   it("counts what really happened in a month", () => {
     const posts = [{ ...marketingBoard.posts[0]!, status: "published" as const, day: "2026-11-02" }];

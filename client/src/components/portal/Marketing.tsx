@@ -16,6 +16,7 @@ import { AdsTab } from "./marketing/Ads";
 import { ContentTab } from "./marketing/Content";
 import { GoalsTab } from "./marketing/Goals";
 import { PlaybookTab } from "./marketing/Playbook";
+import { ResourcesTab } from "./marketing/Resources";
 import { useBoard, useIsDemo } from "./marketing/store";
 import { SectionHead, Segmented, Switch, Toast, Widget, springy } from "./Widgets";
 
@@ -144,10 +145,10 @@ function Referral({ onToast }: { onToast: (m: string) => void }) {
 function PublicPage(props: { onToast: (m: string) => void }) { return useIsDemo() ? <SamplePage {...props} /> : <LivePage {...props} />; }
 function Reviews(props: { onToast: (m: string) => void }) { return useIsDemo() ? <SampleReviews {...props} /> : <LiveReviews {...props} />; }
 
-type Tab = "content" | "ads" | "goals" | "playbook" | "page";
+type Tab = "content" | "ads" | "goals" | "playbook" | "resources" | "page";
 const tabs: { id: Tab; label: string }[] = [
   { id: "content", label: "Content" }, { id: "ads", label: "Ads" }, { id: "goals", label: "Goals" },
-  { id: "playbook", label: "Playbook" }, { id: "page", label: "Page & reviews" },
+  { id: "playbook", label: "Playbook" }, { id: "resources", label: "Resources" }, { id: "page", label: "Page & reviews" },
 ];
 
 export function MarketingPage() {
@@ -177,6 +178,7 @@ export function MarketingPage() {
           {tab === "ads" && <AdsTab onToast={setToast} />}
           {tab === "goals" && <GoalsTab onToast={setToast} />}
           {tab === "playbook" && <PlaybookTab onToast={setToast} />}
+          {tab === "resources" && <ResourcesTab onToast={setToast} />}
           {tab === "page" && (
             <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-3">
               <PublicPage onToast={setToast} />

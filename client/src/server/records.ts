@@ -1,4 +1,5 @@
 ﻿import { adObjectives, adPlatforms, adStages, contentGoals, contentStages, formats, platforms, playbookSections } from "@/data/marketing";
+import { templateKinds } from "@/data/templates";
 import { z } from "zod";
 import { supportTopics, integrations, automations } from "@/data/settings";
 
@@ -152,6 +153,18 @@ const shapes = {
           .max(30)
           .optional(),
       })
+      .optional(),
+    templates: z
+      .array(
+        z.object({
+          id: key,
+          kind: z.enum(templateKinds),
+          title: z.string().max(120),
+          subject: z.string().max(300),
+          body: z.string().max(6000),
+        }),
+      )
+      .max(200)
       .optional(),
     asked: z.array(key).max(2000),
     available: z.boolean(),

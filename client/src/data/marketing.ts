@@ -1,5 +1,6 @@
 // Freelancer → Marketing sheet: content, ads, goals, playbook, public page, reviews, referrals.
 import type { Lead, LeadSource } from "./leads";
+import type { Template } from "./templates";
 
 export const platforms = ["Instagram", "LinkedIn", "YouTube", "X", "Email", "Website"] as const;
 export type Platform = (typeof platforms)[number];
@@ -95,7 +96,7 @@ export interface QuickLink { id: string; label: string; url: string }
 export type Playbook = Partial<Record<PlaybookKey, string>> & { links?: QuickLink[] };
 
 /** A real account's marketing (saved with the workspace): content, ads, goals, playbook, review asks, page and referral switches. */
-export interface Workboard { posts: PlannedPost[]; ads?: Ad[]; goals?: MonthGoal[]; playbook?: Playbook }
+export interface Workboard { posts: PlannedPost[]; ads?: Ad[]; goals?: MonthGoal[]; playbook?: Playbook; templates?: Template[] }
 export interface MarketingState extends Workboard {
   asked: string[]; available: boolean; referral: { on: boolean; reward: number };
   page?: PageSettings;
