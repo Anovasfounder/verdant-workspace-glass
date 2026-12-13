@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { FileText, FolderKanban, Gift, House, IndianRupee, MessageCircle, type LucideIcon } from "lucide-react";
+import { Gift, MessageCircle } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { useWorkspaceData } from "@/data/workspace";
 import { usePortalBase } from "@/lib/portal-base";
@@ -9,6 +9,7 @@ import { useSession } from "@/lib/session";
 import { SideCard, SideNav } from "./SideNav";
 import { kitUi } from "@/lib/welcome";
 import { LogoMark } from "@/components/brand/LogoMark";
+import { Lockup } from "@/components/brand/Brand";
 import type { Activity } from "@/data/activity";
 import { ago } from "@/data/pipeline";
 import { useNow, usePipeline } from "@/lib/pipeline-store";
@@ -31,18 +32,17 @@ function useNav() {
   return { active: current ?? "overview", go: (id: string) => (id === "overview" ? (haptic(), close()) : open(id)) };
 }
 
-// The side menu uses plain line icons; the phone bar keeps the glass ones.
-const sideIcon: Record<string, LucideIcon> = { overview: House, projects: FolderKanban, documents: FileText, payments: IndianRupee, messages: MessageCircle };
-
 /** Tablet and up: the labelled side menu (SideNav.tsx), under the studio's own mark. */
 export function ClientSidebar() {
   const { active, go } = useNav();
   const { client } = useWorkspaceData();
   const studio = client.user.freelancer || "Your studio";
+  const logo = <LogoMark logo={client.user.logo} name={studio} className="h-9 w-9 rounded-full text-[13px]" />;
   return (
-    <SideNav items={nav.map((n) => ({ id: n.id, label: n.label, Icon: sideIcon[n.id]! }))} active={active} onOpen={go} title={studio} sub="Client portal"
-      mark={<LogoMark logo={client.user.logo} name={studio} className="h-11 w-11 rounded-full text-[15px]" />}
-      card={<SideCard title="Need something?" sub={`Write to ${studio}. Replies show up here.`} Icon={MessageCircle} cta="Send a message" onClick={() => go("messages")} />} />
+    <SideNav items={nav} active={active} onOpen={go} mark={logo}
+      brand={<div className="flex min-w-0 items-center gap-2.5">{logo}<div className="min-w-0"><p className="type-callout truncate font-semibold">{studio}</p><p className="type-caption truncate text-muted-foreground">Client portal</p></div></div>}
+      card={<SideCard title="Need something?" sub={`Write to ${studio}. Replies show up here.`} Icon={MessageCircle} cta="Send a message" onClick={() => go("messages")} />}
+      foot={<div className="flex flex-col items-center gap-1.5 pt-1"><span className="type-caption text-muted-foreground">Powered by</span><Lockup height={20} still /></div>} />
   );
 }
 

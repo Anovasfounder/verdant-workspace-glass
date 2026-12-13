@@ -6,8 +6,11 @@
  */
 .app-frame, .app-side { display: none; }
 
+/* The menu's width, registered so folding it glides the panel and the page together. */
+@property --side { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
 @media (min-width: 768px) {
-  :root { --side: 84px; }
+  :root { --side: 84px; transition: --side 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
 
   .app-frame {
     display: block;
@@ -22,20 +25,13 @@
   html:root:has(.app-side) body { background: var(--surface); }
   html:root:has(.app-side) body::before, html:root:has(.app-side) body::after { content: none; }
 
-  .app-side {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 65;
-    width: var(--side);
-    padding: 20px 12px 68px;
-    overflow-y: auto;
-    scrollbar-width: none;
-  }
+  .app-side { display: block; position: fixed; inset: 12px auto 12px 10px; z-index: 65; width: calc(var(--side) - 20px); }
+  /* Two concentric rims: the dock's glass outside, a hairline card inside. */
+  .side-shell { height: 100%; padding: 5px; }
+  .side-core { display: flex; flex-direction: column; gap: 14px; height: 100%; padding: 10px 6px 58px; overflow-y: auto; scrollbar-width: none; border: 1px solid var(--border); border-radius: 20px; }
+  @supports (corner-shape: squircle) { .side-core { border-radius: 27px; corner-shape: squircle; } }
   /* The theme switch moves to the foot of the menu. */
-  html:root:has(.app-side) .theme-toggle { top: auto; bottom: 18px; left: 9px; }
+  html:root:has(.app-side) .theme-toggle { top: auto; bottom: 26px; left: calc(var(--side) / 2 - 33px); }
 
   .home-frame.sheet-scene { padding-left: calc(var(--side) + 32px); padding-top: 96px; }
   .sticky-top.frame-top { position: fixed; top: 24px; right: 28px; height: auto; margin: 0; z-index: 35; }
@@ -53,18 +49,19 @@
   html:root.sheet-open .sheet-scene { transform: none; opacity: 1; border-radius: 0; }
 }
 
-@media (min-width: 768px) and (max-width: 1279px) {
-  .app-side { padding-inline: 10px; }
-}
-
 @media (min-width: 1280px) {
-  :root { --side: 248px; }
-  .app-side { padding-inline: 14px; }
+  :root { --side: 264px; }
   .home-frame.sheet-scene { padding-top: 48px; }
-  html:root:has(.app-side) .theme-toggle { left: 20px; }
 }
 
-@media (max-height: 760px) {
+/* The person's own choice wins over the width default. */
+@media (min-width: 768px) {
+  html:root[data-side="open"] { --side: 264px; }
+  html:root[data-side="closed"] { --side: 84px; }
+  html:root[data-side="closed"]:has(.app-side) .theme-toggle { scale: 0.8; }
+}
+
+@media (max-height: 860px) {
   .app-side-card { display: none; }
 }
 

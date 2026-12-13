@@ -1,40 +1,74 @@
 "use client";
 
-// The side menu on tablet and up, the same shape as the menu on a client's page: who you are,
-// the sections by name, and one card with the thing people most often need. Narrow screens
-// (768–1279px) show the icons only; phones use the bottom bar instead.
+// The side menu on tablet and up: a floating glass panel like the dock's, with a double rounded
+// rim, GlossLine icons, and a button at the top that folds it to icons (remembered on this
+// device; narrow screens start folded). Phones use the bottom bar instead.
 import { motion } from "framer-motion";
-import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { PanelLeft, type LucideIcon } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
+import { haptic } from "./Sheet";
 
-export interface SideItem { id: string; label: string; Icon: LucideIcon }
+export interface SideItem { id: string; label: string; gloss: GlossName }
 
-export function SideNav({ items, active, onOpen, mark, title, sub, card }: {
+const KEY = "quicklee-side";
+
+/** Open or folded. The page reads the width from `<html data-side>` (frame.css). */
+function useSide() {
+  const [open, setOpen] = useState(true);
+  useEffect(() => {
+    let saved: string | null = null;
+    try { saved = localStorage.getItem(KEY); } catch { /* storage blocked */ }
+    setOpen(saved ? saved === "open" : window.matchMedia("(min-width: 1280px)").matches);
+    return () => { delete document.documentElement.dataset["side"]; };
+  }, []);
+  useEffect(() => { document.documentElement.dataset["side"] = open ? "open" : "closed"; }, [open]);
+  const toggle = () => {
+    haptic();
+    setOpen((v) => {
+      try { localStorage.setItem(KEY, v ? "closed" : "open"); } catch { /* storage blocked */ }
+      return !v;
+    });
+  };
+  return [open, toggle] as const;
+}
+
+export function SideNav({ items, active, onOpen, brand, mark, card, foot }: {
   items: SideItem[]; active: string; onOpen: (id: string) => void;
-  mark: ReactNode; title: string; sub: string; card?: ReactNode;
+  /** The head of the open menu, and its small mark when folded. */
+  brand: ReactNode; mark: ReactNode; card?: ReactNode; foot?: ReactNode;
 }) {
+  const [open, toggle] = useSide();
   return (
     <aside className="app-side">
-      <div className="flex items-center gap-3 px-1 max-xl:justify-center">
-        {mark}
-        <div className="min-w-0 max-xl:hidden"><p className="type-headline truncate">{title}</p><p className="type-footnote truncate text-muted-foreground">{sub}</p></div>
+      <div className="side-shell dock-glass">
+        <div className="side-core">
+          <div className={`flex items-center gap-2 ${open ? "justify-between pl-1" : "flex-col"}`}>
+            <div className="min-w-0">{open ? brand : mark}</div>
+            <button type="button" onClick={toggle} aria-expanded={open} aria-label={open ? "Fold the menu" : "Open the menu"} title={open ? "Fold the menu" : "Open the menu"}
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground active:scale-95">
+              <PanelLeft className="h-[18px] w-[18px]" />
+            </button>
+          </div>
+          <nav data-tour="dock" aria-label="Sections">
+            <ul className="flex flex-col gap-0.5">
+              {items.map(({ id, label, gloss }, i) => (
+                <motion.li key={id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.03 * i, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
+                  <button type="button" onClick={() => onOpen(id)} title={open ? undefined : label} aria-label={label} aria-current={active === id ? "page" : undefined}
+                    className={`type-callout group relative flex h-11 w-full items-center gap-3 rounded-[14px] text-left transition-colors ${open ? "px-2" : "justify-center"} ${active === id ? "font-medium text-foreground" : "text-foreground/75 hover:bg-foreground/[0.04] hover:text-foreground"}`}>
+                    {active === id && <motion.span layoutId="app-side-on" className="absolute inset-0 rounded-[14px] bg-foreground/[0.08] shadow-[inset_0_0_0_1px_var(--border)]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+                    <GlossIcon name={gloss} className="relative h-8 w-8 transition-transform group-hover:scale-110 group-active:scale-95" />
+                    {open && <span className="relative flex-1 truncate">{label}</span>}
+                  </button>
+                </motion.li>
+              ))}
+            </ul>
+          </nav>
+          <div className="flex-1" />
+          {open && card && <div className="app-side-card">{card}</div>}
+          {open && foot}
+        </div>
       </div>
-      <nav data-tour="dock" aria-label="Sections">
-        <ul className="flex flex-col gap-1">
-          {items.map(({ id, label, Icon }, i) => (
-            <motion.li key={id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.03 * i, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
-              <button type="button" onClick={() => onOpen(id)} title={label} aria-label={label} aria-current={active === id ? "page" : undefined}
-                className={`type-callout group relative flex h-11 w-full items-center gap-3 rounded-[12px] px-3 text-left transition-colors max-xl:justify-center max-xl:px-0 ${active === id ? "font-medium text-foreground" : "text-foreground/75 hover:bg-foreground/[0.04] hover:text-foreground"}`}>
-                {active === id && <motion.span layoutId="app-side-on" className="absolute inset-0 rounded-[12px] bg-foreground/[0.07]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
-                <Icon className="relative h-[18px] w-[18px] shrink-0 transition-transform group-hover:scale-110 group-active:scale-95" />
-                <span className="relative flex-1 truncate max-xl:hidden">{label}</span>
-              </button>
-            </motion.li>
-          ))}
-        </ul>
-      </nav>
-      <div className="flex-1" />
-      {card && <div className="app-side-card max-xl:hidden">{card}</div>}
     </aside>
   );
 }
@@ -42,7 +76,7 @@ export function SideNav({ items, active, onOpen, mark, title, sub, card }: {
 /** The card at the foot of the menu: a question, a line, one button. */
 export function SideCard({ title, sub, Icon, cta, onClick }: { title: string; sub: string; Icon: LucideIcon; cta: string; onClick: () => void }) {
   return (
-    <section className="rounded-[20px] border border-border bg-surface p-4">
+    <section className="rounded-[18px] border border-border bg-surface p-4">
       <p className="type-callout font-medium">{title}</p>
       <p className="type-footnote mt-1 text-muted-foreground">{sub}</p>
       <button type="button" onClick={onClick} className="type-callout mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-ink font-medium text-ink-foreground transition-transform active:scale-95"><Icon className="h-4 w-4" />{cta}</button>
