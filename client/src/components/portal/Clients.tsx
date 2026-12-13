@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowUpRight, ChevronRight, FolderKanban, KeyRound, Lightbulb, Mail, MessageCircle, Plus, Search } from "lucide-react";
+import { ArrowUpRight, ChevronRight, FolderKanban, KeyRound, Lightbulb, Mail, MessageCircle, Plus } from "lucide-react";
 import { Pager, SectionHead, Segmented, Toast } from "./Widgets";
 import { paginate } from "@/data/pipeline";
 import { ClientForm } from "./ClientForm";
@@ -11,6 +11,7 @@ import { useWorkspaceData } from "@/data/workspace";
 import { statusLabel, type ClientProfile, type ClientStatus } from "@/data/clients";
 import { reveal } from "./reveal";
 import { Avatar, ClientPage, type ClientTab } from "./ClientPage";
+import { SearchBox } from "./SearchBox";
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -110,7 +111,7 @@ export function ClientsPage({ top }: { top: ReactNode }) {
       <Insight clients={list} />
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <Segmented id="clients" value={filter} onChange={setFilter} items={(["all", "active", "lead", "past"] as const).map((x) => ({ id: x, label: x === "all" ? "All" : statusLabel[x] }))} />
-        <label className="capsule flex h-11 min-w-[12rem] flex-1 items-center gap-2 rounded-full px-4 sm:max-w-xs"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search clients" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" /></label>
+        <SearchBox className="min-w-[12rem] flex-1 sm:max-w-xs" value={q} onChange={setQ} placeholder="Search clients" suggestions={list.flatMap((c) => [{ label: c.company, hint: c.name }, { label: c.name, hint: c.company }])} />
       </div>
       <div key={filter} className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <AnimatePresence>{pageItems.map((c, i) => <ClientCard key={c.id} c={c} i={i} onOpen={(tab = "overview") => setOpen({ id: c.id, tab })} />)}</AnimatePresence>

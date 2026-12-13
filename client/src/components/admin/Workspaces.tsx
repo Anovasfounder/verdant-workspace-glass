@@ -2,12 +2,13 @@
 
 import { AnimatePresence } from "framer-motion";
 import { useMemo, useState } from "react";
-import { Briefcase, CalendarPlus, Gift, Mail, Search } from "lucide-react";
+import { Briefcase, CalendarPlus, Gift, Mail } from "lucide-react";
 import { SectionHead, Segmented } from "@/components/portal/Widgets";
 import { GhostBtn, InkBtn, Modal } from "@/components/portal/Forms";
 import { healthBand, healthScore, inrFull, inrShort, workspaces, type Workspace } from "@/data/admin";
 import { Ring } from "./Charts";
 import { Card, PlanTag, StatusChip, useToast } from "./Kit";
+import { SearchBox } from "@/components/portal/SearchBox";
 
 type Filter = "all" | "agency" | "freelancer" | "risk" | "trial";
 type Sort = "mrr" | "health" | "gmv";
@@ -31,10 +32,7 @@ export function WorkspacesPage() {
   return (
     <div>
       <SectionHead eyebrow="Workspaces" title="Customers" sub="Every freelancer and agency on Quicklee, with a health score from the last 30 days"
-        right={<label className="capsule flex h-10 w-[min(320px,80vw)] items-center gap-2 rounded-full px-4">
-          <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name, email, city" aria-label="Search workspaces" className="type-subhead min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
-        </label>} />
+        right={<SearchBox className="w-[min(320px,80vw)]" value={q} onChange={setQ} label="Search workspaces" placeholder="Search name, email, city" suggestions={scored.flatMap(({ w }) => [{ label: w.name, hint: w.city }, { label: w.owner, hint: w.name }])} />} />
 
       <div className="gap-g grid grid-cols-[minmax(0,1fr)] md:grid-cols-3">
         {(["healthy", "watch", "risk"] as const).map((b, i) => (

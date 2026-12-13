@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, FileText, Flame, FolderPlus, Globe, Hand, Instagram, Linkedin, MessageCircle, Plus, Search, Snowflake, Sun, UserPlus, Users, X, Briefcase } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, FileText, Flame, FolderPlus, Globe, Hand, Instagram, Linkedin, MessageCircle, Plus, Snowflake, Sun, UserPlus, Users, X, Briefcase } from "lucide-react";
 import { Layer, SectionHead, Segmented } from "./Widgets";
 import { Chips, GhostBtn, InkBtn, Label, Modal, areaCls, fieldCls, intent } from "./Forms";
 import { Lee } from "@/components/brand/Brand";
@@ -12,6 +12,7 @@ import { setProjectPrefill } from "./projectPrefill";
 import { haptic, useSheet } from "./Sheet";
 import { nextStage, pipelineValue, prevStage, qualities, sources, stages, type Lead, type LeadQuality, type LeadSource } from "@/data/leads";
 import { DeleteButton } from "./DeleteButton";
+import { SearchBox } from "./SearchBox";
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 const short = (n: number) => (n >= 100000 ? `₹${(n / 100000).toFixed(1)}L` : `₹${Math.round(n / 1000)}k`);
@@ -308,7 +309,7 @@ export function LeadsPage({ top }: { top: ReactNode }) {
 
       <div data-tour="leads-tools" className="mt-8 flex flex-col gap-3 md:flex-row md:items-center">
         <Segmented id="q" value={q} onChange={setQ} fill className="w-full md:w-auto" items={[{ id: "all", label: `All · ${leads.length}` }, ...qualities.map((x) => { const I = qIcon[x.id]; return { id: x.id, label: <><I className="h-3.5 w-3.5" />{x.label}</> }; })]} />
-        <label className="input-capsule flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-4 md:max-w-xs"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search leads" className="w-full min-w-0 bg-transparent text-[13px] outline-hidden" /></label>
+        <SearchBox className="flex-1 md:max-w-xs" value={search} onChange={setSearch} placeholder="Search leads" suggestions={leads.flatMap((l) => [{ label: l.name, hint: l.company !== "—" ? l.company : l.need }, ...(l.company && l.company !== "—" ? [{ label: l.company, hint: l.need }] : [])])} />
         <motion.button whileTap={{ scale: 0.95 }} onClick={() => setAdding(true)} className="flex h-11 items-center justify-center gap-1.5 rounded-full bg-ink px-5 text-[13px] font-medium text-ink-foreground md:ml-auto"><Plus className="h-4 w-4" /> Add lead</motion.button>
       </div>
 

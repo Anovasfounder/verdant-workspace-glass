@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft, ArrowDown, ArrowUp, BadgeCheck, Bell, Calculator, Check, ChevronRight, ClipboardList, Copy, FileSignature, GitPullRequest,
-  ListChecks, Lock, Mail, MessageCircle, Package, Plus, Presentation, Receipt, Repeat, Search, Wand2,
+  ListChecks, Lock, Mail, MessageCircle, Package, Plus, Presentation, Receipt, Repeat, Wand2,
 } from "lucide-react";
 import { SectionHead, Segmented, Widget } from "./Widgets";
 import { GhostBtn, InkBtn, Label, Chips, ToggleRow, areaCls, fieldCls } from "./Forms";
@@ -24,6 +24,7 @@ import type { ClientProfile } from "@/data/clients";
 import type { ProjectFull } from "@/data/projects";
 import { inr } from "./useCountUp";
 import { DeleteButton } from "./DeleteButton";
+import { SearchBox } from "./SearchBox";
 
 /* ---------- Tools (DESIGN_SYSTEM.md §7c) ----------
  * A plain list of documents. Picking one opens its editor in place: the form on the left, the
@@ -77,12 +78,7 @@ export function ToolsPage({ top }: { top: ReactNode }) {
             <SectionHead eyebrow="Document studio" title="Tools" sub="Pick a document. It fills in from your clients and projects; check it, then save or send." />
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <label className="form-field flex h-11 min-w-0 flex-1 items-center gap-2.5 px-3.5 sm:max-w-[360px]">
-                <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search documents" aria-label="Search documents"
-                  onKeyDown={(e) => { if (e.key === "Enter" && list[0]) setActive(list[0]); }}
-                  className="type-subhead w-full min-w-0 bg-transparent outline-none placeholder:text-muted-foreground" />
-              </label>
+              <SearchBox className="flex-1 sm:max-w-[360px]" value={q} onChange={setQ} placeholder="Search documents" onEnter={() => { if (list[0]) setActive(list[0]); }} suggestions={docTools.map((t) => ({ label: t.name, hint: t.group }))} />
               <Segmented id="tools" value={group} onChange={setGroup} items={groups.map((g) => ({ id: g, label: g }))} />
             </div>
 

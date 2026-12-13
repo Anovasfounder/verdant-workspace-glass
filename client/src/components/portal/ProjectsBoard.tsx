@@ -26,6 +26,7 @@ import { StageListInput } from "./StageListInput";
 import { AvatarStack, MemberAvatar, useAccess, useMyProjects } from "./Workspace";
 import { reveal } from "./reveal";
 import { DeleteButton } from "./DeleteButton";
+import { SearchBox } from "./SearchBox";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const statusTone: Record<ProjectStatus, string> = { planning: "capsule", active: "capsule-done", review: "capsule", completed: "capsule-done", "on-hold": "capsule" };
@@ -93,7 +94,7 @@ export function ProjectsPage() {
           ...(["all", "active", "review", "planning", "completed"] as const).map((x) => ({ id: x, label: x === "all" ? "All" : statusLabel[x] })),
           ...(archivedCount || filter === "archived" ? [{ id: "archived" as const, label: `Archived · ${archivedCount}` }] : []),
         ]} />
-        <label className="capsule flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-4 sm:max-w-xs"><Search className="h-4 w-4 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search projects" className="type-subhead min-w-0 flex-1 bg-transparent outline-none" /></label>
+        <SearchBox className="flex-1 sm:max-w-xs" value={q} onChange={setQ} placeholder="Search projects" suggestions={all.flatMap((p) => [{ label: p.name, hint: p.client }, { label: p.client, hint: "Client" }])} />
       </div>
 
       <div key={filter} data-tour="projects-grid" className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">

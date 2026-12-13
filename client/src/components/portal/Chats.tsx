@@ -11,13 +11,14 @@ import { useClientsWithProjects } from "@/lib/session";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform, type PanInfo } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Check, CheckCheck, ChevronDown, Clock, Flag, IndianRupee, Lock, MessageCircle, Pin, RefreshCcw, Search, X } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, ChevronDown, Clock, Flag, IndianRupee, Lock, MessageCircle, Pin, RefreshCcw, X } from "lucide-react";
 import { useWorkspaceData } from "@/data/workspace";
 import { kindMeta, type ChatKind, type ChatMsg, type Thread } from "@/data/chats";
 import { SectionHead, Segmented } from "./Widgets";
 import { Composer, ComposerChip } from "./Composer";
 import { reveal } from "./reveal";
 import { FullScreenChat, useIsPhone } from "./FullScreenChat";
+import { SearchBox } from "./SearchBox";
 
 type Tab = ChatKind | "all";
 const tabs: Tab[] = ["all", "normal", "revision", "update", "payment"];
@@ -290,7 +291,7 @@ export function ChatsPage({ top }: { top: ReactNode }) {
         <aside className={`min-h-0 flex-col lg:order-2 ${cover ? "hidden lg:flex" : "flex"}`}>
           <FolderTabs value={tab} onChange={setTab} counts={counts} />
           <div className="flex min-h-0 flex-1 flex-col rounded-[28px] bg-background p-3 shadow-soft">
-            <label className="flex h-11 items-center gap-2 rounded-full bg-muted/70 px-4"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search chats" placeholder="Search people or projects" className="type-subhead w-full min-w-0 bg-transparent outline-hidden" /></label>
+            <SearchBox value={q} onChange={setQ} label="Search chats" placeholder="Search people or projects" suggestions={threads.flatMap((t) => [{ label: t.name, hint: t.company }, ...(t.project ? [{ label: t.project, hint: t.company }] : [])])} />
             <p className="type-caption px-3 pb-2 pt-4 text-muted-foreground">{kindMeta[tab].hint}</p>
             <AnimatePresence>{tip && (
               <motion.div exit={{ opacity: 0, height: 0 }} className="type-footnote mx-1 mb-3 flex items-center gap-2 rounded-[16px] bg-muted/60 px-3 py-2.5 text-muted-foreground">

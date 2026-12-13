@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
-import { Bell, Building2, ChevronRight, QrCode, Smartphone, FilePlus2, FileSignature, FileText, Handshake, Plus, Receipt, Search, Send, ShieldCheck, Sparkles, Wallet, Wand2 } from "lucide-react";
+import { Bell, Building2, ChevronRight, QrCode, Smartphone, FilePlus2, FileSignature, FileText, Handshake, Plus, Receipt, Send, ShieldCheck, Sparkles, Wallet, Wand2 } from "lucide-react";
 import { ago, docLabel, draftLines, kindName, kindPlural, money, isOverdue, paginate, signedKind, totals, type PDoc, type PKind } from "@/data/pipeline";
 import { docOpener, pipe, toast, useNow, usePipeline } from "@/lib/pipeline-store";
 import { clientsStore, methodsStore, useSession } from "@/lib/session";
@@ -16,6 +16,7 @@ import { Chips, GhostBtn, InkBtn, Label, Modal, fieldCls, intent } from "./Forms
 import { DocSteps } from "./DocPaper";
 import { reveal } from "./reveal";
 import { Pop } from "./Pop";
+import { SearchBox } from "./SearchBox";
 
 type Status = "all" | "action" | "waiting" | "overdue" | "done";
 const PAGE = 8;
@@ -278,7 +279,7 @@ export function FreelancerDocumentsPage() {
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
           <Segmented id="doc-kind" value={kind} onChange={setKind} className="w-full md:w-auto"
             items={[{ id: "all", label: `All · ${docs.filter((d) => d.stage !== "void").length}` }, ...(["proposal", "contract", "nda", "invoice", "receipt"] as PKind[]).map((k) => ({ id: k, label: <>{kindPlural[k]}<span className="opacity-60">{docs.filter((d) => d.kind === k && d.stage !== "void").length}</span></> }))]} />
-          <label className="input-capsule flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full px-4 md:ml-auto md:max-w-xs"><Search className="h-4 w-4 shrink-0 text-muted-foreground" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search number, client…" className="w-full min-w-0 bg-transparent text-[13px] outline-hidden" /></label>
+          <SearchBox className="flex-1 md:ml-auto md:max-w-xs" value={q} onChange={setQ} placeholder="Search number, client…" suggestions={docs.filter((d) => d.stage !== "void").flatMap((d) => [{ label: d.client, hint: "Client" }, { label: d.title, hint: d.number }])} />
         </div>
 
         <Widget i={2} className="p-2" innerClassName="px-4 pb-1">

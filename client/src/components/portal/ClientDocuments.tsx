@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Download, FileSignature, FileText, Image as ImageIcon, Receipt, Search } from "lucide-react";
+import { Check, Download, FileSignature, FileText, Image as ImageIcon, Receipt } from "lucide-react";
 import { Pager, SectionHead, Segmented } from "./Widgets";
 import type { ClientDoc, DocKind } from "@/data/documents";
 import { useWorkspaceData } from "@/data/workspace";
@@ -8,6 +8,7 @@ import { docOpener, useNow, usePipeline } from "@/lib/pipeline-store";
 import { downloadStandIn } from "@/lib/download";
 import { inr } from "./useCountUp";
 import { ClientDocView } from "./ClientDocView";
+import { SearchBox } from "./SearchBox";
 
 type Filter = "all" | "waiting" | "proposal" | "contract" | "file";
 const filters: { id: Filter; label: string }[] = [
@@ -60,10 +61,7 @@ export function DocumentsPage({ top, freelancer }: { top: React.ReactNode; freel
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Segmented id="client-docs" value={filter} onChange={setFilter}
             items={filters.map((f) => ({ id: f.id, label: <>{f.label}{f.id === "waiting" && count("waiting") > 0 && <span className="ml-1 tabular-nums opacity-60">{count("waiting")}</span>}</> }))} />
-          <label className="flex h-10 items-center gap-2 rounded-full border border-border px-4 sm:w-64">
-            <Search className="h-4 w-4 text-muted-foreground" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search documents" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-muted-foreground" />
-          </label>
+          <SearchBox className="sm:w-64" value={q} onChange={setQ} placeholder="Search documents" suggestions={rows.map((r) => ({ label: r.name, hint: r.kind }))} />
         </div>
       )}
 
