@@ -217,7 +217,7 @@ body:has(.ql) .theme-toggle { display: none; }
 .ql-word-belly { --qk-w1: #e6ffc7; --qk-w2: #e6ffc7; --qk-w3: #e6ffc7; }
 
 /* ---------- FAQ ---------- */
-.ql-faq summary { list-style: none; cursor: pointer; }
+.ql-faq summary { list-style: none; }
 .ql-faq summary::-webkit-details-marker { display: none; }
 .ql-faq .ql-plus { transition: transform 0.35s var(--l-ease); }
 .ql-faq[open] .ql-plus { transform: rotate(45deg); }

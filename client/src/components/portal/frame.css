@@ -38,7 +38,7 @@
 
   /* Sections opened from the menu: the same panel, with their own page inside it. */
   .sheet-panel { left: var(--side); right: 0; top: 0; bottom: 0; max-width: none; margin: 0; border-radius: 0; box-shadow: none; background: var(--background); }
-  .sheet-head { min-height: 72px; margin: 12px 12px 0 0; padding: 0 16px 8px 28px; border: 1px solid var(--border); border-bottom: 0; border-radius: 28px 28px 0 0; background: var(--surface) !important; box-shadow: none !important; cursor: default; }
+  .sheet-head { min-height: 72px; margin: 12px 12px 0 0; padding: 0 16px 8px 28px; border: 1px solid var(--border); border-bottom: 0; border-radius: 28px 28px 0 0; background: var(--surface) !important; box-shadow: none !important; cursor: var(--ql-default, default); }
   .sheet-grab { display: none; }
   .sheet-body { margin: 0 12px 12px 0; border: 1px solid var(--border); border-top: 0; border-radius: 0 0 28px 28px; background: var(--surface); }
   .sheet-backdrop { background: transparent; }
