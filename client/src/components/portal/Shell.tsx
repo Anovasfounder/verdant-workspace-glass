@@ -6,14 +6,14 @@ import { roles, type SectionId } from "@/data/team";
 import { useWorkspaceData } from "@/data/workspace";
 import { haptic, useSheet } from "./Sheet";
 import { Pop } from "./Pop";
-import { SideCard, SideNav } from "./SideNav";
+import { SideBrand, SideCard, SideNav } from "./SideNav";
 import { quickPay } from "./QuickPayRequest";
 import { BellMenu, NewMenu, ProfileMenu, SearchMenu } from "./TopMenus";
 import { useAccess } from "./Workspace";
 import { useSignedInMember } from "@/lib/session";
 import { useMyName } from "@/lib/profile";
 import { useAvatarContext } from "@/components/avatar/engine";
-import { Lee, Lockup } from "@/components/brand/Brand";
+import { Lee, Wordmark } from "@/components/brand/Brand";
 import { isOverdue, nextActions } from "@/data/pipeline";
 import { pipe, pipelineStore, runAction, toast, useNow, usePipeline } from "@/lib/pipeline-store";
 import { intent } from "./Forms";
@@ -57,7 +57,7 @@ export function Sidebar() {
   const role = session?.kind === "agency" ? (me ? roles[me.role].label : "Agency") : "Freelancer";
   return (
     <SideNav items={useVisibleNav()} active={active} onOpen={go}
-      brand={<div className="min-w-0"><Lockup height={26} still /><p className="type-caption mt-1.5 truncate text-muted-foreground">{studio} · {role}</p></div>}
+      brand={<SideBrand mark={<Lee size={34} still flat />} title={<Wordmark height={20} />} sub={`${studio} · ${role}`} />}
       mark={<Lee size={34} still flat label="Quicklee" />}
       card={can("documents") || can("money")
         ? <SideCard title="Extra work?" sub="Bill a client in one step. They pay from their portal." Icon={IndianRupee} cta="Request a payment" onClick={() => quickPay.open()} />

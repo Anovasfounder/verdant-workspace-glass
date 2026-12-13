@@ -35,7 +35,7 @@ function useSide() {
 
 export function SideNav({ items, active, onOpen, brand, mark, card, foot }: {
   items: SideItem[]; active: string; onOpen: (id: string) => void;
-  /** The head of the open menu, and its small mark when folded. */
+  /** The head of the open menu (build it with SideBrand), and its small mark when folded. */
   brand: ReactNode; mark: ReactNode; card?: ReactNode; foot?: ReactNode;
 }) {
   const [open, toggle] = useSide();
@@ -43,14 +43,14 @@ export function SideNav({ items, active, onOpen, brand, mark, card, foot }: {
     <aside className="app-side">
       <div className="side-shell dock-glass">
         <div className="side-core">
-          <div className={`flex items-center gap-2 ${open ? "justify-between pl-1" : "flex-col"}`}>
+          <div className={`flex items-center gap-2 ${open ? "justify-between" : "flex-col"}`}>
             <div className="min-w-0">{open ? brand : mark}</div>
             <button type="button" onClick={toggle} aria-expanded={open} aria-label={open ? "Fold the menu" : "Open the menu"} title={open ? "Fold the menu" : "Open the menu"}
               className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground active:scale-95">
               <PanelLeft className="h-[18px] w-[18px]" />
             </button>
           </div>
-          <nav data-tour="dock" aria-label="Sections">
+          <nav data-tour="dock" aria-label="Sections" className="side-scroll">
             <ul className="flex flex-col gap-0.5">
               {items.map(({ id, label, gloss }, i) => (
                 <motion.li key={id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.03 * i, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
@@ -64,12 +64,23 @@ export function SideNav({ items, active, onOpen, brand, mark, card, foot }: {
               ))}
             </ul>
           </nav>
-          <div className="flex-1" />
           {open && card && <div className="app-side-card">{card}</div>}
           {open && foot}
+          {/* The theme switch (fixed, app-wide) sits in this row. */}
+          <div className="side-foot">{open && <span className="type-subhead text-muted-foreground">Appearance</span>}</div>
         </div>
       </div>
     </aside>
+  );
+}
+
+/** The menu's head, on the rows' own grid: the mark in the icon column, the words in the label column. */
+export function SideBrand({ mark, title, sub }: { mark: ReactNode; title: ReactNode; sub: string }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3 px-2">
+      <span className="grid h-8 w-8 shrink-0 place-items-center">{mark}</span>
+      <div className="min-w-0"><div className="flex h-5 items-center">{title}</div><p className="type-footnote mt-1 truncate text-muted-foreground">{sub}</p></div>
+    </div>
   );
 }
 

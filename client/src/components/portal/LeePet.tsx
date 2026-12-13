@@ -3,7 +3,7 @@ import { Heart } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Lee, type LeeMood } from "@/components/brand/Brand";
 
-/** One squirrel moves between the launcher and the conversation's header. */
+/** Lee in the launcher and in the conversation's header. Each stays put: no gliding between them. */
 export function LeePet({
   mood,
   compact,
@@ -50,8 +50,6 @@ export function LeePet({
     <motion.button
       type="button"
       ref={button}
-      layoutId="lee-pet"
-      transition={{ type: "spring", stiffness: 280, damping: 30 }}
       data-lee-toggle={compact ? "" : undefined}
       aria-expanded={expanded}
       aria-keyshortcuts={compact ? "Alt+L" : undefined}

@@ -179,27 +179,18 @@ html:has([data-lee-open])
   .home-frame.sheet-scene {
     margin-right: var(--lee-space);
     transition:
-      margin-right var(--lee-slide),
       transform 0.42s var(--ios-ease),
       opacity 0.42s var(--ios-ease),
       border-radius 0.42s var(--ios-ease);
   }
   .sheet-panel {
     right: calc(32px + var(--lee-space));
-    transition: right var(--lee-slide);
-  }
-  .sheet-panel[data-open]:not([data-dragging]) {
-    transition:
-      right var(--lee-slide),
-      transform 0.3s var(--ios-ease);
   }
   .quick-dock {
     right: calc(24px + var(--lee-space));
-    transition: right var(--lee-slide);
   }
   .notch-bar {
     right: var(--lee-space);
-    transition: right var(--lee-slide);
   }
 }
 @media (min-width: 1080px) and (max-width: 1700px) {

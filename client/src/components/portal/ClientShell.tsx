@@ -6,7 +6,7 @@ import { usePortalBase } from "@/lib/portal-base";
 import { haptic, useSheet } from "./Sheet";
 import { BellMenu, ProfileMenu } from "./TopMenus";
 import { useSession } from "@/lib/session";
-import { SideCard, SideNav } from "./SideNav";
+import { SideBrand, SideCard, SideNav } from "./SideNav";
 import { kitUi } from "@/lib/welcome";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { Lockup } from "@/components/brand/Brand";
@@ -37,10 +37,10 @@ export function ClientSidebar() {
   const { active, go } = useNav();
   const { client } = useWorkspaceData();
   const studio = client.user.freelancer || "Your studio";
-  const logo = <LogoMark logo={client.user.logo} name={studio} className="h-9 w-9 rounded-full text-[13px]" />;
+  const logo = <LogoMark logo={client.user.logo} name={studio} className="h-8 w-8 rounded-full text-[13px]" />;
   return (
     <SideNav items={nav} active={active} onOpen={go} mark={logo}
-      brand={<div className="flex min-w-0 items-center gap-2.5">{logo}<div className="min-w-0"><p className="type-callout truncate font-semibold">{studio}</p><p className="type-caption truncate text-muted-foreground">Client portal</p></div></div>}
+      brand={<SideBrand mark={logo} title={<p className="type-callout truncate font-semibold">{studio}</p>} sub="Client portal" />}
       card={<SideCard title="Need something?" sub={`Write to ${studio}. Replies show up here.`} Icon={MessageCircle} cta="Send a message" onClick={() => go("messages")} />}
       foot={<div className="flex flex-col items-center gap-1.5 pt-1"><span className="type-caption text-muted-foreground">Powered by</span><Lockup height={20} still /></div>} />
   );
