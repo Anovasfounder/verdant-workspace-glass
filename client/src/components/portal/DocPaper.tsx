@@ -3,10 +3,10 @@
 // One document viewer for both sides. The studio edits, sends, reminds, records signatures and
 // payments; the client reads, signs (only when the document needs a signature), asks for
 // changes, declines or pays. Every action goes through the shared paper trail (pipeline-store).
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Ban, Bell, Check, CopyPlus, Download, FileSignature, Link2, Mail, MessageCircle, PenLine, Plus, Send, Trash2, Wallet, X } from "lucide-react";
+import { ArrowRight, Ban, Bell, Check, CopyPlus, Download, FileSignature, Link2, Mail, MessageCircle, PenLine, Plus, Send, Trash2, Wallet, X } from "lucide-react";
 import "./paper.css";
 import type { PayMethod } from "@/data/money";
 import { Lee } from "@/components/brand/Brand";
@@ -233,6 +233,128 @@ function History({ d, now, audience }: { d: PDoc; now: string; audience: "studio
   );
 }
 
+/* ---------- side panel: the document as a transaction (amount, from → to, progress) ---------- */
+const sentRe = /^(Sent|Revised and resent) by/;
+const stamp = (iso?: string) => iso ? { day: shortDate(iso), time: new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }) } : null;
+
+/** Status chip on the summary card: a turning ring while it waits on someone, a tick when done. */
+function StatusChip({ d, now, audience }: { d: PDoc; now: string; audience: "studio" | "client" }) {
+  const act = clientAction(d);
+  const text = audience === "client" && act === "sign" ? "Needs your signature" : audience === "client" && act === "pay" ? "To pay" : stageLabel(d, now);
+  const bad = d.stage === "declined" || d.stage === "void" || overdueDays(d, now) > 0;
+  const done = d.stage === "paid" || d.stage === "signed" || d.kind === "receipt";
+  const waiting = !bad && !done && (d.stage === "sent" || d.stage === "viewed");
+  const tone = bad ? "bg-destructive/10 text-destructive" : done ? "capsule-done" : d.claim ? "bg-[oklch(0.8_0.14_80/0.22)] text-[oklch(0.5_0.12_70)] dark:text-[oklch(0.85_0.12_80)]" : waiting ? "bg-[oklch(0.62_0.13_250/0.12)] text-[oklch(0.5_0.15_250)] dark:text-[oklch(0.8_0.1_250)]" : "bg-muted text-muted-foreground";
+  return (
+    <span className={`flex h-7 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-semibold ${tone}`}>
+      {done ? <Check className="h-3 w-3" strokeWidth={3} /> : waiting && <span aria-hidden className="h-3 w-3 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin" />}
+      {d.kind === "receipt" ? "Issued" : text}
+    </span>
+  );
+}
+
+/** The amount (or the title, for unpriced papers), the status, and who it goes from and to. */
+function DocSummary({ d, studio, now, audience }: { d: PDoc; studio: string; now: string; audience: "studio" | "client" }) {
+  const t = totals(d);
+  const priced = showsLines(d);
+  const sub = d.kind === "receipt" ? `Paid ${d.paidAt ? shortDate(d.paidAt) : ""}${d.paidVia ? ` by ${payVia.find((v) => v.id === d.paidVia)?.label ?? "transfer"}` : ""}`
+    : priced ? `${d.title}${t.gst ? ` · incl. ${inr(t.gst)} GST` : ""}` : `${docLabel(d)}${!d.needsSignature && signedKind(d.kind) ? " · read only" : ""}`;
+  // The round arrow sits in the gap between the two cards, so each keeps clear room beside it.
+  const side = (label: string, name: string, who: string, me: boolean, pad: string) => (
+    <div className={`min-w-0 flex-1 rounded-[18px] bg-surface-2 py-3 shadow-[0_0_0_1px_var(--hairline),0_8px_18px_-14px_oklch(0.2_0_0/0.35)] ${pad}`}>
+      <p className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground">{label}</p>
+      <p className="truncate text-[13.5px] font-semibold">{name || "—"}</p>
+      <p className="truncate text-[11.5px] text-muted-foreground">{me ? "You" : who}</p>
+    </div>
+  );
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="rounded-[22px] bg-surface-2 p-4 shadow-[0_0_0_1px_var(--hairline),0_10px_24px_-16px_oklch(0.2_0_0/0.35)]">
+        <div className="flex items-start justify-between gap-3">
+          <p className="pt-1 text-[11.5px] text-muted-foreground">{docLabel(d)} · {d.number}</p>
+          <StatusChip d={d} now={now} audience={audience} />
+        </div>
+        {priced
+          ? <p className="mt-1 leading-none"><span className="align-top text-[18px] text-muted-foreground">₹</span><span className="display-num text-[34px] tracking-[-0.03em]">{Math.round(t.total).toLocaleString("en-IN")}</span></p>
+          : <p className="mt-1 text-[18px] font-semibold leading-snug tracking-[-0.01em]">{d.title}</p>}
+        <p className="mt-1.5 truncate text-[12px] text-muted-foreground">{sub}</p>
+      </div>
+      <div className="relative flex items-stretch gap-2">
+        {side("From", studio || "Your studio", "Studio", audience === "studio", "pl-3.5 pr-6")}
+        <span aria-hidden className="absolute left-1/2 top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-surface-2 text-muted-foreground shadow-[0_0_0_4px_oklch(0.985_0.001_260),0_0_0_5px_var(--hairline)] dark:shadow-[0_0_0_4px_oklch(0.22_0.004_286),0_0_0_5px_var(--hairline)]"><ArrowRight className="h-4 w-4" /></span>
+        {side("To", d.client, d.contact, audience === "client", "pl-6 pr-3.5")}
+      </div>
+    </div>
+  );
+}
+
+interface TrackStep { title: string; sub: string; at: ReturnType<typeof stamp>; hint?: string }
+
+/**
+ * Where the document is, as a rail: dates on the left, a filled bar up to the current step and a
+ * dashed line for the steps still ahead. Draft → sent → opened → paid / signed (read-only papers
+ * stop at opened). A decline or cancel takes the last step's place in red.
+ */
+function DocTrack({ d, now, audience }: { d: PDoc; now: string; audience: "studio" | "client" }) {
+  const reduce = useReducedMotion();
+  if (d.kind === "receipt") return null;
+  const sentAt = [...d.history].reverse().find((h) => sentRe.test(h.text));
+  const openedAt = d.history.find((h) => h.text.startsWith("Opened") && (!sentAt || h.at >= sentAt.at));
+  const endAt = [...d.history].reverse().find((h) => h.text.startsWith("Declined") || h.text === "Cancelled");
+  const who = audience === "client" ? "you" : d.contact.split(" ")[0] || d.client;
+  const final = d.kind === "invoice" ? "pay" : d.needsSignature ? "sign" : null;
+  const steps: TrackStep[] = [
+    { title: d.stage === "changes" ? "Changes asked" : "Created", sub: d.stage === "changes" ? (d.note ? `“${d.note}”` : "Being revised") : audience === "studio" && d.history[0]?.text === "Drafted by Lee" ? "Drafted by Lee" : "Draft", at: stamp(d.stage === "changes" ? [...d.history].reverse().find((h) => h.text.startsWith("Asked for changes"))?.at : d.created) },
+    { title: "Sent", sub: sentAt ? sentAt.text.replace(/^Revised and resent/, "Resent") : "Not sent yet", at: stamp(sentAt?.at) },
+    { title: "Opened", sub: openedAt ? (d.views > 1 ? `Opened ${d.views} times` : `Opened by ${who}`) : `Not opened by ${who} yet`, at: stamp(openedAt?.at) },
+  ];
+  if (final === "pay") steps.push(d.stage === "paid"
+    ? { title: "Paid", sub: `By ${payVia.find((v) => v.id === d.paidVia)?.label ?? "transfer"}`, at: stamp(d.paidAt) }
+    : { title: d.claim ? "Paid, to confirm" : "Paid", sub: d.claim ? `${audience === "client" ? "You said" : `${who} says`} it's paid` : `${inr(totals(d).total)} to pay`, at: null, ...(d.due && { hint: `due ${shortDate(d.due)}` }) });
+  if (final === "sign") steps.push(d.stage === "signed" ? { title: "Signed", sub: `By ${d.signedBy ?? who}`, at: stamp(d.signedAt) } : { title: "Signed", sub: "Waiting for a signature", at: null });
+  const ended = d.stage === "declined" || d.stage === "void";
+  if (ended) {
+    const last = { title: d.stage === "void" ? "Cancelled" : "Declined", sub: d.stage === "declined" && d.note ? `“${d.note}”` : d.stage === "void" ? "No longer open" : `By ${who}`, at: stamp(endAt?.at) };
+    if (final) steps[steps.length - 1] = last; else steps.push(last);
+  }
+  const reached = steps.map((s, i) => i === 0 || !!s.at || (i === steps.length - 1 && ended));
+  const at = Math.max(0, reached.lastIndexOf(true));
+  const bad = ended || overdueDays(d, now) > 0;
+  const n = steps.length;
+  const ROW = 60;
+  const fill = n > 1 ? at / (n - 1) : 0;
+  return (
+    <section aria-label="Progress">
+      <ol className="relative" style={{ height: (n - 1) * ROW + 40 }}>
+        {/* rail: a dashed line all the way down, the filled bar over it up to the current step */}
+        <span aria-hidden className="absolute bottom-[32px] left-[83px] top-[8px] w-0 border-l-2 border-dashed border-border" />
+        <motion.span aria-hidden className={`absolute left-[79px] top-[2px] w-[10px] origin-top rounded-full ${bad ? "bg-[linear-gradient(180deg,oklch(0.7_0.17_25),oklch(0.6_0.2_25))]" : "bg-[linear-gradient(180deg,oklch(0.72_0.15_150),oklch(0.6_0.16_150))]"}`}
+          style={{ height: `calc(${fill} * ${(n - 1) * ROW}px + 14px)` }} initial={reduce ? false : { scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }} />
+        {steps.map((s, i) => {
+          const done = reached[i]!, cur = i === at;
+          return (
+            <li key={i} className="absolute inset-x-0 flex items-start gap-3" style={{ top: i * ROW }}>
+              <span className={`w-[64px] shrink-0 text-right text-[11.5px] leading-tight tabular-nums ${done ? "text-foreground/80" : "text-muted-foreground/70"}`}>
+                {s.at ? <>{s.at.day}<span className="block text-[10.5px] text-muted-foreground">{s.at.time}</span></> : s.hint ?? ""}
+              </span>
+              <span className="relative grid h-4 w-4 shrink-0 place-items-center">
+                {cur ? <motion.span initial={reduce ? false : { scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.45, type: "spring", stiffness: 420, damping: 22 }}
+                    className={`h-4 w-4 rounded-full bg-white shadow-[0_1px_3px_oklch(0.2_0_0/0.3)] ring-[3px] ${bad ? "ring-[oklch(0.62_0.2_25)]" : "ring-[oklch(0.62_0.16_150)]"}`} />
+                  : done ? <span className="h-1.5 w-1.5 rounded-full bg-white/90" />
+                  : <span className={`rounded-full ${i === n - 1 ? "h-3 w-3 bg-foreground/55" : "h-2 w-2 bg-border"}`} />}
+              </span>
+              <span className="min-w-0 flex-1 -mt-0.5">
+                <span className={`block truncate text-[13.5px] font-medium ${cur && bad ? "text-destructive" : done ? "" : "text-muted-foreground"}`}>{s.title}</span>
+                <span className="block truncate text-[11.5px] text-muted-foreground">{s.sub}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
 /* ---------- studio actions ---------- */
 function StudioActions({ d, studio, now, onClose }: { d: PDoc; studio: string; now: string; onClose: () => void }) {
   const p = usePipeline();
@@ -428,7 +550,6 @@ export function DocViewer({ id, audience, studio, signer, onClose }: { id: strin
   if (!d) return null;
   const canEdit = audience === "studio" && (d.stage === "draft" || d.stage === "changes");
   const insight = audience === "studio" ? leeInsight(d, now) : null;
-  const act = clientAction(d);
 
   return (
     <Layer onClose={onClose}>
@@ -448,16 +569,13 @@ export function DocViewer({ id, audience, studio, signer, onClose }: { id: strin
 
           {/* Actions: a side panel on wide screens, a bottom tray in thumb reach on phones */}
           <aside className="modal-card fixed inset-x-2 bottom-2 z-[2] flex max-h-[52dvh] flex-col gap-4 overflow-y-auto rounded-[28px] p-4 [scrollbar-width:none] lg:sticky lg:inset-auto lg:top-6 lg:max-h-[calc(100dvh-48px)] lg:p-5">
-            <div className="flex items-center justify-between gap-2">
-              <div><p className="text-[15px] font-semibold">{d.title}</p><p className="text-[12px] text-muted-foreground">{docLabel(d)}{showsLines(d) ? ` · ${inr(totals(d).total)}` : ""}{!d.needsSignature && signedKind(d.kind) ? " · read only" : ""}</p></div>
-              {audience === "client" && (act === "sign" || act === "pay") && <span className="notif-badge relative rounded-full px-2.5 py-1 text-[11px] font-medium">{act === "sign" ? "Needs your signature" : "To pay"}</span>}
-            </div>
+            <DocSummary d={d} studio={studio} now={now} audience={audience} />
+            <DocTrack d={d} now={now} audience={audience} />
             {insight && <LeeSays text={insight} />}
             {audience === "studio"
               ? <StudioActions key={d.stage} d={d} studio={studio} now={now} onClose={onClose} />
               : <ClientActions key={d.stage} d={d} signerName={signer?.name ?? ""} email={signer?.email ?? ""} />}
-            <div className="hidden lg:block"><History d={d} now={now} audience={audience} /></div>
-            <details className="lg:hidden"><summary className="cursor-pointer text-[12px] font-medium text-muted-foreground">History · {d.history.length}</summary><div className="mt-3"><History d={d} now={now} audience={audience} /></div></details>
+            <details><summary className="cursor-pointer text-[12px] font-medium text-muted-foreground">All activity · {d.history.length}</summary><div className="mt-3"><History d={d} now={now} audience={audience} /></div></details>
           </aside>
         </motion.div>
       </motion.div>

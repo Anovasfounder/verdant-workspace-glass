@@ -1,9 +1,9 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CalendarPlus, Check, Clock, Copy, Loader2, Mail, MapPin, Phone, Plug, Trash2, Video, X } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import {
-  countdown, dayLabel, draftStart, durations, effectiveStatus, groupBy, isLive, isoDay, meetLink, meetingModes, modeLabel, monthLabel, splitMeetings,
+  countdown, dayGrid, dayLabel, draftStart, durations, hourLabel, effectiveStatus, groupBy, isLive, isoDay, meetLink, meetingModes, modeLabel, monthLabel, splitMeetings,
   statusLabel, timeLabel, timePicks, titlePicks, validateDraft, type Meeting, type MeetingDraft, type MeetingMode, type MeetingStatus,
 } from "@/data/meetings";
 import { integrationName } from "@/data/settings";
@@ -25,7 +25,7 @@ import { paginate } from "@/data/pipeline";
  * workspace booking creates the meeting on those accounts (a Meet or Zoom link, and a Google
  * Calendar invite emailed to the client); the client sees it in their portal (app.portal_meetings).
  */
-type View = "upcoming" | "history" | "new";
+type View = "today" | "upcoming" | "history" | "new";
 const modeIcon: Record<MeetingMode, typeof Video> = { meet: Video, zoom: Video, call: Phone, office: MapPin };
 /** Meetings per page in the dock, so a long list never stretches the panel's scroll forever. */
 const PAGE = 6;
@@ -41,7 +41,8 @@ function useNow() {
 export function MeetingsPanel({ onClose }: { onClose: () => void }) {
   const list = meetingsStore.use();
   const now = useNow();
-  const [view, setView] = useState<View>("upcoming");
+  // Opens on Today when something is booked today, else on Upcoming.
+  const [view, setView] = useState<View>(() => (dayGrid(list, now).slots.length ? "today" : "upcoming"));
   const [flash, setFlash] = useState<string | null>(null);
   const { upcoming, history } = useMemo(() => splitMeetings(list, now), [list, now]);
   const next = upcoming[0];
@@ -60,13 +61,13 @@ export function MeetingsPanel({ onClose }: { onClose: () => void }) {
         ) : (
           <motion.div key="list" initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.18 }}>
             <div className="mt-4 grid grid-cols-3 gap-2 px-4">
-              {[{ n: upcoming.length, l: "Upcoming" }, { n: upcoming.filter((m) => dayLabel(m.start, now) === "Today").length, l: "Today" }, { n: thisMonth, l: "Held this month" }].map((s) => (
+              {[{ n: upcoming.length, l: "Upcoming" }, { n: upcoming.filter((m) => dayLabel(m.start, now) === "Today").length, l: "Left today" }, { n: thisMonth, l: "Held this month" }].map((s) => (
                 <div key={s.l} className="capsule rounded-[18px] px-3 py-2"><p className="display-num text-[22px] leading-tight tabular-nums">{s.n}</p><p className="truncate text-[11px] text-muted-foreground">{s.l}</p></div>
               ))}
             </div>
             <div className="mt-3 flex items-center gap-2 px-4">
               <Segmented id="meetings-view" size="sm" fill className="min-w-0 flex-1" value={view} onChange={(v) => setView(v)}
-                items={[{ id: "upcoming", label: <>Upcoming <span className="tabular-nums opacity-60">{upcoming.length}</span></> }, { id: "history", label: <>History <span className="tabular-nums opacity-60">{history.length}</span></> }]} />
+                items={[{ id: "today", label: "Today" }, { id: "upcoming", label: <>Upcoming <span className="tabular-nums opacity-60">{upcoming.length}</span></> }, { id: "history", label: <>History <span className="tabular-nums opacity-60">{history.length}</span></> }]} />
               <motion.button whileTap={{ scale: 0.94 }} onClick={() => { haptic(); setView("new"); }} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-semibold text-ink-foreground">
                 <CalendarPlus className="h-4 w-4" />Schedule
               </motion.button>
@@ -74,11 +75,82 @@ export function MeetingsPanel({ onClose }: { onClose: () => void }) {
             <AnimatePresence>
               {flash && <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mx-4 mt-3 overflow-hidden"><span className="capsule-done flex items-center gap-2 rounded-[14px] px-3 py-2 text-[12.5px] font-medium"><Check className="h-3.5 w-3.5" strokeWidth={3} />{flash}</span></motion.p>}
             </AnimatePresence>
-            {view === "upcoming" ? <Upcoming list={upcoming} now={now} onNew={() => setView("new")} /> : <History list={history} now={now} />}
+            {view === "today" ? <Today list={list} now={now} onNew={() => setView("new")} /> : view === "upcoming" ? <Upcoming list={upcoming} now={now} onNew={() => setView("new")} /> : <History list={history} now={now} />}
           </motion.div>
         )}
       </AnimatePresence>
     </DockPanel>
+  );
+}
+
+/* ---------- Today: the day as an hour grid with a NOW line ---------- */
+
+/** Hour height on the Today grid, px. */
+const HOUR = 56;
+/** A steady hue per client, so the same client reads as the same colour all day. */
+const hues = [250, 25, 85, 300, 160, 200];
+const hueOf = (id: string) => hues[[...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % hues.length]!;
+
+function Today({ list, now, onNew }: { list: Meeting[]; now: Date; onNew: () => void }) {
+  const g = useMemo(() => dayGrid(list, now), [list, now]);
+  const scroller = useRef<HTMLDivElement>(null);
+  const live = g.slots.find((s) => isLive(s.m, now))?.m;
+  const next = g.slots.find((s) => effectiveStatus(s.m, now) === "scheduled" && new Date(s.m.start) > now)?.m;
+  const left = g.slots.filter((s) => effectiveStatus(s.m, now) === "scheduled").length;
+  const [clock, half] = [now.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }).replace(/\s?[ap]m$/i, ""), now.getHours() < 12 ? "AM" : "PM"];
+  // Keep the NOW line in view when the grid is taller than the panel.
+  useEffect(() => { const el = scroller.current; if (el) el.scrollTop = Math.max(0, g.now * HOUR - el.clientHeight / 2); }, [g.now]);
+  return (
+    <div className="px-4 pb-4">
+      <div className="mt-4 text-center">
+        <p className="leading-none"><span className="display-num text-[46px] tracking-[-0.04em]">{clock}</span> <span className="text-[16px] font-semibold">{half}</span></p>
+        <p className="type-footnote mt-2 text-muted-foreground">
+          {live ? <>Live now: <span className="font-medium text-foreground">{live.title}</span> with {live.clientName.split(" ")[0]}</>
+            : next ? <>Next: <span className="font-medium text-foreground">{next.title}</span> at {timeLabel(next.start)} · {countdown(next.start, now).toLowerCase()}</>
+            : g.slots.length ? "No more meetings today" : "Nothing booked today"}
+        </p>
+        {g.slots.length > 0 && <p className="type-footnote text-muted-foreground">{left ? `${left} of ${g.slots.length} still to go` : `All ${g.slots.length} done`}</p>}
+      </div>
+      {g.slots.length ? (
+        <div ref={scroller} className="mt-3 max-h-[200px] overflow-y-auto overscroll-contain rounded-[18px] [scrollbar-width:none]">
+          <div className="relative" style={{ height: g.hours * HOUR }}>
+            {Array.from({ length: g.hours + 1 }, (_, i) => (
+              <div key={i} className="absolute inset-x-0 flex items-center gap-2" style={{ top: i * HOUR - 6 }}>
+                <span className={`w-11 shrink-0 text-right text-[10.5px] tabular-nums text-muted-foreground/80 ${Math.abs(i - g.now) < 0.3 ? "invisible" : ""}`}>{hourLabel(g.from + i)}</span>
+                <span className="h-px flex-1 bg-[var(--hairline)]" />
+              </div>
+            ))}
+            {g.slots.map(({ m, top, height }) => {
+              const st = effectiveStatus(m, now);
+              const on = isLive(m, now);
+              return (
+                <div key={m.id} className={`day-ev absolute left-14 z-[2] right-1 flex items-start justify-between gap-2 overflow-hidden rounded-[10px] py-1.5 pl-3 pr-2 ${st !== "scheduled" && !on ? "opacity-55" : ""} ${on ? "day-ev-live" : ""}`}
+                  style={{ top: top * HOUR + 1, height: Math.max(height * HOUR - 2, 30), ["--h" as string]: hueOf(m.clientId) }}>
+                  <span className="min-w-0">
+                    <span className="block truncate text-[12.5px] font-semibold leading-tight">{m.title}</span>
+                    <span className="day-ev-sub block truncate text-[11px] leading-tight">{timeLabel(m.start)} · {m.clientName.split(" ")[0]}</span>
+                  </span>
+                  {st === "done" ? <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={3} /> : (() => { const Icon = modeIcon[m.mode]; return <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0" />; })()}
+                </div>
+              );
+            })}
+            {g.now >= 0 && g.now <= g.hours && (
+              <div className="pointer-events-none absolute inset-x-0 z-[1] flex items-center gap-2" style={{ top: g.now * HOUR - 6 }} aria-label={`Now, ${timeLabel(now.toISOString())}`}>
+                <span className="w-11 shrink-0 text-right text-[10.5px] font-bold tracking-[0.04em]">NOW</span>
+                <span className="h-2 w-2 shrink-0 rounded-full bg-foreground" />
+                <span className="-mx-2 h-[1.5px] flex-1 bg-foreground" />
+                <span className="h-2 w-2 shrink-0 rounded-full bg-foreground" />
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-6 flex flex-col items-center text-center">
+          <p className="text-[12.5px] text-muted-foreground">Meetings you book for today show on a timeline here.</p>
+          <button onClick={onNew} className="gloss-btn mt-4 h-9 rounded-full px-4 text-[13px] font-medium">Schedule a meeting</button>
+        </div>
+      )}
+    </div>
   );
 }
 

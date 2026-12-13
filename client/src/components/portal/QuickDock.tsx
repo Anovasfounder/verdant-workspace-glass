@@ -1,16 +1,18 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "@/lib/session";
-import { useSheet } from "./Sheet";
 import { AssistantPanel } from "./AssistantPanel";
 import { FullScreenChat, useIsPhone } from "./FullScreenChat";
 import type { Audience } from "@/data/assistant";
-import { Check, CircleCheck, Plus, Trash2 } from "lucide-react";
+import { ArrowDownUp, Check, ChevronRight, CircleCheck, Copy, Plus, Trash2 } from "lucide-react";
 import { Lee } from "@/components/brand/Brand";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { DockPanel as Panel } from "./DockPanel";
 import { MeetingsPanel } from "./Meetings";
-import { fieldCls } from "./Forms";
+import { QuickPicks, fieldCls } from "./Forms";
+import { Segmented } from "./Widgets";
+import { haptic, useSheet } from "./Sheet";
+import { cleanAmount, gstCalc, gstLines, gstRates, type GstDirection, type GstSupply } from "@/data/gst";
 import { useWorkspaceData } from "@/data/workspace";
 
 type Tool = "meet" | "todo" | "calc" | "ai";
@@ -129,9 +131,11 @@ function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () =>
 }
 
 function CalcPanel({ onClose }: { onClose: () => void }) {
+  const [mode, setMode] = useState<"calc" | "gst">("calc");
   const [expr, setExpr] = useState("");
   const [res, setRes] = useState<string | null>(null);
-  const keys = ["C", "÷", "×", "⌫", "7", "8", "9", "−", "4", "5", "6", "+", "1", "2", "3", "=", "0", ".", "%", "18% GST"];
+  const [gstFrom, setGstFrom] = useState("");
+  const keys = ["C", "÷", "×", "⌫", "7", "8", "9", "−", "4", "5", "6", "+", "1", "2", "3", "=", "0", ".", "%", "Add GST"];
   const calc = (e: string) => {
     const safe = e.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
     if (!/^[\d+\-*/.%() ]*$/.test(safe) || !safe) return null;
@@ -141,24 +145,107 @@ function CalcPanel({ onClose }: { onClose: () => void }) {
     if (k === "C") { setExpr(""); setRes(null); return; }
     if (k === "⌫") { setExpr((x) => x.slice(0, -1)); return; }
     if (k === "=") { const v = calc(expr); if (v) { setRes(v); setExpr(v); } return; }
-    if (k === "18% GST") { const v = calc(expr); if (v) { const g = String(Math.round(Number(v) * 118) / 100); setRes(g); setExpr(g); } return; }
+    // Hands the current figure to the GST card, which can add or take out GST at any rate.
+    if (k === "Add GST") { const v = calc(expr); setGstFrom(v && Number(v) > 0 ? v : ""); setMode("gst"); return; }
     setExpr((x) => x + k); setRes(null);
   };
   const preview = res ?? calc(expr);
   return (
-    <Panel title="Calculator" sub="Quick math" onClose={onClose}>
-      <div className="mx-4 mt-4 shrink-0 rounded-[22px] capsule px-4 py-3 text-right">
-        <p className="h-4 truncate text-[12px] text-muted-foreground">{expr || "0"}</p>
-        <p className="display-num truncate text-[28px] leading-tight">{preview ? `₹${Number(preview).toLocaleString("en-IN")}` : "₹0"}</p>
-      </div>
-      <div className="grid min-h-[260px] flex-1 auto-rows-fr grid-cols-4 gap-2 p-4">
-        {keys.map((k) => (
-          <motion.button key={k} whileTap={{ scale: 0.92 }} onClick={() => press(k)}
-            className={`min-h-11 rounded-full text-[14px] font-medium ${k === "=" ? "bg-success row-span-2 text-primary-foreground" : k === "18% GST" ? "capsule-done col-span-4 text-[12px]" : /[\d.]/.test(k) ? "capsule" : "gloss-btn text-muted-foreground"}`}>
-            {k}
-          </motion.button>
-        ))}
-      </div>
+    <Panel title={mode === "gst" ? "GST" : "Calculator"} sub={mode === "gst" ? "Add or take out GST" : "Quick math"} onClose={onClose}>
+      <Segmented id="calc-mode" size="sm" fill className="mx-4 mt-4 shrink-0" value={mode} onChange={setMode}
+        items={[{ id: "calc", label: "Calculator" }, { id: "gst", label: "GST" }]} />
+      {mode === "gst" ? <GstCard key={gstFrom} initial={gstFrom} /> : (
+        <>
+          <div className="mx-4 mt-3 shrink-0 rounded-[22px] capsule px-4 py-3 text-right">
+            <p className="h-4 truncate text-[12px] text-muted-foreground">{expr || "0"}</p>
+            <p className="display-num truncate text-[28px] leading-tight">{preview ? `₹${Number(preview).toLocaleString("en-IN")}` : "₹0"}</p>
+          </div>
+          <div className="grid min-h-[240px] flex-1 auto-rows-fr grid-cols-4 gap-2 p-4">
+            {keys.map((k) => (
+              <motion.button key={k} whileTap={{ scale: 0.92 }} onClick={() => press(k)}
+                className={`min-h-10 rounded-full text-[14px] font-medium ${k === "=" ? "bg-success row-span-2 text-primary-foreground" : k === "Add GST" ? "capsule-done col-span-4 text-[12px]" : /[\d.]/.test(k) ? "capsule" : "gloss-btn text-muted-foreground"}`}>
+                {k}
+              </motion.button>
+            ))}
+          </div>
+        </>
+      )}
     </Panel>
+  );
+}
+
+const rupees = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+
+/**
+ * Two stacked amounts with a round swap button between them: type a price before GST and see
+ * what the client pays, or swap to take GST out of a price that already includes it. Under them,
+ * the rate and how the invoice splits it (CGST + SGST inside a state, IGST across states).
+ */
+function GstCard({ initial }: { initial: string }) {
+  const [amount, setAmount] = useState(initial);
+  const [direction, setDirection] = useState<GstDirection>("add");
+  const [rate, setRate] = useState(0.18);
+  const [supply, setSupply] = useState<GstSupply>("intra");
+  const [picking, setPicking] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const r = gstCalc(Number(amount), rate, direction);
+  const out = direction === "add" ? r.total : r.base;
+  const label = { before: "Before GST", after: "With GST" };
+  const [topLabel, bottomLabel] = direction === "add" ? [label.before, label.after] : [label.after, label.before];
+  const pct = `${rate * 100}%`;
+  const swap = () => { haptic(); setDirection((d) => (d === "add" ? "remove" : "add")); if (out) setAmount(String(out)); };
+  const copy = () => { if (!out) return; void navigator.clipboard?.writeText(String(out)).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); };
+  return (
+    <div className="flex flex-1 flex-col px-4 pb-4 pt-3">
+      <div className="rounded-[24px] bg-pane p-1.5 shadow-[inset_0_0_0_1px_var(--hairline)]">
+        <label className="block rounded-[18px] bg-surface px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]">
+          <span className="flex items-center justify-between gap-3">
+            <input value={amount} onChange={(e) => setAmount(cleanAmount(e.target.value))} inputMode="decimal" placeholder="0" aria-label={`Amount ${topLabel.toLowerCase()}`}
+              className="display-num min-w-0 flex-1 bg-transparent text-[30px] leading-tight outline-none placeholder:text-muted-foreground/50" />
+            <span className="capsule shrink-0 px-2.5 py-1 text-[11.5px] font-medium">{topLabel}</span>
+          </span>
+          <span className="mt-0.5 flex justify-between text-[11.5px] text-muted-foreground"><span>{direction === "add" ? "Your price" : "What the client pays"}</span><span className="tabular-nums">{rupees(Number(amount) || 0)}</span></span>
+        </label>
+        <div className="relative z-10 -my-2 flex items-center gap-2 px-3">
+          <motion.button type="button" onClick={swap} whileTap={{ scale: 0.9 }} animate={{ rotate: direction === "add" ? 0 : 180 }} transition={{ type: "spring", stiffness: 380, damping: 26 }}
+            aria-label={direction === "add" ? "Swap: take GST out of a price" : "Swap: add GST to a price"}
+            className="grid h-9 w-9 place-items-center rounded-full bg-surface text-foreground shadow-[0_0_0_4px_var(--pane),0_0_0_5px_var(--hairline)]">
+            <ArrowDownUp className="h-4 w-4" />
+          </motion.button>
+          <span className="text-[11px] tabular-nums text-muted-foreground">{pct} GST = {rupees(r.gst)}</span>
+        </div>
+        <div className="rounded-[18px] bg-surface px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]" aria-live="polite">
+          <span className="flex items-center justify-between gap-3">
+            <span className="display-num min-w-0 flex-1 truncate text-[30px] leading-tight">{out ? out.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : <span className="text-muted-foreground/50">0</span>}</span>
+            <span className="capsule-done shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-medium">{bottomLabel}</span>
+          </span>
+          <span className="mt-0.5 block text-[11.5px] text-muted-foreground">{direction === "add" ? "What the client pays" : "Your price"}</span>
+        </div>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2">
+        <button type="button" onClick={() => setPicking((v) => !v)} aria-expanded={picking} className="rounded-[14px] px-3 py-2 text-left transition-colors hover:bg-muted/60">
+          <span className="flex items-center gap-1 text-[15px] font-semibold tabular-nums">{pct}<ChevronRight className={`h-3.5 w-3.5 text-muted-foreground transition-transform ${picking ? "rotate-90" : ""}`} /></span>
+          <span className="block text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground">GST rate</span>
+        </button>
+        <button type="button" onClick={() => setSupply((v) => (v === "intra" ? "inter" : "intra"))} className="relative rounded-[14px] px-3 py-2 text-left transition-colors before:absolute before:inset-y-2 before:left-0 before:w-px before:bg-[var(--hairline)] hover:bg-muted/60">
+          <span className="flex items-center gap-1 text-[15px] font-semibold">{supply === "intra" ? "CGST + SGST" : "IGST"}<ChevronRight className="h-3.5 w-3.5 text-muted-foreground" /></span>
+          <span className="block text-[10.5px] font-medium uppercase tracking-[0.1em] text-muted-foreground">{supply === "intra" ? "Same state" : "Other state"}</span>
+        </button>
+      </div>
+      <AnimatePresence initial={false}>
+        {picking && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.16 }} className="overflow-hidden px-1">
+            <QuickPicks items={gstRates} value={gstRates.find((x) => x === rate)} onPick={(x) => { setRate(x); setPicking(false); }} format={(x) => `${x * 100}%`} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <p className="mt-2 px-3 text-[11.5px] tabular-nums text-muted-foreground">{gstLines(r.gst, rate, supply).map((l) => `${l.label} ${rupees(l.amount)}`).join(" · ")}</p>
+
+      <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={copy} disabled={!out}
+        className="mt-auto flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-ink text-[13.5px] font-semibold text-ink-foreground disabled:opacity-40">
+        {copied ? <><Check className="h-4 w-4" />Copied</> : <><Copy className="h-4 w-4" />Copy {rupees(out)}</>}
+      </motion.button>
+    </div>
   );
 }

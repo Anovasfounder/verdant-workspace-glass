@@ -19,8 +19,7 @@ import "./landing.css";
  * Photos in public/landing are from Unsplash (free under the Unsplash License):
  * hero Vladimir Anikeev · pink-clouds Rodion Kutsaiev · green-hills Spencer DeMera ·
  * cloud-sea Mitsuo Komoriya · dusk-sea Paxson Woelber · lilac-sky Niklas Liniger ·
- * golden-wing Nikola Ancevski · meadow-clouds Dmitry Fomin · cumulus Chris Barbalis ·
- * field Taiga Miyamoto.
+ * field Taiga Miyamoto. The "Who it's for" cards are CSS gradients (.ql-aura), not photos.
  */
 export function Landing() {
   return (

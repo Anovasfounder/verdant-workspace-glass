@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { meetLink, countdown, dayLabel, effectiveStatus, groupBy, seedMeetings, splitMeetings, validateDraft, isoDay, type Meeting } from "@/data/meetings";
+import { meetLink, countdown, dayGrid, dayLabel, hourLabel, effectiveStatus, groupBy, seedMeetings, splitMeetings, validateDraft, isoDay, type Meeting } from "@/data/meetings";
 import { automationLive, automations, plans, withGst, yearlySaving } from "@/data/settings";
 
 test("manual Meet rooms accept a code or Google link and remove host parameters", () => {
@@ -85,5 +85,28 @@ describe("meetings in the client portal", () => {
     const [on] = toClientMeetings([base, { ...base, id: "y", clientId: "kunal" }], "asha");
     expect(on).toEqual({ id: "x", title: "Review", start: base.start, minutes: 30, mode: "meet", status: "scheduled", link: "https://meet.google.com/abc" });
     expect(toClientMeetings([{ ...base, status: "cancelled" }], "asha")[0]?.link).toBeUndefined();
+  });
+});
+
+describe("meetings · today grid", () => {
+  const at = new Date(2026, 11, 6, 14, 40);
+  const t = (id: string, hh: number, mm = 0, extra: Partial<Meeting> = {}): Meeting => ({
+    id, clientId: "asha", clientName: "Asha Rao", company: "Asha Foods", title: id, minutes: 60, mode: "call", notes: "", status: "scheduled",
+    start: new Date(2026, 11, 6, hh, mm).toISOString(), ...extra,
+  });
+  test("the window wraps now and today's meetings with an hour either side", () => {
+    const g = dayGrid([t("a", 10), t("b", 16, 30, { minutes: 30 }), t("tomorrow", 9, 0, { start: new Date(2026, 11, 7, 9).toISOString() }), t("off", 8, 0, { status: "cancelled" })], at);
+    expect([g.from, g.to]).toEqual([9, 18]);
+    expect(g.slots.map((s) => s.m.id)).toEqual(["a", "b"]);
+    expect(g.slots[1]).toMatchObject({ top: 7.5, height: 0.5 });
+    expect(g.now).toBeCloseTo(5 + 40 / 60);
+  });
+  test("an empty day still shows a few hours around now, inside the day", () => {
+    expect(dayGrid([], at)).toMatchObject({ from: 13, to: 17, slots: [] });
+    const late = dayGrid([], new Date(2026, 11, 6, 23, 30));
+    expect([late.from, late.to]).toEqual([20, 24]);
+  });
+  test("hour labels", () => {
+    expect([0, 9, 12, 15].map(hourLabel)).toEqual(["12 AM", "9 AM", "12 PM", "3 PM"]);
   });
 });

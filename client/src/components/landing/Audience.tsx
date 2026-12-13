@@ -5,12 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { EASE, SectionHead } from "./kit";
 
 const CARDS = [
-  { who: "Freelancers", title: "Solo, but looks like a studio.", line: "Quotes, a client portal and payments that make you look ten people big.", img: "/landing/golden-wing.webp" },
-  { who: "Studios", title: "One team. One inbox.", line: "Roles, access and a shared pipeline. See the workspace as any teammate.", img: "/landing/meadow-clouds.webp" },
-  { who: "Your clients", title: "Clients love it too.", line: "One link to follow progress, approve files and pay. Nothing to install.", img: "/landing/cumulus.webp" },
+  { who: "Freelancers", title: "Solo, but looks like a studio.", line: "Quotes, a client portal and payments that make you look ten people big.", aura: "ql-aura-ember" },
+  { who: "Studios", title: "One team. One inbox.", line: "Roles, access and a shared pipeline. See the workspace as any teammate.", aura: "ql-aura-mint" },
+  { who: "Your clients", title: "Clients love it too.", line: "One link to follow progress, approve files and pay. Nothing to install.", aura: "ql-aura-dusk" },
 ];
 
-/** Three cards on a turntable: the front one is sharp and readable, the side ones turn away. */
+/** Three grainy gradient cards on a turntable: the front one is sharp and readable, the side ones turn away. */
 export function Audience() {
   const [active, setActive] = useState(0);
   const [hold, setHold] = useState(false);
@@ -37,14 +37,14 @@ export function Audience() {
               animate={{ x: `${pos * 72}%`, rotateY: pos * -24, scale: front ? 1 : 0.8, opacity: front ? 1 : 0.85, zIndex: front ? 3 : 1 }}
               transition={{ duration: 0.9, ease: EASE }}
               className="absolute left-1/2 top-0 -ml-[min(41vw,190px)] h-full w-[min(82vw,380px)] overflow-hidden rounded-[36px] text-left shadow-[0_40px_80px_-40px_rgb(13_18_16/0.55)] sm:rounded-[48px]">
-              <img src={c.img} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
-              <div aria-hidden className="absolute inset-0 bg-[radial-gradient(120%_70%_at_50%_100%,rgb(0_0_0/0.32),transparent_70%)]" />
+              {/* A grainy mesh gradient instead of a photo: smoke on top, one palette glowing up from below. */}
+              <div aria-hidden className={`ql-aura ${c.aura} absolute inset-0`} />
               <div aria-hidden className="ql-sheen absolute inset-0" />
               <motion.div animate={{ opacity: front ? 1 : 0 }} transition={{ duration: 0.7, ease: EASE, delay: front ? 0.25 : 0 }}
                 className="relative flex h-full flex-col justify-between p-7 text-white sm:p-8">
                 <span className="text-[13px] font-semibold uppercase tracking-[0.14em] text-white/70">{c.who}</span>
                 <div>
-                  {/* Laid into the photo: a faint base, an overlay layer and a soft-light gloss (the parent only fades, so the blends reach the image). */}
+                  {/* Laid into the gradient: a faint base, an overlay layer and a soft-light gloss (the parent only fades, so the blends reach the image). */}
                   <h3 className="ql-cine text-[clamp(38px,4.4vw,54px)] font-semibold leading-[0.95] tracking-[-0.05em]">
                     <span aria-hidden className="ql-cine-base">{c.title}</span>
                     <span aria-hidden className="ql-cine-blend">{c.title}</span>

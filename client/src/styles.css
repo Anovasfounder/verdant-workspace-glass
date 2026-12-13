@@ -1429,3 +1429,12 @@ html.theme-fade :is(*, *::before, *::after) { transition: background-color 0.45s
 .av-button { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px oklch(0.2 0 0 / 0.08), 0 6px 14px -6px oklch(0.2 0 0 / 0.35); }
 .dark .av-button { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px oklch(1 0 0 / 0.1), 0 6px 14px -6px oklch(0 0 0 / 0.7); }
 
+
+/* ---------- Day timeline (Meetings → Today) ----------
+   An event block tinted by its client's hue (--h): pale fill, a 3px bar on the left, deep text. */
+.day-ev { --h: 250; background: oklch(0.955 0.035 var(--h)); color: oklch(0.46 0.15 var(--h)); box-shadow: inset 3px 0 0 oklch(0.62 0.17 var(--h)); }
+.day-ev-sub { color: oklch(0.58 0.1 var(--h)); }
+.day-ev-live { box-shadow: inset 3px 0 0 oklch(0.62 0.17 var(--h)), 0 0 0 1.5px oklch(0.62 0.17 var(--h) / 0.55); }
+.dark .day-ev { background: oklch(0.3 0.06 var(--h) / 0.7); color: oklch(0.88 0.09 var(--h)); box-shadow: inset 3px 0 0 oklch(0.7 0.16 var(--h)); }
+.dark .day-ev-sub { color: oklch(0.78 0.07 var(--h)); }
+.dark .day-ev-live { box-shadow: inset 3px 0 0 oklch(0.7 0.16 var(--h)), 0 0 0 1.5px oklch(0.7 0.16 var(--h) / 0.6); }

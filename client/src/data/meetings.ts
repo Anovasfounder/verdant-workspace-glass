@@ -169,3 +169,30 @@ export function validateDraft(d: MeetingDraft, list: Meeting[], now: Date = new 
 
 /** yyyy-mm-dd for a date input, in local time. */
 export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** One meeting placed on the Today grid: `top` and `height` in hours from the grid's first hour. */
+export interface DaySlot<T> { m: T; top: number; height: number }
+
+/**
+ * Today's meetings (not cancelled) laid out on an hour grid for the Meetings "Today" view.
+ * The window runs from an hour before the earliest of now / the first meeting to an hour after the
+ * latest of now / the last meeting end, in whole hours, at least `minHours` long and inside the day.
+ */
+export function dayGrid<T extends Pick<Meeting, "start" | "minutes" | "status">>(list: T[], now: Date = new Date(), minHours = 4) {
+  const day = startOfDay(now);
+  const today = list
+    .filter((m) => m.status !== "cancelled" && startOfDay(new Date(m.start)) === day)
+    .sort((a, b) => a.start.localeCompare(b.start));
+  const hourOf = (t: number) => (t - day) / 3_600_000;
+  const nowH = hourOf(now.getTime());
+  const firstH = Math.min(nowH, ...today.map((m) => hourOf(new Date(m.start).getTime())));
+  const lastH = Math.max(nowH, ...today.map((m) => hourOf(endOf(m))));
+  let from = Math.max(0, Math.floor(firstH) - 1);
+  let to = Math.min(24, Math.ceil(lastH) + 1);
+  if (to - from < minHours) { to = Math.min(24, from + minHours); from = Math.max(0, to - minHours); }
+  const slots: DaySlot<T>[] = today.map((m) => ({ m, top: hourOf(new Date(m.start).getTime()) - from, height: m.minutes / 60 }));
+  return { from, to, hours: to - from, now: nowH - from, slots };
+}
+
+/** "9 AM", "12 PM": the grid's hour labels. */
+export const hourLabel = (h: number) => `${h % 12 || 12} ${h % 24 < 12 ? "AM" : "PM"}`;
