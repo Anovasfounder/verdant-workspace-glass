@@ -9,41 +9,14 @@ import type { Meeting } from "./meetings";
 import type { WorkspaceData } from "./workspace";
 
 export type Audience = "freelancer" | "client";
-export type AiModel = { id: string; label: string; hint: string };
 /** `cta` is the card's button; a card without one is just information. `copy` makes the button copy `body` (Lee's drafts). */
 export type AiCard = { kind: "invoice" | "draft" | "project" | "file"; title: string; meta: string; cta?: string; body?: string; copy?: boolean };
 /** `mood` is how Lee looks once the answer lands (BRAND.md: the mascot always means something). Default "done". */
 /** `action` is something Lee prepared for you to confirm (src/lib/lee-actions.ts); only real AI answers carry one. */
 export type AiReply = { tag: string; text: string; steps?: string[]; card?: AiCard; prompts?: string[]; mood?: LeeMood; action?: LeeAction };
 
-export const aiModels: [AiModel, ...AiModel[]] = [
-  { id: "quick", label: "Lee Quick", hint: "Fast answers from your records" },
-  { id: "deep", label: "Lee Deep", hint: "Reads every file and thread" },
-];
-
-/**
- * Lee's status line while he works, one verb at a time (like a terminal spinner).
- * Squirrel things: he forages through your records and stashes what he finds.
- */
-export const leeVerbs: Record<"quick" | "deep", string[]> = {
-  quick: ["Scurrying", "Fetching", "Darting through invoices", "Grabbing it", "Bounding"],
-  deep: ["Foraging", "Digging through files", "Sniffing out threads", "Cracking it open", "Stashing notes", "Burrowing", "Counting acorns"],
-};
-
-/** One tip under the empty state, picked per session. */
-export const leeTips: Record<Audience, string[]> = {
-  freelancer: [
-    "Ask “who owes me money?” to see the latest invoice first.",
-    "Switch to Lee Deep in the menu above for slower, more thorough answers.",
-    "“Plan my day” puts the urgent things first.",
-    "Leave Lee alone for a minute and he naps. Ask anything to wake him.",
-  ],
-  client: [
-    "Ask “when will my project be done?” for the launch date.",
-    "“Summarise the contract” gives you the key points in plain words.",
-    "Leave Lee alone for a minute and he naps. Ask anything to wake him.",
-  ],
-};
+/** The rotating status line while Lee works. */
+export const leeVerbs = ["Scurrying", "Fetching", "Darting through invoices", "Grabbing it", "Bounding"];
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 

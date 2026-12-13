@@ -9,7 +9,6 @@ import type { AiCard, AiReply, Audience } from "./assistant";
 export interface LeeAsk {
   question: string;
   who: Audience;
-  model: string;
   snapshot: string;
   history: { from: "me" | "ai"; text: string }[];
 }
@@ -90,7 +89,7 @@ export async function askLee(
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         ...ask,
-        model: ask.model === "deep" ? "deep" : "quick",
+        model: "quick",
       }),
       signal,
     });

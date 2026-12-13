@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "@/lib/session";
 import { AssistantPanel } from "./AssistantPanel";
-import { FullScreenChat, useIsPhone } from "./FullScreenChat";
+import { useIsPhone } from "./FullScreenChat";
 import type { Audience } from "@/data/assistant";
 import { ArrowDownUp, Check, ChevronRight, CircleCheck, Copy, Plus, } from "lucide-react";
 import { Lee } from "@/components/brand/Brand";
@@ -23,8 +23,10 @@ interface Todo { id: string; text: string; done: boolean }
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 
 export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { storageKey?: string; audience?: Audience }) {
-  const accountId = useSession()?.accountId;
+  const session = useSession();
+  const accountId = session?.accountId;
   const accountKey = accountId ? `${storageKey}:account:${accountId}` : storageKey;
+  const historyKey = session ? `quicklee:lee-history:v1:${JSON.stringify([session.accountId, session.userId, session.actingAs, audience])}` : "";
   const [open, setOpen] = useState<Tool | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const launcher = useRef<HTMLDivElement>(null);
@@ -43,7 +45,7 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
   useEffect(() => {
     const reveal = () => {
       showLee();
-      if (!phone) launcher.current?.querySelector("input")?.focus();
+      if (!phone) launcher.current?.querySelector<HTMLInputElement>("[data-lee-composer] input")?.focus();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && open) {
@@ -84,23 +86,15 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
   return (
     <>
       <div ref={launcher} data-tour="lee" className="fixed bottom-20 left-1/2 z-[72] w-max -translate-x-1/2 md:bottom-6">
-        {phone ? (
+        {phone && (
           <button ref={mobileLauncher} type="button" onClick={showLee} aria-expanded={open === "ai"} aria-keyshortcuts="Alt+L"
             className="pop-glass flex min-h-12 items-center gap-2 rounded-full px-3.5 text-sm font-semibold">
             <Lee size={25} still={open === "ai"} />
             Ask Lee
           </button>
-        ) : (
-          <div className="hidden md:block">
-            <AssistantPanel who={audience} todoKey={accountKey} open={open === "ai"} onOpen={showLee} onClose={collapseLee} />
-          </div>
         )}
+        <AssistantPanel key={historyKey} who={audience} todoKey={accountKey} historyKey={historyKey} full={phone} open={open === "ai"} onOpen={showLee} onClose={collapseLee} />
       </div>
-      {phone && (
-        <FullScreenChat open={open === "ai"} label="Ask Lee">
-          <AssistantPanel who={audience} todoKey={accountKey} full open onOpen={showLee} onClose={collapseLee} />
-        </FullScreenChat>
-      )}
       <div ref={root} className="quick-dock fixed bottom-[8.5rem] right-3 z-40 flex flex-col items-end gap-3 sm:right-6 md:bottom-8 md:flex-row md:items-end">
         {/* Slide only, no scale: scaling a parent of the blurred glass makes the browser draw the
             page behind it unblurred and enlarged for a frame. */}

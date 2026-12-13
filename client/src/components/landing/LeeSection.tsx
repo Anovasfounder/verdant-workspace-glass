@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useInView, useReducedMotion } from "framer-motion";
-import { ArrowRight, Check, ChevronDown, Maximize2, SquarePen } from "lucide-react";
+import { ArrowRight, Check, Maximize2, SquarePen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Lee, type LeeMood } from "@/components/brand/Brand";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
@@ -11,7 +11,7 @@ import { Reveal, SectionHead } from "./kit";
 /*
  * Lee, as he is in the app. The panel below is drawn with the dashboard's own classes
  * (pop-glass, capsule, ink-ball, gloss-btn, capsule-done, form-field, type roles) inside a
- * .dark wrapper, so it matches AssistantPanel in dark mode: header with the model picker,
+ * .dark wrapper, so it matches AssistantPanel in dark mode: Lee in the header,
  * your message as an ink pill, Lee's answer on a timeline down to the action card, Send /
  * Cancel, and the capsule composer. It plays one request on a loop while in view.
  */
@@ -35,12 +35,12 @@ function Panel({ beat, workMs }: { beat: number; workMs: number }) {
   const working = beat === 2;
   const headMood: LeeMood = working ? "dash" : "idle";
   const answerMood: LeeMood = beat >= 4 ? "celebrate" : working ? "dash" : "done";
-  const verb = leeVerbs.quick[Math.floor(workMs / 900) % leeVerbs.quick.length];
+  const verb = leeVerbs[Math.floor(workMs / 900) % leeVerbs.length];
   return (
     <div className="pop-glass flex h-[600px] flex-col overflow-hidden rounded-[30px] text-left text-foreground">
       <div className="flex items-center gap-2 border-b border-[var(--hairline)] px-3 py-3">
         {beat >= 1 && <span className="grid h-10 w-10 shrink-0 place-items-center"><Lee mood={headMood} size={30} still={!working} /></span>}
-        <span className="capsule type-callout flex h-10 items-center gap-1.5 pl-4 pr-3 font-medium">Quick<ChevronDown className="h-4 w-4 text-muted-foreground" /></span>
+        <span className="type-callout px-2 font-semibold">Lee</span>
         <span className="flex-1" />
         <span className="grid h-10 w-10 place-items-center rounded-full text-muted-foreground"><SquarePen className="h-[18px] w-[18px]" /></span>
         <span className="grid h-10 w-10 place-items-center rounded-full text-muted-foreground"><Maximize2 className="h-[18px] w-[18px]" /></span>

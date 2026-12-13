@@ -1,10 +1,11 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, LayoutGrid, Maximize2, Minimize2, SquarePen, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, History as HistoryIcon, LayoutGrid, Maximize2, Minimize2, SquarePen, X } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
-import { aiEntities, aiModels, aiPrompts, aiReply, leeVerbs, type AiCard, type AiContext, type AiReply, type Audience } from "@/data/assistant";
+import { aiEntities, aiPrompts, aiReply, leeVerbs, type AiCard, type AiContext, type Audience } from "@/data/assistant";
 import { leeSnapshot } from "@/data/lee-snapshot";
 import { askLee } from "@/data/lee-client";
+import { readLeeHistory, saveLeeHistory, type ActionProgress, type LeeMessage } from "@/data/lee-history";
 import { toCard } from "@/data/projects";
 import { useWorkspaceData } from "@/data/workspace";
 import { automationsStore, clientsStore, meetingsStore, useActor, useSession } from "@/lib/session";
@@ -16,45 +17,43 @@ import { useMyProjects } from "./Workspace";
 import { Lee, type LeeMood } from "@/components/brand/Brand";
 import { LeeShortcuts } from "./LeeShortcuts";
 import { useSheet } from "./Sheet";
+import { FullScreenChat } from "./FullScreenChat";
 
 /**
- * Lee, the AI assistant in the quick dock. A header with Lee and the model picker, new chat
- * and expand; the thread (your messages as ink pills, Lee's answers beside him with a
- * timeline down to an attached card); and a compact capsule composer at the bottom.
- * Lee acts out what is happening (DESIGN_SYSTEM.md §18): he waves hello, dashes (Quick) or
- * thinks (Deep) while working with a live status line, shows each answer's mood, cheers
- * when you act on a card, and naps if the panel sits idle. Replies come from Gemini through
- * /api/lee (data/lee-client.ts); in /demo or when that fails, from data/assistant.ts.
+ * Keep the conversation mounted across layout changes and while the launcher is closed.
+ * The phone view uses a portal so the keyboard can resize its composer independently.
  */
-type Msg = { id: string; from: "me"; text: string } | { id: string; from: "ai"; pending: boolean; ms: number; reply?: AiReply };
-
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 const NAP_MS = 60_000;
-const workMood = (model: string): LeeMood => (model === "deep" ? "thinking" : "dash");
 const cardIcon: Record<AiCard["kind"], GlossName> = { invoice: "wallet", draft: "documents", project: "folder", file: "documents" };
+const noMessages: LeeMessage[] = [];
 
 /** `full`: the phone layout, filling FullScreenChat edge to edge with a back button (`onClose`). */
-export function AssistantPanel({ who, todoKey, full = false, open, onOpen, onClose }: {
+export function AssistantPanel({ who, todoKey, historyKey, full, open, onOpen, onClose }: {
   who: Audience;
   todoKey: string;
-  full?: boolean;
+  historyKey: string;
+  full: boolean;
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
 }) {
-  const [model, setModel] = useState(aiModels[0]);
-  const [picker, setPicker] = useState(false);
   const [wide, setWide] = useState(false);
-  const [shortcuts, setShortcuts] = useState(false);
-  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [view, setView] = useState<"thread" | "shortcuts" | "history">("thread");
+  const [history, setHistory] = useState(() => readLeeHistory(historyKey));
+  const lastSaved = useRef(history);
   const [text, setText] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
-  const aborts = useRef<AbortController[]>([]);
+  const requests = useRef(new Set<AbortController>());
+  const msgs = history.threads.find((thread) => thread.id === history.activeId)?.messages ?? noMessages;
   const busy = msgs.some((m) => m.from === "ai" && m.pending);
-  const showShortcuts = shortcuts || msgs.length === 0;
+  const showHistory = view === "history";
+  const showShortcuts = view === "shortcuts" || (!showHistory && msgs.length === 0);
+  const showThread = !showHistory && !showShortcuts;
   const [napping, setNapping] = useState(false);
-  const lastId = msgs[msgs.length - 1]?.id;
+  const lastMessage = msgs.at(-1);
+  const lastId = lastMessage?.id;
+  const lastReply = lastMessage?.from === "ai" ? lastMessage.reply : undefined;
   const data = useWorkspaceData();
   const session = useSession();
   const mine = useMyProjects();
@@ -78,7 +77,15 @@ export function AssistantPanel({ who, todoKey, full = false, open, onOpen, onClo
   const run = (a: LeeAction) => runAction(a, runEnv);
   const entities = useMemo(() => aiEntities(data), [data]);
 
-  useEffect(() => () => aborts.current.forEach((c) => c.abort()), []);
+  useEffect(() => {
+    const pending = requests.current;
+    return () => pending.forEach((request) => request.abort());
+  }, []);
+  useEffect(() => {
+    if (lastSaved.current === history) return;
+    lastSaved.current = history;
+    saveLeeHistory(historyKey, history);
+  }, [history, historyKey]);
   // Lee naps after a minute with nothing happening; any typing or message wakes him.
   useEffect(() => {
     setNapping(false);
@@ -88,104 +95,124 @@ export function AssistantPanel({ who, todoKey, full = false, open, onOpen, onClo
   }, [msgs, text, busy]);
   useEffect(() => {
     const thread = scroller.current;
-    if (open && thread) thread.scrollTo({ top: showShortcuts ? 0 : thread.scrollHeight, behavior: showShortcuts ? "instant" : "smooth" });
-  }, [msgs, open, showShortcuts]);
+    if (open && thread) thread.scrollTo({ top: showThread ? thread.scrollHeight : 0, behavior: "instant" });
+  }, [lastId, lastReply, open, showThread, showHistory, full]);
 
   const ask = (q: string) => {
     const t = q.trim(); if (!t || busy) return;
-    setShortcuts(false);
+    setView("thread");
+    onOpen();
     const id = crypto.randomUUID();
-    const history = msgs.flatMap((m): { from: "me" | "ai"; text: string }[] => (m.from === "me" ? [{ from: "me", text: m.text }] : m.reply ? [{ from: "ai", text: m.reply.text }] : [])).slice(-10);
-    setMsgs((m) => [...m, { id: `${id}-q`, from: "me", text: t }, { id, from: "ai", pending: true, ms: 0 }]);
+    const threadId = history.activeId ?? id;
+    const turns = msgs.flatMap((m): { from: "me" | "ai"; text: string }[] => (m.from === "me" ? [{ from: "me", text: m.text }] : m.reply ? [{ from: "ai", text: m.reply.text }] : []))
+      .slice(-10).map((turn) => ({ ...turn, text: turn.text.slice(0, 2000) }));
+    setHistory((saved) => {
+      const thread = saved.threads.find((entry) => entry.id === threadId);
+      const messages: LeeMessage[] = [...(thread?.messages ?? []), { id: `${id}-q`, from: "me", text: t }, { id, from: "ai", pending: true, ms: 0 }];
+      return { activeId: threadId, threads: [{ id: threadId, title: thread?.title ?? t, messages }, ...saved.threads.filter((entry) => entry.id !== threadId)] };
+    });
     setText("");
     const ctrl = new AbortController();
-    aborts.current.push(ctrl);
+    requests.current.add(ctrl);
     const start = performance.now();
     const prepare = (raw: Parameters<typeof prepareAction>[0]) => (who === "client" ? null : prepareAction(raw, { clients, actor }));
-    askLee({ question: t, who, model: model.id, snapshot: leeSnapshot(who, ctx), history }, ctrl.signal, () => aiReply(t, who, ctx), prepare).then((reply) => {
+    askLee({ question: t, who, snapshot: leeSnapshot(who, ctx), history: turns }, ctrl.signal, () => aiReply(t, who, ctx), prepare).then((reply) => {
+      requests.current.delete(ctrl);
       if (ctrl.signal.aborted) return;
       const ms = performance.now() - start;
-      setMsgs((m) => m.map((x): Msg => (x.id === id ? { id, from: "ai", pending: false, ms, reply } : x)));
+      updateMessage(threadId, id, (message) => ({ ...message, pending: false, ms, reply }));
     });
   };
-  const reset = () => { aborts.current.forEach((c) => c.abort()); aborts.current = []; setMsgs([]); setText(""); setShortcuts(false); if (!full) input.current?.focus(); };
+  function updateMessage(threadId: string, id: string, update: (message: Extract<LeeMessage, { from: "ai" }>) => LeeMessage) {
+    setHistory((saved) => ({
+      ...saved,
+      threads: saved.threads.map((thread) => thread.id === threadId
+        ? { ...thread, messages: thread.messages.map((message) => message.from === "ai" && message.id === id ? update(message) : message) }
+        : thread),
+    }));
+  }
+  const selectThread = (id: string | null) => {
+    setHistory((saved) => ({ ...saved, activeId: id }));
+    setText("");
+    setView("thread");
+  };
 
-  return (
-    <div className={full ? "flex min-h-0 flex-1 flex-col" : `relative ${open && wide ? "w-[min(570px,calc(100vw-220px))]" : "w-[min(420px,calc(100vw-220px))]"}`}>
-      <div className={full ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "pop-glass flex flex-col overflow-hidden rounded-[26px]"}>
-        {open && <motion.div initial={full ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16 }} className={full ? "flex min-h-0 flex-1 flex-col" : `flex min-h-0 flex-col ${wide ? "h-[min(540px,calc(100dvh-130px))]" : "h-[min(392px,calc(100dvh-130px))]"}`}>
-          {/* Header: model picker, new chat, expand */}
-          <div className="relative flex items-center gap-2 border-b border-[var(--hairline)] px-3 py-3">
-            {full && <IconBtn label="Back" onClick={onClose}><ArrowLeft className="h-5 w-5" /></IconBtn>}
-            {(full || msgs.length > 0) && (
-              <span className="grid h-10 w-10 shrink-0 place-items-center" title={napping ? "Lee is napping" : busy ? "Lee is working" : "Lee"}>
-                <Lee mood={busy ? workMood(model.id) : napping ? "snoozing" : "idle"} size={30} still={!busy && !napping} />
-              </span>
-            )}
-            <button onClick={() => setPicker((v) => !v)} aria-expanded={picker} aria-haspopup="listbox"
-              className="capsule type-callout flex h-10 items-center gap-1.5 pl-4 pr-3 font-medium">
-              {model.label}<ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${picker ? "rotate-180" : ""}`} />
-            </button>
-            <span className="flex-1" />
-            {msgs.length > 0 && <IconBtn label={showShortcuts ? "Back to conversation" : "Quick actions"} onClick={() => setShortcuts((value) => !value)}><LayoutGrid className="h-[18px] w-[18px]" /></IconBtn>}
-            <IconBtn label="New chat" onClick={reset}><SquarePen className="h-[18px] w-[18px]" /></IconBtn>
-            {!full && <IconBtn label={wide ? "Shrink" : "Expand"} onClick={() => setWide((v) => !v)}>{wide ? <Minimize2 className="h-[18px] w-[18px]" /> : <Maximize2 className="h-[18px] w-[18px]" />}</IconBtn>}
-            {!full && <IconBtn label="Collapse Lee" onClick={onClose}><X className="h-[18px] w-[18px]" /></IconBtn>}
-            <AnimatePresence>
-              {picker && (
-                <motion.ul role="listbox" initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, transition: { duration: 0.12 } }} transition={spring}
-                  className="pop-glass absolute left-3 top-[calc(100%-4px)] z-10 w-60 origin-top-left rounded-[24px] p-1.5">
-                  {aiModels.map((m) => (
-                    <li key={m.id}>
-                      <button role="option" aria-selected={m.id === model.id} onClick={() => { setModel(m); setPicker(false); }}
-                        className="flex w-full items-center gap-3 rounded-[18px] px-3 py-2 text-left hover:bg-foreground/[0.05]">
-                        <span className="min-w-0 flex-1"><span className="type-callout block font-medium">{m.label}</span><span className="type-footnote block text-muted-foreground">{m.hint}</span></span>
-                        {m.id === model.id && <Check className="h-4 w-4 text-primary" strokeWidth={2.6} />}
-                      </button>
-                    </li>
-                  ))}
-                </motion.ul>
-              )}
-            </AnimatePresence>
-          </div>
+  const body = (
+    <div className={full ? "flex min-h-0 flex-1 flex-col" : `flex min-h-0 flex-col ${wide ? "h-[min(540px,calc(100dvh-130px))]" : "h-[min(392px,calc(100dvh-130px))]"}`}>
+      <header className="flex shrink-0 items-center gap-1 border-b border-[var(--hairline)] px-3 py-3 sm:gap-2">
+        {full && <IconBtn label="Back" onClick={onClose}><ArrowLeft className="h-5 w-5" /></IconBtn>}
+        <Lee size={26} still />
+        <h2 className="type-callout ml-1 font-semibold">Lee</h2>
+        <span className="flex-1" />
+        {msgs.length > 0 && <IconBtn label={showShortcuts ? "Back to conversation" : "Quick actions"} onClick={() => setView(showShortcuts ? "thread" : "shortcuts")}><LayoutGrid className="h-[18px] w-[18px]" /></IconBtn>}
+        {history.threads.length > 0 && <IconBtn label={showHistory ? "Close history" : "Chat history"} onClick={() => setView(showHistory ? "thread" : "history")}><HistoryIcon className="h-[18px] w-[18px]" /></IconBtn>}
+        <IconBtn label="New chat" onClick={() => selectThread(null)}><SquarePen className="h-[18px] w-[18px]" /></IconBtn>
+        {!full && <IconBtn label={wide ? "Shrink" : "Expand"} onClick={() => setWide((v) => !v)}>{wide ? <Minimize2 className="h-[18px] w-[18px]" /> : <Maximize2 className="h-[18px] w-[18px]" />}</IconBtn>}
+        {!full && <IconBtn label="Collapse Lee" onClick={onClose}><X className="h-[18px] w-[18px]" /></IconBtn>}
+      </header>
 
-          {/* Thread */}
-          <div ref={scroller} data-chat-scroll onPointerDown={() => setPicker(false)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:none]">
-            {showShortcuts ? (
-              <div>
-                <LeeShortcuts who={who} onNavigate={onClose} />
-                <div className="mt-3 border-t border-[var(--hairline)] px-2.5 pt-3 [&>div]:justify-start">
-                  <h2 className="mb-2 text-xs font-semibold text-muted-foreground">Ask Lee</h2>
-                  <Prompts list={aiPrompts(who, data)} onPick={ask} />
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-5">
-                {msgs.map((m) => m.from === "me" ? (
-                  <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring}
-                    className="type-subhead ml-auto max-w-[85%] rounded-[20px] bg-ink px-4 py-2.5 text-ink-foreground">
-                    <Highlighted text={m.text} entities={entities} />
-                  </motion.div>
-                ) : <Answer key={m.id} msg={m} model={model.id} live={m.id === lastId} napping={napping} onPick={ask} run={run} who={who} onLeave={onClose} />)}
-              </div>
-            )}
+      <div ref={scroller} data-chat-scroll className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:none]">
+        {showHistory ? (
+          <section aria-label="Chat history">
+            <h3 className="px-2 pb-2 text-xs font-semibold text-muted-foreground">Chat history</h3>
+            <ul className="grid gap-1">
+              {history.threads.map((thread) => (
+                <li key={thread.id}>
+                  <button type="button" onClick={() => selectThread(thread.id)} aria-current={thread.id === history.activeId ? "true" : undefined}
+                    className="block w-full truncate rounded-xl px-2 py-2.5 text-left text-sm transition-colors hover:bg-foreground/[0.06] aria-[current=true]:bg-foreground/[0.06]">
+                    {thread.title}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : showShortcuts ? (
+          <div>
+            <LeeShortcuts who={who} onNavigate={onClose} />
+            <div className="mt-3 border-t border-[var(--hairline)] px-2.5 pt-3 [&>div]:justify-start">
+              <h3 className="mb-2 text-xs font-semibold text-muted-foreground">Ask Lee</h3>
+              <Prompts list={aiPrompts(who, data)} onPick={ask} />
+            </div>
           </div>
-        </motion.div>}
-
-        {/* Composer */}
-        <form onSubmit={(e) => { e.preventDefault(); ask(text); }} className={full ? "px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-1" : "p-2"}>
-          <div className="capsule flex h-12 items-center gap-2 pl-2 pr-1">
-            {full ? <span className="w-2" /> : <button type="button" data-lee-toggle aria-label="Toggle Lee panel" aria-expanded={open} aria-keyshortcuts="Alt+L" onClick={open ? onClose : onOpen} className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-foreground/[0.06]"><Lee size={25} still={open} /></button>}
-            <input ref={input} value={text} onFocus={onOpen} onChange={(e) => { onOpen(); setText(e.target.value); }} placeholder={msgs.length ? "Reply to Lee…" : "Ask Lee anything…"} aria-label="Ask Lee"
-              className={`${full ? "text-[16px]" : "type-subhead"} h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground`} />
-            {!full && !open && !text && <kbd aria-hidden className="shrink-0 rounded-md bg-foreground/[0.06] px-1.5 py-0.5 text-[10px] text-muted-foreground">Alt L</kbd>}
-            <motion.button type="submit" aria-label="Send" disabled={!text.trim() || busy} whileTap={{ scale: 0.9 }}
-              className="ink-ball grid h-10 w-10 shrink-0 place-items-center rounded-full transition-opacity disabled:opacity-40">
-              <ArrowRight className="h-5 w-5" strokeWidth={2.2} />
-            </motion.button>
+        ) : (
+          <div className="flex flex-col gap-5">
+            {msgs.map((m) => m.from === "me" ? (
+              <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring}
+                className="type-subhead ml-auto max-w-[85%] break-words rounded-[20px] bg-ink px-4 py-2.5 text-ink-foreground">
+                <Highlighted text={m.text} entities={entities} />
+              </motion.div>
+            ) : <Answer key={m.id} msg={m} live={m.id === lastId} napping={napping} onPick={ask} run={run} who={who} onLeave={onClose}
+              onActionChange={(progress) => updateMessage(history.activeId!, m.id, (message) => ({ ...message, progress }))} />)}
           </div>
-        </form>
+        )}
       </div>
+    </div>
+  );
+  const composer = (
+    <form data-lee-composer onSubmit={(e) => { e.preventDefault(); ask(text); }} className={full ? "shrink-0 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-1" : "p-2"}>
+      <div className="capsule flex h-12 items-center gap-2 pl-2 pr-1">
+        {full ? <span className="w-2" /> : <button type="button" data-lee-toggle aria-label="Toggle Lee panel" aria-expanded={open} aria-keyshortcuts="Alt+L" onClick={open ? onClose : onOpen} className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-foreground/[0.06]"><Lee size={25} still={open} /></button>}
+        <input value={text} onFocus={onOpen} onChange={(e) => { onOpen(); setText(e.target.value); }} placeholder={msgs.length ? "Reply to Lee…" : "Ask Lee anything…"} aria-label="Ask Lee"
+          className={`${full ? "text-[16px]" : "type-subhead"} h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground`} />
+        {!full && !open && !text && <kbd aria-hidden className="shrink-0 rounded-md bg-foreground/[0.06] px-1.5 py-0.5 text-[10px] text-muted-foreground">Alt L</kbd>}
+        <motion.button type="submit" aria-label="Send" disabled={!text.trim() || busy} whileTap={{ scale: 0.9 }}
+          className="ink-ball grid h-10 w-10 shrink-0 place-items-center rounded-full transition-opacity disabled:opacity-40">
+          <ArrowRight className="h-5 w-5" strokeWidth={2.2} />
+        </motion.button>
+      </div>
+    </form>
+  );
+
+  if (full) return <FullScreenChat open={open} label="Ask Lee">{body}{composer}</FullScreenChat>;
+
+  // Animate the space above the composer. The bottom edge stays pinned without scaling the glass.
+  return (
+    <div className={`pop-glass hidden flex-col overflow-hidden rounded-[26px] transition-[width] duration-300 ease-out motion-reduce:transition-none md:flex ${open && wide ? "w-[min(570px,calc(100vw-220px))]" : "w-[min(420px,calc(100vw-220px))]"}`}>
+      <div aria-hidden={!open} inert={!open}
+        className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+        <div className="min-h-0 overflow-hidden">{body}</div>
+      </div>
+      {composer}
     </div>
   );
 }
@@ -209,7 +236,16 @@ function Highlighted({ text, entities }: { text: string; entities: string[] }) {
   return <>{parts.map((p, i) => (i % 2 ? <span key={i} className="underline decoration-[oklch(0.78_0.16_140)] decoration-2 underline-offset-[5px]">{p}</span> : p))}</>;
 }
 
-function Answer({ msg, model, live, napping, onPick, run, who, onLeave }: { who: Audience; onLeave: () => void; msg: Extract<Msg, { from: "ai" }>; model: string; live: boolean; napping: boolean; onPick: (q: string) => void; run: (a: LeeAction) => Promise<RunResult> }) {
+function Answer({ msg, live, napping, onPick, run, who, onLeave, onActionChange }: {
+  msg: Extract<LeeMessage, { from: "ai" }>;
+  who: Audience;
+  live: boolean;
+  napping: boolean;
+  onPick: (question: string) => void;
+  run: (action: LeeAction) => Promise<RunResult>;
+  onLeave: () => void;
+  onActionChange: (progress: ActionProgress) => void;
+}) {
   const r = msg.reply;
   const tail = !!(r?.card || r?.steps || r?.action);
   // The newest answer shows its mood for a few seconds, then Lee settles; older answers stay still.
@@ -217,7 +253,7 @@ function Answer({ msg, model, live, napping, onPick, run, who, onLeave }: { who:
   const [cheer, setCheer] = useState(false);
   useEffect(() => { if (!r) return; const t = window.setTimeout(() => setSettled(true), 3200); return () => clearTimeout(t); }, [r]);
   useEffect(() => { if (!cheer) return; const t = window.setTimeout(() => setCheer(false), 2400); return () => clearTimeout(t); }, [cheer]);
-  const mood: LeeMood = msg.pending ? workMood(model) : cheer ? "celebrate" : live && napping ? "snoozing" : settled ? "idle" : r?.mood ?? "done";
+  const mood: LeeMood = msg.pending ? "dash" : cheer ? "celebrate" : live && napping ? "snoozing" : settled ? "idle" : r?.mood ?? "done";
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring} className="grid grid-cols-[28px_1fr] gap-x-3">
       <div className="flex flex-col items-center">
@@ -227,7 +263,7 @@ function Answer({ msg, model, live, napping, onPick, run, who, onLeave }: { who:
       </div>
       <div className="min-w-0">
         <p className="type-footnote flex h-7 items-center gap-2 text-muted-foreground">
-          {msg.pending ? <Working model={model} /> : <><span className="font-medium text-foreground/80">{r!.tag}</span><span className="tabular-nums">{(msg.ms / 1000).toFixed(1)}s</span></>}
+          {msg.pending ? <Working /> : <><span className="font-medium text-foreground/80">{r?.tag}</span><span className="tabular-nums">{(msg.ms / 1000).toFixed(1)}s</span></>}
         </p>
         {r && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
@@ -240,7 +276,8 @@ function Answer({ msg, model, live, napping, onPick, run, who, onLeave }: { who:
               </ol>
             )}
             {r.card && <Card card={r.card} who={who} onLeave={onLeave} onDone={() => setCheer(true)} />}
-            {r.action && <ActionCard action={r.action} run={run} onDone={() => setCheer(true)} />}
+            {r.action && <ActionCard progress={msg.progress ?? { action: r.action, status: "ready", result: null }} onChange={onActionChange} run={run} onDone={() => setCheer(true)} />}
+            {msg.actionNote && <p className="type-footnote mt-2 text-muted-foreground">{msg.actionNote}</p>}
             {r.prompts && <div className="mt-3 [&>div]:justify-start"><Prompts list={r.prompts} onPick={onPick} /></div>}
           </motion.div>
         )}
@@ -290,17 +327,14 @@ const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
  * Something Lee prepared: you can edit it, then Confirm runs it with the same code the buttons
  * use (src/lib/lee-actions.ts), or Cancel drops it. Nothing happens until you press Confirm.
  */
-function ActionCard({ action, run, onDone }: { action: LeeAction; run: (a: LeeAction) => Promise<RunResult>; onDone: () => void }) {
-  const [a, setA] = useState<LeeAction>(action);
-  const [state, setState] = useState<"ready" | "busy" | "done" | "cancelled">("ready");
-  const [result, setResult] = useState<RunResult | null>(null);
-  const edit = (patch: Partial<LeeAction>) => setA((x) => ({ ...x, ...patch }) as LeeAction);
+function ActionCard({ progress, onChange, run, onDone }: { progress: ActionProgress; onChange: (progress: ActionProgress) => void; run: (a: LeeAction) => Promise<RunResult>; onDone: () => void }) {
+  const { action: a, status: state, result } = progress;
+  const edit = (patch: Partial<LeeAction>) => onChange({ ...progress, action: { ...a, ...patch } as LeeAction });
   const ready = state === "ready";
   const confirm = async () => {
-    setState("busy"); setResult(null);
+    onChange({ action: a, status: "busy", result: null });
     const r = await run(a);
-    setResult(r);
-    setState(r.ok ? "done" : "ready");
+    onChange({ action: a, status: r.ok ? "done" : "ready", result: r });
     if (r.ok) onDone();
   };
   const meta = a.type === "message" ? `Chat · to ${a.client}` : a.type === "todo" ? "Your to-do list" : a.type === "meeting" ? `Meeting · ${a.client} · ${a.minutes} min` : a.type === "document" ? `Draft ${a.docKind} · ${a.client}` : `Lead · ${a.source}`;
@@ -350,7 +384,7 @@ function ActionCard({ action, run, onDone }: { action: LeeAction; run: (a: LeeAc
               className="ink-ball type-footnote flex h-8 items-center gap-1.5 rounded-full px-3.5 font-medium disabled:opacity-50">
               {state === "busy" ? "Working…" : actionCta[a.type]}
             </button>
-            <button onClick={() => setState("cancelled")} disabled={state === "busy"} className="type-footnote h-8 rounded-full px-3 font-medium text-muted-foreground hover:text-foreground">Cancel</button>
+            <button onClick={() => onChange({ ...progress, status: "cancelled", result: null })} disabled={state === "busy"} className="type-footnote h-8 rounded-full px-3 font-medium text-muted-foreground hover:text-foreground">Cancel</button>
           </>
         )}
       </div>
@@ -359,15 +393,14 @@ function ActionCard({ action, run, onDone }: { action: LeeAction; run: (a: LeeAc
 }
 
 /** Lee's live status while he works: a rotating squirrel verb and the elapsed time, like a terminal spinner. */
-function Working({ model }: { model: string }) {
+function Working() {
   const [ms, setMs] = useState(0);
   useEffect(() => {
     const start = performance.now();
     const t = window.setInterval(() => setMs(performance.now() - start), 100);
     return () => clearInterval(t);
   }, []);
-  const verbs = leeVerbs[model === "deep" ? "deep" : "quick"];
-  const verb = verbs[Math.floor(ms / 900) % verbs.length];
+  const verb = leeVerbs[Math.floor(ms / 900) % leeVerbs.length];
   return (
     <span role="status" aria-label="Lee is working" className="flex items-center gap-2">
       <span className="font-medium text-foreground/80">{verb}…</span>
