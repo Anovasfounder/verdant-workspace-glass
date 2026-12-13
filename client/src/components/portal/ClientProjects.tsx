@@ -3,7 +3,12 @@ import { AnimatePresence, motion } from "framer-motion";
 import { tabSwap } from "./reveal";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { BellRing, Check, MessageCircle, PenLine, Send, X } from "lucide-react";
+import { BellRing, Check, Download, FileText, Loader2, MessageCircle, PenLine, Send, X } from "lucide-react";
+import { toast as notify } from "sonner";
+import { portalFileAnswerAction, portalFileLinkAction, portalFilesAction } from "@/app/actions/project-files";
+import { fileSize, previewable, type PortalFile } from "@/lib/project-files";
+import { dayMonth } from "@/lib/dates";
+import { usePortalLive } from "./useMessages";
 import { phaseLabel, phaseProgress, type Deliverable, type Task } from "@/data/clientProjects";
 import { useWorkspaceData } from "@/data/workspace";
 import { daysUntil } from "@/lib/dates";
@@ -125,6 +130,7 @@ function Countdown({ onRemind, reminded }: { onRemind: () => void; reminded: boo
 
 /* ---------- Deliverables gallery + lightbox ---------- */
 function Screen({ d, big }: { d: Deliverable; big?: boolean }) {
+  if (d.file) return <FileScreen d={d} file={d.file} big={big} />;
   return (
     <div className={`relative overflow-hidden ${big ? "rounded-[24px]" : "rounded-[16px]"} bg-white shadow-[0_0_0_1px_var(--hairline)]`}>
       <div className="flex items-center gap-1 px-3 py-2"><span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.7_0.18_25)]" /><span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.8_0.15_85)]" /><span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.72_0.17_150)]" /></div>
@@ -139,7 +145,41 @@ function Screen({ d, big }: { d: Deliverable; big?: boolean }) {
   );
 }
 
-function Lightbox({ d, onClose, onApprove, onChanges }: { d: Deliverable; onClose: () => void; onApprove: () => void; onChanges: () => void }) {
+/** A shared file: the image itself when the browser can show it, else its type. */
+function FileScreen({ d, file, big }: { d: Deliverable; file: NonNullable<Deliverable["file"]>; big?: boolean | undefined }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const image = previewable(file.mime);
+  useEffect(() => {
+    if (!image) return;
+    let on = true;
+    void portalFileLinkAction(d.id, true).then((r) => { if (on && r.ok) setSrc(r.data); });
+    return () => { on = false; };
+  }, [d.id, image]);
+  const ext = d.name.includes(".") ? d.name.split(".").pop()!.slice(0, 5).toUpperCase() : "FILE";
+  return (
+    <div className={`relative grid ${big ? "h-72 rounded-[24px] sm:h-96" : "h-[156px] rounded-[16px]"} place-items-center overflow-hidden bg-white shadow-[0_0_0_1px_var(--hairline)] dark:bg-foreground/[0.04]`}>
+      {image && src ? <img src={src} alt={d.name} className={`h-full w-full ${big ? "object-contain" : "object-cover"}`} />
+        : image ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        : <span className="flex flex-col items-center gap-2 text-muted-foreground"><FileText className={big ? "h-10 w-10" : "h-7 w-7"} /><span className="type-footnote font-semibold tracking-wide">{ext} · {fileSize(file.size)}</span></span>}
+    </div>
+  );
+}
+
+async function download(d: Deliverable) {
+  const r = await portalFileLinkAction(d.id);
+  if (!r.ok) return void notify.error(r.message);
+  window.location.assign(r.data);
+}
+
+function Lightbox({ d, onClose, onApprove, onChanges, onSendChanges }: { d: Deliverable; onClose: () => void; onApprove: () => void; onChanges: () => void; onSendChanges?: (note: string) => Promise<boolean> }) {
+  const [note, setNote] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const send = async () => {
+    if (!onSendChanges || !note?.trim()) return;
+    setSending(true);
+    if (await onSendChanges(note.trim())) setNote(null);
+    setSending(false);
+  };
   return createPortal(
     <motion.div className="fixed inset-0 z-[85] flex items-end justify-center p-3 sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <div className="modal-scrim absolute inset-0" onClick={onClose} />
@@ -149,12 +189,20 @@ function Lightbox({ d, onClose, onApprove, onChanges }: { d: Deliverable; onClos
           {d.status === "approved" && <span className="absolute bottom-5 right-5"><WaxSeal size={76} tone="green" delay={0.05} /></span>}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 p-3">
-          <div><p className="text-[16px] font-semibold">{d.name}</p><p className="text-[12.5px] text-muted-foreground">{d.phase} · delivered {d.date}</p></div>
+          <div className="min-w-0"><p className="truncate text-[16px] font-semibold">{d.name}</p><p className="text-[12.5px] text-muted-foreground">{d.phase} · delivered {d.date}</p></div>
           <div className="flex gap-2">
-            {d.status === "review" && <button onClick={onChanges} className="gloss-btn flex h-12 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium"><PenLine className="h-4 w-4" />Changes</button>}
-            <HoldButton label="Hold to approve" doneLabel="Approved" done={d.status === "approved"} onDone={onApprove} />
+            {d.file && <button onClick={() => void download(d)} aria-label={`Download ${d.name}`} className="gloss-btn flex h-12 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium"><Download className="h-4 w-4" />Download</button>}
+            {d.status === "review" && <button onClick={d.file ? () => setNote((n) => (n === null ? "" : null)) : onChanges} aria-expanded={d.file ? note !== null : undefined} className="gloss-btn flex h-12 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium"><PenLine className="h-4 w-4" />Changes</button>}
+            {(d.status === "review" || d.status === "approved") && <HoldButton label="Hold to approve" doneLabel="Approved" done={d.status === "approved"} onDone={onApprove} />}
           </div>
         </div>
+        {d.status === "changes" && d.file?.note && <p className="type-footnote mx-3 mb-3 rounded-[16px] bg-foreground/[0.04] px-3 py-2"><span className="font-medium">You asked for changes:</span> “{d.file.note}”</p>}
+        {note !== null && d.status === "review" && (
+          <div className="mx-3 mb-3 space-y-2">
+            <textarea autoFocus value={note} maxLength={3000} onChange={(e) => setNote(e.target.value)} rows={3} placeholder="What should change?" aria-label="What should change" className={areaCls} />
+            <div className="flex justify-end"><InkBtn disabled={sending || !note.trim()} onClick={() => void send()}><Send className="h-4 w-4" />{sending ? "Sending…" : "Send"}</InkBtn></div>
+          </div>
+        )}
         <button onClick={onClose} aria-label="Close" className="gloss-btn absolute right-5 top-5 grid h-9 w-9 place-items-center rounded-full"><X className="h-4 w-4" /></button>
       </motion.div>
     </motion.div>,
@@ -172,7 +220,7 @@ function Deliverables({ items, onOpen }: { items: Deliverable[]; onOpen: (d: Del
   return (
     <Widget i={3} innerClassName="p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3"><div><p className="type-headline">Deliveries</p><p className="type-footnote mt-0.5 text-muted-foreground">Tap a screen to review it full size</p></div>
-        <span className={`${waiting ? "tag tag-peach" : "capsule-done"} type-footnote shrink-0 rounded-full px-3 py-1.5 font-medium`}>{waiting ? `${waiting} to review` : "All approved"}</span></div>
+        {(waiting > 0 || items.every((d) => d.status === "approved")) && <span className={`${waiting ? "tag tag-peach" : "capsule-done"} type-footnote shrink-0 rounded-full px-3 py-1.5 font-medium`}>{waiting ? `${waiting} to review` : "All approved"}</span>}</div>
       {/* py-3/-my-1 leaves room for the hover lift and shadows inside the scroller (it clips both axes). */}
       <div className="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-3 pt-2 [scrollbar-width:none] sm:-mx-5 sm:scroll-px-5 sm:px-5">
         {items.map((d, i) => (
@@ -183,7 +231,9 @@ function Deliverables({ items, onOpen }: { items: Deliverable[]; onOpen: (d: Del
             <div className="flex items-center justify-between gap-2 px-2 pb-1.5 pt-3">
               <div className="min-w-0"><p className="type-callout truncate font-medium">{d.name}</p><p className="type-footnote text-muted-foreground">{d.date}</p></div>
               {d.status === "approved" ? <span className="bg-success grid h-6 w-6 shrink-0 place-items-center rounded-full text-primary-foreground"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
-                : <span className="anim-pulse h-2.5 w-2.5 shrink-0 rounded-full bg-[oklch(0.78_0.15_65)]" />}
+                : d.status === "review" ? <span className="anim-pulse h-2.5 w-2.5 shrink-0 rounded-full bg-[oklch(0.78_0.15_65)]" />
+                : d.status === "changes" ? <span className="tag tag-lilac type-caption shrink-0 rounded-full px-2 py-0.5 font-medium">Changes</span>
+                : <Download className="h-4 w-4 shrink-0 text-muted-foreground" aria-label="Download" />}
             </div>
           </motion.button>
         ))}
@@ -264,6 +314,15 @@ function Revisions({ asking, setAsking, onSent }: { asking: boolean; setAsking: 
   );
 }
 
+const fileTones: [string, string][] = [["oklch(0.86 0.08 150)", "oklch(0.78 0.1 190)"], ["oklch(0.88 0.08 70)", "oklch(0.8 0.11 40)"], ["oklch(0.86 0.07 280)", "oklch(0.78 0.1 320)"]];
+/** A file the studio shared, as a delivery card. */
+function toDeliverable(f: PortalFile): Deliverable {
+  return {
+    id: f.id, name: f.name, phase: f.project, date: dayMonth(f.createdAt.slice(0, 10)), status: f.status,
+    tone: fileTones[f.name.length % fileTones.length]!, file: { mime: f.mime, size: f.size, note: f.note },
+  };
+}
+
 export function ProjectsPage() {
   const { project } = useWorkspaceData().clientProjects;
   if (!project) return <SectionHead eyebrow="Projects" title="No project yet" sub="Your studio hasn't shared a project with you yet. It will show up here once they do." />;
@@ -273,15 +332,29 @@ export function ProjectsPage() {
 function ProjectView() {
   const { project, phases, deliverables, requirements } = useClientProject();
   const lead = project.lead.split(" ")[0] || "your studio";
+  const live = usePortalLive();
   const [items, setItems] = useState(deliverables);
+  // A live portal shows the files the studio shared (checked again every 30 seconds).
+  useEffect(() => {
+    if (!live) return;
+    const pull = async () => { if (!document.hidden) { const files = await portalFilesAction(); if (files) setItems(files.map(toDeliverable)); } };
+    void pull();
+    const timer = setInterval(() => void pull(), 30_000);
+    return () => clearInterval(timer);
+  }, [live]);
   const [open, setOpen] = useState<Deliverable | null>(null);
   const [asking, setAsking] = useState(false);
   const [reminded, setReminded] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [cele, setCele] = useState<Celebration | null>(null);
-  const approve = (id: string) => {
+  const approve = async (id: string) => {
     const d = items.find((x) => x.id === id);
-    setItems((l) => l.map((x) => (x.id === id ? { ...x, status: "approved" } : x)));
+    if (d?.status !== "review") return;
+    if (live) {
+      const r = await portalFileAnswerAction(id, "approve");
+      if (!r.ok) return void notify.error(r.message);
+      setItems(r.data.map(toDeliverable));
+    } else setItems((l) => l.map((x) => (x.id === id ? { ...x, status: "approved" } : x)));
     setCele({ kind: "approve", title: `Sealed · ${d?.name ?? "delivery"} approved`, body: `${lead} has your go-ahead. Thank you for the quick sign-off.` });
     setTimeout(() => setOpen(null), 1300);
   };
@@ -302,7 +375,14 @@ function ProjectView() {
           <Deliverables items={items} onOpen={setOpen} />
         </div>
       </div>
-      <AnimatePresence>{open && <Lightbox d={items.find((x) => x.id === open.id) ?? open} onClose={() => setOpen(null)} onApprove={() => approve(open.id)} onChanges={() => { setOpen(null); setAsking(true); }} />}</AnimatePresence>
+      <AnimatePresence>{open && <Lightbox d={items.find((x) => x.id === open.id) ?? open} onClose={() => setOpen(null)} onApprove={() => void approve(open.id)} onChanges={() => { setOpen(null); setAsking(true); }}
+        {...(live ? { onSendChanges: async (note: string) => {
+          const r = await portalFileAnswerAction(open.id, "changes", note);
+          if (!r.ok) { notify.error(r.message); return false; }
+          setItems(r.data.map(toDeliverable));
+          setToast(`Sent to ${lead}. You'll see the new version here.`);
+          return true;
+        } } : {})} />}</AnimatePresence>
       <Toast msg={toast} onDone={() => setToast(null)} />
       <Celebrate c={cele} onDone={() => setCele(null)} />
     </>

@@ -10,7 +10,12 @@ import { canAssignProjectTeam, canCreateProject, canDeleteProject, canEditProjec
 import { createProject, deleteProject, newId, setProjectTeam, toggleRequirement, updateProject } from "@/lib/data-actions";
 import { dayMonth, todayIso } from "@/lib/dates";
 import { membersStore, useClientsWithProjects } from "@/lib/session";
-import { uid } from "@/lib/store";
+import { uid, usesServerData } from "@/lib/store";
+import { uploadProjectFile } from "@/lib/project-uploads";
+import { fileKinds, guessKind, MAX_FILE_BYTES } from "@/lib/project-files";
+import { toast } from "sonner";
+import { projectFilesAction } from "@/app/actions/project-files";
+import { ProjectFilesLive } from "./ProjectFiles";
 import { takeProjectPrefill } from "./projectPrefill";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, Slider, StepBody, StepRail, TermsSlider, areaCls, fieldCls, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
@@ -200,7 +205,8 @@ function ProjectDetail({ p, onClose, onToast }: { p: ProjectFull; onClose: () =>
           </div>
         )}
         {tab === "money" && (money ? <QuoteSummary p={p} /> : <Locked what="Quote and payments" />)}
-        {tab === "files" && (
+        {tab === "files" && usesServerData() && p.version !== undefined && <ProjectFilesLive projectId={p.id} listed={p.files} />}
+        {tab === "files" && !(usesServerData() && p.version !== undefined) && (
           <div className="space-y-2">
             {p.files.map((f) => (
               <div key={f.id} className="capsule flex items-center gap-3 rounded-[20px] px-3 py-2.5"><span className="metal grid h-9 w-9 place-items-center rounded-[12px]"><FileText className="h-4 w-4" /></span>
@@ -345,6 +351,8 @@ interface Draft {
   revisions: number; extraRevisionRate: number; responseHours: number; supportDays: number; channel: string; meetings: string;
   items: LineItem[]; gst: boolean; discount: number; milestones: PayMilestone[]; paymentTerms: string;
   files: ProjectFile[]; team: string[]; lead: string | null; sendToClient: boolean;
+  /** The picked files themselves, by their entry in `files`; uploaded once the project exists. */
+  blobs: Record<string, File>;
   /** The project's stages in order; `stagesEdited` stops a type change from replacing them. */
   stages: string[]; stagesEdited: boolean;
 }
@@ -364,7 +372,7 @@ function blank(): Draft {
     deliverables: [], requirements: [], links: [], tags: [],
     revisions: 3, extraRevisionRate: 2500, responseHours: 24, supportDays: 14, channel: "WhatsApp + email", meetings: "Weekly call",
     items: [{ id: uid("q"), label: "Design", qty: 1, rate: 25000 }, { id: uid("q"), label: "Development", qty: 1, rate: 40000 }], gst: true, discount: 0,
-    milestones: toMilestones(presets[1]!.rows), paymentTerms: "Net 7", files: [], team: [], lead: null, sendToClient: true,
+    milestones: toMilestones(presets[1]!.rows), paymentTerms: "Net 7", files: [], blobs: {}, team: [], lead: null, sendToClient: true,
     stages: stagesForType("Website"), stagesEdited: false,
   };
 }
@@ -384,7 +392,7 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
       ...(pre.items.length ? { items: pre.items.map((x) => ({ id: uid("q"), label: x.label, qty: 1, rate: x.amount })) } : {}),
     };
   });
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<string | false>(false);
   const [at, setAt] = useState(0);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
   const stepList = agency ? steps : steps.map((s) => (s === "Files & team" ? "Files" : s));
@@ -410,12 +418,25 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
       requirements: d.requirements.map((text) => ({ id: uid("r"), text, done: false })), links: d.links, tags: d.tags,
       commitments: { revisions: d.revisions, revisionsUsed: 0, extraRevisionRate: d.extraRevisionRate, responseHours: d.responseHours, supportDays: d.supportDays, channel: d.channel, meetings: d.meetings },
       quote: { items: d.items, gst: d.gst, discount: d.discount }, milestones: d.milestones.map((m) => ({ ...m, due: fmtDate(m.due) })), paymentTerms: d.paymentTerms,
-      files: d.files, team, lead: d.lead && team.includes(d.lead) ? d.lead : team[0] ?? null, createdAt: fmtDate(todayIso()),
+      // On a real workspace the files go to storage after the project is saved; only names stay here otherwise.
+      files: usesServerData() ? [] : d.files, team, lead: d.lead && team.includes(d.lead) ? d.lead : team[0] ?? null, createdAt: fmtDate(todayIso()),
     };
-    setBusy(true);
+    setBusy("Creating…");
     const saved = await createProject(p, newClient);
+    if (!saved) return setBusy(false);
+    if (usesServerData()) {
+      if (!d.sendToClient) {
+        const r = await projectFilesAction(p.id, { op: "portal", shared: false });
+        if (!r.ok) toast.error(`${p.name} was created, but it couldn't be hidden from the client portal: ${r.message}`);
+      }
+      const picked = d.files.filter((f) => d.blobs[f.id]);
+      for (const [i, f] of picked.entries()) {
+        setBusy(`Uploading ${i + 1} of ${picked.length}…`);
+        const r = await uploadProjectFile(p.id, d.blobs[f.id]!, { kind: f.kind });
+        if (!r.ok) toast.error(r.message);
+      }
+    }
     setBusy(false);
-    if (!saved) return;
     haptic(14);
     onCreated(p);
   };
@@ -426,7 +447,7 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
       footer={<>
         <GhostBtn onClick={() => (at ? setAt(at - 1) : onClose())}><ArrowLeft className="h-4 w-4" />{at ? "Back" : "Cancel"}</GhostBtn>
         <span className="type-footnote mr-auto ml-2 hidden truncate text-muted-foreground sm:block">{!valid[at] && hint}</span>
-        {last ? <InkBtn disabled={busy} onClick={create}><Check className="h-4 w-4" />{busy ? "Creating…" : "Create project"}</InkBtn> : <InkBtn disabled={!valid[at]} onClick={() => setAt(at + 1)}>Next<ArrowRight className="h-4 w-4" /></InkBtn>}
+        {last ? <InkBtn disabled={!!busy} onClick={create}><Check className="h-4 w-4" />{busy || "Create project"}</InkBtn> : <InkBtn disabled={!valid[at]} onClick={() => setAt(at + 1)}>Next<ArrowRight className="h-4 w-4" /></InkBtn>}
       </>}>
       <StepRail steps={stepList} at={at} onPick={setAt} />
       <StepBody k={at}>
@@ -636,25 +657,30 @@ function StepQuote({ d, set }: StepProps) {
   );
 }
 
-const fileKinds: ProjectFile["kind"][] = ["proposal", "contract", "nda", "brief", "design", "other"];
-const guessKind = (n: string): ProjectFile["kind"] => (/contract|agreement/i.test(n) ? "contract" : /nda/i.test(n) ? "nda" : /proposal|quote/i.test(n) ? "proposal" : /brief/i.test(n) ? "brief" : /\.(fig|png|jpe?g|sketch)$/i.test(n) ? "design" : "other");
 const size = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1e3))} KB`);
 
 function StepFiles({ d, set, agency }: StepProps & { agency: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const members = membersStore.use().filter((m) => m.role !== "owner");
-  const add = (files: FileList | null) => files && set("files", [...d.files, ...[...files].map((f) => ({ id: uid("f"), name: f.name, kind: guessKind(f.name), size: size(f.size) }))]);
+  const live = usesServerData();
+  const add = (files: FileList | null) => {
+    if (!files) return;
+    const picked = [...files].filter((f) => !live || (f.size > 0 && f.size <= MAX_FILE_BYTES)).map((file) => ({ file, entry: { id: uid("f"), name: file.name, kind: guessKind(file.name), size: size(file.size) } }));
+    if (picked.length < files.length) toast.error("Files have to be under 500 MB.");
+    set("files", [...d.files, ...picked.map((x) => x.entry)]);
+    if (live) set("blobs", { ...d.blobs, ...Object.fromEntries(picked.map((x) => [x.entry.id, x.file])) });
+  };
   const toggle = (id: string) => set("team", d.team.includes(id) ? d.team.filter((x) => x !== id) : [...d.team, id]);
   return (
     <div className="space-y-6">
       <Panel title="Attach documents" right={<span className="type-footnote text-muted-foreground">Proposal, contract, NDA, brief…</span>}>
         <button type="button" onClick={() => input.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); add(e.dataTransfer.files); }}
           className="flex w-full flex-col items-center gap-2 rounded-[10px] border-2 border-dashed border-foreground/15 py-7 text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground">
-          <UploadCloud className="h-6 w-6" /><span className="type-subhead font-medium">Drop files or browse</span><span className="type-footnote">Saves the file name and type; uploads come later</span>
+          <UploadCloud className="h-6 w-6" /><span className="type-subhead font-medium">Drop files or browse</span><span className="type-footnote">{live ? "Uploaded when you create the project, private to your team. Up to 500 MB each." : "Saves the file name and type"}</span>
         </button>
         <input ref={input} type="file" multiple hidden onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {[["Proposal.pdf", "proposal"], ["Contract.pdf", "contract"], ["NDA.pdf", "nda"]].filter(([n]) => !d.files.some((f) => f.name === n)).map(([n, k]) => (
+          {!live && [["Proposal.pdf", "proposal"], ["Contract.pdf", "contract"], ["NDA.pdf", "nda"]].filter(([n]) => !d.files.some((f) => f.name === n)).map(([n, k]) => (
             <button key={n} type="button" onClick={() => set("files", [...d.files, { id: uid("f"), name: n!, kind: k as ProjectFile["kind"], size: "From Documents" }])} className="type-footnote flex h-8 items-center gap-1 rounded-full px-3 text-muted-foreground shadow-[inset_0_0_0_1px_var(--hairline)] hover:text-foreground"><Paperclip className="h-3 w-3" />Attach {n!.replace(".pdf", "").toLowerCase()} from Documents</button>
           ))}
         </div>
@@ -719,7 +745,7 @@ function StepReview({ d, client, agency, goTo, set }: { d: Draft; client: string
         </div>
       </Panel>
       <div className="flex items-center justify-between gap-3 rounded-[20px] bg-foreground/[0.035] px-4 py-3">
-        <span><span className="type-subhead block font-medium">Share in the client portal</span><span className="type-footnote block text-muted-foreground">The client sees scope, milestones and revisions left</span></span>
+        <span><span className="type-subhead block font-medium">Share in the client portal</span><span className="type-footnote block text-muted-foreground">{d.sendToClient ? "The client sees scope, milestones and revisions left" : "Hidden from the client until you share it from the project's Files tab"}</span></span>
         <Switch on={d.sendToClient} onChange={(v) => set("sendToClient", v)} label="Share in client portal" />
       </div>
       {agency && <p className="type-footnote flex items-center gap-2 text-muted-foreground"><Users className="h-4 w-4" />Assigned members get it in their Projects right away.</p>}

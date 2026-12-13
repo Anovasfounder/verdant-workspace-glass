@@ -10,6 +10,7 @@ import { dbConfigured } from "@/db/client";
 import { fail, ok, type ActionError, type ActionResult } from "@/lib/action-result";
 import { ActionAuthError, requireDbActor } from "@/server/auth";
 import * as data from "@/server/data";
+import { sweepProjectFilesAction } from "./project-files";
 import { clientCreate, clientPatch, id, memberCreate, memberUpdate, newClientInput, projectCreate, projectPatch, projectTeam } from "@/server/schemas";
 
 /** Postgres error codes worth telling apart; everything else is a generic failure. */
@@ -75,7 +76,10 @@ export async function setProjectTeamAction(projectId: unknown, team: unknown) {
 export async function deleteProjectAction(projectId: unknown) {
   const pid = parse(id, projectId);
   if (!pid) return invalid;
-  return run((u) => data.deleteProject(u, pid));
+  const result = await run((u) => data.deleteProject(u, pid));
+  // The project's files went to the storage trash with it; delete them from R2 too.
+  if (result.ok) await sweepProjectFilesAction();
+  return result;
 }
 
 /* ---------------- clients ---------------- */
