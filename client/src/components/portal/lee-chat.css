@@ -1,0 +1,251 @@
+/* The workspace and assistant share a single gutter while a conversation is docked. */
+:root {
+  --lee-width: clamp(360px, 29vw, 460px);
+  --lee-space: 0px;
+  --lee-slide: 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lee-launcher {
+  position: fixed;
+  z-index: 72;
+  bottom: 24px;
+  left: 50%;
+  translate: -50% 0;
+  width: min(484px, 100vw - 220px);
+}
+.lee-bar,
+.lee-composer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 26px;
+  border: 1px solid var(--hairline);
+  transition:
+    border-color 180ms,
+    box-shadow 180ms;
+}
+.lee-bar:focus-within,
+.lee-composer:focus-within {
+  border-color: color-mix(in oklab, var(--primary) 56%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--primary) 10%, transparent),
+    0 10px 32px -16px #0004;
+}
+.lee-input {
+  field-sizing: content;
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+  line-height: 22px;
+  max-height: min(24dvh, 132px);
+  padding: 4px 0;
+}
+.lee-input::placeholder {
+  color: var(--muted-foreground);
+}
+.lee-reveal {
+  position: absolute;
+  bottom: 100%;
+  width: 100%;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--lee-slide),
+    opacity 200ms;
+}
+.lee-reveal.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.lee-suggestions {
+  max-height: min(460px, 100dvh - 210px);
+  margin: 1px 1px 12px;
+  padding: 10px;
+  border-radius: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.lee-suggestions:not(:has(button)) {
+  display: none;
+}
+.lee-pane {
+  position: fixed;
+  inset: 12px 12px 12px auto;
+  width: var(--lee-width);
+  z-index: 72;
+  display: flex;
+  flex-direction: column;
+  border-radius: 30px;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--hairline),
+    0 12px 48px -14px #0003;
+  transition: width var(--lee-slide);
+  user-select: text;
+}
+.lee-pane.is-wide {
+  width: calc(100% - 24px);
+  box-shadow: 0 0 0 16px var(--background);
+}
+html:has(.lee-pane.is-wide) {
+  overflow: hidden;
+}
+/* Defer onboarding prompts until Lee is put away. */
+html:has([data-lee-open])
+  :is(
+    [aria-labelledby="tour-ask-title"],
+    [aria-labelledby="refresh-hint-title"]
+  ) {
+  display: none;
+}
+.lee-chat-head {
+  display: grid;
+  border-radius: 30px 30px 0 0;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 12px 14px;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--primary) 6%, transparent),
+    transparent
+  );
+}
+.lee-pet .lee-idle .lee-pupil {
+  transform: translate(var(--lee-x, 0), var(--lee-y, 0));
+}
+.lee-column {
+  width: min(100%, 720px);
+  margin-inline: auto;
+}
+.lee-controls {
+  width: fit-content;
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border-radius: 40px;
+  padding: 2px;
+  box-shadow:
+    0 0 0 1px var(--hairline),
+    0 4px 10px -5px #0002;
+}
+.lee-control,
+.lee-menu-item {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+.lee-control {
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--muted-foreground);
+}
+.lee-menu-item {
+  width: 100%;
+  gap: 10px;
+  padding: 11px 10px;
+  border-radius: 14px;
+  text-align: left;
+  font-size: 14px;
+}
+:is(.lee-control, .lee-menu-item):is(:hover, :focus-visible) {
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+.lee-composer {
+  background: var(--surface);
+  box-shadow: 0 4px 16px -8px #0002;
+  align-items: flex-end;
+}
+.lee-composer .lee-input {
+  padding-block: 9px;
+}
+.lee-composer .lee-control {
+  margin-bottom: 2px;
+}
+
+@media (min-width: 1080px) {
+  html:has([data-lee-split]) {
+    --lee-space: calc(var(--lee-width) + 24px);
+  }
+  .home-frame.sheet-scene {
+    margin-right: var(--lee-space);
+    transition:
+      margin-right var(--lee-slide),
+      transform 0.42s var(--ios-ease),
+      opacity 0.42s var(--ios-ease),
+      border-radius 0.42s var(--ios-ease);
+  }
+  .sheet-panel {
+    right: calc(32px + var(--lee-space));
+    transition: right var(--lee-slide);
+  }
+  .sheet-panel[data-open]:not([data-dragging]) {
+    transition:
+      right var(--lee-slide),
+      transform 0.3s var(--ios-ease);
+  }
+  .quick-dock {
+    right: calc(24px + var(--lee-space));
+    transition: right var(--lee-slide);
+  }
+  .notch-bar {
+    right: var(--lee-space);
+    transition: right var(--lee-slide);
+  }
+}
+@media (min-width: 1080px) and (max-width: 1700px) {
+  html:has([data-lee-split]) .home-frame .sticky-top {
+    height: auto;
+    margin-bottom: 22px;
+  }
+  html:has([data-lee-split]) .home-frame .sticky-top + div > section {
+    max-width: 100%;
+  }
+  html:has([data-lee-split])
+    :is(.home-frame, .sheet-content)
+    [class*="xl:grid-cols-[minmax(0,1fr)_"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  html:has([data-lee-split])
+    :is(.home-frame, .sheet-content)
+    [class*="xl:grid-cols-[minmax(0,1fr)_"]
+    > * {
+    grid-area: auto;
+    order: 0;
+  }
+  html:has([data-lee-split])
+    :is(.home-frame, .sheet-content)
+    .grid-cols-2.xl\:grid-cols-1 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .lee-launcher,
+  .lee-pane {
+    display: none;
+  }
+  .lee-input {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lee-reveal,
+  .lee-pane,
+  .home-frame.sheet-scene,
+  .sheet-panel,
+  .sheet-panel[data-open]:not([data-dragging]),
+  .quick-dock,
+  .notch-bar {
+    transition: none;
+  }
+}

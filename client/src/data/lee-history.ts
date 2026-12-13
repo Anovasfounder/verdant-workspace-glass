@@ -9,11 +9,23 @@ export type ActionProgress = {
 
 export type LeeMessage =
   | { id: string; from: "me"; text: string }
-  | { id: string; from: "ai"; pending: boolean; ms: number; reply?: AiReply; progress?: ActionProgress; actionNote?: string };
+  | { id: string; from: "ai"; pending: boolean; ms: number; at?: string; reply?: AiReply; progress?: ActionProgress; actionNote?: string };
 
 export type LeeThread = { id: string; title: string; messages: LeeMessage[] };
 export type LeeHistory = { activeId: string | null; threads: LeeThread[] };
 export const emptyLeeHistory: LeeHistory = { activeId: null, threads: [] };
+
+export function searchLeeThreads(threads: LeeThread[], query: string) {
+  const term = query.trim().toLowerCase();
+  if (!term) return threads;
+  const matches = (text?: string) => text?.toLowerCase().includes(term);
+  return threads.filter((thread) => matches(thread.title) || thread.messages.some((message) => {
+    if (message.from === "me") return matches(message.text);
+    const r = message.reply;
+    return matches(r?.text) || r?.steps?.some(matches) || matches(r?.card?.title) ||
+      matches(r?.card?.body) || matches(message.actionNote);
+  }));
+}
 
 export function readLeeHistory(key: string): LeeHistory {
   if (!key) return emptyLeeHistory;

@@ -1,12 +1,12 @@
 import { motion } from "framer-motion";
-import { Gift } from "lucide-react";
+import { FileText, FolderKanban, Gift, House, IndianRupee, MessageCircle, type LucideIcon } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { useWorkspaceData } from "@/data/workspace";
 import { usePortalBase } from "@/lib/portal-base";
 import { haptic, useSheet } from "./Sheet";
 import { BellMenu, ProfileMenu } from "./TopMenus";
 import { useSession } from "@/lib/session";
-import { Dock, type DockItem } from "./Dock";
+import { SideCard, SideNav } from "./SideNav";
 import { kitUi } from "@/lib/welcome";
 import { LogoMark } from "@/components/brand/LogoMark";
 import type { Activity } from "@/data/activity";
@@ -31,11 +31,19 @@ function useNav() {
   return { active: current ?? "overview", go: (id: string) => (id === "overview" ? (haptic(), close()) : open(id)) };
 }
 
-/** Desktop: the macOS-style section dock on the left edge (Dock.tsx). */
+// The side menu uses plain line icons; the phone bar keeps the glass ones.
+const sideIcon: Record<string, LucideIcon> = { overview: House, projects: FolderKanban, documents: FileText, payments: IndianRupee, messages: MessageCircle };
+
+/** Tablet and up: the labelled side menu (SideNav.tsx), under the studio's own mark. */
 export function ClientSidebar() {
   const { active, go } = useNav();
-  const items: DockItem[] = nav.map((n) => ({ id: n.id, label: n.label, icon: <GlossIcon name={n.gloss} /> }));
-  return <Dock items={items} active={active} onOpen={go} />;
+  const { client } = useWorkspaceData();
+  const studio = client.user.freelancer || "Your studio";
+  return (
+    <SideNav items={nav.map((n) => ({ id: n.id, label: n.label, Icon: sideIcon[n.id]! }))} active={active} onOpen={go} title={studio} sub="Client portal"
+      mark={<LogoMark logo={client.user.logo} name={studio} className="h-11 w-11 rounded-full text-[15px]" />}
+      card={<SideCard title="Need something?" sub={`Write to ${studio}. Replies show up here.`} Icon={MessageCircle} cta="Send a message" onClick={() => go("messages")} />} />
+  );
 }
 
 export function ClientMobileBar() {

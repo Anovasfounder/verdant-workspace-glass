@@ -1,44 +1,74 @@
 /*
- * The app frame (DESIGN_SYSTEM.md §12). Tablet and up only; phones keep their own bars.
- * The page still scrolls as a whole: .app-frame is a fixed window whose huge shadow paints
- * the band over everything outside the panel, so nothing about scrolling changes.
+ * The app frame (DESIGN_SYSTEM.md §12), matching the client page: the side menu sits on the
+ * page background, and everything else sits in one surface panel from top to bottom.
+ * Tablet and up only; phones keep their own bars. The page still scrolls as a whole:
+ * .app-frame is a fixed window whose huge shadow paints over everything outside the panel.
  */
-:root { --chrome: oklch(0.918 0.008 265); --chrome-item: oklch(1 0 0); }
-.dark { --chrome: oklch(0.238 0.012 285); --chrome-item: oklch(0.295 0.012 285); }
-.app-frame { display: none; }
+.app-frame, .app-side { display: none; }
 
 @media (min-width: 768px) {
+  :root { --side: 84px; }
+
   .app-frame {
     display: block;
     position: fixed;
-    inset: 72px 12px 12px 96px;
+    inset: 12px 12px 12px var(--side);
     z-index: 30;
     border-radius: 28px;
     border: 1px solid var(--border);
-    box-shadow: 0 0 0 200vmax var(--chrome);
+    box-shadow: 0 0 0 200vmax var(--background);
     pointer-events: none;
   }
-  /* Whatever has scrolled under the top band can't be clicked through it. */
-  .app-frame::before { content: ""; position: absolute; left: -96px; right: -12px; bottom: 100%; height: 73px; pointer-events: auto; }
+  html:root:has(.app-side) body { background: var(--surface); }
+  html:root:has(.app-side) body::before, html:root:has(.app-side) body::after { content: none; }
 
-  /* The dock and top bar: their own surfaces, on the band. */
-  html:root nav.dock-glass { left: 12px; background: var(--chrome-item); }
-  .sticky-top.frame-top { position: fixed; top: 10px; right: 12px; height: auto; margin: 0; z-index: 35; }
-  .frame-top > *, .sheet-head [data-tour="topbar"] { background-color: var(--chrome-item); }
+  .app-side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 65;
+    width: var(--side);
+    padding: 20px 12px 68px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  /* The theme switch moves to the foot of the menu. */
+  html:root:has(.app-side) .theme-toggle { top: auto; bottom: 18px; left: 9px; }
 
-  /* Sections opened from the dock: the same frame, with their own page inside the panel. */
-  .sheet-panel { left: 96px; right: 0; top: 0; bottom: 0; max-width: none; margin: 0; border-radius: 0; box-shadow: none; background: var(--chrome); }
-  .sheet-head { min-height: 72px; padding: 0 12px 8px 4px; background: transparent !important; box-shadow: none !important; cursor: default; }
+  .home-frame.sheet-scene { padding-left: calc(var(--side) + 32px); padding-top: 96px; }
+  .sticky-top.frame-top { position: fixed; top: 24px; right: 28px; height: auto; margin: 0; z-index: 35; }
+  .notch-bar { padding-left: var(--side); }
+
+  /* Sections opened from the menu: the same panel, with their own page inside it. */
+  .sheet-panel { left: var(--side); right: 0; top: 0; bottom: 0; max-width: none; margin: 0; border-radius: 0; box-shadow: none; background: var(--background); }
+  .sheet-head { min-height: 72px; margin: 12px 12px 0 0; padding: 0 16px 8px 28px; border: 1px solid var(--border); border-bottom: 0; border-radius: 28px 28px 0 0; background: var(--surface) !important; box-shadow: none !important; cursor: default; }
   .sheet-grab { display: none; }
-  .sheet-body { margin: 0 12px 12px 0; border-radius: 28px; border: 1px solid var(--border); background: var(--background); padding-top: 24px; }
+  .sheet-body { margin: 0 12px 12px 0; border: 1px solid var(--border); border-top: 0; border-radius: 0 0 28px 28px; background: var(--surface); }
   .sheet-backdrop { background: transparent; }
   /* The page behind stays still: it is the same frame, so shrinking it would only show a seam. */
   html:root.sheet-open .sheet-scene { transform: none; opacity: 1; border-radius: 0; }
 }
 
+@media (min-width: 768px) and (max-width: 1279px) {
+  .app-side { padding-inline: 10px; }
+}
+
+@media (min-width: 1280px) {
+  :root { --side: 248px; }
+  .app-side { padding-inline: 14px; }
+  .home-frame.sheet-scene { padding-top: 48px; }
+  html:root:has(.app-side) .theme-toggle { left: 20px; }
+}
+
+@media (max-height: 760px) {
+  .app-side-card { display: none; }
+}
+
 /* Lee docked on the right: the frame makes room for the pane. */
 @media (min-width: 1080px) {
-  html:has([data-lee-split]) .app-frame,
-  html:has([data-lee-split]) .sticky-top.frame-top { right: calc(12px + var(--lee-space)); }
+  html:has([data-lee-split]) .app-frame { right: calc(12px + var(--lee-space)); }
+  html:has([data-lee-split]) .sticky-top.frame-top { right: calc(28px + var(--lee-space)); }
   html:has([data-lee-split]) .sheet-panel { right: var(--lee-space); }
 }

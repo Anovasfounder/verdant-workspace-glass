@@ -24,7 +24,7 @@ const clientActions = [
 
 const rowClass = "flex min-h-10 w-full items-center gap-3 rounded-[12px] px-2.5 py-1.5 text-left text-[13px] transition-colors hover:bg-foreground/[0.06] focus-visible:bg-foreground/[0.06]";
 
-export function LeeShortcuts({ who, onNavigate }: { who: Audience; onNavigate: () => void }) {
+export function LeeShortcuts({ who, onNavigate, filter = "" }: { who: Audience; onNavigate: () => void; filter?: string }) {
   const { can } = useAccess();
   const live = usePortalLive();
   const { current, open, close } = useSheet();
@@ -47,16 +47,31 @@ export function LeeShortcuts({ who, onNavigate }: { who: Audience; onNavigate: (
     else open(sheet);
   };
 
-  if (query !== null) {
+  if (filter.trim() || query !== null) {
     const pages: SearchItem[] = sections.map(({ id, label }) => ({ id: `lee-page-${id}`, label, sub: "Page", kind: "section", sheet: id }));
-    const results = searchItems(pages, query);
+    const results = searchItems(pages, filter.trim() || query || "");
+    if (filter.trim()) {
+      const matches = actions.filter((a) => a.label.toLowerCase().includes(filter.toLowerCase().trim()));
+      if (!matches.length && !results.length) return null;
+      return (
+        <section aria-label="Suggestions">
+          <h2 className="px-2.5 py-1 text-xs font-semibold text-muted-foreground">Go to</h2>
+          {matches.map((a) => <button type="button" key={a.label} onClick={() => go(a.sheet, "form" in a ? a.form : undefined)} className={rowClass}>
+            <a.Icon size={16} />{a.label}
+          </button>)}
+          {results.map((item) => <button type="button" key={item.id} onClick={() => go(item.sheet)} className={rowClass}>
+            <ArrowUpRight size={16} />{item.label}
+          </button>)}
+        </section>
+      );
+    }
     return (
       <section aria-label="Search workspace">
         <form onSubmit={(e) => { e.preventDefault(); if (results[0]) go(results[0].sheet); }} className="mb-2 flex items-center gap-2">
           <button type="button" onClick={() => setQuery(null)} aria-label="Back to quick actions" className="gloss-btn grid h-9 w-9 shrink-0 place-items-center rounded-full"><ArrowLeft size={16} /></button>
           <label className="capsule flex h-10 min-w-0 flex-1 items-center gap-2 px-3">
             <Search size={16} className="shrink-0 text-muted-foreground" />
-            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Find a page" placeholder="Search pages" className="min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm" />
+            <input autoFocus value={query ?? ""} onChange={(e) => setQuery(e.target.value)} aria-label="Find a page" placeholder="Search pages" className="min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm" />
           </label>
         </form>
         <ul>

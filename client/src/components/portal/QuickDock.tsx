@@ -18,7 +18,7 @@ import { DeleteButton } from "./DeleteButton";
 import { QuickPayHost, quickPay } from "./QuickPayRequest";
 import { useAccess } from "./Workspace";
 
-type Tool = "meet" | "todo" | "calc" | "pay" | "ai";
+type Tool = "meet" | "todo" | "calc" | "pay";
 interface Todo { id: string; text: string; done: boolean }
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 
@@ -27,42 +27,57 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
   const accountId = session?.accountId;
   const accountKey = accountId ? `${storageKey}:account:${accountId}` : storageKey;
   const historyKey = session ? `quicklee:lee-history:v1:${JSON.stringify([session.accountId, session.userId, session.actingAs, audience])}` : "";
-  const [open, setOpen] = useState<Tool | null>(null);
+  const [open, setOpen] = useState<Tool | "ai" | "chat" | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const launcher = useRef<HTMLDivElement>(null);
   const mobileLauncher = useRef<HTMLButtonElement>(null);
-  const showLee = useCallback(() => setOpen("ai"), []);
+  const showLee = useCallback(() => setOpen((tool) => tool === "chat" ? tool : "ai"), []);
   const { current, open: openSheet } = useSheet();
   // Phones: Lee takes the whole screen (FullScreenChat) instead of a floating panel.
   const phone = useIsPhone();
   // The launcher stays visible across sheets. Auxiliary dock panels still reset on navigation.
-  useEffect(() => { setOpen((tool) => tool === "ai" ? tool : null); }, [current]);
+  useEffect(() => { setOpen((tool) => tool === "chat" || tool === "ai" ? tool : null); }, [current]);
   const collapseLee = useCallback(() => {
     setOpen(null);
     if (phone) mobileLauncher.current?.focus({ preventScroll: true });
-    else launcher.current?.querySelector<HTMLButtonElement>("[data-lee-toggle]")?.focus({ preventScroll: true });
+    else requestAnimationFrame(() => launcher.current?.querySelector<HTMLButtonElement>("[data-lee-toggle]")?.focus({ preventScroll: true }));
   }, [phone]);
   useEffect(() => {
     const reveal = () => {
       showLee();
-      if (!phone) launcher.current?.querySelector<HTMLInputElement>("[data-lee-composer] input")?.focus();
+      launcher.current?.querySelector<HTMLElement>('[aria-label="Search chats"], [data-lee-composer] textarea:not([inert] *)')?.focus();
     };
     const onKey = (e: KeyboardEvent) => {
+      if (document.documentElement.classList.contains("layer-open")) return;
+      if (e.key === "Tab" && (open === "ai" || open === "chat")) {
+        const modal = document.querySelector<HTMLElement>('.lee-pane.is-wide, [data-fullchat][aria-label="Ask Lee"]');
+        if (modal) {
+          const items = Array.from(modal.querySelectorAll<HTMLElement>('button, input, textarea, a[href]'))
+            .filter((el) => el.tabIndex >= 0 && !el.matches(":disabled") && !el.closest("[inert]") && el.getClientRects().length);
+          const index = items.findIndex((el) => el === document.activeElement);
+          if (items.length && (index < 0 || index === (e.shiftKey ? 0 : items.length - 1))) {
+            e.preventDefault();
+            items.at(e.shiftKey ? -1 : 0)?.focus();
+          }
+        }
+      }
       if (e.key === "Escape" && open) {
-        if (open === "ai") {
+        if (open === "ai" || open === "chat") {
           e.stopImmediatePropagation();
+          const dismiss = document.querySelector<HTMLButtonElement>("[data-lee-dismiss]:not([inert] *)");
+          if (dismiss) return dismiss.click();
           collapseLee();
         } else setOpen(null);
       }
       if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === "KeyL" &&
-        !document.querySelector('.modal-scrim, [aria-modal="true"]:not(.sheet-panel, [data-fullchat][aria-label="Ask Lee"])')) {
+        !document.querySelector('.modal-scrim, [aria-modal="true"]:not(.sheet-panel, .lee-pane, [data-fullchat][aria-label="Ask Lee"])')) {
         e.preventDefault();
         reveal();
       }
     };
     const onDown = (e: PointerEvent) => {
       const target = e.target as Element;
-      if (open && !root.current?.contains(target) && !launcher.current?.contains(target) && !target.closest?.('[data-fullchat][aria-label="Ask Lee"]')) setOpen(null);
+      if (open && open !== "chat" && !root.current?.contains(target) && !launcher.current?.contains(target) && !target.closest?.('[data-fullchat][aria-label="Ask Lee"]')) setOpen(null);
     };
     window.addEventListener("keydown", onKey, true);
     window.addEventListener("pointerdown", onDown, true);
@@ -75,7 +90,7 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
   // Request payment (bill extra work in one short form) for anyone who can send invoices.
   const { can } = useAccess();
   const billing = audience === "freelancer" && (can("documents") || can("money"));
-  const tools: { id: Exclude<Tool, "ai">; label: string; icon: GlossName }[] = [
+  const tools: { id: Tool; label: string; icon: GlossName }[] = [
     { id: "meet", label: "Meetings", icon: "calendar" },
     ...(billing ? [{ id: "pay" as const, label: "Request payment", icon: "wallet" as const }] : []),
     ...(audience === "freelancer" ? [
@@ -85,21 +100,23 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
   ];
   return (
     <>
-      <div ref={launcher} data-tour="lee" className="fixed bottom-20 left-1/2 z-[72] w-max -translate-x-1/2 md:bottom-6">
+      <div ref={launcher} className="contents" data-lee-open={open === "ai" || open === "chat" ? "" : undefined}
+        data-lee-split={!phone && open === "chat" ? "" : undefined}>
         {phone && (
-          <button ref={mobileLauncher} type="button" onClick={showLee} aria-expanded={open === "ai"} aria-keyshortcuts="Alt+L"
-            className="pop-glass flex min-h-12 items-center gap-2 rounded-full px-3.5 text-sm font-semibold">
-            <Lee size={25} still={open === "ai"} />
+          <button ref={mobileLauncher} data-tour="lee" type="button" onClick={showLee} aria-expanded={open === "ai" || open === "chat"} aria-keyshortcuts="Alt+L"
+            className="pop-glass fixed bottom-20 left-1/2 z-[72] flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full px-3.5 text-sm font-semibold">
+            <Lee size={25} still={open === "ai" || open === "chat"} />
             Ask Lee
           </button>
         )}
-        <AssistantPanel key={historyKey} who={audience} todoKey={accountKey} historyKey={historyKey} full={phone} open={open === "ai"} onOpen={showLee} onClose={collapseLee} />
+        <AssistantPanel key={historyKey} who={audience} todoKey={accountKey} historyKey={historyKey} full={phone} open={open === "ai" || open === "chat"}
+          chatting={open === "chat"} onChat={() => setOpen("chat")} onOpen={showLee} onClose={collapseLee} />
       </div>
       <div ref={root} className="quick-dock fixed bottom-[8.5rem] right-3 z-40 flex flex-col items-end gap-3 sm:right-6 md:bottom-8 md:flex-row md:items-end">
         {/* Slide only, no scale: scaling a parent of the blurred glass makes the browser draw the
             page behind it unblurred and enlarged for a frame. */}
         <AnimatePresence mode="wait">
-          {open && open !== "ai" && (
+          {open && open !== "ai" && open !== "chat" && (
             <motion.div key={open} initial="hidden" animate="shown" exit="hidden" variants={{ hidden: { y: 14, transition: { duration: 0.15 } }, shown: { y: 0, transition: spring } }}>
               {open === "meet" ? <MeetingsPanel onClose={() => setOpen(null)} /> : open === "todo" ? <TodoPanel key={accountKey} storageKey={accountKey} onClose={() => setOpen(null)} /> : open === "calc" ? <CalcPanel onClose={() => setOpen(null)} /> : null}
             </motion.div>

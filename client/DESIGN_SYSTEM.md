@@ -280,7 +280,7 @@ The thread is the product. It should read like a professional messenger, not a f
 
 ## 12. Layout
 
-- **App frame** (`AppFrame.tsx` + `frame.css`, tablet and up): the dock and the top bar (search, new, notifications, profile) sit on their own band (`--chrome`); the page sits in a panel with 28px corners, 12px from the right and bottom edges. Sections opened from the dock use the same frame. Phones are unchanged.
+- **App frame** (`AppFrame.tsx` + `frame.css` + `SideNav.tsx`, tablet and up), matching the client page: a labelled side menu on the page background (icons only from 768 to 1279px), and one `--surface` panel with 28px corners, 12px from the edges, holding the page and the top bar. Phones are unchanged.
 - **Page frame:** sections sit in the sheet with fluid side padding, content capped at 1760px. Home pages cap at 1960px.
 - **Grids:** 12 columns; preferred splits 7/5 and 8/4 (asymmetry, Fukinsei). 3-up for equal items. `gap-g` between cards. Single-column mobile grids use `grid-cols-[minmax(0,1fr)]`.
 - **Headers:** every section starts with `SectionHead`. The page title sits at the same height on every section.
@@ -369,18 +369,18 @@ Quicklee's mark is **Lee**, a pixel squirrel, and a custom pixel wordmark. The c
 
 | Mood | Looks like | Means | Used in |
 |---|---|---|---|
-| `idle` | Gaze up-right (the logo), blinks, tail flicks | Ready | Lockup, quick dock button, settled answers |
-| `hello` | Tail wave, ear twitch, small hop | First contact, "I can help" | Assistant empty state, "try one of these" answers |
-| `dash` | Leans in, bobs, speed lines | Loading, or Lee Quick working | Boot loader, Coming soon, Quick answers in progress, "Plan my day" |
-| `thinking` | Pupils glance left and right, three dots | Lee Deep working | Deep answers in progress |
-| `searching` | Pupils sweep low, sniffs | Looking something up | Reserved for search results (not used yet) |
+| `idle` | Blinks, flicks tail and follows the pointer in chat | Ready | Lockup, centered launcher, chat header |
+| `hello` | Tail wave, ear twitch, small hop | First contact | Hovering over Lee, greetings |
+| `dash` | Leans in, bobs, speed lines | Loading | Boot loader, Coming soon |
+| `thinking` | Pupils glance left and right, three dots | Preparing a reply | While awaiting a response |
+| `searching` | Pupils sweep low, sniffs | Looking something up | Typing in the composer |
 | `done` | ^ ^ eyes, one hop, sparkles | Answer ready, task complete | Default mood of a finished answer |
-| `celebrate` | Jumps, confetti pixels | A real win (goal hit, action taken) | Assistant card action pressed, "How's this month?" |
+| `celebrate` | Jumps, confetti pixels | Happy reaction | Petting Lee, completing an action |
 | `snoozing` | Closed eyes, breathing, Zz | Nothing happening for a while | Assistant idle for 60s (any input wakes him) |
 | `oops` | Pupils down, sweat drop, small shake | Couldn't do it | Answers Lee can't give |
 
 Rules:
-- **One moving Lee per view.** Repeated copies (older chat answers) take `still`. The newest answer shows its mood for about 3s and then settles to `idle`.
+- **One moving Lee per view.** Quick actions open above the centered bar. On send, Lee moves to the center of the chat header and shows the reply mood for about two seconds. The menu opens searchable history. Wide screens share space with the workspace, tablets overlay the panel and phones use the full screen.
 - **Sizes:** 24px minimum (BRAND.md). In a control he uses the normal control style (`gloss-btn`, `ink-ball` when active), like the icons beside him. Below 24px, use the app icon.
 - **Keep him clean.** Below 48px Lee is drawn flat (crisp pixels) automatically; at 48px and up he gets the subtle gloss (`GlossDefs`: rounded pixels, top-left light, pupil catch-lights). `flat` overrides. No glow, outline, shadow or tile behind him: he sits directly on the surface, like a terminal mascot.
 - **Motion stays pixel-true:** every animation is stepped (`steps(1)`), moves by whole or half cells, and uses only transform and opacity. No rotation. Stepping also keeps the gloss filter cheap: it only redraws when a pose changes. Reduced motion and open sheets/layers stop the loops.

@@ -39,7 +39,7 @@ export default function Home() {
         <ViewingAsBanner />
         <QuickDock storageKey="freelancer-todo" />
         <Tour page="home" />
-        <SheetScene className="home-frame px-4 pb-36 pt-[80px] sm:px-6 md:pb-[max(6rem,var(--section))] md:pl-[128px] md:pr-[100px] min-[1800px]:pl-[152px] min-[1800px]:pr-[124px] md:!pt-[104px]">
+        <SheetScene className="home-frame px-4 pb-36 pt-[80px] sm:px-6 md:pb-[max(6rem,var(--section))] md:pl-[128px] md:pr-[100px] min-[1800px]:pl-[152px] min-[1800px]:pr-[124px]">
           <div className="mx-auto w-full max-w-[1960px]">
           <HomeBody />
           </div>

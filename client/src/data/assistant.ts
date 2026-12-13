@@ -135,6 +135,9 @@ function clientReply(q: string, { data }: AiContext): AiReply {
 }
 
 export function aiReply(question: string, who: Audience, ctx: AiContext): AiReply {
-  const q = question.toLowerCase();
+  const q = question.trim().toLowerCase();
+  if (/^(hi|hey|hello)(\s+lee)?[!.?\s]*$/.test(q)) {
+    return { tag: "Lee", mood: "hello", text: aiGreeting(who, ctx.name), prompts: aiPrompts(who, ctx.data) };
+  }
   return who === "client" ? clientReply(q, ctx) : freelancerReply(q, ctx);
 }

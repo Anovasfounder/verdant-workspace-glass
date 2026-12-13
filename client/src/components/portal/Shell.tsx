@@ -1,12 +1,13 @@
 import { animate, motion, useMotionValue, useReducedMotion } from "framer-motion";
 import { useState } from "react";
-import { Bell, BellRing, FilePlus2, FolderKanban, LayoutGrid, Plus, Receipt, RotateCw, UserPlus, Wallet } from "lucide-react";
+import { Bell, BellRing, Briefcase, FilePlus2, FileText, FolderKanban, House, IndianRupee, LayoutGrid, Megaphone, MessageCircle, Plus, Receipt, RotateCw, TrendingUp, UserPlus, Users, Wallet, Wand2, type LucideIcon } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { roles, type SectionId } from "@/data/team";
 import { useWorkspaceData } from "@/data/workspace";
 import { haptic, useSheet } from "./Sheet";
 import { Pop } from "./Pop";
-import { Dock, type DockItem } from "./Dock";
+import { SideCard, SideNav } from "./SideNav";
+import { quickPay } from "./QuickPayRequest";
 import { BellMenu, NewMenu, ProfileMenu, SearchMenu } from "./TopMenus";
 import { useAccess } from "./Workspace";
 import { useSignedInMember } from "@/lib/session";
@@ -47,14 +48,24 @@ function useNav() {
   return { active: current ?? "home", go };
 }
 
-/** Desktop: the macOS-style section dock on the left edge (Dock.tsx). */
+// The side menu uses plain line icons; the phone bar keeps the glass ones.
+const sideIcon: Record<string, LucideIcon> = { home: House, projects: FolderKanban, leads: TrendingUp, chats: MessageCircle, marketing: Megaphone, clients: Briefcase, documents: FileText, money: IndianRupee, tools: Wand2, team: Users };
+
+/** Tablet and up: the labelled side menu (SideNav.tsx). */
 export function Sidebar() {
   const { active, go } = useNav();
-  const items: DockItem[] = useVisibleNav().map((n) => ({
-    id: n.id, label: n.label,
-    icon: <GlossIcon name={n.gloss} />,
-  }));
-  return <Dock items={items} active={active} onOpen={go} />;
+  const { session, can } = useAccess();
+  const me = useSignedInMember();
+  const items = useVisibleNav().map((n) => ({ id: n.id, label: n.label, Icon: sideIcon[n.id] ?? LayoutGrid }));
+  const studio = session?.workspace ?? "Workspace";
+  return (
+    <SideNav items={items} active={active} onOpen={go} title={studio}
+      sub={session?.kind === "agency" ? (me ? roles[me.role].label : "Agency") : "Freelancer"}
+      mark={<span aria-hidden className="metal grid h-11 w-11 shrink-0 place-items-center rounded-full font-semibold text-foreground/80">{(studio.trim()[0] ?? "Q").toUpperCase()}</span>}
+      card={can("documents") || can("money")
+        ? <SideCard title="Extra work?" sub="Bill a client in one step. They pay from their portal." Icon={IndianRupee} cta="Request a payment" onClick={() => quickPay.open()} />
+        : undefined} />
+  );
 }
 
 /** Phone tab bar: four favourites plus a "More" grid of every section, like an app library. */
