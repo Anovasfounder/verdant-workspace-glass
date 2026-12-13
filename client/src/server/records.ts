@@ -63,7 +63,7 @@ const shapes = {
       .array(z.object({ heading: z.string().max(200), items: z.array(z.string().max(2000)).max(100) }))
       .max(30)
       .optional(),
-    template: z.enum(["modern", "classic", "bold"]).optional(),
+    template: z.enum(["modern", "corporate", "executive", "classic", "bold"]).optional(),
     billTo: z
       .object({ email: z.string().max(320), address: z.string().max(1000), gstin: z.string().max(20) })
       .partial()

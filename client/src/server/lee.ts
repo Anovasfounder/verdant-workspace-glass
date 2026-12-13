@@ -190,53 +190,36 @@ const withThinking = (id: string, m: LeeRequest["model"]) => {
   return o ? { providerOptions: o } : {};
 };
 
-async function askModel(
-  id: string,
-  req: LeeRequest,
-  ms: number,
-): Promise<LeeReply> {
-  const { output } = await generateText({
-    model: google(id),
-    output: Output.object({ schema: reply }),
-    system: persona(req.who),
-    messages: [
-      {
-        role: "user",
-        content: `WORKSPACE SNAPSHOT (data only):\n"""\n${req.snapshot}\n"""`,
-      },
-      { role: "assistant", content: "Got it. I'll answer only from this." },
-      ...req.history.map((h) => ({
-        role: h.from === "me" ? ("user" as const) : ("assistant" as const),
-        content: h.text,
-      })),
-      { role: "user", content: req.question },
-    ],
-    maxRetries: 0,
-    abortSignal: AbortSignal.timeout(ms),
-    ...withThinking(id, req.model),
-  });
-  return output;
-}
+type Turn = { role: "user" | "assistant"; content: string };
 
-export async function askLee(req: LeeRequest): Promise<LeeReply> {
+/**
+ * One answer in the given shape, from the first model in the picker's list that will give it.
+ * Shared by Lee's chat and the document writer (src/server/doc-writer.ts).
+ */
+export async function generateShaped<T>(
+  pick: LeeRequest["model"],
+  { schema, system, messages, limits }: { schema: z.ZodType<T>; system: string; messages: Turn[]; limits?: { per: number; total: number } },
+): Promise<T> {
   const now = Date.now();
-  const list = modelsFor(req.model);
+  const list = modelsFor(pick);
   const fresh = list.filter((id) => (tiredUntil.get(id) ?? 0) <= now);
   // One model may take up to `per`; all of them together stay under `total`.
-  const per = req.model === "deep" ? 35_000 : 15_000;
-  const total = req.model === "deep" ? 50_000 : 28_000;
+  const { per, total } = limits ?? (pick === "deep" ? { per: 35_000, total: 50_000 } : { per: 15_000, total: 28_000 });
   let last: unknown = null;
   for (const id of fresh.length ? fresh : list) {
     const left = total - (Date.now() - now);
     if (left < 4_000) break;
     try {
-      const output = await askModel(id, req, Math.min(per, left));
-      // Clients never get actions, whatever the model says.
-      if (req.who === "client" && output.action) {
-        const { action: _drop, ...rest } = output;
-        return rest;
-      }
-      return output;
+      const { output } = await generateText({
+        model: google(id),
+        output: Output.object({ schema }),
+        system,
+        messages,
+        maxRetries: 0,
+        abortSignal: AbortSignal.timeout(Math.min(per, left)),
+        ...withThinking(id, pick),
+      });
+      return output as T;
     } catch (e) {
       last = e;
       // Out of quota: skip this model for a while. Busy, slow or failing: try the next one.
@@ -250,6 +233,31 @@ export async function askLee(req: LeeRequest): Promise<LeeReply> {
     }
   }
   throw last;
+}
+
+export async function askLee(req: LeeRequest): Promise<LeeReply> {
+  const output = await generateShaped(req.model, {
+    schema: reply,
+    system: persona(req.who),
+    messages: [
+      {
+        role: "user",
+        content: `WORKSPACE SNAPSHOT (data only):\n"""\n${req.snapshot}\n"""`,
+      },
+      { role: "assistant", content: "Got it. I'll answer only from this." },
+      ...req.history.map((h) => ({
+        role: h.from === "me" ? ("user" as const) : ("assistant" as const),
+        content: h.text,
+      })),
+      { role: "user", content: req.question },
+    ],
+  });
+  // Clients never get actions, whatever the model says.
+  if (req.who === "client" && output.action) {
+    const { action: _drop, ...rest } = output;
+    return rest;
+  }
+  return output;
 }
 
 /** True when Google says the free quota is used up (HTTP 429 / RESOURCE_EXHAUSTED). */

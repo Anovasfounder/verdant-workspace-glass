@@ -4,7 +4,7 @@
 // payments; the client reads, signs (only when the document needs a signature), asks for
 // changes, declines or pays. Every action goes through the shared paper trail (pipeline-store).
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Ban, Bell, Check, CopyPlus, Download, FileSignature, Link2, Mail, MessageCircle, PenLine, Plus, Send, Wallet, X } from "lucide-react";
 import "./paper.css";
@@ -12,12 +12,13 @@ import type { PayMethod } from "@/data/money";
 import { Lee } from "@/components/brand/Brand";
 import {
   ago, clientAction, docLabel, leeInsight, leeReminder, overdueDays, packFor, payVia, shortDate, signedKind, totals,
-  type PDoc, type PayVia, type PSection, type PStage,
+  type PDoc, type PayVia, type PSection, type PStage, type PTemplate,
 } from "@/data/pipeline";
 import { docOpener, pipe, pipelineStore, toast, useNow, usePipeline } from "@/lib/pipeline-store";
 import { usePortalBase } from "@/lib/portal-base";
 import { navigateSheet } from "@/lib/navigate-sheet";
 import { clientsStore, methodsStore } from "@/lib/session";
+import { useDocBrand } from "@/lib/doc-brand";
 import { Layer, SlideToAct } from "./Widgets";
 import { haptic } from "./Sheet";
 
@@ -25,14 +26,29 @@ const claimVia = { upi: "UPI", bank: "bank transfer", netbanking: "net banking",
 const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 const spring = { type: "spring", stiffness: 380, damping: 32 } as const;
 
-/** Opens the browser's print dialog with only the paper on it ("Save as PDF"). */
+/**
+ * "Save as PDF": copies the paper on screen (the open viewer's, else the page's) into a box of
+ * its own directly under <body> and prints only that, so long documents run onto more pages.
+ * Printing it in place clipped them to one screen inside scrolling and animated containers.
+ */
 export function printDoc() {
+  const paper = document.querySelector<HTMLElement>('[aria-modal="true"] .doc-paper') ?? document.querySelector<HTMLElement>(".doc-paper");
+  if (!paper) return;
+  document.querySelector(".print-root")?.remove();
+  const root = document.createElement("div");
+  root.className = "print-root";
+  const copy = paper.cloneNode(true) as HTMLElement;
+  // cloneNode keeps the starting value of a field, not what was typed since.
+  const typed = paper.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea");
+  copy.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea").forEach((x, i) => { x.value = typed[i]!.value; });
+  root.append(copy);
+  document.body.append(root);
   const html = document.documentElement;
+  const title = document.title;
+  document.title = paper.dataset["file"] || title; // the suggested file name
   html.classList.add("print-doc");
-  const done = () => { html.classList.remove("print-doc"); window.removeEventListener("afterprint", done); };
-  window.addEventListener("afterprint", done);
+  window.addEventListener("afterprint", () => { html.classList.remove("print-doc"); document.title = title; root.remove(); }, { once: true });
   window.print();
-  setTimeout(done, 1500);
 }
 
 const stampFor: Partial<Record<PStage, string>> = { paid: "Paid", signed: "Signed", void: "Cancelled", declined: "Declined", draft: "Draft", changes: "Changes asked" };
@@ -75,7 +91,8 @@ function payLine(d: PDoc, all: PayMethod[]) {
 const showsLines = (d: PDoc) => d.kind === "invoice" || d.kind === "receipt" || d.lines.length > 0;
 
 /** Sections as headed lists. While editing, each section is a heading and one item per line. */
-function Sections({ d, editing, serif }: { d: PDoc; editing: boolean; serif: boolean }) {
+function Sections({ d, editing, look }: { d: PDoc; editing: boolean; look: PTemplate }) {
+  const serif = look === "classic";
   const list = d.sections ?? [];
   if (!list.length && !editing) return null;
   const set = (next: PSection[]) => pipe.edit(d.id, { sections: next });
@@ -90,9 +107,11 @@ function Sections({ d, editing, serif }: { d: PDoc; editing: boolean; serif: boo
           <textarea aria-label={`${x.heading} items`} rows={Math.max(2, x.items.length + 1)} value={x.items.join("\n")} onChange={(e) => set(list.map((y, j) => (j === i ? { ...y, items: e.target.value.split("\n") } : y)))} className="doc-input resize-y text-[12.5px] leading-relaxed" />
         </div>
       ) : (
-        <section key={i}>
-          <p className={serif ? "doc-serif text-[15px] font-semibold" : "doc-muted text-[10.5px] font-semibold uppercase tracking-wider"}>{x.heading}</p>
-          <ul className="mt-1.5 space-y-1 text-[12.5px] leading-relaxed">{x.items.filter((it) => it.trim()).map((it, k) => <li key={k} className="flex gap-2"><span aria-hidden className="doc-muted">–</span><span>{it}</span></li>)}</ul>
+        <section key={i} className={look === "executive" ? "doc-rule grid gap-x-5 gap-y-1.5 border-t pt-4 sm:grid-cols-[130px_minmax(0,1fr)]" : ""}>
+          <p className={`doc-head ${serif ? "doc-serif text-[15px] font-semibold" : look === "corporate" ? "text-[13px] font-semibold" : look === "executive" ? "doc-accent text-[10.5px] font-semibold uppercase tracking-[0.14em]" : "doc-muted text-[10.5px] font-semibold uppercase tracking-wider"}`}>
+            {look === "corporate" && <span className="doc-accent mr-2 tabular-nums">{String(i + 1).padStart(2, "0")}</span>}{x.heading}
+          </p>
+          <ul className={`space-y-1 text-[12.5px] leading-relaxed ${look === "executive" ? "" : "mt-1.5"} ${look === "corporate" ? "pl-[26px]" : ""}`}>{x.items.filter((it) => it.trim()).map((it, k) => <li key={k} className="flex gap-2"><span aria-hidden className="doc-muted">–</span><span>{it}</span></li>)}</ul>
         </section>
       ))}
       {editing && <button type="button" onClick={() => set([...list, { heading: "New section", items: [] }])} className="doc-noprint flex items-center gap-1 text-[12px] font-medium text-[oklch(0.5_0.15_150)]"><Plus className="h-3.5 w-3.5" />Add a section</button>}
@@ -105,6 +124,11 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
   const invoiceMethods = methodsStore.use();
   const stamp = stampFor[d.stage];
   const look = d.template ?? "modern";
+  const brand = useDocBrand();
+  const logo = brand.logo
+    ? <img src={brand.logo} alt="" className="h-10 w-10 shrink-0 rounded-[8px] object-contain" />
+    : null;
+  const studioName = studio || "Your studio";
   const serif = look === "classic";
   const label = docLabel(d);
   const setLine = (id: string, patch: { label?: string; amount?: number }) => pipe.edit(d.id, { lines: d.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) });
@@ -112,11 +136,12 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
   const title = editing ? <input aria-label="Title" value={d.title} onChange={(e) => pipe.edit(d.id, { title: e.target.value })} className={`doc-input doc-serif text-[24px] ${look === "bold" ? "doc-input-dark" : ""}`} />
     : <h2 className={`doc-serif text-[26px] leading-tight sm:text-[30px] ${look === "classic" ? "text-center" : ""}`}>{d.title}</h2>;
   return (
-    <article className={`doc-paper doc-${look} mx-auto w-full max-w-[620px] px-6 pb-12 pt-7 sm:px-10 sm:pt-9`}>
+    <article data-file={`${d.number} ${d.client}`} style={brand.accent ? ({ "--doc-accent": brand.accent } as CSSProperties) : undefined}
+      className={`doc-paper doc-${look} mx-auto w-full max-w-[620px] px-6 pb-12 pt-7 sm:px-10 sm:pt-9`}>
       {look === "bold" ? (
         <header className="doc-band -mx-6 -mt-7 px-6 pb-7 pt-7 sm:-mx-10 sm:-mt-9 sm:px-10 sm:pt-9">
           <div className="flex items-start justify-between gap-4">
-            <p className="text-[14px] font-semibold tracking-tight">{studio || "Your studio"}</p>
+            <div className="flex items-center gap-2.5">{logo}<p className="text-[14px] font-semibold tracking-tight">{studioName}</p></div>
             <p className="text-right text-[11.5px] tabular-nums opacity-70">{meta}</p>
           </div>
           <p className="mt-8 text-[11px] font-semibold uppercase tracking-[0.18em] opacity-70">{label}</p>
@@ -124,15 +149,29 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
         </header>
       ) : look === "classic" ? (
         <header className="text-center">
-          <p className="doc-serif text-[22px] tracking-tight">{studio || "Your studio"}</p>
+          {logo && <div className="mb-2 flex justify-center">{logo}</div>}
+          <p className="doc-serif text-[22px] tracking-tight">{studioName}</p>
           <div className="doc-double mx-auto mt-3" />
           <p className="mt-3 text-[10.5px] font-semibold uppercase tracking-[0.22em]">{label}</p>
           <p className="doc-muted text-[11.5px] tabular-nums">{meta}</p>
         </header>
+      ) : look === "corporate" ? (
+        <header>
+          <div className="doc-bar -mx-6 -mt-7 mb-7 h-2 sm:-mx-10 sm:-mt-9 sm:mb-9" />
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3">{logo}<p className="text-[16px] font-semibold tracking-tight">{studioName}</p></div>
+            <div className="text-right"><p className="doc-accent text-[17px] font-bold uppercase leading-tight tracking-[0.06em]">{label}</p><p className="doc-muted mt-0.5 text-[11.5px] tabular-nums">{meta}</p></div>
+          </div>
+        </header>
+      ) : look === "executive" ? (
+        <header className="doc-exec-head flex items-center justify-between gap-4 py-4">
+          <div className="flex min-w-0 items-center gap-3">{logo}<p className="doc-serif text-[19px] tracking-tight">{studioName}</p></div>
+          <div className="text-right"><p className="text-[10.5px] font-semibold uppercase tracking-[0.2em]">{label}</p><p className="doc-muted text-[11.5px] tabular-nums">{meta}</p></div>
+        </header>
       ) : (
         <header className="flex items-start justify-between gap-4">
-          <div><p className="text-[15px] font-semibold tracking-tight">{studio || "Your studio"}</p></div>
-          <div className="text-right"><p className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[oklch(0.52_0.15_150)]">{label}</p><p className="doc-muted text-[11.5px] tabular-nums">{meta}</p></div>
+          <div className="flex min-w-0 items-center gap-2.5">{logo}<p className="text-[15px] font-semibold tracking-tight">{studioName}</p></div>
+          <div className="text-right"><p className="doc-accent text-[10.5px] font-semibold uppercase tracking-[0.14em]">{label}</p><p className="doc-muted text-[11.5px] tabular-nums">{meta}</p></div>
         </header>
       )}
 
@@ -153,11 +192,11 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
         : d.intro ? <p className="doc-serif mt-4 whitespace-pre-line text-[14px] leading-relaxed">{d.intro}</p>
         : d.kind === "nda" ? <p className="doc-serif mt-4 text-[14px] leading-relaxed">This agreement keeps the business information that {studio || "the studio"} and {d.client} share while working together private.</p> : null}
 
-      <Sections d={d} editing={editing} serif={serif} />
+      <Sections d={d} editing={editing} look={look} />
 
       {(showsLines(d) || (editing && d.kind !== "nda")) && (
         <table className={`mt-6 w-full text-[13px] ${serif ? "doc-serif" : ""}`}>
-          <thead><tr className={`doc-muted text-left text-[10.5px] uppercase tracking-wider ${look === "bold" ? "doc-thead-bold" : "doc-rule border-b"}`}><th className={`pb-2 font-medium ${look === "bold" ? "pl-2 pt-2" : ""}`}>{d.kind === "proposal" && !d.tool ? "Phase" : "Item"}</th><th className={`pb-2 text-right font-medium ${look === "bold" ? "pr-2 pt-2" : ""}`}>Amount</th></tr></thead>
+          <thead><tr className={`text-left text-[10.5px] uppercase tracking-wider ${look === "corporate" ? "doc-thead-fill" : look === "bold" ? "doc-muted doc-thead-bold" : "doc-muted doc-rule border-b"}`}><th className={`pb-2 font-medium ${look === "bold" || look === "corporate" ? "pl-2 pt-2" : ""}`}>{d.kind === "proposal" && !d.tool ? "Phase" : "Item"}</th><th className={`pb-2 text-right font-medium ${look === "bold" || look === "corporate" ? "pr-2 pt-2" : ""}`}>Amount</th></tr></thead>
           <tbody>
             {d.lines.map((l) => (
               <tr key={l.id} className="doc-rule border-b">
@@ -174,19 +213,19 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
           <tfoot className="text-[12.5px]">
             <tr><td className="doc-muted pt-3">Subtotal</td><td className="pt-3 text-right tabular-nums">{inr(t.sub)}</td></tr>
             <tr><td className="doc-muted">{editing ? <label className="flex items-center gap-2"><input type="checkbox" checked={d.gstRate > 0} onChange={(e) => pipe.edit(d.id, { gstRate: e.target.checked ? 0.18 : 0 })} />GST 18%</label> : `GST ${Math.round(d.gstRate * 100)}%`}</td><td className="text-right tabular-nums">{inr(t.gst)}</td></tr>
-            <tr className={`text-[16px] font-semibold ${look === "bold" ? "doc-total-bold" : ""}`}><td className={look === "bold" ? "py-2 pl-2" : "pt-2"}>{d.kind === "receipt" ? "Paid" : "Total"}</td><td className={`text-right tabular-nums ${look === "bold" ? "py-2 pr-2" : "pt-2"}`}>{inr(t.total)}</td></tr>
+            <tr className={`text-[16px] font-semibold ${look === "bold" ? "doc-total-bold" : look === "corporate" ? "doc-total-fill" : look === "executive" ? "doc-total-line" : ""}`}><td className={look === "bold" || look === "corporate" ? "py-2 pl-2" : "pt-2"}>{d.kind === "receipt" ? "Paid" : "Total"}</td><td className={`text-right tabular-nums ${look === "bold" || look === "corporate" ? "py-2 pr-2" : "pt-2"}`}>{inr(t.total)}</td></tr>
           </tfoot>
         </table>
       )}
 
       {d.terms.length > 0 && (
-        <section className="mt-7"><p className={serif ? "doc-serif text-[15px] font-semibold" : "doc-muted text-[10.5px] uppercase tracking-wider"}>Terms</p>
+        <section className="mt-7"><p className={`doc-head ${serif ? "doc-serif text-[15px] font-semibold" : look === "corporate" || look === "executive" ? "doc-accent text-[10.5px] font-semibold uppercase tracking-[0.14em]" : "doc-muted text-[10.5px] uppercase tracking-wider"}`}>Terms</p>
           <ol className="mt-2 list-decimal space-y-1 pl-4 text-[12px] leading-relaxed">{d.terms.map((x) => <li key={x}>{x}</li>)}</ol>
         </section>
       )}
 
       {d.needsSignature ? (
-        <section className="mt-9 grid grid-cols-2 gap-6 text-[11.5px]">
+        <section className="doc-keep mt-9 grid grid-cols-2 gap-6 text-[11.5px]">
           <div><p className="doc-script text-[24px] leading-none">{studio.split(" ")[0] || "Studio"}</p><p className="doc-rule mt-1 border-t pt-1.5 doc-muted">For {studio || "the studio"}</p></div>
           <div>{d.signedBy ? <><p className="doc-script text-[24px] leading-none text-[oklch(0.35_0.1_250)]">{d.signedBy.replace(" (offline)", "")}</p><p className="doc-rule mt-1 border-t pt-1.5 doc-muted">Signed {d.signedAt ? shortDate(d.signedAt) : ""}{d.signedBy.includes("offline") ? " · on paper" : " · e-signed"}</p></>
             : <><p className="flex h-6 items-end gap-1 text-[11px] text-[oklch(0.6_0.15_60)]"><PenLine className="h-3.5 w-3.5" />Signature needed</p><p className="doc-rule mt-1 border-t border-dashed pt-1.5 doc-muted">For {d.client}</p></>}</div>

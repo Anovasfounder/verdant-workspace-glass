@@ -45,14 +45,14 @@ export const docTools: DocTool[] = [
 ];
 export const toolById = (id: string) => docTools.find((t) => t.id === id);
 
-/* ---------- the three layouts ---------- */
+/* ---------- the three styles ---------- */
+// "classic" and "bold" are retired from the picker; documents already saved with them still render.
 export interface DocTemplate { id: PTemplate; name: string; note: string }
 export const docTemplates: DocTemplate[] = [
-  { id: "modern", name: "Modern", note: "Clean type, green accents" },
-  { id: "classic", name: "Classic", note: "Serif letterhead, formal" },
-  { id: "bold", name: "Bold", note: "Dark header, big title" },
+  { id: "corporate", name: "Corporate", note: "Colour rule, numbered sections" },
+  { id: "executive", name: "Executive", note: "Headings in a margin, formal" },
+  { id: "modern", name: "Modern", note: "Clean and light" },
 ];
-
 /* ---------- starting content ---------- */
 
 /** Who the document is for, from a client record or a lead. */

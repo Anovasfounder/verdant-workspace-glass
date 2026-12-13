@@ -3,6 +3,7 @@ import { ImagePlus, Loader2, } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import { brandAction, saveBrandAction, type Brand } from "@/app/actions/brand";
 import { useSession } from "@/lib/session";
+import { setDocLogo } from "@/lib/doc-brand";
 import { usesServerData } from "@/lib/store";
 import { InkBtn, Label, fieldCls } from "./Forms";
 import { haptic } from "./Sheet";
@@ -57,6 +58,7 @@ export function Branding({ onToast }: { onToast: (m: string) => void }) {
     if (!r.ok) { setError(r.message); return; }
     haptic(14);
     setBrand(r.data); setName(r.data.name || r.data.studio); setLogo(r.data.logo);
+    setDocLogo(r.data.logo);
     onToast("Branding saved · clients see it next time their portal loads");
   };
 

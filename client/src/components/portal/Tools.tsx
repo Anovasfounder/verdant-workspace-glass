@@ -1,13 +1,15 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowLeft, ArrowDown, ArrowUp, BadgeCheck, Bell, Calculator, Check, ChevronRight, ClipboardList, Copy, FileSignature, GitPullRequest,
+  ArrowLeft, ArrowDown, ArrowUp, BadgeCheck, Bell, Calculator, Check, ChevronRight, ClipboardList, Copy, Download, FileSignature, GitPullRequest,
   ListChecks, Lock, Mail, MessageCircle, Package, Plus, Presentation, Receipt, Repeat, Wand2,
 } from "lucide-react";
 import { SectionHead, Segmented, Widget } from "./Widgets";
 import { GhostBtn, InkBtn, Label, Chips, ToggleRow, areaCls, fieldCls } from "./Forms";
 import { reveal, tabSwap } from "./reveal";
-import { Paper, stageLabel } from "./DocPaper";
+import { Paper, printDoc, stageLabel } from "./DocPaper";
+import { AiWriter } from "./AiWriter";
+import { docFacts, isWriterTool } from "@/data/doc-writer";
 import { PayOptions, useInvoiceMethods } from "./FreelancerDocuments";
 import { clientsStore, projectsStore, useSession } from "@/lib/session";
 import { docOpener, pipe, pipelineStore, toast, useNow, usePipeline } from "@/lib/pipeline-store";
@@ -213,26 +215,6 @@ function SectionsEditor({ value, onChange }: { value: PSection[]; onChange: (s: 
   );
 }
 
-/** A small, accurate sketch of each layout (paper colours, not theme colours, so it reads in dark mode too). */
-const ink = (a: number) => ({ background: `oklch(0.22 0.012 60 / ${a})` });
-function TemplateThumb({ id }: { id: PTemplate }) {
-  const bar = (w: string, a = 0.16) => <div className="h-1 rounded-full" style={{ width: w, ...ink(a) }} />;
-  return (
-    <div className="aspect-[3/4] overflow-hidden rounded-[8px] bg-[oklch(0.985_0.006_85)] shadow-[0_0_0_1px_oklch(0.2_0_0/0.08)]">
-      {id === "bold" && <div className="space-y-1.5 p-2.5 pb-3" style={ink(1)}><div className="h-1 w-1/3 rounded-full bg-white/60" /><div className="pt-2" /><div className="h-2 w-3/4 rounded-full bg-white/90" /></div>}
-      <div className={`space-y-1.5 p-2.5 ${id === "classic" ? "flex flex-col items-center" : ""}`}>
-        {id === "modern" && <div className="flex justify-between"><div className="h-1.5 w-1/3 rounded-full" style={ink(0.7)} /><div className="h-1 w-1/4 rounded-full bg-[oklch(0.6_0.15_150)]" /></div>}
-        {id === "classic" && <><div className="h-1.5 w-1/2 rounded-full" style={ink(0.7)} /><div className="h-[3px] w-1/4 border-y" style={{ borderColor: "oklch(0.22 0.012 60 / 0.5)" }} /><div className="h-1 w-1/4 rounded-full" style={ink(0.35)} /></>}
-        {id !== "bold" && <div className="pt-1.5" />}
-        {id !== "bold" && <div className={`h-2 rounded-full ${id === "classic" ? "w-2/3" : "w-3/4"}`} style={ink(0.8)} />}
-        <div className="w-full space-y-1.5 pt-1">{bar("100%")}{bar("85%")}{bar("70%")}</div>
-        <div className="w-full space-y-1 pt-1.5">{bar("100%", 0.09)}{bar("100%", 0.09)}</div>
-        <div className="ml-auto mt-1 h-2 w-1/3 rounded-full" style={ink(id === "bold" ? 1 : 0.55)} />
-      </div>
-    </div>
-  );
-}
-
 /* ---------- who the document is for ---------- */
 
 const clientParty = (c: ClientProfile): Party => {
@@ -274,7 +256,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
   const seed = () => seedDraft(tool, { party, project, lead: lead ?? null, studio });
   const [draft, setDraft] = useState<ToolDraft>(seed);
   const [plan, setPlan] = useState<RetainerPlan>(() => defaultRetainer(project));
-  const [template, setTemplate] = useState<PTemplate>("modern");
+  const [template, setTemplate] = useState<PTemplate>("corporate");
   const [payTo, setPayTo] = useState<string[] | null>(null);
   const [view, setView] = useState<"edit" | "preview">("edit");
   const [tried, setTried] = useState(false);
@@ -415,13 +397,14 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
     : { text: "Edit anything and it saves as a draft", tone: "muted" };
 
   const bar = (
-    <div className="flex items-center gap-2">
-      <p role="status" aria-live="polite" className={`type-footnote flex min-w-0 flex-1 items-center gap-1.5 ${status.tone === "bad" ? "text-destructive" : "text-muted-foreground"}`}>
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <p role="status" aria-live="polite" className={`type-footnote flex min-w-0 flex-1 basis-full items-center gap-1.5 sm:basis-0 ${status.tone === "bad" ? "text-destructive" : "text-muted-foreground"}`}>
         {status.tone === "ok" && <Check className="h-3.5 w-3.5 shrink-0 text-[oklch(0.6_0.15_150)]" strokeWidth={3} />}
         {status.tone === "busy" && <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[oklch(0.7_0.15_80)]" />}
         <span className="min-w-0 truncate">{status.text}</span>
       </p>
-      {saved && editable && <DeleteButton size="md" aria-label="Discard draft" onClick={discard}>Discard</DeleteButton>}
+      {saved && editable && <DeleteButton iconOnly size="md" aria-label="Discard draft" onClick={discard} />}
+      <GhostBtn onClick={printDoc}><Download className="h-4 w-4" /> <span className="hidden sm:inline">Export </span>PDF</GhostBtn>
       <InkBtn onClick={review}>Review & send <ChevronRight className="h-4 w-4" /></InkBtn>
     </div>
   );
@@ -458,6 +441,12 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
       </Block>
 
       <Block n={++n} title="Content">
+        {isWriterTool(tool.id) && (
+          <AiWriter key={`${who}|${projectId}`} tool={tool.id}
+            current={{ title: draft.title, intro: draft.intro, sections: cleanSections(draft.sections), terms }}
+            facts={() => docFacts({ studio, party, project, lead: lead ?? null, lines: tool.money ? lines : [], gst: draft.gst, due: due ? shortDate(due) : "", needsSignature })}
+            onApply={patch} />
+        )}
         <Label label="Title"><input value={draft.title} onChange={(e) => patch({ title: e.target.value })} placeholder={tool.name} className={fieldCls} /></Label>
         <Label label="Introduction" hint="Optional"><textarea rows={3} value={draft.intro} onChange={(e) => patch({ intro: e.target.value })} placeholder="A line or two the client reads first" className={areaCls} /></Label>
         {tool.id === "retainer" && (
@@ -483,24 +472,9 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
 
       <Block n={++n} title="Terms" hint="One per line">
         <textarea aria-label="Terms" rows={Math.min(8, Math.max(3, draft.terms.length + 1))} value={draft.terms.join("\n")} onChange={(e) => patch({ terms: e.target.value.split("\n") })} className={`${areaCls} resize-y`} />
-      </Block>
-
-      <Block n={++n} title="Look">
-        <div role="group" aria-label="Layout" className="grid grid-cols-3 gap-2.5">
-          {docTemplates.map((t) => {
-            const on = template === t.id;
-            return (
-              <button key={t.id} type="button" onClick={() => { touch(); setTemplate(t.id); }} aria-pressed={on}
-                className={`rounded-[12px] border p-2 text-left transition-[border-color,box-shadow] duration-150 ${on ? "border-foreground shadow-[0_0_0_1px_var(--foreground)]" : "border-foreground/15 hover:border-foreground/35"}`}>
-                <TemplateThumb id={t.id} />
-                <span className="type-callout mt-2 block px-1 font-semibold">{t.name}</span>
-                <span className="type-footnote hidden px-1 pb-1 text-muted-foreground sm:block">{t.note}</span>
-              </button>
-            );
-          })}
-        </div>
         {tool.sign !== null && <ToggleRow label={`${party?.contact.split(" ")[0] || "The client"} signs it`} hint={draft.sign ? "E-sign with a one-time code" : "Read only, no signature"} on={draft.sign} onChange={(sign) => patch({ sign })} />}
       </Block>
+
     </>
   );
 
@@ -515,6 +489,10 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
         </div>
         <div className={`lg:sticky lg:top-6 ${view === "edit" ? "hidden lg:block" : ""}`}>
           <div className="mb-3 hidden rounded-[18px] border border-[var(--hairline)] bg-background p-2 pl-3.5 lg:block">{bar}</div>
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Segmented id="doc-style" value={template} onChange={(v) => { touch(); setTemplate(v); }} items={docTemplates.map((t) => ({ id: t.id, label: t.name }))} />
+            <p className="type-footnote text-muted-foreground">{docTemplates.find((t) => t.id === template)?.note}</p>
+          </div>
           <p className="type-footnote mb-2 px-1 text-muted-foreground">Preview · exactly what {party?.contact.split(" ")[0] || "the client"} sees</p>
           <div className="max-h-[calc(100dvh-240px)] overflow-y-auto rounded-[8px] pb-2 [scrollbar-width:thin]"><Paper d={preview} studio={studio} editing={false} /></div>
         </div>

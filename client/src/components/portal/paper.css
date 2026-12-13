@@ -49,15 +49,31 @@
 
 .dark .doc-paper { box-shadow: 0 0 0 1px oklch(1 0 0 / 0.06), 0 30px 60px -24px oklch(0 0 0 / 0.7); }
 
-/* Download = print just the paper (the browser's "Save as PDF") */
+/* Download = print just the paper (the browser's "Save as PDF"). printDoc() puts a copy in .print-root. */
+.print-root { display: none; }
 @media print {
-  html.print-doc body * { visibility: hidden !important; }
-  html.print-doc .doc-paper, html.print-doc .doc-paper * { visibility: visible !important; }
-  html.print-doc .doc-paper { position: fixed !important; inset: 0 !important; margin: 0 !important; max-width: none !important; box-shadow: none !important; border-radius: 0 !important; transform: none !important; }
-  html.print-doc .doc-curl, html.print-doc .doc-noprint { display: none !important; }
+  @page { size: A4; margin: 12mm 0; }
+  @page :first { margin-top: 0; }
+  html.print-doc, html.print-doc body { color-scheme: light !important; background: #fff !important; height: auto !important; min-height: 0 !important; overflow: visible !important; }
+  html.print-doc body::before, html.print-doc body::after { display: none !important; }
+  html.print-doc body > :not(.print-root) { display: none !important; }
+  html.print-doc .print-root { display: block; }
+  .print-root .doc-paper { max-width: none !important; margin: 0 !important; box-shadow: none !important; border-radius: 0 !important; background: #fff !important; padding-bottom: 0 !important; }
+  .print-root .doc-paper, .print-root .doc-paper * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .print-root .doc-paper::before, .print-root .doc-curl, .print-root .doc-noprint, .print-root .doc-stamp-draft { display: none !important; }
+  .print-root tr, .print-root li, .print-root .doc-keep { break-inside: avoid; }
+  .print-root .doc-head { break-after: avoid; }
 }
 
-/* Layouts (Tools → Look). Modern is the default sheet above. */
+/* Styles (Tools). Modern is the default sheet above. --doc-accent is the logo's colour when it has one. */
+.doc-paper { --doc-accent: oklch(0.52 0.15 150); }
+.doc-corporate { --doc-accent: #1d4a8f; }
+.doc-executive { --doc-accent: #26344d; }
+.doc-accent { color: var(--doc-accent); }
+.doc-bar { background: var(--doc-accent); border-radius: 6px 6px 0 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.doc-thead-fill, .doc-total-fill { background: var(--doc-accent); color: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.doc-exec-head { border-top: 3px solid var(--doc-accent); border-bottom: 1px solid oklch(0.2 0.01 60 / 0.18); }
+.doc-total-line td { border-top: 2px solid var(--doc-accent); border-bottom: 2px solid var(--doc-accent); padding-bottom: 8px; }
 .doc-classic { color: oklch(0.2 0.012 60); }
 .doc-double { width: 72px; height: 4px; border-top: 1px solid oklch(0.2 0.01 60 / 0.5); border-bottom: 1px solid oklch(0.2 0.01 60 / 0.5); }
 .doc-band { background: oklch(0.22 0.012 60); color: oklch(0.98 0.004 85); border-radius: 6px 6px 0 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }

@@ -90,6 +90,12 @@ Read `AGENTS.md` (Lovable rules + project conventions), `PROJECT_GUIDE.md` (what
 - UI: `ProjectFilesLive` (`src/components/portal/ProjectFiles.tsx`) in the project's Files tab; the wizard uploads picked files once the project is saved; the client's Deliveries in `ClientProjects.tsx` load live files (`portalFilesAction`, every 30s). /demo keeps its samples.
 - Settings → Subscription's Storage meter reads `app.storage_used()` (`drizzle/0020_storage_usage.sql`: project files + chat attachments) on real workspaces.
 
+## Tools: styles, export, branding, writing with Lee
+- **Styles** (`docTemplates` in `data/tools.ts`, drawn by `Paper` in `DocPaper.tsx` + `paper.css`): Corporate, Executive, Modern. `classic` and `bold` still render for older documents. A new style goes into `PTemplate`, the zod enum in `server/records.ts` and `docTemplates`.
+- **Export**: `printDoc()` copies the paper on screen into `.print-root` under `<body>` and prints only that (A4, "Save as PDF"), so it can run onto several pages.
+- **Branding on paper**: `useDocBrand` (`lib/doc-brand.ts`) takes the workspace logo (portal: from the client view) and derives the accent colour from it (`data/accent.ts`).
+- **Writing** (`/api/tools/write`): `AiWriter` sends the form's facts (`docFacts`, no email/address/GSTIN) and current words; Gemini returns title, intro, sections and terms only, never prices. Figures not in the facts are flagged. Signed-in studio people only, sharing Lee's limits. Per-document guidance is `briefs` in `data/doc-writer.ts`.
+
 ## Current state
 Supabase auth; Neon for projects, clients, team and messages (see above); teammates sign in through invite links. Other sections (money, documents, meetings, settings) still run on browser storage. Next for the client portal: online payment (each freelancer's own Razorpay keys). Use `bun` (lockfile is `bun.lock`); `bun run test` runs the Bun test suite.
        

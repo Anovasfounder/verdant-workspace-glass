@@ -16,7 +16,7 @@ export interface PLine { id: string; label: string; amount: number }
 /** A titled list on the paper: deliverables, milestones, exclusions, a checklist. */
 export interface PSection { heading: string; items: string[] }
 /** The paper's layout. Missing = "modern" (documents made before layouts existed). */
-export type PTemplate = "modern" | "classic" | "bold";
+export type PTemplate = "modern" | "corporate" | "executive" | "classic" | "bold";
 /** The client's billing details, copied onto the document when it is made. */
 export interface PBillTo { email?: string; address?: string; gstin?: string }
 export interface PEvent { at: string; who: PWho; text: string }
