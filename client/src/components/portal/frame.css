@@ -7,7 +7,7 @@
 .app-frame, .app-side { display: none; }
 
 @media (min-width: 768px) {
-  :root { --side: 84px; }
+  :root { --side: 104px; }
 
   .app-frame {
     display: block;
@@ -25,12 +25,12 @@
   .app-side { display: block; position: fixed; inset: 12px auto 12px 10px; z-index: 65; width: calc(var(--side) - 20px); }
   /* Two concentric rims: the dock's glass outside, a hairline card inside. */
   .side-shell { height: 100%; padding: 5px; }
-  .side-core { display: flex; flex-direction: column; gap: 16px; height: 100%; padding: 16px 8px 0; border: 1px solid var(--border); border-radius: 20px; }
+  .side-core { display: flex; flex-direction: column; gap: 18px; height: 100%; padding: 20px 10px 0; border: 1px solid var(--border); border-radius: 20px; }
   .side-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
-  .side-foot { display: flex; flex-shrink: 0; align-items: center; height: 60px; padding-inline: 8px; border-top: 1px solid var(--border); }
+  .side-foot { display: flex; flex-shrink: 0; align-items: center; height: 68px; padding-inline: 8px; border-top: 1px solid var(--border); }
   @supports (corner-shape: squircle) { .side-core { border-radius: 27px; corner-shape: squircle; } }
   /* The theme switch moves to the foot of the menu. */
-  html:root:has(.app-side) .theme-toggle { top: auto; bottom: 30px; left: calc(var(--side) - 98px); }
+  html:root:has(.app-side) .theme-toggle { top: auto; bottom: 34px; left: calc(var(--side) - 100px); }
 
   .home-frame.sheet-scene { padding-left: calc(var(--side) + 32px); padding-top: 96px; }
   .sticky-top.frame-top { position: fixed; top: 24px; right: 28px; height: auto; margin: 0; z-index: 35; }
@@ -54,15 +54,15 @@
 }
 
 @media (min-width: 1280px) {
-  :root { --side: 264px; }
+  :root { --side: 280px; }
   .home-frame.sheet-scene { padding-top: 48px; }
 }
 
 /* The person's own choice wins over the width default. */
 @media (min-width: 768px) {
-  html:root[data-side="open"] { --side: 264px; }
-  html:root[data-side="closed"] { --side: 84px; }
-  html:root[data-side="closed"]:has(.app-side) .theme-toggle { left: calc(var(--side) / 2 - 33px); scale: 0.8; }
+  html:root[data-side="open"] { --side: 280px; }
+  html:root[data-side="closed"] { --side: 104px; }
+  html:root[data-side="closed"]:has(.app-side) .theme-toggle { left: calc(var(--side) / 2 - 33px); scale: 0.88; }
 }
 
 @media (max-height: 860px) {

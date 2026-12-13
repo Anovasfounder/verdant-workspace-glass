@@ -43,7 +43,7 @@ export function SideNav({ items, active, onOpen, brand, mark, card, foot }: {
     <aside className="app-side">
       <div className="side-shell dock-glass">
         <div className="side-core">
-          <div className={`flex items-center gap-2 ${open ? "justify-between" : "flex-col"}`}>
+          <div className={`flex items-center ${open ? "justify-between gap-2 pb-1" : "flex-col gap-3 border-b border-border pb-3"}`}>
             <div className="min-w-0">{open ? brand : mark}</div>
             <button type="button" onClick={toggle} aria-expanded={open} aria-label={open ? "Fold the menu" : "Open the menu"} title={open ? "Fold the menu" : "Open the menu"}
               className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground active:scale-95">
@@ -51,11 +51,11 @@ export function SideNav({ items, active, onOpen, brand, mark, card, foot }: {
             </button>
           </div>
           <nav data-tour="dock" aria-label="Sections" className="side-scroll">
-            <ul className="flex flex-col gap-0.5">
+            <ul className={`flex flex-col ${open ? "gap-1" : "gap-2"}`}>
               {items.map(({ id, label, gloss }, i) => (
                 <motion.li key={id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.03 * i, duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
                   <button type="button" onClick={() => onOpen(id)} title={open ? undefined : label} aria-label={label} aria-current={active === id ? "page" : undefined}
-                    className={`type-callout group relative flex h-11 w-full items-center gap-3 rounded-[14px] text-left transition-colors ${open ? "px-2" : "justify-center"} ${active === id ? "font-medium text-foreground" : "text-foreground/75 hover:bg-foreground/[0.04] hover:text-foreground"}`}>
+                    className={`type-callout group relative flex h-11 items-center gap-3 rounded-[14px] text-left transition-colors ${open ? "w-full px-2" : "mx-auto w-11 justify-center"} ${active === id ? "font-medium text-foreground" : "text-foreground/75 hover:bg-foreground/[0.04] hover:text-foreground"}`}>
                     {active === id && <motion.span layoutId="app-side-on" className="absolute inset-0 rounded-[14px] bg-foreground/[0.08] shadow-[inset_0_0_0_1px_var(--border)]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
                     <GlossIcon name={gloss} className="relative h-8 w-8 transition-transform group-hover:scale-110 group-active:scale-95" />
                     {open && <span className="relative flex-1 truncate">{label}</span>}
@@ -75,11 +75,11 @@ export function SideNav({ items, active, onOpen, brand, mark, card, foot }: {
 }
 
 /** The menu's head, on the rows' own grid: the mark in the icon column, the words in the label column. */
-export function SideBrand({ mark, title, sub }: { mark: ReactNode; title: ReactNode; sub: string }) {
+export function SideBrand({ mark, title, sub }: { mark: ReactNode; title: ReactNode; sub?: string }) {
   return (
     <div className="flex min-w-0 items-center gap-3 px-2">
       <span className="grid h-8 w-8 shrink-0 place-items-center">{mark}</span>
-      <div className="min-w-0"><div className="flex h-5 items-center">{title}</div><p className="type-footnote mt-1 truncate text-muted-foreground">{sub}</p></div>
+      <div className="min-w-0"><div className="flex h-5 items-center">{title}</div>{sub && <p className="type-footnote mt-1 truncate text-muted-foreground">{sub}</p>}</div>
     </div>
   );
 }

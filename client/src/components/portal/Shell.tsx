@@ -51,14 +51,11 @@ function useNav() {
 /** Tablet and up: the labelled side menu (SideNav.tsx). */
 export function Sidebar() {
   const { active, go } = useNav();
-  const { session, can } = useAccess();
-  const me = useSignedInMember();
-  const studio = session?.workspace ?? "Workspace";
-  const role = session?.kind === "agency" ? (me ? roles[me.role].label : "Agency") : "Freelancer";
+  const { can } = useAccess();
   return (
     <SideNav items={useVisibleNav()} active={active} onOpen={go}
-      brand={<SideBrand mark={<Lee size={34} still flat />} title={<Wordmark height={20} />} sub={`${studio} · ${role}`} />}
-      mark={<Lee size={34} still flat label="Quicklee" />}
+      brand={<SideBrand mark={<Lee size={34} still flat />} title={<Wordmark height={24} />} />}
+      mark={<Lee size={36} still flat label="Quicklee" />}
       card={can("documents") || can("money")
         ? <SideCard title="Extra work?" sub="Bill a client in one step. They pay from their portal." Icon={IndianRupee} cta="Request a payment" onClick={() => quickPay.open()} />
         : undefined} />
