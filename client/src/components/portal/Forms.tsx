@@ -124,13 +124,16 @@ export function ToggleRow({ label, hint, on, onChange }: { label: string; hint?:
 
 /** Centered (desktop) / bottom (phone) modal with a header and a scrollable body. */
 export function Modal({ title, sub, icon, onClose, children, footer, wide, size, label }: { title: ReactNode; sub?: ReactNode; icon?: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean; size?: "sm" | "md" | "lg"; label: string }) {
-  const w = { sm: "max-w-[520px]", md: "max-w-[620px]", lg: "max-w-[760px]" }[size ?? (wide ? "lg" : "sm")];
+  const k = size ?? (wide ? "lg" : "sm");
+  const w = { sm: "max-w-[520px]", md: "max-w-[620px]", lg: "max-w-[760px]" }[k];
+  // A fixed height per size: switching tabs or steps never makes the popup grow or shrink; the body scrolls.
+  const h = { sm: "h-[min(680px,92dvh)]", md: "h-[min(760px,92dvh)]", lg: "h-[min(820px,92dvh)]" }[k];
   return (
     <Layer onClose={onClose}>
       <motion.div className="modal-scrim fixed inset-0 z-[85] grid place-items-end p-2 sm:place-items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
         <motion.div role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}
           initial={{ y: 24, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 16, opacity: 0, scale: 0.98 }} transition={{ type: "spring", stiffness: 380, damping: 34 }}
-          className={`form-card flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-[20px] ${w}`}>
+          className={`form-card flex w-full flex-col overflow-hidden rounded-[20px] ${w} ${h}`}>
           <div className="flex items-center gap-3 border-b border-[var(--hairline)] px-6 py-4">
             {icon && <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-ink text-ink-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</span>}
             <div className="min-w-0 flex-1"><p className="type-callout truncate font-semibold">{title}</p>{sub && <p className="type-footnote truncate text-muted-foreground">{sub}</p>}</div>
