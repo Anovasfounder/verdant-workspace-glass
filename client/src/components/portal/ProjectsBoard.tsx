@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, CheckCircle2, ChevronRight, Crown, FileText, FolderKanban, Link2, Lock, Paperclip, PencilLine, Plus, Search, Sparkles, Trash2, UploadCloud, UserPlus, Users, X } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, CheckCircle2, ChevronRight, Crown, FileText, FolderKanban, Link2, Lock, Paperclip, PencilLine, Plus, Search, Sparkles, UploadCloud, UserPlus, Users, X } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { milestoneAmounts, projectTypes, quoteTotals, statusLabel, type LineItem, type PayMilestone, type Priority, type ProjectFile, type ProjectFull, type ProjectPatch, type ProjectStatus } from "@/data/projects";
@@ -25,6 +25,7 @@ import { ProjectStageFields, StageTrack } from "./ProjectStageFields";
 import { StageListInput } from "./StageListInput";
 import { AvatarStack, MemberAvatar, useAccess, useMyProjects } from "./Workspace";
 import { reveal } from "./reveal";
+import { DeleteButton } from "./DeleteButton";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const statusTone: Record<ProjectStatus, string> = { planning: "capsule", active: "capsule-done", review: "capsule", completed: "capsule-done", "on-hold": "capsule" };
@@ -164,8 +165,8 @@ function ProjectDetail({ p, onClose, onToast }: { p: ProjectFull; onClose: () =>
   const archive = async () => { haptic(); if (await updateProject(p.id, { archived: !p.archived })) onToast(p.archived ? `${p.name} restored` : `${p.name} archived`); };
   const remove = async () => { haptic(14); onClose(); if (await deleteProject(p.id)) onToast(`${p.name} deleted`); };
   const footer = (canEdit || canDelete) ? (confirm
-    ? <><span className="type-footnote mr-auto text-destructive">Delete {p.name}? Its requirements and team assignments go too. This can't be undone.</span><GhostBtn onClick={() => setConfirm(false)}>Keep</GhostBtn><button type="button" onClick={remove} className="type-callout h-11 rounded-[10px] bg-destructive px-5 font-semibold text-white">Delete</button></>
-    : <>{canDelete && <button type="button" onClick={() => setConfirm(true)} className="type-footnote mr-auto flex items-center gap-1.5 font-medium text-destructive"><Trash2 className="h-4 w-4" />Delete</button>}
+    ? <><span className="type-footnote mr-auto text-destructive">Delete {p.name}? Its requirements and team assignments go too. This can't be undone.</span><GhostBtn onClick={() => setConfirm(false)}>Keep</GhostBtn><DeleteButton size="md" onClick={remove} /></>
+    : <>{canDelete && <DeleteButton className="mr-auto" onClick={() => setConfirm(true)} />}
         {canEdit && <GhostBtn onClick={archive}>{p.archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}{p.archived ? "Restore" : "Archive"}</GhostBtn>}
         {canEdit && <InkBtn onClick={() => setEditing("details")}><PencilLine className="h-4 w-4" />Edit project</InkBtn>}</>) : undefined;
   return (
@@ -622,7 +623,7 @@ function StepQuote({ d, set }: StepProps) {
               <input type="number" min={1} value={i.qty} onChange={(e) => item(i.id, { qty: Math.max(0, +e.target.value) })} aria-label="Quantity" className={`${fieldCls} !px-3 text-center`} />
               <input type="number" min={0} step={500} value={i.rate} onChange={(e) => item(i.id, { rate: Math.max(0, +e.target.value) })} aria-label="Rate" className={`${fieldCls} col-span-2 sm:col-span-1`} />
               <span className="type-subhead hidden text-right font-medium sm:block">{inr(i.qty * i.rate)}</span>
-              <button type="button" aria-label="Remove line" disabled={d.items.length < 2} onClick={() => set("items", d.items.filter((x) => x.id !== i.id))} className="row-start-1 col-start-3 grid h-9 w-9 place-items-center rounded-full text-muted-foreground hover:bg-foreground/[0.06] disabled:opacity-30 sm:col-start-auto sm:row-start-auto"><Trash2 className="h-4 w-4" /></button>
+              <DeleteButton iconOnly aria-label="Remove line" disabled={d.items.length < 2} onClick={() => set("items", d.items.filter((x) => x.id !== i.id))} className="row-start-1 col-start-3 sm:col-start-auto sm:row-start-auto" />
             </div>
           ))}
         </div>
@@ -646,7 +647,7 @@ function StepQuote({ d, set }: StepProps) {
               <span className="relative"><input type="number" min={0} max={100} value={m.share} onChange={(e) => ms(m.id, { share: Math.min(100, Math.max(0, +e.target.value)) })} aria-label="Share %" className={`${fieldCls} !pl-3 !pr-6 text-center`} /><span className="type-footnote pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">%</span></span>
               <input type="date" value={m.due} onChange={(e) => ms(m.id, { due: e.target.value })} aria-label="Due" className={`${fieldCls} col-span-2 sm:col-span-1`} />
               <span className="type-subhead hidden text-right font-medium sm:block">{inr(amounts[k] ?? 0)}</span>
-              <button type="button" aria-label="Remove milestone" disabled={d.milestones.length < 2} onClick={() => set("milestones", d.milestones.filter((x) => x.id !== m.id))} className="row-start-1 col-start-3 grid h-9 w-9 place-items-center rounded-full text-muted-foreground hover:bg-foreground/[0.06] disabled:opacity-30 sm:col-start-auto sm:row-start-auto"><Trash2 className="h-4 w-4" /></button>
+              <DeleteButton iconOnly aria-label="Remove milestone" disabled={d.milestones.length < 2} onClick={() => set("milestones", d.milestones.filter((x) => x.id !== m.id))} className="row-start-1 col-start-3 sm:col-start-auto sm:row-start-auto" />
             </div>
           ))}
           <button type="button" onClick={() => set("milestones", [...d.milestones, { id: uid("ms"), label: "Milestone", share: Math.max(0, 100 - sum), due: "", status: "upcoming" }])} className="type-footnote flex items-center gap-1 px-1 pt-1 font-medium"><Plus className="h-3.5 w-3.5" />Add milestone</button>

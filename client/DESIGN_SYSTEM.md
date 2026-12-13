@@ -140,6 +140,7 @@ backdrop 55 · sheet panel 60 · shell nav 65 · `Layer` modals 85 · `Pop` popo
 
 - Icon-only buttons are circles at the same height (`w-10 h-10`), and always have `aria-label`.
 - **Tap targets:** at least 40px on desktop and 44px on phones. If the visual is smaller, extend the hit area with padding.
+- **Delete / remove** of a saved thing is always `DeleteButton` (`DeleteButton.tsx`): a red vignetted capsule with a bin whose lid lifts on hover. Sizes `xs` 24, `sm` 32, `md` 44; `iconOnly` (with `aria-label`) in rows. Use it for both the trigger and the confirm. Chip "×" dismissals and menu rows stay as they are.
 - One primary button per view (`bg-ink` or `bg-success`). Secondary buttons are `gloss-btn` or `capsule`; tertiary are text-only.
 - Order buttons with the primary on the right on desktop. On phones, full width with the primary at the bottom.
 - Disabled: 40% opacity and no shadow change. Loading: keep the width and swap the label for a spinner.

@@ -17,6 +17,7 @@ import { Branding } from "./Branding";
 import { GhostBtn, InkBtn, Label, Modal, Chips, areaCls, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
 import { SectionHead, Segmented, Switch, Toast, Widget, springy } from "./Widgets";
+import { DeleteButton } from "./DeleteButton";
 
 /**
  * Settings sheet (opened from the profile menu). Four tabs:
@@ -444,7 +445,7 @@ function Support({ onToast }: { onToast: (m: string) => void }) {
                   <div className="flex items-center gap-2"><span className="type-footnote font-semibold tabular-nums">{t.id}</span><span className="type-footnote text-muted-foreground">· {t.topic} · {fmtDate(t.at)}</span>
                     <span className={`tag ${statusTone[t.status]} type-footnote ml-auto px-2.5 py-0.5 font-medium capitalize`}>{t.status}</span></div>
                   <p className="type-subhead mt-1 line-clamp-2">{t.text}</p>
-                  {t.status==="closed" ? <button className="type-footnote text-destructive" onClick={()=>{if(confirm("Delete this ticket?"))ticketsStore.set(list=>list.filter(item=>item.id!==t.id));}}>Delete ticket</button> :
+                  {t.status==="closed" ? <DeleteButton size="xs" className="mt-1.5" onClick={()=>{if(confirm("Delete this ticket?"))ticketsStore.set(list=>list.filter(item=>item.id!==t.id));}}>Delete ticket</DeleteButton> :
                     <button className="type-footnote text-primary" onClick={()=>ticketsStore.set(list=>list.map(item=>item.id===t.id?{...item,status:"closed"}:item))}>Close ticket</button>}
                 </motion.li>
               ))}

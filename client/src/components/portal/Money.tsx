@@ -15,6 +15,7 @@ import { useSheet } from "./Sheet";
 import { reveal, tabSwap } from "./reveal";
 import { avatarEngine } from "@/components/avatar/engine";
 import { useInvoiceMethods } from "./FreelancerDocuments";
+import { DeleteButton } from "./DeleteButton";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const rise = reveal;
@@ -82,7 +83,7 @@ function MethodCard({ m, onDefault, onRemove }: { m: PayMethod; onDefault: () =>
           <div className="flex items-center justify-between">
             <Tag kind={m.kind} />
             <span className="flex items-center gap-1.5">
-              <button onClick={onRemove} className="chip-glass rounded-full px-2 py-0.5 text-[10.5px] font-medium opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100">Remove</button>
+              <DeleteButton size="xs" className="opacity-0 focus:opacity-100 group-hover:opacity-100" onClick={onRemove}>Remove</DeleteButton>
               {m.isDefault ? <span className="capsule-done px-2 py-0.5 text-[10.5px] font-semibold">Default</span>
                 : <button onClick={onDefault} className="chip-glass rounded-full px-2 py-0.5 text-[10.5px] font-medium opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100">Make default</button>}
             </span>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { ImagePlus, Loader2, } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import { brandAction, saveBrandAction, type Brand } from "@/app/actions/brand";
 import { useSession } from "@/lib/session";
@@ -8,6 +8,7 @@ import { InkBtn, Label, fieldCls } from "./Forms";
 import { haptic } from "./Sheet";
 import { Widget } from "./Widgets";
 import { LogoMark } from "@/components/brand/LogoMark";
+import { DeleteButton } from "./DeleteButton";
 
 /**
  * Settings → Branding: the name and logo clients see at the top of their portal, on the
@@ -89,9 +90,7 @@ export function Branding({ onToast }: { onToast: (m: string) => void }) {
                     <ImagePlus className="h-4 w-4" />{logo ? "Replace logo" : "Upload logo"}
                   </button>
                   {logo && (
-                    <button type="button" disabled={!canEdit} onClick={() => setLogo(null)} className="type-footnote flex h-9 items-center gap-1.5 rounded-full px-3 font-medium text-muted-foreground hover:text-destructive disabled:opacity-50">
-                      <Trash2 className="h-4 w-4" />Remove
-                    </button>
+                    <DeleteButton disabled={!canEdit} onClick={() => setLogo(null)}>Remove</DeleteButton>
                   )}
                 </div>
                 <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />

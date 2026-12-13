@@ -5,6 +5,7 @@ import { AlertCircle, Copy, Loader2, MoreHorizontal, Pencil, Trash2 } from "luci
 import { useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Pop } from "./Pop";
+import { DeleteButton } from "./DeleteButton";
 
 /*
  * Edit and delete for your own messages (DESIGN_SYSTEM.md §9, §11).
@@ -44,7 +45,7 @@ export function MessageMenu({ text, onEdit, onDelete, align = "right" }: {
               <p className="type-footnote mt-1 text-muted-foreground">It's removed for everyone in this chat.</p>
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => setConfirm(false)} className="gloss-btn type-subhead h-11 rounded-full font-medium sm:h-10">Cancel</button>
-                <button type="button" onClick={() => { close(); onDelete(); }} className="type-subhead h-11 rounded-full bg-destructive font-medium text-white sm:h-10">Delete</button>
+                <DeleteButton size="md" onClick={() => { close(); onDelete(); }} />
               </div>
             </motion.div>
           ) : (

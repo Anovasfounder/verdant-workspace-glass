@@ -1,6 +1,6 @@
 import { useState, type CSSProperties, type KeyboardEvent } from "react";
 import { AnimatePresence, Reorder, motion, useDragControls } from "framer-motion";
-import { ArrowRight, Check, ChevronDown, GripVertical, Plus, Trash2, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, GripVertical, Plus, X } from "lucide-react";
 import type { Task } from "@/data/clientProjects";
 import {
   MAX_STAGE_NAME,
@@ -19,6 +19,7 @@ import { MAX_STAGE_TASKS, type ProjectFull } from "@/data/projects";
 import { newId } from "@/lib/data-actions";
 import { cn } from "@/lib/utils";
 import { Chips, GhostBtn, Label, Panel, fieldCls } from "./Forms";
+import { DeleteButton } from "./DeleteButton";
 
 /*
  * Stages are the project's own: named, ordered, added and removed by the studio, and shown
@@ -160,15 +161,12 @@ function StageItem({ r, i, rows, isCurrent, open, onToggle, onEdit, onMove, onMa
         <span className="hidden sm:inline-flex"><StatusTag r={r} /></span>
         {confirm ? (
           <span className="flex shrink-0 items-center gap-1">
-            <button type="button" onClick={onRemove} className="type-footnote h-8 rounded-full bg-destructive px-3 font-medium text-white">Delete{r.tasks.length ? ` + ${r.tasks.length} task${r.tasks.length === 1 ? "" : "s"}` : ""}</button>
+            <DeleteButton onClick={onRemove}>Delete{r.tasks.length ? ` + ${r.tasks.length} task${r.tasks.length === 1 ? "" : "s"}` : ""}</DeleteButton>
             <button type="button" onClick={() => setConfirm(false)} aria-label="Keep stage" className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/[0.06]"><X className="h-4 w-4" /></button>
           </span>
         ) : (
-          <button type="button" onClick={() => (hasWork ? setConfirm(true) : onRemove())} disabled={rows.length <= 1}
-            aria-label={`Delete ${label}`} title={rows.length <= 1 ? "A project needs at least one stage" : `Delete ${label}`}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/[0.06] hover:text-destructive disabled:opacity-40">
-            <Trash2 className="h-4 w-4" />
-          </button>
+          <DeleteButton iconOnly onClick={() => (hasWork ? setConfirm(true) : onRemove())} disabled={rows.length <= 1}
+            aria-label={`Delete ${label}`} title={rows.length <= 1 ? "A project needs at least one stage" : `Delete ${label}`} />
         )}
         <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? `Close ${label}` : `Edit ${label} status and tasks`}
           className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-foreground/[0.06]">
@@ -242,10 +240,7 @@ function StageTasks({ r, onEdit }: { r: StageRow; onEdit: (patch: Partial<StageR
               aria-label={`Task ${k + 1} progress percent`}
               onChange={(e) => editTask(task.id, { progress: Math.round(Math.min(100, Math.max(0, Number(e.target.value)))) })}
               className={cn(fieldCls, "w-16 shrink-0 px-2 text-center")} />
-            <button type="button" aria-label={`Remove task ${k + 1}`} onClick={() => setTasks(tasks.filter((t) => t.id !== task.id))}
-              className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/[0.06] hover:text-destructive">
-              <Trash2 className="h-4 w-4" />
-            </button>
+            <DeleteButton iconOnly aria-label={`Remove task ${k + 1}`} onClick={() => setTasks(tasks.filter((t) => t.id !== task.id))} />
           </li>
         ))}
       </ul>

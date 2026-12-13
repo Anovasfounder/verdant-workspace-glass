@@ -1,11 +1,12 @@
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useState } from "react";
-import { AlertTriangle, ArrowUpRight, Bell, Check, CircleCheck, FileText, Inbox, RefreshCw, Trash2, Users, Wallet, X } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Bell, Check, CircleCheck, FileText, Inbox, RefreshCw, Users, Wallet, X } from "lucide-react";
 import type { ActionItem, Notice, Project, Stat } from "@/data/home";
 import { CountUp } from "./useCountUp";
 import { useSheet } from "./Sheet";
 import { ActionPill, CountTile, Groove, NestSlot } from "./Widgets";
 import { daysUntil } from "@/lib/dates";
+import { DeleteButton } from "./DeleteButton";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 export const rise = (i = 0) => ({ initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { delay: Math.min(i, 6) * 0.025, duration: 0.3, ease } });
@@ -159,10 +160,9 @@ function NoticeCard({ n, i, open, gap, total, onRemove }: { n: Notice; i: number
       style={{ top: Math.min(i, 4) * 10, zIndex: i + 1, marginBottom: gap }}
       className="group sticky h-[clamp(76px,1.6vw+54px,92px)] shrink-0 will-change-transform"
     >
-      <motion.button onClick={onRemove} aria-label="Delete notification" style={{ opacity: trashOpacity, scale: trashScale }}
-        className="bg-danger absolute right-2 top-1/2 grid h-14 w-14 -translate-y-1/2 place-items-center rounded-full text-destructive-foreground">
-        <Trash2 className="h-5 w-5" />
-      </motion.button>
+      <motion.div style={{ opacity: trashOpacity, scale: trashScale }} className="absolute inset-y-0 right-2 flex items-center">
+        <DeleteButton iconOnly size="md" aria-label="Delete notification" onClick={onRemove} />
+      </motion.div>
       <motion.div aria-hidden style={{ x }} className="absolute inset-0 rounded-full bg-popover" />
       <motion.div style={{ x }} drag={open || i === 0 ? "x" : false} dragConstraints={{ left: -150, right: 0 }} dragElastic={0.1}
         onDragEnd={(_, info) => { if (info.offset.x < -120) onRemove(); else animate(x, info.offset.x < -50 ? -80 : 0, { type: "spring", stiffness: 400, damping: 35 }); }}

@@ -6,7 +6,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, Ban, Bell, Check, CopyPlus, Download, FileSignature, Link2, Mail, MessageCircle, PenLine, Plus, Send, Trash2, Wallet, X } from "lucide-react";
+import { ArrowRight, Ban, Bell, Check, CopyPlus, Download, FileSignature, Link2, Mail, MessageCircle, PenLine, Plus, Send, Wallet, X } from "lucide-react";
 import "./paper.css";
 import type { PayMethod } from "@/data/money";
 import { Lee } from "@/components/brand/Brand";
@@ -85,7 +85,7 @@ function Sections({ d, editing, serif }: { d: PDoc; editing: boolean; serif: boo
         <div key={i} className="space-y-1.5">
           <span className="flex items-center gap-1">
             <input aria-label="Section heading" value={x.heading} onChange={(e) => set(list.map((y, j) => (j === i ? { ...y, heading: e.target.value } : y)))} className="doc-input text-[12px] font-semibold uppercase tracking-wider" />
-            <button type="button" aria-label="Remove section" onClick={() => set(list.filter((_, j) => j !== i))} className="doc-noprint grid h-7 w-7 shrink-0 place-items-center rounded-full hover:bg-black/5"><Trash2 className="h-3.5 w-3.5" /></button>
+            <DeleteButton iconOnly size="xs" aria-label="Remove section" onClick={() => set(list.filter((_, j) => j !== i))} className="doc-noprint" />
           </span>
           <textarea aria-label={`${x.heading} items`} rows={Math.max(2, x.items.length + 1)} value={x.items.join("\n")} onChange={(e) => set(list.map((y, j) => (j === i ? { ...y, items: e.target.value.split("\n") } : y)))} className="doc-input resize-y text-[12.5px] leading-relaxed" />
         </div>
@@ -165,7 +165,7 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
                 <td className="py-2.5 text-right tabular-nums">{editing ? (
                   <span className="flex items-center justify-end gap-1">
                     <input aria-label="Amount" inputMode="numeric" value={l.amount} onChange={(e) => setLine(l.id, { amount: Number(e.target.value.replace(/\D/g, "")) || 0 })} className="doc-input w-24 text-right" />
-                    <button type="button" aria-label="Remove line" onClick={() => pipe.edit(d.id, { lines: d.lines.filter((x) => x.id !== l.id) })} className="doc-noprint grid h-7 w-7 place-items-center rounded-full hover:bg-black/5"><Trash2 className="h-3.5 w-3.5" /></button>
+                    <DeleteButton iconOnly size="xs" aria-label="Remove line" onClick={() => pipe.edit(d.id, { lines: d.lines.filter((x) => x.id !== l.id) })} className="doc-noprint" />
                   </span>) : inr(l.amount)}</td>
               </tr>
             ))}
@@ -461,6 +461,7 @@ function StudioActions({ d, studio, now, onClose }: { d: PDoc; studio: string; n
 import { useSession as useDocSession } from "@/lib/session";
 import { currentGeneration } from "@/lib/store";
 import { respondToDocument } from "@/app/actions/documents";
+import { DeleteButton } from "./DeleteButton";
 
 async function portalResponse(id:string,op:"sign"|"view"|"decline"|"changes",note=""){
   const scope=currentGeneration();

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeftRight, Check, Copy, Link2, Mail, MoreHorizontal, Share2, ShieldCheck, Trash2, UserPlus, X } from "lucide-react";
+import { ArrowLeftRight, Check, Copy, Link2, Mail, MoreHorizontal, Share2, ShieldCheck, UserPlus, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { toast as notify } from "sonner";
 import { createInviteAction, getInviteAction, revokeInviteAction } from "@/app/actions/team-invites";
@@ -14,6 +14,7 @@ import { haptic } from "./Sheet";
 import { SectionHead, Segmented, Switch, Toast } from "./Widgets";
 import { AccountSwitcher, MemberAvatar, useAccess } from "./Workspace";
 import { reveal, tabSwap } from "./reveal";
+import { DeleteButton } from "./DeleteButton";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 const ownerOnly: SectionId[] = ["team"];
@@ -176,8 +177,8 @@ function MemberEditor({ m, initialTab, onClose, onToast }: { m: Member; initialT
   return (
     <Modal label={`Edit ${m.name}`} onClose={onClose} icon={<ShieldCheck className="h-5 w-5" />} title={m.name} sub={`${m.email} · ${m.status === "invited" ? "Not joined yet" : `Joined ${m.joined}`}`}
       footer={<>
-        {confirm ? <><span className="type-footnote mr-auto text-destructive">Remove {m.name.split(" ")[0]} from the workspace?</span><GhostBtn onClick={() => setConfirm(false)}>Keep</GhostBtn><button type="button" onClick={remove} className="type-callout h-11 rounded-[10px] bg-destructive px-5 font-semibold text-white">Remove</button></>
-          : <><button type="button" onClick={() => setConfirm(true)} className="type-footnote mr-auto flex items-center gap-1.5 font-medium text-destructive"><Trash2 className="h-4 w-4" />Remove</button>
+        {confirm ? <><span className="type-footnote mr-auto text-destructive">Remove {m.name.split(" ")[0]} from the workspace?</span><GhostBtn onClick={() => setConfirm(false)}>Keep</GhostBtn><DeleteButton size="md" onClick={remove}>Remove</DeleteButton></>
+          : <><DeleteButton className="mr-auto" onClick={() => setConfirm(true)}>Remove</DeleteButton>
             {m.status === "active" && <GhostBtn onClick={() => { viewAs(m.id); onClose(); }}><ArrowLeftRight className="h-4 w-4" />View as</GhostBtn>}
             <InkBtn disabled={!ok} onClick={save}><Check className="h-4 w-4" />Save</InkBtn></>}
       </>}>

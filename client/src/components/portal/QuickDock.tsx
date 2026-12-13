@@ -4,7 +4,7 @@ import { useSession } from "@/lib/session";
 import { AssistantPanel } from "./AssistantPanel";
 import { FullScreenChat, useIsPhone } from "./FullScreenChat";
 import type { Audience } from "@/data/assistant";
-import { ArrowDownUp, Check, ChevronRight, CircleCheck, Copy, Plus, Trash2 } from "lucide-react";
+import { ArrowDownUp, Check, ChevronRight, CircleCheck, Copy, Plus, } from "lucide-react";
 import { Lee } from "@/components/brand/Brand";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { DockPanel as Panel } from "./DockPanel";
@@ -14,6 +14,7 @@ import { Segmented } from "./Widgets";
 import { haptic, useSheet } from "./Sheet";
 import { cleanAmount, gstCalc, gstLines, gstRates, type GstDirection, type GstSupply } from "@/data/gst";
 import { useWorkspaceData } from "@/data/workspace";
+import { DeleteButton } from "./DeleteButton";
 
 type Tool = "meet" | "todo" | "calc" | "ai";
 interface Todo { id: string; text: string; done: boolean }
@@ -116,7 +117,7 @@ function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () =>
               </button>
               <span className={`min-w-0 flex-1 truncate text-[13px] transition-colors ${t.done ? "text-muted-foreground line-through decoration-muted-foreground/40" : ""}`}>{t.text}</span>
               {t.done && <span className="capsule-done flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium"><CircleCheck className="h-3 w-3" /> Done</span>}
-              <button onClick={() => setList((l) => l.filter((x) => x.id !== t.id))} aria-label="Delete task" className="grid h-6 w-6 place-items-center rounded-full text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"><Trash2 className="h-3.5 w-3.5" /></button>
+              <DeleteButton iconOnly size="xs" aria-label="Delete task" onClick={() => setList((l) => l.filter((x) => x.id !== t.id))} className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100" />
             </motion.li>
           ))}
         </AnimatePresence>

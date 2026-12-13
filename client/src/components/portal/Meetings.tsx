@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, CalendarPlus, Check, Clock, Copy, Loader2, Mail, MapPin, Phone, Plug, Trash2, Video, X } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Check, Clock, Copy, Loader2, Mail, MapPin, Phone, Plug, Video, X } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import {
   countdown, dayGrid, dayLabel, draftStart, durations, hourLabel, effectiveStatus, groupBy, isLive, isoDay, meetLink, meetingModes, modeLabel, monthLabel, splitMeetings,
@@ -17,6 +17,7 @@ import { Chips, InkBtn, Label, QuickPicks, areaCls, fieldCls, intent } from "./F
 import { haptic, useSheet } from "./Sheet";
 import { Pager, Segmented } from "./Widgets";
 import { paginate } from "@/data/pipeline";
+import { DeleteButton } from "./DeleteButton";
 
 /**
  * Meeting scheduler (quick dock): book a meeting with a client (who, when, how, optional
@@ -286,10 +287,8 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
                       <p className="flex items-center gap-1 truncate text-[12px] text-muted-foreground"><Clock className="h-3 w-3 shrink-0" />{dayLabel(m.start, now)}, {timeLabel(m.start)} · {m.clientName}</p>
                     </div>
                     <span className={`tag ${statusTone[st]} shrink-0 px-2 py-0.5 text-[11px] font-medium`}>{statusLabel[st]}</span>
-                    <button type="button" onClick={() => setDeleting(deleting === m.id ? null : m.id)} aria-label={`Delete ${m.title}`} aria-expanded={deleting === m.id}
-                      className={`-mr-1 grid h-7 w-7 shrink-0 place-items-center rounded-full transition-[opacity,color,background-color] hover:bg-destructive/10 hover:text-destructive focus-visible:opacity-100 ${deleting === m.id ? "bg-destructive/10 text-destructive opacity-100" : "text-muted-foreground sm:opacity-0 sm:group-hover:opacity-100"}`}>
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    <DeleteButton iconOnly size="xs" onClick={() => setDeleting(deleting === m.id ? null : m.id)} aria-label={`Delete ${m.title}`} aria-expanded={deleting === m.id}
+                      className={`focus-visible:opacity-100 ${deleting === m.id ? "" : "sm:opacity-0 sm:group-hover:opacity-100"}`} />
                   </div>
                   <AnimatePresence initial={false}>
                     {deleting === m.id && (
@@ -297,7 +296,7 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
                         <div role="alertdialog" aria-label="Delete meeting" className="mt-2 flex items-center gap-2 rounded-[14px] bg-destructive/[0.08] py-1.5 pl-3 pr-1.5">
                           <p className="min-w-0 flex-1 text-[12.5px]">Delete this meeting{m.outcome ? " and its notes" : ""}?</p>
                           <button type="button" onClick={() => setDeleting(null)} className="h-8 shrink-0 rounded-full px-3 text-[12px] font-medium text-muted-foreground hover:text-foreground">Keep</button>
-                          <motion.button type="button" autoFocus whileTap={{ scale: 0.95 }} onClick={() => remove(m.id)} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-destructive px-3 text-[12px] font-semibold text-white"><Trash2 className="h-3.5 w-3.5" />Delete</motion.button>
+                          <DeleteButton autoFocus onClick={() => remove(m.id)} />
                         </div>
                       </motion.div>
                     )}

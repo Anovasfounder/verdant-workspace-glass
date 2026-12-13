@@ -2,7 +2,7 @@
 
 // A project's Files tab on a real workspace: files in storage (Supabase), who sees each one, the
 // client's answers, and whether the project shows in the client portal at all.
-import { Check, Download, FileText, Image as ImageIcon, Loader2, MessageSquareText, Trash2, UploadCloud } from "lucide-react";
+import { Check, Download, FileText, Image as ImageIcon, Loader2, MessageSquareText, UploadCloud } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { projectFileLinkAction, projectFilesAction } from "@/app/actions/project-files";
@@ -12,6 +12,7 @@ import { fileSize, previewable, statusText, studioStatuses, type ProjectFilesSta
 import { uploadProjectFile } from "@/lib/project-uploads";
 import { Panel } from "./Forms";
 import { Switch } from "./Widgets";
+import { DeleteButton } from "./DeleteButton";
 
 type Uploading = { key: string; name: string; share: number };
 
@@ -88,8 +89,8 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
                     </div>
                     <button type="button" aria-label={`Download ${f.name}`} onClick={() => void open(f)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"><Download className="h-4 w-4" /></button>
                     {mayRemove && (confirm === f.id
-                      ? <button type="button" onClick={() => { setConfirm(null); void run({ op: "remove", id: f.id }); }} className="type-footnote h-8 shrink-0 rounded-full bg-destructive px-3 font-medium text-white">Delete</button>
-                      : <button type="button" aria-label={`Delete ${f.name}`} onClick={() => setConfirm(f.id)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/[0.06] hover:text-destructive"><Trash2 className="h-4 w-4" /></button>)}
+                      ? <DeleteButton onClick={() => { setConfirm(null); void run({ op: "remove", id: f.id }); }} />
+                      : <DeleteButton iconOnly aria-label={`Delete ${f.name}`} onClick={() => setConfirm(f.id)} />)}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2 pl-12">
                     <span className={`${tone[f.status]} type-footnote flex items-center gap-1 rounded-full px-2.5 py-1 font-medium`}>{f.status === "approved" && <Check className="h-3 w-3" strokeWidth={3} />}{statusText[f.status]}{answered && f.decidedAt ? ` · ${dayMonth(f.decidedAt.slice(0, 10))}` : ""}</span>

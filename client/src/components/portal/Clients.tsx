@@ -151,6 +151,8 @@ import { useHappenings } from "@/lib/activity-feed";
 import { forClient } from "@/data/live-activity";
 import { timeAgo } from "@/lib/dates";
 import { usesServerData as cloudEnabled } from "@/lib/store";
+import { DeleteButton } from "./DeleteButton";
+
 function Chat({ c, onSend }: { c: ClientProfile; onSend: (t: string) => void }) {
   const [v, setV] = useState("");
   const end = useRef<HTMLDivElement>(null);
@@ -265,9 +267,9 @@ function Profile({ c, tab, setTab, onClose, onSend }: { c: ClientProfile; tab: T
           <AnimatePresence mode="wait">
             <motion.div key={tab} {...tabSwap} className="h-full">
               {tab === "overview" ? <><Overview c={c} />
-              {cloudEnabled() && (solo||member?.role==="admin"||member?.role==="owner") && <button className="type-footnote mt-5 text-destructive" onClick={()=>{
+              {cloudEnabled() && (solo||member?.role==="admin"||member?.role==="owner") && <div className="mt-5 flex justify-center"><DeleteButton onClick={()=>{
                 if(confirm("Delete this client, their portal access and chat history? Linked projects must be removed first.")) void deleteClient(c.id).then(ok=>{if(ok)onClose();});
-              }}>Delete client</button>}</> : tab === "chat" ? <Chat c={c} onSend={onSend} /> : tab === "updates" ? <Updates c={c} /> : <PortalTab c={c} />}
+              }}>Delete client</DeleteButton></div>}</> : tab === "chat" ? <Chat c={c} onSend={onSend} /> : tab === "updates" ? <Updates c={c} /> : <PortalTab c={c} />}
             </motion.div>
           </AnimatePresence>
         </div>
