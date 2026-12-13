@@ -1,13 +1,13 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, CheckCircle2, ChevronRight, Crown, FileText, FolderKanban, Link2, Lock, Paperclip, PencilLine, Plus, Search, Sparkles, UploadCloud, UserPlus, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, ChevronRight, Crown, FileText, Link2, Paperclip, Plus, Search, Sparkles, UploadCloud, UserPlus, Users, X } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { milestoneAmounts, projectTypes, quoteTotals, statusLabel, type LineItem, type PayMilestone, type Priority, type ProjectFile, type ProjectFull, type ProjectPatch, type ProjectStatus } from "@/data/projects";
-import { draftProblems, draftToStages, newProjectStages, savedStageDetails, stageDetailsFor, stageDraft, stageListOk, stagePlace, stageProgress, stagesForType, type StageDraft } from "@/data/project-stages";
+import { milestoneAmounts, projectTypes, quoteTotals, statusLabel, type LineItem, type PayMilestone, type Priority, type ProjectFile, type ProjectFull, type ProjectStatus } from "@/data/projects";
+import { newProjectStages, stageDetailsFor, stageListOk, stagePlace, stageProgress, stagesForType } from "@/data/project-stages";
 import type { ClientProfile } from "@/data/clients";
 import { roles } from "@/data/team";
-import { canAssignProjectTeam, canCreateProject, canDeleteProject, canEditProject, canSee } from "@/lib/access";
-import { createProject, deleteProject, newId, setProjectTeam, toggleRequirement, updateProject } from "@/lib/data-actions";
+import { canCreateProject, canSee } from "@/lib/access";
+import { createProject, newId } from "@/lib/data-actions";
 import { dayMonth, todayIso } from "@/lib/dates";
 import { membersStore, useClientsWithProjects } from "@/lib/session";
 import { uid, usesServerData } from "@/lib/store";
@@ -15,13 +15,12 @@ import { uploadProjectFile } from "@/lib/project-uploads";
 import { fileKinds, guessKind, MAX_FILE_BYTES } from "@/lib/project-files";
 import { toast } from "sonner";
 import { projectFilesAction } from "@/app/actions/project-files";
-import { ProjectFilesLive } from "./ProjectFiles";
+import { ProjectPage } from "./ProjectPage";
 import { takeProjectPrefill } from "./projectPrefill";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, Slider, StepBody, StepRail, TermsSlider, areaCls, fieldCls, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
 import { NestSlot, Pager, SectionHead, Segmented, Switch, Toast } from "./Widgets";
 import { paginate } from "@/data/pipeline";
-import { ProjectStageFields, StageTrack } from "./ProjectStageFields";
 import { StageListInput } from "./StageListInput";
 import { AvatarStack, MemberAvatar, useAccess, useMyProjects } from "./Workspace";
 import { reveal } from "./reveal";
@@ -110,7 +109,7 @@ export function ProjectsPage() {
       {!shown.length && <p className="type-footnote mt-6 text-center text-muted-foreground">{filter === "archived" ? "No archived projects." : list.length ? "No projects match. Try another filter." : canCreate ? "No projects yet. Start one above." : "No projects assigned to you yet."}</p>}
 
       <AnimatePresence>
-        {current && <ProjectDetail key="d" p={current} onClose={() => setOpenId(null)} onToast={setToast} />}
+        {current && <ProjectPage key="d" p={current} onClose={() => setOpenId(null)} onToast={setToast} />}
         {wizard && <ProjectWizard key="w" onClose={() => setWizard(false)} onCreated={(p) => { setWizard(false); setToast(`${p.name} created`); setOpenId(p.id); }} />}
       </AnimatePresence>
       <Toast msg={toast} onDone={() => setToast(null)} />
@@ -144,201 +143,6 @@ function ProjectCard({ p, i, onOpen }: { p: ProjectFull; i: number; onOpen: () =
         <button onClick={onOpen} aria-label={`Open ${p.name}`} className="gloss-btn grid h-9 w-9 place-items-center rounded-full"><ChevronRight className="h-4 w-4" /></button>
       </div>
     </motion.article>
-  );
-}
-
-/* ======================================================================= */
-/*                                 Detail                                  */
-/* ======================================================================= */
-
-type DTab = "overview" | "scope" | "money" | "files" | "team";
-type EditorTab = "details" | "stages";
-
-function ProjectDetail({ p, onClose, onToast }: { p: ProjectFull; onClose: () => void; onToast: (msg: string) => void }) {
-  const { actor, agency } = useAccess();
-  const [tab, setTab] = useState<DTab>("overview");
-  const [editing, setEditing] = useState<EditorTab | null>(null);
-  const [confirm, setConfirm] = useState(false);
-  const money = canSee(actor, "money", agency);
-  const canEdit = canEditProject(actor, p);
-  const canDelete = canDeleteProject(actor);
-  const tabs: DTab[] = agency ? ["overview", "scope", "money", "files", "team"] : ["overview", "scope", "money", "files"];
-  const archive = async () => { haptic(); if (await updateProject(p.id, { archived: !p.archived })) onToast(p.archived ? `${p.name} restored` : `${p.name} archived`); };
-  const remove = async () => { haptic(14); onClose(); if (await deleteProject(p.id)) onToast(`${p.name} deleted`); };
-  const footer = (canEdit || canDelete) ? (confirm
-    ? <><span className="type-footnote mr-auto text-destructive">Delete {p.name}? Its requirements and team assignments go too. This can't be undone.</span><GhostBtn onClick={() => setConfirm(false)}>Keep</GhostBtn><DeleteButton size="md" onClick={remove} /></>
-    : <>{canDelete && <DeleteButton className="mr-auto" onClick={() => setConfirm(true)} />}
-        {canEdit && <GhostBtn onClick={archive}>{p.archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}{p.archived ? "Restore" : "Archive"}</GhostBtn>}
-        {canEdit && <InkBtn onClick={() => setEditing("details")}><PencilLine className="h-4 w-4" />Edit project</InkBtn>}</>) : undefined;
-  return (
-    <>
-    <Modal wide label={p.name} onClose={onClose} footer={footer} icon={<FolderKanban className="h-5 w-5" />} title={p.name} sub={`${p.client} · ${p.type} · ${p.start} → ${p.due}${p.archived ? " · Archived" : ""}`}>
-      <Segmented id="project-tab" fill value={tab} onChange={setTab} className="mb-5" items={tabs.map((t) => ({ id: t, label: t[0]!.toUpperCase() + t.slice(1) }))} />
-      <StepBody k={tab}>
-        {tab === "overview" && (
-          <div className="space-y-4">
-            <StageTrack project={p} onManage={canEdit ? () => setEditing("stages") : undefined} />
-            <Panel title="Brief"><p className="type-callout text-foreground/80">{p.brief || "No brief yet."}</p></Panel>
-            <Panel title="Requirements" right={<span className="type-footnote text-muted-foreground">{p.requirements.filter((r) => r.done).length}/{p.requirements.length} done</span>}>
-              <ul className="space-y-1.5">
-                {p.requirements.map((r) => (
-                  <li key={r.id}><button type="button" disabled={!canEdit} onClick={() => void toggleRequirement(p.id, r.id)}
-                    className="flex w-full items-center gap-3 rounded-[14px] px-2 py-2 text-left transition-colors hover:bg-foreground/[0.04]">
-                    <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${r.done ? "bg-success text-primary-foreground" : "shadow-[inset_0_0_0_1.5px_var(--hairline)]"}`}>{r.done && <Check className="h-3 w-3" strokeWidth={3} />}</span>
-                    <span className={`type-subhead ${r.done ? "text-muted-foreground line-through" : ""}`}>{r.text}</span></button></li>
-                ))}
-                {!p.requirements.length && <li className="type-footnote text-muted-foreground">No requirements added.</li>}
-              </ul>
-            </Panel>
-            <Panel title="Commitments">
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {[["Revisions", `${p.commitments.revisionsUsed} of ${p.commitments.revisions} used`], ["Extra revision", money ? inr(p.commitments.extraRevisionRate) : "—"], ["Reply within", `${p.commitments.responseHours} h`], ["Free support", `${p.commitments.supportDays} days`], ["Channel", p.commitments.channel], ["Meetings", p.commitments.meetings]].map(([k, v]) => (
-                  <div key={k} className="capsule rounded-[16px] px-3 py-2"><p className="type-caption text-muted-foreground">{k}</p><p className="type-subhead truncate font-medium">{v}</p></div>
-                ))}
-              </div>
-            </Panel>
-          </div>
-        )}
-        {tab === "scope" && (
-          <div className="space-y-4">
-            <Panel title="Deliverables"><ul className="space-y-1.5">{p.deliverables.map((d) => <li key={d} className="type-subhead flex items-center gap-2.5"><CheckCircle2 className="h-4 w-4 text-primary" />{d}</li>)}</ul></Panel>
-            <Panel title="Links">{p.links.length ? <div className="flex flex-wrap gap-2">{p.links.map((l) => <span key={l.url} className="capsule type-footnote flex items-center gap-1.5 rounded-full px-3 py-1.5"><Link2 className="h-3.5 w-3.5" /><b className="font-medium">{l.label}</b><span className="text-muted-foreground">{l.url}</span></span>)}</div> : <p className="type-footnote text-muted-foreground">No links.</p>}</Panel>
-            <Panel title="Tags"><div className="flex flex-wrap gap-1.5">{p.tags.map((t) => <span key={t} className="capsule type-footnote rounded-full px-2.5 py-1">{t}</span>)}</div></Panel>
-          </div>
-        )}
-        {tab === "money" && (money ? <QuoteSummary p={p} /> : <Locked what="Quote and payments" />)}
-        {tab === "files" && usesServerData() && p.version !== undefined && <ProjectFilesLive projectId={p.id} listed={p.files} />}
-        {tab === "files" && !(usesServerData() && p.version !== undefined) && (
-          <div className="space-y-2">
-            {p.files.map((f) => (
-              <div key={f.id} className="capsule flex items-center gap-3 rounded-[20px] px-3 py-2.5"><span className="metal grid h-9 w-9 place-items-center rounded-[12px]"><FileText className="h-4 w-4" /></span>
-                <div className="min-w-0 flex-1"><p className="type-subhead truncate font-medium">{f.name}</p><p className="type-footnote text-muted-foreground capitalize">{f.kind} · {f.size}</p></div></div>
-            ))}
-            {!p.files.length && <p className="type-footnote text-muted-foreground">No files attached.</p>}
-          </div>
-        )}
-        {tab === "team" && <TeamTab p={p} canEdit={canAssignProjectTeam(actor)} />}
-      </StepBody>
-    </Modal>
-    <AnimatePresence>{editing && <ProjectEditor key={`e-${p.id}`} p={p} initialTab={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); onToast("Project saved"); }} />}</AnimatePresence>
-    </>
-  );
-}
-
-const projectFields = (p: ProjectFull) => ({ name: p.name, clientId: p.clientId, type: p.type, priority: p.priority, status: p.status, startDate: p.startDate ?? "", dueDate: p.dueDate ?? "", brief: p.brief });
-
-function ProjectEditor({ p, initialTab, onClose, onSaved }: { p: ProjectFull; initialTab: EditorTab; onClose: () => void; onSaved: () => void }) {
-  const clients = useClientsWithProjects();
-  const [f, setF] = useState(() => projectFields(p));
-  const [version, setVersion] = useState(p.version);
-  const [tab, setTab] = useState(initialTab);
-  const [stages, setStages] = useState<StageDraft | null>(null);
-  const [busy, setBusy] = useState(false);
-  const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
-  const stale = version !== p.version;
-  const problems = stages ? draftProblems(stages) : [];
-  const ok = !!f.name.trim() && !!f.clientId && (!p.dueDate || !!f.dueDate) && (!f.startDate || !f.dueDate || f.startDate <= f.dueDate) && !problems.length;
-  const save = async () => {
-    if (!ok || busy || stale) return;
-    const patch: ProjectPatch = {};
-    if (f.name.trim() !== p.name) patch.name = f.name.trim();
-    if (f.clientId !== p.clientId) patch.clientId = f.clientId;
-    if (f.type !== p.type) patch.type = f.type;
-    if (f.priority !== p.priority) patch.priority = f.priority;
-    if (f.status !== p.status) {
-      patch.status = f.status;
-      if (!Object.keys(p.stageDetails ?? {}).length) patch.stageDetails = savedStageDetails(p);
-    }
-    if (f.brief.trim() !== p.brief) patch.brief = f.brief.trim();
-    if (f.startDate !== (p.startDate ?? "")) patch.startDate = f.startDate || null;
-    if (f.dueDate && f.dueDate !== p.dueDate) patch.dueDate = f.dueDate;
-    if (stages) Object.assign(patch, draftToStages(stages));
-    if (!Object.keys(patch).length) return onClose();
-    setBusy(true);
-    const saved = await updateProject(p.id, patch, version ?? true);
-    setBusy(false);
-    if (saved) onSaved();
-  };
-  return (
-    <Modal label={`Edit ${p.name}`} onClose={onClose} icon={<PencilLine className="h-5 w-5" />} title="Edit project" sub={p.name}
-      footer={<><GhostBtn onClick={onClose}><X className="h-4 w-4" />Cancel</GhostBtn><span className="type-footnote mr-auto ml-2 truncate text-destructive" role="status">{problems[0] ?? ""}</span><InkBtn disabled={!ok || busy || stale} onClick={save}><Check className="h-4 w-4" />{busy ? "Saving…" : "Save"}</InkBtn></>}>
-      <Segmented id="edit-project" fill value={tab} onChange={setTab} className="mb-5" items={[{ id: "details", label: "Details" }, { id: "stages", label: "Stages" }]} />
-      {stale && <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <p className="type-footnote text-muted-foreground">This project changed while you were editing.</p>
-        <GhostBtn onClick={() => { setF(projectFields(p)); setStages(null); setVersion(p.version); }}>Load latest and discard edits</GhostBtn>
-      </div>}
-      {tab === "stages" ? <ProjectStageFields draft={stages ?? stageDraft(p)} onChange={setStages} disabled={busy || stale} /> : <div className="space-y-6">
-        <Label label="Project name"><input autoFocus value={f.name} onChange={(e) => set("name", e.target.value)} className={fieldCls} /></Label>
-        <Label label="Client"><select value={f.clientId} onChange={(e) => set("clientId", e.target.value)} className={fieldCls}>{clients.map((c) => <option key={c.id} value={c.id}>{c.company} · {c.name}</option>)}</select></Label>
-        <Label group label="Type"><Chips items={projectTypes} value={f.type} onChange={(v) => set("type", v)} /></Label>
-        <Label label="Project status" hint="The whole project. Each stage has its own status under Stages.">
-          <select value={f.status} onChange={(e) => set("status", e.target.value as ProjectStatus)} className={fieldCls}>
-            {(Object.keys(statusLabel) as ProjectStatus[]).map((s) => <option key={s} value={s}>{statusLabel[s]}</option>)}
-          </select>
-        </Label>
-        <Label label="Priority"><Segmented id="e-priority" fill size="sm" value={f.priority} onChange={(v) => set("priority", v)} items={(["low", "medium", "high"] as const).map((x) => ({ id: x, label: x[0]!.toUpperCase() + x.slice(1) }))} /></Label>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-6 sm:grid-cols-2">
-          <Label label="Start date"><input type="date" value={f.startDate} max={f.dueDate || undefined} onChange={(e) => set("startDate", e.target.value)} className={fieldCls} /></Label>
-          <Label label="Due date"><input type="date" value={f.dueDate} min={f.startDate || undefined} onChange={(e) => set("dueDate", e.target.value)} className={fieldCls} /></Label>
-        </div>
-        <Label label="Brief"><textarea rows={4} value={f.brief} onChange={(e) => set("brief", e.target.value)} className={areaCls} /></Label>
-      </div>}
-    </Modal>
-  );
-}
-
-function Locked({ what }: { what: string }) {
-  return <div className="grid place-items-center rounded-[24px] bg-foreground/[0.035] py-12 text-center"><Lock className="h-6 w-6 text-muted-foreground" /><p className="type-subhead mt-3 font-medium">{what} are hidden for your role</p><p className="type-footnote mt-1 text-muted-foreground">The workspace owner controls who sees money.</p></div>;
-}
-
-function QuoteSummary({ p }: { p: ProjectFull }) {
-  const t = quoteTotals(p.quote);
-  const amounts = milestoneAmounts(t.total, p.milestones.map((m) => m.share));
-  return (
-    <div className="space-y-4">
-      <Panel title="Quotation" right={<span className="display-num text-[20px]">{inr(t.total)}</span>}>
-        <ul className="space-y-1.5">{p.quote.items.map((i) => <li key={i.id} className="type-subhead flex justify-between gap-3"><span>{i.label} <span className="text-muted-foreground">× {i.qty}</span></span><span>{inr(i.qty * i.rate)}</span></li>)}</ul>
-        <div className="type-footnote mt-3 space-y-1 border-t border-[var(--hairline)] pt-3 text-muted-foreground">
-          <p className="flex justify-between"><span>Subtotal</span><span>{inr(t.subtotal)}</span></p>
-          {t.discount > 0 && <p className="flex justify-between"><span>Discount</span><span>− {inr(t.discount)}</span></p>}
-          {p.quote.gst && <p className="flex justify-between"><span>GST 18%</span><span>{inr(t.gst)}</span></p>}
-        </div>
-      </Panel>
-      <Panel title="Payment milestones" right={<span className="type-footnote text-muted-foreground">{p.paymentTerms}</span>}>
-        <ol className="space-y-2">
-          {p.milestones.map((m, k) => (
-            <li key={m.id} className="capsule flex items-center gap-3 rounded-[18px] px-3 py-2.5">
-              <span className={`grid h-7 w-7 place-items-center rounded-full text-[11px] font-semibold ${m.status === "paid" ? "bg-success text-primary-foreground" : "bg-foreground/[0.06]"}`}>{m.status === "paid" ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : `${m.share}%`}</span>
-              <div className="min-w-0 flex-1"><p className="type-subhead truncate font-medium">{m.label}</p><p className="type-footnote text-muted-foreground">{m.due ? `Due ${m.due}` : "No date"} · {m.status === "paid" ? "Paid" : m.status === "due" ? "Due now" : "Upcoming"}</p></div>
-              <span className="type-subhead font-semibold">{inr(amounts[k] ?? 0)}</span>
-            </li>
-          ))}
-        </ol>
-      </Panel>
-    </div>
-  );
-}
-
-function TeamTab({ p, canEdit }: { p: ProjectFull; canEdit: boolean }) {
-  const members = membersStore.use().filter((m) => m.role !== "owner");
-  const toggle = (id: string) => {
-    const team = p.team.includes(id) ? p.team.filter((t) => t !== id) : [...p.team, id];
-    void setProjectTeam(p.id, team, p.lead === id && !team.includes(id) ? null : p.lead);
-  };
-  return (
-    <ul className="space-y-2">
-      {members.map((m) => {
-        const on = p.team.includes(m.id);
-        return (
-          <li key={m.id} className="capsule flex items-center gap-3 rounded-[20px] px-3 py-2.5">
-            <MemberAvatar m={m} size={36} />
-            <div className="min-w-0 flex-1"><p className="type-subhead truncate font-medium">{m.name} {p.lead === m.id && <span className="type-caption ml-1 inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-accent-foreground"><Crown className="h-3 w-3" />Lead</span>}</p><p className="type-footnote text-muted-foreground">{roles[m.role].label}{m.status === "invited" ? " · invited" : ""}</p></div>
-            {canEdit && on && p.lead !== m.id && <button type="button" onClick={() => void setProjectTeam(p.id, p.team, m.id)} className="type-footnote gloss-btn h-8 rounded-full px-3 font-medium">Make lead</button>}
-            {canEdit ? <Switch on={on} onChange={() => toggle(m.id)} label={`${m.name} on ${p.name}`} /> : on && <span className="type-footnote text-muted-foreground">On project</span>}
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 
