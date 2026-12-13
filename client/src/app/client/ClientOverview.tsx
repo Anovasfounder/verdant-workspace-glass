@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { lazy, memo, Suspense, useEffect, useMemo } from "react";
 import { AnimatePresence } from "framer-motion";
-import { QuickDock, openLee } from "@/components/portal/QuickDock";
+import { QuickDock } from "@/components/portal/QuickDock";
 import { ClientMobileBar, ClientSidebar, ClientTopPill } from "@/components/portal/ClientShell";
 import { AmountDue, CurrentProject, Hello, SharedFiles } from "@/components/portal/ClientSections";
 import { ActionStack, Empty, Notifications, StatGrid } from "@/components/portal/HomeSections";
@@ -27,7 +27,7 @@ export default function ClientOverview() {
   return (
     <SheetProvider current={sheet ?? null} onNavigate={navigateSheet} sheets={sheets} toolbar={<ClientTopPill freelancer={user.freelancer} />}>
       <div className="client-theme min-h-screen overflow-x-clip">
-        <ClientSidebar onAskLee={openLee} />
+        <ClientSidebar />
         <ClientMobileBar />
         <QuickDock storageKey="client-todo" audience="client" />
         <WelcomeMount />

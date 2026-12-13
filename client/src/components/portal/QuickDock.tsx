@@ -21,8 +21,6 @@ import { useAccess } from "./Workspace";
 type Tool = "meet" | "todo" | "calc" | "pay" | "ai";
 interface Todo { id: string; text: string; done: boolean }
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
-const leeEvent = "quicklee:open-lee";
-export const openLee = () => window.dispatchEvent(new Event(leeEvent));
 
 export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { storageKey?: string; audience?: Audience }) {
   const accountId = useSession()?.accountId;
@@ -64,11 +62,9 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
       const target = e.target as Element;
       if (open && !root.current?.contains(target) && !launcher.current?.contains(target) && !target.closest?.('[data-fullchat][aria-label="Ask Lee"]')) setOpen(null);
     };
-    window.addEventListener(leeEvent, reveal);
     window.addEventListener("keydown", onKey, true);
     window.addEventListener("pointerdown", onDown, true);
     return () => {
-      window.removeEventListener(leeEvent, reveal);
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("pointerdown", onDown, true);
     };
@@ -87,7 +83,7 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
   ];
   return (
     <>
-      <div ref={launcher} data-tour="lee" className="fixed bottom-20 right-3 z-[72] sm:right-6 md:bottom-6 md:left-[calc(50%+48px)] md:right-auto md:-translate-x-1/2">
+      <div ref={launcher} data-tour="lee" className="fixed bottom-20 left-1/2 z-[72] w-max -translate-x-1/2 md:bottom-6">
         {phone ? (
           <button ref={mobileLauncher} type="button" onClick={showLee} aria-expanded={open === "ai"} aria-keyshortcuts="Alt+L"
             className="pop-glass flex min-h-12 items-center gap-2 rounded-full px-3.5 text-sm font-semibold">

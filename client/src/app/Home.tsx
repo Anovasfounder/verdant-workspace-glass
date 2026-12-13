@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { memo, useMemo } from "react";
-import { QuickDock, openLee } from "@/components/portal/QuickDock";
+import { QuickDock } from "@/components/portal/QuickDock";
 import { MobileBar, Sidebar, TopPill } from "@/components/portal/Shell";
 import { ActionStack, Hero, Notifications, Projects, StatGrid } from "@/components/portal/HomeSections";
 import { navigateSheet } from "@/lib/navigate-sheet";
@@ -32,7 +32,7 @@ export default function Home() {
   return (
     <SheetProvider current={sheet ?? null} onNavigate={navigateSheet} sheets={freelancerSheets} toolbar={<TopPill inSheet />}>
       <div className="min-h-screen overflow-x-clip">
-        <Sidebar onAskLee={openLee} />
+        <Sidebar />
         <MobileBar />
         <ViewingAsBanner />
         <QuickDock storageKey="freelancer-todo" />

@@ -48,13 +48,13 @@ function useNav() {
 }
 
 /** Desktop: the macOS-style section dock on the left edge (Dock.tsx). */
-export function Sidebar({ onAskLee }: { onAskLee: () => void }) {
+export function Sidebar() {
   const { active, go } = useNav();
   const items: DockItem[] = useVisibleNav().map((n) => ({
     id: n.id, label: n.label,
     icon: <GlossIcon name={n.gloss} />,
   }));
-  return <Dock items={items} active={active} extras={[{ id: "lee", label: "Ask Lee", icon: <Lee size={25} still /> }]} onOpen={(id) => id === "lee" ? onAskLee() : go(id)} />;
+  return <Dock items={items} active={active} onOpen={go} />;
 }
 
 /** Phone tab bar: four favourites plus a "More" grid of every section, like an app library. */

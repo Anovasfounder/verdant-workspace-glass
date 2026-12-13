@@ -9,7 +9,6 @@ import { useSession } from "@/lib/session";
 import { Dock, type DockItem } from "./Dock";
 import { kitUi } from "@/lib/welcome";
 import { LogoMark } from "@/components/brand/LogoMark";
-import { Lee } from "@/components/brand/Brand";
 import type { Activity } from "@/data/activity";
 import { ago } from "@/data/pipeline";
 import { useNow, usePipeline } from "@/lib/pipeline-store";
@@ -33,10 +32,10 @@ function useNav() {
 }
 
 /** Desktop: the macOS-style section dock on the left edge (Dock.tsx). */
-export function ClientSidebar({ onAskLee }: { onAskLee: () => void }) {
+export function ClientSidebar() {
   const { active, go } = useNav();
   const items: DockItem[] = nav.map((n) => ({ id: n.id, label: n.label, icon: <GlossIcon name={n.gloss} /> }));
-  return <Dock items={items} active={active} extras={[{ id: "lee", label: "Ask Lee", icon: <Lee size={25} still /> }]} onOpen={(id) => id === "lee" ? onAskLee() : go(id)} />;
+  return <Dock items={items} active={active} onOpen={go} />;
 }
 
 export function ClientMobileBar() {

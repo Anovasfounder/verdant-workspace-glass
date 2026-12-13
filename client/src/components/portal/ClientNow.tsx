@@ -3,11 +3,10 @@
 // The top of the client's overview: the studio's reminders, then one-tap shortcuts to the things
 // a client comes here to do. Counts come from the same documents the portal shows.
 import { motion } from "framer-motion";
-import { Bell, CalendarDays, FolderKanban, MessageCircle, PenLine, Sparkles, Wallet } from "lucide-react";
+import { Bell, CalendarDays, FolderKanban, MessageCircle, PenLine, Wallet } from "lucide-react";
 import { clientAction, docsForClient, type PDoc } from "@/data/pipeline";
 import { useWorkspaceData } from "@/data/workspace";
 import { docOpener, usePipeline } from "@/lib/pipeline-store";
-import { openLee } from "./QuickDock";
 import { haptic, useSheet } from "./Sheet";
 import { usePortalLive } from "./useMessages";
 
@@ -47,7 +46,6 @@ export function ClientNow() {
     { label: "Message", Icon: MessageCircle, count: 0, show: can("messages"), run: () => open("messages") },
     { label: "My project", Icon: FolderKanban, count: 0, show: can("projects"), run: () => open("projects") },
     { label: "Meetings", Icon: CalendarDays, count: 0, show: true, run: () => open("meetings") },
-    { label: "Ask Lee", Icon: Sparkles, count: 0, show: true, run: openLee },
   ].filter((s) => s.show);
 
   return (
