@@ -325,7 +325,7 @@ function PendingRequests() {
               <div className="flex flex-wrap justify-end gap-1">{waysFor(d).map((v) => <button key={v} type="button" onClick={() => record(d.id, v)} className="capsule h-7 px-2.5 text-[11px] font-medium">{payViaList.find((x) => x.id === v)?.label ?? v}</button>)}</div>
             ) : (
               <div className="flex gap-1">
-                <button type="button" onClick={() => { pipe.nudge(d.id); toast.show(`Reminder sent to ${d.contact.split(" ")[0]}`); }} className="capsule inline-flex h-7 items-center gap-1 px-2.5 text-[11px] font-medium"><Bell className="h-3 w-3" />Remind</button>
+                <button type="button" onClick={() => toast.show(pipe.remind([d.id]))} className="capsule inline-flex h-7 items-center gap-1 px-2.5 text-[11px] font-medium"><Bell className="h-3 w-3" />Remind</button>
                 <button type="button" onClick={() => setPaying(d.id)} aria-label="Mark received" title="Mark received" className="grid h-7 w-7 place-items-center rounded-full bg-success"><Check className="h-3.5 w-3.5 text-primary-foreground" strokeWidth={3} /></button>
               </div>
             )} />

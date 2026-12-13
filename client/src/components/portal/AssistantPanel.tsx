@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Maximize2, Minimize2, SquarePen } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, LayoutGrid, Maximize2, Minimize2, SquarePen, X } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
-import { aiEntities, aiGreeting, aiModels, aiPrompts, aiReply, leeTips, leeVerbs, type AiCard, type AiContext, type AiReply, type Audience } from "@/data/assistant";
+import { aiEntities, aiModels, aiPrompts, aiReply, leeVerbs, type AiCard, type AiContext, type AiReply, type Audience } from "@/data/assistant";
 import { leeSnapshot } from "@/data/lee-snapshot";
 import { askLee } from "@/data/lee-client";
 import { toCard } from "@/data/projects";
@@ -14,7 +14,8 @@ import { usesServerData } from "@/lib/store";
 import { areaCls, fieldCls } from "./Forms";
 import { useMyProjects } from "./Workspace";
 import { Lee, type LeeMood } from "@/components/brand/Brand";
-import { glassFade } from "./Pop";
+import { LeeShortcuts } from "./LeeShortcuts";
+import { useSheet } from "./Sheet";
 
 /**
  * Lee, the AI assistant in the quick dock. A header with Lee and the model picker, new chat
@@ -33,18 +34,26 @@ const workMood = (model: string): LeeMood => (model === "deep" ? "thinking" : "d
 const cardIcon: Record<AiCard["kind"], GlossName> = { invoice: "wallet", draft: "documents", project: "folder", file: "documents" };
 
 /** `full`: the phone layout, filling FullScreenChat edge to edge with a back button (`onClose`). */
-export function AssistantPanel({ who = "freelancer", todoKey = "todo", full = false, onClose }: { who?: Audience; todoKey?: string; full?: boolean; onClose?: () => void }) {
+export function AssistantPanel({ who, todoKey, full = false, open, onOpen, onClose }: {
+  who: Audience;
+  todoKey: string;
+  full?: boolean;
+  open: boolean;
+  onOpen: () => void;
+  onClose: () => void;
+}) {
   const [model, setModel] = useState(aiModels[0]);
   const [picker, setPicker] = useState(false);
   const [wide, setWide] = useState(false);
+  const [shortcuts, setShortcuts] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const aborts = useRef<AbortController[]>([]);
   const busy = msgs.some((m) => m.from === "ai" && m.pending);
+  const showShortcuts = shortcuts || msgs.length === 0;
   const [napping, setNapping] = useState(false);
-  const [tip] = useState(() => leeTips[who][Math.floor(Math.random() * leeTips[who].length)]);
   const lastId = msgs[msgs.length - 1]?.id;
   const data = useWorkspaceData();
   const session = useSession();
@@ -69,8 +78,7 @@ export function AssistantPanel({ who = "freelancer", todoKey = "todo", full = fa
   const run = (a: LeeAction) => runAction(a, runEnv);
   const entities = useMemo(() => aiEntities(data), [data]);
 
-  // On phones the keyboard waits for a tap, so it doesn't jump up while the screen slides in.
-  useEffect(() => { if (!full) input.current?.focus(); return () => aborts.current.forEach((c) => c.abort()); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => aborts.current.forEach((c) => c.abort()), []);
   // Lee naps after a minute with nothing happening; any typing or message wakes him.
   useEffect(() => {
     setNapping(false);
@@ -78,10 +86,14 @@ export function AssistantPanel({ who = "freelancer", todoKey = "todo", full = fa
     const t = window.setTimeout(() => setNapping(true), NAP_MS);
     return () => clearTimeout(t);
   }, [msgs, text, busy]);
-  useEffect(() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" }); }, [msgs]);
+  useEffect(() => {
+    const thread = scroller.current;
+    if (open && thread) thread.scrollTo({ top: showShortcuts ? 0 : thread.scrollHeight, behavior: showShortcuts ? "instant" : "smooth" });
+  }, [msgs, open, showShortcuts]);
 
   const ask = (q: string) => {
     const t = q.trim(); if (!t || busy) return;
+    setShortcuts(false);
     const id = crypto.randomUUID();
     const history = msgs.flatMap((m): { from: "me" | "ai"; text: string }[] => (m.from === "me" ? [{ from: "me", text: m.text }] : m.reply ? [{ from: "ai", text: m.reply.text }] : [])).slice(-10);
     setMsgs((m) => [...m, { id: `${id}-q`, from: "me", text: t }, { id, from: "ai", pending: true, ms: 0 }]);
@@ -96,79 +108,85 @@ export function AssistantPanel({ who = "freelancer", todoKey = "todo", full = fa
       setMsgs((m) => m.map((x): Msg => (x.id === id ? { id, from: "ai", pending: false, ms, reply } : x)));
     });
   };
-  const reset = () => { aborts.current.forEach((c) => c.abort()); aborts.current = []; setMsgs([]); setText(""); input.current?.focus(); };
+  const reset = () => { aborts.current.forEach((c) => c.abort()); aborts.current = []; setMsgs([]); setText(""); setShortcuts(false); if (!full) input.current?.focus(); };
 
   return (
-    <motion.div layout={!full} transition={spring} className={full ? "flex min-h-0 flex-1 flex-col" : `relative ${wide ? "w-[min(460px,calc(100vw-24px))]" : "w-[min(360px,calc(100vw-24px))]"}`}>
-      <motion.div variants={glassFade} className={full ? "flex min-h-0 flex-1 flex-col overflow-hidden" : `pop-glass flex flex-col overflow-hidden rounded-[30px] ${wide ? "h-[min(640px,calc(100dvh-230px))] md:h-[min(640px,calc(100dvh-64px))]" : "h-[min(520px,calc(100dvh-230px))] md:h-[min(520px,calc(100dvh-64px))]"}`}>
-        {/* Header: model picker, new chat, expand */}
-        <div className="relative flex items-center gap-2 border-b border-[var(--hairline)] px-3 py-3">
-          {full && onClose && <IconBtn label="Back" onClick={onClose}><ArrowLeft className="h-5 w-5" /></IconBtn>}
-          {(full || msgs.length > 0) && (
-            <span className="grid h-10 w-10 shrink-0 place-items-center" title={napping ? "Lee is napping" : busy ? "Lee is working" : "Lee"}>
-              <Lee mood={busy ? workMood(model.id) : napping ? "snoozing" : "idle"} size={30} still={!busy && !napping} />
-            </span>
-          )}
-          <button onClick={() => setPicker((v) => !v)} aria-expanded={picker} aria-haspopup="listbox"
-            className="capsule type-callout flex h-10 items-center gap-1.5 pl-4 pr-3 font-medium">
-            {model.label}<ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${picker ? "rotate-180" : ""}`} />
-          </button>
-          <span className="flex-1" />
-          <IconBtn label="New chat" onClick={reset}><SquarePen className="h-[18px] w-[18px]" /></IconBtn>
-          {!full && <IconBtn label={wide ? "Shrink" : "Expand"} onClick={() => setWide((v) => !v)}>{wide ? <Minimize2 className="h-[18px] w-[18px]" /> : <Maximize2 className="h-[18px] w-[18px]" />}</IconBtn>}
-          <AnimatePresence>
-            {picker && (
-              <motion.ul role="listbox" initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, transition: { duration: 0.12 } }} transition={spring}
-                className="pop-glass absolute left-3 top-[calc(100%-4px)] z-10 w-60 origin-top-left rounded-[24px] p-1.5">
-                {aiModels.map((m) => (
-                  <li key={m.id}>
-                    <button role="option" aria-selected={m.id === model.id} onClick={() => { setModel(m); setPicker(false); }}
-                      className="flex w-full items-center gap-3 rounded-[18px] px-3 py-2 text-left hover:bg-foreground/[0.05]">
-                      <span className="min-w-0 flex-1"><span className="type-callout block font-medium">{m.label}</span><span className="type-footnote block text-muted-foreground">{m.hint}</span></span>
-                      {m.id === model.id && <Check className="h-4 w-4 text-primary" strokeWidth={2.6} />}
-                    </button>
-                  </li>
-                ))}
-              </motion.ul>
+    <div className={full ? "flex min-h-0 flex-1 flex-col" : `relative ${open && wide ? "w-[min(570px,calc(100vw-220px))]" : "w-[min(420px,calc(100vw-220px))]"}`}>
+      <div className={full ? "flex min-h-0 flex-1 flex-col overflow-hidden" : "pop-glass flex flex-col overflow-hidden rounded-[26px]"}>
+        {open && <motion.div initial={full ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16 }} className={full ? "flex min-h-0 flex-1 flex-col" : `flex min-h-0 flex-col ${wide ? "h-[min(540px,calc(100dvh-130px))]" : "h-[min(392px,calc(100dvh-130px))]"}`}>
+          {/* Header: model picker, new chat, expand */}
+          <div className="relative flex items-center gap-2 border-b border-[var(--hairline)] px-3 py-3">
+            {full && <IconBtn label="Back" onClick={onClose}><ArrowLeft className="h-5 w-5" /></IconBtn>}
+            {(full || msgs.length > 0) && (
+              <span className="grid h-10 w-10 shrink-0 place-items-center" title={napping ? "Lee is napping" : busy ? "Lee is working" : "Lee"}>
+                <Lee mood={busy ? workMood(model.id) : napping ? "snoozing" : "idle"} size={30} still={!busy && !napping} />
+              </span>
             )}
-          </AnimatePresence>
-        </div>
+            <button onClick={() => setPicker((v) => !v)} aria-expanded={picker} aria-haspopup="listbox"
+              className="capsule type-callout flex h-10 items-center gap-1.5 pl-4 pr-3 font-medium">
+              {model.label}<ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${picker ? "rotate-180" : ""}`} />
+            </button>
+            <span className="flex-1" />
+            {msgs.length > 0 && <IconBtn label={showShortcuts ? "Back to conversation" : "Quick actions"} onClick={() => setShortcuts((value) => !value)}><LayoutGrid className="h-[18px] w-[18px]" /></IconBtn>}
+            <IconBtn label="New chat" onClick={reset}><SquarePen className="h-[18px] w-[18px]" /></IconBtn>
+            {!full && <IconBtn label={wide ? "Shrink" : "Expand"} onClick={() => setWide((v) => !v)}>{wide ? <Minimize2 className="h-[18px] w-[18px]" /> : <Maximize2 className="h-[18px] w-[18px]" />}</IconBtn>}
+            {!full && <IconBtn label="Collapse Lee" onClick={onClose}><X className="h-[18px] w-[18px]" /></IconBtn>}
+            <AnimatePresence>
+              {picker && (
+                <motion.ul role="listbox" initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, transition: { duration: 0.12 } }} transition={spring}
+                  className="pop-glass absolute left-3 top-[calc(100%-4px)] z-10 w-60 origin-top-left rounded-[24px] p-1.5">
+                  {aiModels.map((m) => (
+                    <li key={m.id}>
+                      <button role="option" aria-selected={m.id === model.id} onClick={() => { setModel(m); setPicker(false); }}
+                        className="flex w-full items-center gap-3 rounded-[18px] px-3 py-2 text-left hover:bg-foreground/[0.05]">
+                        <span className="min-w-0 flex-1"><span className="type-callout block font-medium">{m.label}</span><span className="type-footnote block text-muted-foreground">{m.hint}</span></span>
+                        {m.id === model.id && <Check className="h-4 w-4 text-primary" strokeWidth={2.6} />}
+                      </button>
+                    </li>
+                  ))}
+                </motion.ul>
+              )}
+            </AnimatePresence>
+          </div>
 
-        {/* Thread */}
-        <div ref={scroller} data-chat-scroll onPointerDown={() => setPicker(false)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:none]">
-          {msgs.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center gap-4 px-2 text-center">
-              <Lee mood={napping ? "snoozing" : "hello"} size={76} label={napping ? "Lee is napping" : "Lee waves hello"} />
-              <div><p className="type-headline">{aiGreeting(who, ctx.name)}</p><p className="type-footnote mt-1 text-muted-foreground">I dig through your invoices, clients and projects so you don't have to.</p></div>
-              <Prompts list={aiPrompts(who, data)} onPick={ask} />
-              <p className="type-footnote max-w-[30ch] text-muted-foreground"><span className="font-medium text-foreground/80">Tip:</span> {tip}</p>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-5">
-              {msgs.map((m) => m.from === "me" ? (
-                <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring}
-                  className="type-subhead ml-auto max-w-[85%] rounded-[20px] bg-ink px-4 py-2.5 text-ink-foreground">
-                  <Highlighted text={m.text} entities={entities} />
-                </motion.div>
-              ) : <Answer key={m.id} msg={m} model={model.id} live={m.id === lastId} napping={napping} onPick={ask} run={run} />)}
-            </div>
-          )}
-        </div>
+          {/* Thread */}
+          <div ref={scroller} data-chat-scroll onPointerDown={() => setPicker(false)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 [scrollbar-width:none]">
+            {showShortcuts ? (
+              <div>
+                <LeeShortcuts who={who} onNavigate={onClose} />
+                <div className="mt-3 border-t border-[var(--hairline)] px-2.5 pt-3 [&>div]:justify-start">
+                  <h2 className="mb-2 text-xs font-semibold text-muted-foreground">Ask Lee</h2>
+                  <Prompts list={aiPrompts(who, data)} onPick={ask} />
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-5">
+                {msgs.map((m) => m.from === "me" ? (
+                  <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring}
+                    className="type-subhead ml-auto max-w-[85%] rounded-[20px] bg-ink px-4 py-2.5 text-ink-foreground">
+                    <Highlighted text={m.text} entities={entities} />
+                  </motion.div>
+                ) : <Answer key={m.id} msg={m} model={model.id} live={m.id === lastId} napping={napping} onPick={ask} run={run} who={who} onLeave={onClose} />)}
+              </div>
+            )}
+          </div>
+        </motion.div>}
 
         {/* Composer */}
-        <form onSubmit={(e) => { e.preventDefault(); ask(text); }} className={full ? "px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-1" : "p-3 pt-1"}>
-          <div className="capsule flex h-14 items-center gap-2 pl-4 pr-1.5">
-            <span className="type-callout shrink-0 text-muted-foreground" aria-hidden>⌥</span>
-            <input ref={input} value={text} onChange={(e) => setText(e.target.value)} placeholder={msgs.length ? "Reply to Lee…" : "Ask Lee anything…"} aria-label="Ask Lee"
+        <form onSubmit={(e) => { e.preventDefault(); ask(text); }} className={full ? "px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-1" : "p-2"}>
+          <div className="capsule flex h-12 items-center gap-2 pl-2 pr-1">
+            {full ? <span className="w-2" /> : <button type="button" data-lee-toggle aria-label="Toggle Lee panel" aria-expanded={open} aria-keyshortcuts="Alt+L" onClick={open ? onClose : onOpen} className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-foreground/[0.06]"><Lee size={25} still={open} /></button>}
+            <input ref={input} value={text} onFocus={onOpen} onChange={(e) => { onOpen(); setText(e.target.value); }} placeholder={msgs.length ? "Reply to Lee…" : "Ask Lee anything…"} aria-label="Ask Lee"
               className={`${full ? "text-[16px]" : "type-subhead"} h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground`} />
+            {!full && !open && !text && <kbd aria-hidden className="shrink-0 rounded-md bg-foreground/[0.06] px-1.5 py-0.5 text-[10px] text-muted-foreground">Alt L</kbd>}
             <motion.button type="submit" aria-label="Send" disabled={!text.trim() || busy} whileTap={{ scale: 0.9 }}
-              className="ink-ball grid h-11 w-11 shrink-0 place-items-center rounded-full transition-opacity disabled:opacity-40">
+              className="ink-ball grid h-10 w-10 shrink-0 place-items-center rounded-full transition-opacity disabled:opacity-40">
               <ArrowRight className="h-5 w-5" strokeWidth={2.2} />
             </motion.button>
           </div>
         </form>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }
 
@@ -191,7 +209,7 @@ function Highlighted({ text, entities }: { text: string; entities: string[] }) {
   return <>{parts.map((p, i) => (i % 2 ? <span key={i} className="underline decoration-[oklch(0.78_0.16_140)] decoration-2 underline-offset-[5px]">{p}</span> : p))}</>;
 }
 
-function Answer({ msg, model, live, napping, onPick, run }: { msg: Extract<Msg, { from: "ai" }>; model: string; live: boolean; napping: boolean; onPick: (q: string) => void; run: (a: LeeAction) => Promise<RunResult> }) {
+function Answer({ msg, model, live, napping, onPick, run, who, onLeave }: { who: Audience; onLeave: () => void; msg: Extract<Msg, { from: "ai" }>; model: string; live: boolean; napping: boolean; onPick: (q: string) => void; run: (a: LeeAction) => Promise<RunResult> }) {
   const r = msg.reply;
   const tail = !!(r?.card || r?.steps || r?.action);
   // The newest answer shows its mood for a few seconds, then Lee settles; older answers stay still.
@@ -221,7 +239,7 @@ function Answer({ msg, model, live, napping, onPick, run }: { msg: Extract<Msg, 
                 ))}
               </ol>
             )}
-            {r.card && <Card card={r.card} onDone={() => setCheer(true)} />}
+            {r.card && <Card card={r.card} who={who} onLeave={onLeave} onDone={() => setCheer(true)} />}
             {r.action && <ActionCard action={r.action} run={run} onDone={() => setCheer(true)} />}
             {r.prompts && <div className="mt-3 [&>div]:justify-start"><Prompts list={r.prompts} onPick={onPick} /></div>}
           </motion.div>
@@ -231,10 +249,17 @@ function Answer({ msg, model, live, napping, onPick, run }: { msg: Extract<Msg, 
   );
 }
 
-function Card({ card, onDone }: { card: AiCard; onDone: () => void }) {
+// Where a card's button goes: the page that holds what it's about.
+const cardSheet = (kind: AiCard["kind"], who: Audience) => (kind === "project" ? "projects" : kind === "invoice" && who === "client" ? "payments" : "documents");
+const cardLabel: Record<AiCard["kind"], string> = { invoice: "Open invoices", draft: "Open documents", project: "Open project", file: "Open documents" };
+
+function Card({ card, who, onLeave, onDone }: { card: AiCard; who: Audience; onLeave: () => void; onDone: () => void }) {
   const [done, setDone] = useState(false);
+  const { open } = useSheet();
+  const copies = !!(card.body && (card.copy || card.kind === "draft"));
   const act = () => {
-    if (card.copy && card.body) void navigator.clipboard?.writeText(card.body).catch(() => undefined);
+    if (!copies) { onLeave(); open(cardSheet(card.kind, who)); return; }
+    void navigator.clipboard?.writeText(card.body!).catch(() => undefined);
     setDone(true); onDone();
   };
   return (
@@ -250,7 +275,7 @@ function Card({ card, onDone }: { card: AiCard; onDone: () => void }) {
       {card.cta && (
         <button onClick={act} disabled={done}
           className={`type-footnote mt-3 flex h-8 items-center gap-1.5 rounded-full px-3 font-medium transition-colors ${done ? "capsule-done" : "gloss-btn"}`}>
-          {done ? <><Check className="h-3.5 w-3.5" strokeWidth={2.6} /> {card.copy ? "Copied" : "Done"}</> : <>{card.cta}<ArrowRight className="h-3.5 w-3.5" /></>}
+          {done ? <><Check className="h-3.5 w-3.5" strokeWidth={2.6} /> Copied</> : <>{copies ? "Copy draft" : cardLabel[card.kind]}<ArrowRight className="h-3.5 w-3.5" /></>}
         </button>
       )}
     </div>

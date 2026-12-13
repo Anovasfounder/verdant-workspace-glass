@@ -24,7 +24,7 @@ export const tours: Record<string, TourDef> = {
       { target: "stats", title: "Your numbers", body: "Clients, money collected, money owed and open leads, kept up to date." },
       { target: "actions", title: "Needs your action", body: "Invoices, revisions and follow-ups waiting on you. Do one now or push it to later." },
       { target: "topbar", title: "Find or create anything", body: "Press ⌘K to search, or use + New to add a project, lead, client or payment request." },
-      { target: "quick", title: "Quick tools and Lee", body: "Meetings, a to-do list, a GST calculator and Lee, your assistant, live down here." },
+      { target: "lee", title: "Ask Lee from any section", body: "Open Lee to start an invoice, find a page, or ask about your workspace." },
     ],
   },
   "home:leads": {

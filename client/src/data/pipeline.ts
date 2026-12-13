@@ -4,6 +4,7 @@
 // documents that need a signature (proposals, contracts, NDAs) and pays invoices; every step
 // lands in the document's history, moves the lead, and shows up in Money.
 // Everything here is pure (state in, new state out) so the rules are tested in src/test/pipeline.test.ts.
+import type { ActionItem } from "./home";
 import type { Lead } from "./leads";
 
 export type PKind = "proposal" | "contract" | "nda" | "invoice" | "receipt";
@@ -31,6 +32,8 @@ export interface PDoc {
   /** The person who signs or pays. */
   contact: string;
   leadId?: string;
+  /** The studio's latest reminder, shown in the client's portal until they act. */
+  reminder?: { at: string; note?: string };
   /** The document this one came from: a contract from its proposal, a receipt from its invoice. */
   parentId?: string;
   stage: PStage;
@@ -135,11 +138,11 @@ export function leeReminder(d: PDoc, studio: string, now: string): string {
   if (d.kind === "invoice") {
     const amt = "₹" + totalOf(d).toLocaleString("en-IN");
     return late > 0
-      ? `Hi ${first}, invoice ${d.number} for ${amt} was due ${late} day${late === 1 ? "" : "s"} ago. Could you take a look today? You can pay by UPI from the link in one tap. Thanks! — ${studio}`
-      : `Hi ${first}, a gentle reminder that invoice ${d.number} for ${amt} is due${d.due ? ` on ${shortDate(d.due)}` : " soon"}. The pay link is ready whenever you are. — ${studio}`;
+      ? `Hi ${first}, invoice ${d.number} for ${amt} was due ${late} day${late === 1 ? "" : "s"} ago. Could you take a look today? You can pay it from your portal. Thanks! — ${studio}`
+      : `Hi ${first}, a gentle reminder that invoice ${d.number} for ${amt} is due${d.due ? ` on ${shortDate(d.due)}` : " soon"}. You can pay it from your portal whenever you are ready. — ${studio}`;
   }
   return d.views > 1
-    ? `Hi ${first}, I saw you had a look at the ${kindName[d.kind].toLowerCase()} — happy to walk through anything on a 10-minute call. Otherwise you can sign right from the link. — ${studio}`
+    ? `Hi ${first}, I saw you had a look at the ${kindName[d.kind].toLowerCase()} — happy to walk through anything on a 10-minute call. Otherwise you can sign it right here in your portal. — ${studio}`
     : `Hi ${first}, sharing the ${kindName[d.kind].toLowerCase()} (${d.number}) again in case it got buried. It takes about a minute to review and sign. — ${studio}`;
 }
 
@@ -277,10 +280,12 @@ export function viewDoc(p: Pipeline, id: string, now: string): Pipeline {
   return put(p, log({ ...d, stage: "viewed", views: d.views + 1 }, now, "client", "Opened by client"));
 }
 
-export function nudgeDoc(p: Pipeline, id: string, now: string, channel = "WhatsApp"): Pipeline {
+/** Puts a reminder on the document, which the client's portal shows. */
+export function nudgeDoc(p: Pipeline, id: string, now: string, note = ""): Pipeline {
   const d = find(p, id);
   if (!d || (d.stage !== "sent" && d.stage !== "viewed")) return p;
-  return put(p, log(d, now, "you", `Reminder sent on ${channel}`));
+  const reminder = { at: now, ...(note.trim() ? { note: note.trim().slice(0, 1000) } : {}) };
+  return put(p, log({ ...d, reminder }, now, "you", "Reminder sent to their portal"));
 }
 
 /**
@@ -417,6 +422,21 @@ export function clientAction(d: PDoc): ClientAction {
   if (d.stage === "changes") return "waiting";
   if (d.stage === "signed" || d.stage === "paid") return "done";
   return "read";
+}
+
+/** What's waiting on the client in these documents, reminded ones first. */
+export function waitingOnClient(docs: PDoc[], studio: string): ActionItem[] {
+  return docs
+    .filter((d) => (d.stage === "sent" || d.stage === "viewed") && !d.claim && (d.reminder || clientAction(d) !== "read"))
+    .sort((a, b) => (b.reminder?.at ?? "").localeCompare(a.reminder?.at ?? "") || (a.due ?? "9").localeCompare(b.due ?? "9"))
+    .map((d) => {
+      const act = clientAction(d);
+      return {
+        id: d.id, kind: act === "pay" ? "Invoice" : "Follow-up", title: d.title,
+        meta: `${d.number}${act === "pay" ? ` · ₹${totalOf(d).toLocaleString("en-IN")}${d.due ? ` · due ${shortDate(d.due)}` : ""}` : ""}${d.reminder ? ` · ${studio} sent a reminder` : ""}`,
+        cta: act === "pay" ? "Pay" : act === "sign" ? "Sign" : "Read",
+      };
+    });
 }
 
 /** Documents the client can see: sent ones only (never drafts or cancelled ones). */

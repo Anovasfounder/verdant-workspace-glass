@@ -7,6 +7,7 @@ import { projectProgress, stageDetailsFor, stageNames, stageProgress } from "@/d
 import { emptyWorkspace, type MilestoneStep, type WorkspaceData } from "@/data/workspace";
 import type { Session } from "./identity";
 import { dayMonth } from "./dates";
+import { clientAction, shortDate, totalOf, waitingOnClient, type PDoc } from "@/data/pipeline";
 
 export interface ClientViewProject {
   id: string; name: string; type: string; status: ProjectStatus; stage: string; progress: number;
@@ -42,6 +43,31 @@ export function stageSteps(stage: string, status: ProjectStatus, stageDetails?: 
 
 /** A stage is done when it is marked completed or all of its work is at 100%. */
 const stageDone = (details: ProjectStageDetails) => details.status === "completed" || stageProgress(details) >= 100;
+
+/**
+ * Folds the studio's live documents into the portal: what's waiting on the client, the invoice
+ * that's due (when there's no payment plan saying so) and what Lee can answer about.
+ */
+export function withDocs(w: WorkspaceData, docs: PDoc[]): WorkspaceData {
+  const open = docs.filter((d) => d.stage !== "draft" && d.stage !== "void");
+  const invoice = open.filter((d) => clientAction(d) === "pay").sort((a, b) => (a.due ?? "9").localeCompare(b.due ?? "9"))[0];
+  const paid = open.filter((d) => d.kind === "invoice" && d.stage === "paid").reduce((s, d) => s + totalOf(d), 0);
+  return {
+    ...w,
+    client: {
+      ...w.client,
+      actions: waitingOnClient(open, w.client.user.freelancer),
+      amountDue: w.client.amountDue ?? (invoice ? { amount: totalOf(invoice), invoice: invoice.number, due: invoice.due ? shortDate(invoice.due) : "", paid } : null),
+    },
+    clientDocs: open.map((d) => ({
+      id: d.id, name: d.title,
+      kind: d.kind === "proposal" ? "proposal" as const : d.kind === "invoice" || d.kind === "receipt" ? "invoice" as const : "contract" as const,
+      status: d.stage === "paid" ? "paid" as const : d.stage === "signed" ? "accepted" as const : d.stage === "declined" ? "declined" as const : ["sign", "pay"].includes(clientAction(d)) ? "waiting" as const : "shared" as const,
+      date: shortDate(d.created), size: "", amount: totalOf(d),
+      summary: `${d.number}: ${d.lines.map((l) => l.label).join(", ") || d.title}`,
+    })),
+  };
+}
 
 /** The session a device portal runs as: a client, with no Supabase account behind it. */
 export function deviceSession(v: ClientView): Session {

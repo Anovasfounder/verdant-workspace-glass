@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { WorkspaceDataContext } from "@/data/workspace";
-import { deviceSession, toClientWorkspace, type ClientView } from "@/lib/client-view";
+import { deviceSession, toClientWorkspace, withDocs, type ClientView } from "@/lib/client-view";
 import { emptyPipeline } from "@/data/pipeline";
 import { storeKeys } from "@/lib/session";
-import { pipelineStore } from "@/lib/pipeline-store";
+import { pipelineStore, usePipeline } from "@/lib/pipeline-store";
 import { currentGeneration } from "@/lib/store";
 import { portalDocs } from "@/app/actions/documents";
 import { portalMeetingsAction } from "@/app/actions/device";
@@ -18,7 +18,9 @@ import { syncChatKeys } from "@/lib/e2e/chat-keys";
 export function DevicePortal({ view, children }: { view: ClientView; children: ReactNode }) {
   const session = useMemo(() => deviceSession(view), [view]);
   const [meetings, setMeetings] = useState<ClientMeeting[]>(view.meetings ?? []);
-  const data = useMemo(() => toClientWorkspace({ ...view, meetings }), [view, meetings]);
+  const base = useMemo(() => toClientWorkspace({ ...view, meetings }), [view, meetings]);
+  const { docs } = usePipeline();
+  const data = useMemo(() => withDocs(base, docs), [base, docs]);
   const live = useMemo(() => ({ permissions: view.permissions }), [view.permissions]);
   const seeds = useMemo(() => ({
     [storeKeys.pipeline]: { ...emptyPipeline, docs: view.documents ?? [] },

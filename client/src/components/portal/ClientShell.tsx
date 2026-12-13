@@ -9,6 +9,10 @@ import { useSession } from "@/lib/session";
 import { Dock, type DockItem } from "./Dock";
 import { kitUi } from "@/lib/welcome";
 import { LogoMark } from "@/components/brand/LogoMark";
+import { Lee } from "@/components/brand/Brand";
+import type { Activity } from "@/data/activity";
+import { ago } from "@/data/pipeline";
+import { useNow, usePipeline } from "@/lib/pipeline-store";
 
 // Overview is the client's one real page; the rest open as sheets over it.
 const nav: { id: string; label: string; gloss: GlossName }[] = [
@@ -29,10 +33,10 @@ function useNav() {
 }
 
 /** Desktop: the macOS-style section dock on the left edge (Dock.tsx). */
-export function ClientSidebar() {
+export function ClientSidebar({ onAskLee }: { onAskLee: () => void }) {
   const { active, go } = useNav();
   const items: DockItem[] = nav.map((n) => ({ id: n.id, label: n.label, icon: <GlossIcon name={n.gloss} /> }));
-  return <Dock items={items} active={active} onOpen={go} />;
+  return <Dock items={items} active={active} extras={[{ id: "lee", label: "Ask Lee", icon: <Lee size={25} still /> }]} onOpen={(id) => id === "lee" ? onAskLee() : go(id)} />;
 }
 
 export function ClientMobileBar() {
@@ -54,6 +58,12 @@ export function ClientMobileBar() {
 
 export function ClientTopPill({ freelancer }: { freelancer: string }) {
   const { activity, client } = useWorkspaceData();
+  const { docs } = usePipeline();
+  const now = useNow();
+  const reminders = docs.filter((d) => d.reminder && (d.stage === "sent" || d.stage === "viewed") && !d.claim).map((d): Activity => ({
+    id: `remind-${d.id}-${d.reminder!.at}`, subject: freelancer || "Your studio", verb: `sent a reminder about ${d.number}`, time: ago(d.reminder!.at, now),
+    icon: d.kind === "invoice" ? "paid" : "sign", thumb: d.kind === "invoice" ? "receipt" : "doc", sheet: d.kind === "invoice" ? "payments" : "documents", unread: true,
+  }));
   return (
     <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.4 }}
       className="glass glass-thin flex w-full min-w-0 items-center gap-1.5 rounded-full p-1.5 sm:w-auto">
@@ -61,7 +71,7 @@ export function ClientTopPill({ freelancer }: { freelancer: string }) {
         <LogoMark logo={client.user.logo} name={freelancer || "Studio"} className="h-8 w-8 rounded-full text-[13px]" />
         <span className="min-w-0 truncate text-[13px] font-semibold">{freelancer || "Not connected yet"}</span>
       </span>
-      <BellMenu items={activity.client} account={`Updates from ${freelancer || "your studio"}`} label="Updates" audience="client" />
+      <BellMenu items={[...reminders, ...activity.client]} account={`Updates from ${freelancer || "your studio"}`} label="Updates" audience="client" />
       <ClientProfileMenu />
     </motion.div>
   );

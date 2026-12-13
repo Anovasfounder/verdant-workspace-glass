@@ -28,7 +28,7 @@ const statusOf = (d: PDoc, now: string): Exclude<Status, "all"> =>
 /** The one thing to do with a row, for the button and the swipe. */
 function primary(d: PDoc): { label: string; icon: typeof Send; run: () => void } | null {
   if (d.stage === "draft") return { label: "Send", icon: Send, run: () => { pipe.send(d.id); toast.show(`${d.number} sent to ${d.contact.split(" ")[0]}`); } };
-  if (d.stage === "sent" || d.stage === "viewed") return { label: "Remind", icon: Bell, run: () => { pipe.nudge(d.id); toast.show(`Reminder sent to ${d.contact.split(" ")[0]}`); } };
+  if (d.stage === "sent" || d.stage === "viewed") return { label: "Remind", icon: Bell, run: () => toast.show(pipe.remind([d.id])) };
   return null;
 }
 
@@ -260,7 +260,7 @@ export function FreelancerDocumentsPage() {
           <div className="capsule flex items-center gap-3 rounded-full py-1.5 pl-2 pr-1.5">
             <Lee mood="searching" size={30} flat />
             <p className="min-w-0 flex-1 truncate text-[12.5px]"><b className="font-semibold">{late.length} overdue</b> <span className="text-muted-foreground">· Lee has a polite reminder ready for each</span></p>
-            <button type="button" onClick={() => { late.forEach((d) => pipe.nudge(d.id)); haptic(14); toast.show(`${late.length} reminder${late.length > 1 ? "s" : ""} sent`); }} className="h-9 shrink-0 rounded-full bg-ink px-4 text-[12.5px] font-medium text-ink-foreground">Remind {late.length > 1 ? "all" : ""}</button>
+            <button type="button" onClick={() => { haptic(14); toast.show(pipe.remind(late.map((d) => d.id))); }} className="h-9 shrink-0 rounded-full bg-ink px-4 text-[12.5px] font-medium text-ink-foreground">Remind {late.length > 1 ? "all" : ""}</button>
           </div>
         )}
 

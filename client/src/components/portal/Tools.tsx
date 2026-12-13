@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowLeft, ArrowDown, ArrowUp, BadgeCheck, Bell, Calculator, Check, ChevronRight, ClipboardList, Copy, Download, FileSignature, GitPullRequest,
-  ListChecks, Lock, Mail, MessageCircle, Package, Plus, Presentation, Receipt, Repeat, Wand2,
+  ArrowLeft, ArrowDown, ArrowUp, BadgeCheck, Bell, Calculator, Check, ChevronRight, ClipboardList, Download, FileSignature, GitPullRequest,
+  ListChecks, Lock, Package, Plus, Presentation, Receipt, Repeat, Wand2,
 } from "lucide-react";
 import { SectionHead, Segmented, Widget } from "./Widgets";
 import { GhostBtn, InkBtn, Label, Chips, ToggleRow, areaCls, fieldCls } from "./Forms";
@@ -579,22 +579,14 @@ function ReminderTool({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
   const p = usePipeline();
   const now = useNow();
   const studio = useSession()?.workspace ?? "";
-  const clients = clientsStore.use();
   const list = p.docs.filter((d) => openDoc(d) && (d.kind === "invoice" || d.needsSignature))
     .sort((a, b) => overdueDays(b, now) - overdueDays(a, now) || (a.due ?? a.created).localeCompare(b.due ?? b.created));
   const [id, setId] = useState(list[0]?.id ?? "");
   const d = list.find((x) => x.id === id);
   const [msg, setMsg] = useState(() => (d ? leeReminder(d, studio, now) : ""));
   useEffect(() => { if (d) setMsg(leeReminder(d, studio, now)); }, [d?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const person = d ? clients.find((c) => c.id === d.clientId) ?? clients.find((c) => c.company.trim().toLowerCase() === d.client.trim().toLowerCase()) : undefined;
-  const phone = (person?.details?.whatsapp || person?.phone || "").replace(/\D/g, "");
-  const email = person?.email || d?.billTo?.email || "";
   const last = d ? [...d.history].reverse().find((h) => h.text.startsWith("Reminder sent")) : undefined;
-
-  const sent = (channel: string) => { if (!d) return; pipe.nudge(d.id, channel); toast.show(`Reminder for ${d.number} logged`); };
-  const whatsapp = () => { if (!d) return; window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(msg)}`, "_blank", "noopener"); sent("WhatsApp"); };
-  const mail = () => { if (!d) return; window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(`${d.number} · ${d.title}`)}&body=${encodeURIComponent(msg)}`; sent("email"); };
-  const copy = () => { navigator.clipboard?.writeText(msg).then(() => { sent("a copied message"); }, () => toast.show("Couldn't copy. Select the text and copy it")); };
+  const send = () => { if (d) toast.show(pipe.remind([d.id], msg)); };
 
   return (
     <>
@@ -622,13 +614,11 @@ function ReminderTool({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
             <Block n={2} title="Message" hint={last ? `Last reminder ${ago(last.at, now)}` : "Written from the document; edit freely"}>
               <textarea aria-label="Reminder message" rows={5} value={msg} onChange={(e) => setMsg(e.target.value)} className={`${areaCls} resize-y`} />
               <div className="flex flex-wrap gap-2">
-                <InkBtn onClick={whatsapp} disabled={!msg.trim()}><MessageCircle className="h-4 w-4" /> WhatsApp</InkBtn>
-                <GhostBtn onClick={mail} disabled={!msg.trim()}><Mail className="h-4 w-4" /> Email{email ? ` ${email}` : ""}</GhostBtn>
-                <GhostBtn onClick={copy} disabled={!msg.trim()}><Copy className="h-4 w-4" /> Copy</GhostBtn>
+                <InkBtn onClick={send} disabled={!msg.trim() || !!d.claim}><Bell className="h-4 w-4" /> Send to their portal</InkBtn>
                 <span className="flex-1" />
                 <GhostBtn onClick={() => docOpener.open(d.id)}>Open {d.number}</GhostBtn>
               </div>
-              {!phone && <p className="type-footnote text-muted-foreground">No WhatsApp number saved for {d.client}, so WhatsApp asks which chat to send it to. Add one in Clients to skip that.</p>}
+              <p className="type-footnote text-muted-foreground">{d.claim ? `${d.client} says this is paid. Confirm it instead of reminding.` : `${d.client} sees this on their portal overview until they act.`}</p>
             </Block>
           )}
         </Widget>

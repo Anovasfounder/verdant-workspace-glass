@@ -33,6 +33,7 @@ const shapes = {
     client: str,
     contact: str,
     leadId: key.optional(),
+    reminder: z.object({ at: str, note: z.string().max(1000).optional() }).optional(),
     parentId: key.optional(),
     stage: z.enum([
       "draft",

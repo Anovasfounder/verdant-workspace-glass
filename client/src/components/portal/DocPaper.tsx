@@ -6,7 +6,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, Ban, Bell, Check, CopyPlus, Download, FileSignature, Link2, Mail, MessageCircle, PenLine, Plus, Send, Wallet, X } from "lucide-react";
+import { ArrowRight, Ban, Bell, Check, CopyPlus, Download, FileSignature, Link2, PenLine, Plus, Send, Wallet, X } from "lucide-react";
 import "./paper.css";
 import type { PayMethod } from "@/data/money";
 import { Lee } from "@/components/brand/Brand";
@@ -461,8 +461,7 @@ function StudioActions({ d, studio, now, onClose }: { d: PDoc; studio: string; n
             <textarea rows={5} value={msg} onChange={(e) => setMsg(e.target.value)} className="form-field w-full resize-none px-3.5 py-3 text-[13px]" />
             <div className="flex gap-2">
               <Btn onClick={() => setMode("none")}>Back</Btn>
-              <Btn tone="ink" onClick={() => { pipe.nudge(d.id, "WhatsApp"); window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener"); setMode("none"); toast.show("Reminder ready in WhatsApp"); }}><MessageCircle className="h-4 w-4" />WhatsApp</Btn>
-              <Btn tone="ink" onClick={() => { pipe.nudge(d.id, "email"); window.location.href = `mailto:?subject=${encodeURIComponent(`${d.number} · ${d.title}`)}&body=${encodeURIComponent(msg)}`; setMode("none"); toast.show("Reminder logged"); }}><Mail className="h-4 w-4" />Email</Btn>
+              <Btn tone="ink" onClick={() => { toast.show(pipe.remind([d.id], msg)); setMode("none"); haptic(14); }}><Bell className="h-4 w-4" />Send to their portal</Btn>
             </div>
           </motion.div>
         )}

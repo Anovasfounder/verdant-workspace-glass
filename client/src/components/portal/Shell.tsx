@@ -48,13 +48,13 @@ function useNav() {
 }
 
 /** Desktop: the macOS-style section dock on the left edge (Dock.tsx). */
-export function Sidebar() {
+export function Sidebar({ onAskLee }: { onAskLee: () => void }) {
   const { active, go } = useNav();
   const items: DockItem[] = useVisibleNav().map((n) => ({
     id: n.id, label: n.label,
     icon: <GlossIcon name={n.gloss} />,
   }));
-  return <Dock items={items} active={active} onOpen={go} />;
+  return <Dock items={items} active={active} extras={[{ id: "lee", label: "Ask Lee", icon: <Lee size={25} still /> }]} onOpen={(id) => id === "lee" ? onAskLee() : go(id)} />;
 }
 
 /** Phone tab bar: four favourites plus a "More" grid of every section, like an app library. */
@@ -119,7 +119,7 @@ function QuickActions({ go }: { go: (id: string) => void }) {
     { Icon: UserPlus, label: "Lead", run: () => start("leads", "new-lead"), show: can("leads") },
     { Icon: Wallet, label: "Record payment", run: () => start("money"), show: can("money") },
     { Icon: FolderKanban, label: "Project", run: () => start("projects", "new-project"), show: can("projects") },
-    { Icon: BellRing, label: late.length ? `Chase ${late.length} late` : "Nothing late", run: () => { if (!late.length) return; const before = p; late.forEach((d) => pipe.nudge(d.id)); setOpen(false); toast.show(`${late.length} reminder${late.length > 1 ? "s" : ""} sent`, () => pipelineStore.set(before)); }, show: can("money") || can("documents") },
+    { Icon: BellRing, label: late.length ? `Chase ${late.length} late` : "Nothing late", run: () => { if (!late.length) return; const before = p; setOpen(false); toast.show(pipe.remind(late.map((d) => d.id)), () => pipelineStore.set(before)); }, show: can("money") || can("documents") },
   ].filter((t) => t.show);
   return (
     <div className="relative">

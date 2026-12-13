@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { memo, useMemo } from "react";
-import { QuickDock } from "@/components/portal/QuickDock";
+import { QuickDock, openLee } from "@/components/portal/QuickDock";
 import { MobileBar, Sidebar, TopPill } from "@/components/portal/Shell";
 import { ActionStack, Hero, Notifications, Projects, StatGrid } from "@/components/portal/HomeSections";
 import { navigateSheet } from "@/lib/navigate-sheet";
@@ -32,12 +32,12 @@ export default function Home() {
   return (
     <SheetProvider current={sheet ?? null} onNavigate={navigateSheet} sheets={freelancerSheets} toolbar={<TopPill inSheet />}>
       <div className="min-h-screen overflow-x-clip">
-        <Sidebar />
+        <Sidebar onAskLee={openLee} />
         <MobileBar />
         <ViewingAsBanner />
         <QuickDock storageKey="freelancer-todo" />
         <Tour page="home" />
-        <SheetScene className="home-frame px-4 pb-32 pt-[80px] sm:px-6 md:pb-[var(--section)] md:pl-[128px] md:pr-[100px] min-[1800px]:pl-[152px] min-[1800px]:pr-[124px]">
+        <SheetScene className="home-frame px-4 pb-36 pt-[80px] sm:px-6 md:pb-[max(6rem,var(--section))] md:pl-[128px] md:pr-[100px] min-[1800px]:pl-[152px] min-[1800px]:pr-[124px]">
           <div className="mx-auto w-full max-w-[1960px]">
           <HomeBody />
           </div>

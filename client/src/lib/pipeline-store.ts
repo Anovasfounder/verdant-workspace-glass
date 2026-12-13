@@ -7,8 +7,8 @@ import {
   type DocDraft, type NextAction, type PDoc, type PayVia, type Pipeline,
 } from "@/data/pipeline";
 import type { Lead } from "@/data/leads";
-import { persisted } from "./store";
-import { storeKeys } from "./session";
+import { persisted, usesServerData } from "./store";
+import { clientsStore, storeKeys } from "./session";
 
 export const pipelineStore = persisted<Pipeline>(storeKeys.pipeline, emptyPipeline, { shared: true });
 export const usePipeline = () => pipelineStore.use();
@@ -38,7 +38,31 @@ export const pipe = {
   edit: (id: string, patch: Parameters<typeof editDoc>[2]) => apply((p) => editDoc(p, id, patch)),
   send: (id: string, channel?: string) => apply((p) => sendDoc(p, id, now(), channel)),
   view: (id: string) => apply((p) => viewDoc(p, id, now())),
-  nudge: (id: string, channel?: string) => apply((p) => nudgeDoc(p, id, now(), channel)),
+  /**
+   * Reminds clients inside their portals. A document that isn't in a portal yet is shared with the
+   * matching client first. Returns what to tell the person.
+   */
+  remind(ids: string[], note?: string): string {
+    const clients = clientsStore.get();
+    const sent: PDoc[] = [];
+    let missed = "";
+    for (const id of ids) {
+      const d = pipelineStore.get().docs.find((x) => x.id === id);
+      if (!d || (d.stage !== "sent" && d.stage !== "viewed") || d.claim) continue;
+      if (!d.clientId) {
+        const match = clients.find((c) => c.company.trim().toLowerCase() === d.client.trim().toLowerCase());
+        if (match) apply((p) => shareDoc(p, id, match.id, now()));
+        // Without a client record there is no portal to reach (/demo shares one trail, so it still shows).
+        else if (usesServerData()) { missed = d.client; continue; }
+      }
+      apply((p) => nudgeDoc(p, id, now(), note));
+      sent.push(d);
+    }
+    if (missed && !sent.length) return `Add ${missed} in Clients first, so they have a portal to remind them in`;
+    if (!sent.length) return "Nothing to remind them about";
+    const where = sent.length === 1 ? `Reminder is now in the portal for ${sent[0]!.client}` : `${sent.length} reminders are now in your clients' portals`;
+    return missed ? `${where}. ${missed} has no portal yet` : where;
+  },
   sign: (id: string, name: string) => apply((p) => signDoc(p, id, name, now())),
   markSigned: (id: string) => apply((p) => markSigned(p, id, now())),
   changes: (id: string, note: string) => apply((p) => requestChanges(p, id, note, now())),
@@ -83,8 +107,8 @@ export function runAction(a: NextAction, go: (sheet: string) => void) {
   switch (r.type) {
     case "send": pipe.send(r.id); toast.show("Sent. Lee will tell you when it's opened", undo); return;
     case "sendPack": r.ids.forEach((id) => pipe.send(id)); toast.show(`Onboarding pack sent (${r.ids.length} documents)`, undo); return;
-    case "nudge": pipe.nudge(r.id); toast.show("Friendly reminder sent", undo); return;
-    case "nudgeAll": r.ids.forEach((id) => pipe.nudge(id)); toast.show(`${r.ids.length} reminders sent`, undo); return;
+    case "nudge": toast.show(pipe.remind([r.id]), undo); return;
+    case "nudgeAll": toast.show(pipe.remind(r.ids), undo); return;
     case "open": go("documents"); docOpener.open(r.id); return;
     case "draftProposal": { const d = pipe.draftProposal(r.leadId); if (d) { go("documents"); docOpener.open(d.id); toast.show("Lee drafted the proposal. Check it and send", undo); } return; }
     case "openLead": leadOpener.open(r.leadId); go("leads"); return;

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "@/lib/session";
 import { AssistantPanel } from "./AssistantPanel";
 import { FullScreenChat, useIsPhone } from "./FullScreenChat";
@@ -21,78 +21,123 @@ import { useAccess } from "./Workspace";
 type Tool = "meet" | "todo" | "calc" | "pay" | "ai";
 interface Todo { id: string; text: string; done: boolean }
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
+const leeEvent = "quicklee:open-lee";
+export const openLee = () => window.dispatchEvent(new Event(leeEvent));
 
 export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { storageKey?: string; audience?: Audience }) {
   const accountId = useSession()?.accountId;
   const accountKey = accountId ? `${storageKey}:account:${accountId}` : storageKey;
   const [open, setOpen] = useState<Tool | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const launcher = useRef<HTMLDivElement>(null);
+  const mobileLauncher = useRef<HTMLButtonElement>(null);
+  const showLee = useCallback(() => setOpen("ai"), []);
   const { current, open: openSheet } = useSheet();
   // Phones: Lee takes the whole screen (FullScreenChat) instead of a floating panel.
   const phone = useIsPhone();
-  // Close on an outside tap, on Escape, and whenever a sheet opens or closes.
-  useEffect(() => { setOpen(null); }, [current]);
+  // The launcher stays visible across sheets. Auxiliary dock panels still reset on navigation.
+  useEffect(() => { setOpen((tool) => tool === "ai" ? tool : null); }, [current]);
+  const collapseLee = useCallback(() => {
+    setOpen(null);
+    if (phone) mobileLauncher.current?.focus();
+    else launcher.current?.querySelector<HTMLButtonElement>("[data-lee-toggle]")?.focus();
+  }, [phone]);
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null); };
-    const onDown = (e: PointerEvent) => { const t = e.target as Element; if (!root.current?.contains(t) && !t.closest?.("[data-fullchat]")) setOpen(null); };
-    window.addEventListener("keydown", onKey);
+    const reveal = () => {
+      showLee();
+      if (!phone) launcher.current?.querySelector("input")?.focus();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && open) {
+        if (open === "ai") {
+          e.stopImmediatePropagation();
+          collapseLee();
+        } else setOpen(null);
+      }
+      if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.code === "KeyL" &&
+        !document.querySelector('.modal-scrim, [aria-modal="true"]:not(.sheet-panel, [data-fullchat][aria-label="Ask Lee"])')) {
+        e.preventDefault();
+        reveal();
+      }
+    };
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Element;
+      if (open && !root.current?.contains(target) && !launcher.current?.contains(target) && !target.closest?.('[data-fullchat][aria-label="Ask Lee"]')) setOpen(null);
+    };
+    window.addEventListener(leeEvent, reveal);
+    window.addEventListener("keydown", onKey, true);
     window.addEventListener("pointerdown", onDown, true);
-    return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown, true); };
-  }, [open]);
+    return () => {
+      window.removeEventListener(leeEvent, reveal);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("pointerdown", onDown, true);
+    };
+  }, [open, phone, showLee, collapseLee]);
   // Client meetings open the existing portal sheet from the button above Lee.
   // Request payment (bill extra work in one short form) for anyone who can send invoices.
   const { can } = useAccess();
   const billing = audience === "freelancer" && (can("documents") || can("money"));
-  const tools: { id: Tool; label: string; icon: GlossName | null }[] = [
+  const tools: { id: Exclude<Tool, "ai">; label: string; icon: GlossName }[] = [
     { id: "meet", label: "Meetings", icon: "calendar" },
     ...(billing ? [{ id: "pay" as const, label: "Request payment", icon: "wallet" as const }] : []),
     ...(audience === "freelancer" ? [
       { id: "calc" as const, label: "Calculator", icon: "calculator" as const },
       { id: "todo" as const, label: "To-do", icon: "todo" as const },
     ] : []),
-    { id: "ai", label: "Ask Lee", icon: null },
   ];
   return (
-    // Phones: the panel opens above the dock (which shrinks to the open tool's button).
-    // Desktop: it opens beside the dock, bottom edges aligned, so a tall panel never runs off the top.
-    <div ref={root} className="quick-dock fixed bottom-20 right-3 z-40 flex flex-col items-end gap-3 sm:right-6 md:bottom-8 md:flex-row md:items-end">
-      {/* Slide only, no scale: scaling a parent of the blurred glass makes the browser draw the
-          page behind it unblurred and enlarged for a frame. */}
-      <AnimatePresence mode="wait">
-        {open && !(phone && open === "ai") && (
-          <motion.div key={open} initial="hidden" animate="shown" exit="hidden" variants={{ hidden: { y: 14, transition: { duration: 0.15 } }, shown: { y: 0, transition: spring } }}>
-            {open === "meet" ? <MeetingsPanel onClose={() => setOpen(null)} /> : open === "todo" ? <TodoPanel key={accountKey} storageKey={accountKey} onClose={() => setOpen(null)} /> : open === "calc" ? <CalcPanel onClose={() => setOpen(null)} /> : <AssistantPanel who={audience} todoKey={accountKey} />}
-          </motion.div>
+    <>
+      <div ref={launcher} data-tour="lee" className="fixed bottom-20 right-3 z-[72] sm:right-6 md:bottom-6 md:left-[calc(50%+48px)] md:right-auto md:-translate-x-1/2">
+        {phone ? (
+          <button ref={mobileLauncher} type="button" onClick={showLee} aria-expanded={open === "ai"} aria-keyshortcuts="Alt+L"
+            className="pop-glass flex min-h-12 items-center gap-2 rounded-full px-3.5 text-sm font-semibold">
+            <Lee size={25} still={open === "ai"} />
+            Ask Lee
+          </button>
+        ) : (
+          <div className="hidden md:block">
+            <AssistantPanel who={audience} todoKey={accountKey} open={open === "ai"} onOpen={showLee} onClose={collapseLee} />
+          </div>
         )}
-      </AnimatePresence>
+      </div>
       {phone && (
         <FullScreenChat open={open === "ai"} label="Ask Lee">
-          <AssistantPanel who={audience} todoKey={accountKey} full onClose={() => setOpen(null)} />
+          <AssistantPanel who={audience} todoKey={accountKey} full open onOpen={showLee} onClose={collapseLee} />
         </FullScreenChat>
       )}
-      <nav data-tour="quick" className="glass flex flex-col gap-2 rounded-full p-2" aria-label="Quick tools">
-        {tools.map((t) => (
-          <button key={t.id} onClick={() => {
-            if (t.id === "pay") {
-              setOpen(null);
-              quickPay.open();
-              return;
-            }
-            if (audience === "client" && t.id === "meet") {
-              setOpen(null);
-              openSheet("meetings");
-              return;
-            }
-            setOpen((v) => (v === t.id ? null : t.id));
-          }} title={t.label} aria-label={t.label}
-            className={`tool-shine ${open && open !== t.id ? "max-md:hidden" : ""} relative grid h-11 w-11 place-items-center overflow-hidden rounded-full transition-transform hover:scale-105 active:scale-95 ${open === t.id ? `ink-ball on-ink${t.id === "ai" ? " lee-on" : ""}` : "gloss-btn"}`}>
-            {t.icon ? <GlossIcon name={t.icon} className="relative !h-[26px] !w-[26px]" /> : <Lee size={28} still={open === "ai"} className="relative" />}
-          </button>
-        ))}
-      </nav>
-      {billing && <QuickPayHost />}
-    </div>
+      <div ref={root} className="quick-dock fixed bottom-[8.5rem] right-3 z-40 flex flex-col items-end gap-3 sm:right-6 md:bottom-8 md:flex-row md:items-end">
+        {/* Slide only, no scale: scaling a parent of the blurred glass makes the browser draw the
+            page behind it unblurred and enlarged for a frame. */}
+        <AnimatePresence mode="wait">
+          {open && open !== "ai" && (
+            <motion.div key={open} initial="hidden" animate="shown" exit="hidden" variants={{ hidden: { y: 14, transition: { duration: 0.15 } }, shown: { y: 0, transition: spring } }}>
+              {open === "meet" ? <MeetingsPanel onClose={() => setOpen(null)} /> : open === "todo" ? <TodoPanel key={accountKey} storageKey={accountKey} onClose={() => setOpen(null)} /> : open === "calc" ? <CalcPanel onClose={() => setOpen(null)} /> : null}
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <nav data-tour="quick" className="glass flex flex-col gap-2 rounded-full p-2" aria-label="Quick tools">
+          {tools.map((t) => (
+            <button key={t.id} onClick={() => {
+              if (t.id === "pay") {
+                setOpen(null);
+                quickPay.open();
+                return;
+              }
+              if (audience === "client" && t.id === "meet") {
+                setOpen(null);
+                openSheet("meetings");
+                return;
+              }
+              setOpen((v) => (v === t.id ? null : t.id));
+            }} title={t.label} aria-label={t.label}
+              className={`tool-shine ${open && open !== "ai" && open !== t.id ? "max-md:hidden" : ""} relative grid h-11 w-11 place-items-center overflow-hidden rounded-full transition-transform hover:scale-105 active:scale-95 ${open === t.id ? "ink-ball on-ink" : "gloss-btn"}`}>
+              <GlossIcon name={t.icon} className="relative !h-[26px] !w-[26px]" />
+            </button>
+          ))}
+        </nav>
+        {billing && <QuickPayHost />}
+      </div>
+    </>
   );
 }
 
