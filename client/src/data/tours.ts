@@ -65,10 +65,9 @@ export const tours: Record<string, TourDef> = {
   "client:payments": {
     key: "client:payments", name: "Payments",
     steps: [
-      { target: "pay-widget", title: "Pay in one slide", body: "Choose UPI, card or bank, then slide to pay. A bank transfer shows the details to copy." },
-      { target: "pay-due", title: "When it's due", body: "Your next due date, marked on the calendar." },
-      { target: "pay-plan", title: "Your payment plan", body: "What's paid and what's left, milestone by milestone." },
-      { target: "pay-history", title: "Every receipt", body: "Each payment you've made, with its receipt." },
+      { target: "pay-card", title: "Pay in a tap", body: "The invoice due now, with the ways your studio picked: UPI, QR or bank details." },
+      { target: "pay-history", title: "What's paid", body: "How much of the project is paid, and a receipt for every payment." },
+      { target: "pay-ask", title: "Ask your studio", body: "Not sure about an amount or a date? Message them from here." },
     ],
   },
 };

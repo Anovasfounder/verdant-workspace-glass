@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import QRCode from "qrcode";
-import { ArrowLeft, Check, Copy, Download, Paperclip, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, ChevronDown, Copy, Download, Landmark, Paperclip, QrCode, Smartphone, X } from "lucide-react";
 import { clientAction, isOverdue, overdueDays, shortDate, totals, type PayClaim, type PDoc } from "@/data/pipeline";
 import { useWorkspaceData } from "@/data/workspace";
 import type { PayMethod } from "@/data/money";
@@ -25,7 +25,7 @@ const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 const fade = { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -4 }, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] } } as const;
 
 /** Saves the client's answer: on the server in a real portal, in this browser on /demo. */
-function useRespond(d: PDoc) {
+export function useRespond(d: PDoc) {
   const s = useSession();
   const device = !!s?.accountId.startsWith("portal-");
   const clientId = s?.clientId ?? null;
@@ -68,7 +68,7 @@ export function ClientDocView({ id, studio, signer }: { id: string; studio: stri
   return <View d={d} now={now} studio={studio} signer={signer} respond={respond} />;
 }
 
-type Respond = ReturnType<typeof useRespond>;
+export type Respond = ReturnType<typeof useRespond>;
 
 function View({ d, now, studio, signer, respond }: { d: PDoc; now: string; studio: string; signer: string; respond: Respond }) {
   const act = clientAction(d);
@@ -222,7 +222,7 @@ function Sign({ d, signer, respond, onBack }: { d: PDoc; signer: string; respond
 
 /* ---------- step 2: pay ---------- */
 /** The studio's UPI / bank / QR details, limited to the ones chosen for this invoice (none chosen = all). */
-function usePayMethods(d: PDoc): PayMethod[] {
+export function usePayMethods(d: PDoc): PayMethod[] {
   const stored = methodsStore.use();
   const sample = useWorkspaceData().money.methods;
   const all = (stored.length ? stored : sample).filter((m) => m.kind !== "card").sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault));
@@ -235,25 +235,13 @@ const isUpiId = (s: string) => /^[\w.-]{2,}@[\w.-]{2,}$/.test(s.trim());
 function Pay({ d, studio, respond, onBack }: { d: PDoc; studio: string; respond: Respond; onBack: () => void }) {
   const methods = usePayMethods(d);
   const live = usePortalLive();
-  const { open } = useSheet();
   const canMessage = !live || live.permissions.includes("messages");
   const [telling, setTelling] = useState(false);
-  const total = totals(d).total;
   if (telling) return <TellPaid d={d} studio={studio} methods={methods} canAttach={canMessage} respond={respond} onBack={() => setTelling(false)} />;
   return (
     <>
-      <Title sub={`Pay ${studio || "your studio"} directly, then tell them here.`}>Pay {inr(total)}</Title>
-      {methods.length ? (
-        <ul className="flex flex-col divide-y divide-border rounded-[18px] border border-border">
-          {methods.map((m) => <MethodRow key={m.id} m={m} d={d} studio={studio} total={total} />)}
-        </ul>
-      ) : (
-        <div className="rounded-[18px] border border-dashed border-border p-4">
-          <p className="type-subhead">{studio || "Your studio"} hasn't added payment details yet.</p>
-          {canMessage && <button type="button" onClick={() => open("messages")} className="type-subhead mt-2 font-medium underline underline-offset-4">Ask in Messages</button>}
-        </div>
-      )}
-      <div className="mt-5"><Primary onClick={() => setTelling(true)}>I've paid</Primary></div>
+      <Title sub={`Pay ${studio || "your studio"} directly, then tell them here.`}>Pay {inr(totals(d).total)}</Title>
+      <PayWith d={d} studio={studio} methods={methods} onPaid={() => setTelling(true)} />
       <div className="mt-2 flex justify-center"><Quiet onClick={onBack}>Back to the invoice</Quiet></div>
     </>
   );
@@ -269,42 +257,92 @@ function Copyable({ text, label }: { text: string; label: string }) {
   );
 }
 
-function MethodRow({ m, d, studio, total }: { m: PayMethod; d: PDoc; studio: string; total: number }) {
-  const upi = (m.kind === "upi" || m.kind === "qr") && isUpiId(m.detail);
-  const link = upi ? `upi://pay?pa=${encodeURIComponent(m.detail.trim())}&pn=${encodeURIComponent(m.holder || studio)}&am=${total.toFixed(2)}&cu=INR&tn=${encodeURIComponent(d.number)}` : "";
-  const [qr, setQr] = useState("");
-  const [showQr, setShowQr] = useState(m.kind === "qr");
-  useEffect(() => { if (link && showQr && !qr) void QRCode.toDataURL(link, { margin: 1, width: 360 }).then(setQr).catch(() => {}); }, [link, showQr, qr]);
-  const name = m.kind === "bank" ? "Bank transfer" : m.kind === "qr" ? "Scan to pay" : "UPI";
+const upiLink = (m: PayMethod, d: PDoc, studio: string, total: number) =>
+  `upi://pay?pa=${encodeURIComponent(m.detail.trim())}&pn=${encodeURIComponent(m.holder || studio)}&am=${total.toFixed(2)}&cu=INR&tn=${encodeURIComponent(d.number)}`;
+
+/**
+ * "Pay with …" buttons, one per way the studio chose for this invoice (all of their ways when
+ * none were picked). UPI opens the UPI app on a phone and shows a QR with the amount filled in on
+ * a computer; bank transfer shows the details to copy. Then one "I've paid" button.
+ */
+export function PayWith({ d, studio, methods, onPaid }: { d: PDoc; studio: string; methods: PayMethod[]; onPaid: () => void }) {
+  const live = usePortalLive();
+  const { open } = useSheet();
+  const canMessage = !live || live.permissions.includes("messages");
+  const total = totals(d).total;
+  const [openId, setOpenId] = useState<string | null>(null);
+  if (!methods.length) return (
+    <div className="rounded-[18px] border border-dashed border-border p-4">
+      <p className="type-subhead">{studio || "Your studio"} hasn't added payment details yet.</p>
+      {canMessage && <button type="button" onClick={() => open("messages")} className="type-subhead mt-2 font-medium underline underline-offset-4">Ask in Messages</button>}
+    </div>
+  );
   return (
-    <li className="p-4">
-      <div className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="type-footnote text-muted-foreground">{name}{m.label ? ` · ${m.label}` : ""}</p>
-          <p className="type-callout mt-0.5 break-all tabular-nums text-[14px]">{m.detail}</p>
-          {m.holder && <p className="type-footnote mt-0.5 text-muted-foreground">{m.holder}</p>}
-        </div>
-        <Copyable text={m.detail} label={name} />
+    <div>
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <p className="type-footnote font-medium text-muted-foreground">Pay with</p>
+        {d.payTo?.length ? <p className="type-footnote text-muted-foreground">Picked by {studio || "your studio"}</p> : null}
       </div>
-      {upi && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <a href={link} className="type-subhead flex h-9 items-center rounded-full border border-border px-3.5 font-medium transition-colors hover:bg-muted/60 md:hidden">Open UPI app</a>
-          <button type="button" onClick={() => setShowQr((v) => !v)} className="type-subhead flex h-9 items-center rounded-full border border-border px-3.5 font-medium transition-colors hover:bg-muted/60">{showQr ? "Hide QR" : "Show QR"}</button>
-        </div>
-      )}
-      {upi && showQr && (
-        <div className="mt-3 flex flex-col items-center gap-2 rounded-[16px] bg-white p-4">
-          {qr ? <img src={qr} alt={`UPI QR code for ${inr(total)}`} className="h-44 w-44" /> : <span className="h-44 w-44 animate-pulse rounded-[8px] bg-black/5" />}
-          <p className="text-[12px] text-black/60">Scan with any UPI app · {inr(total)}</p>
-        </div>
-      )}
+      <ul className="flex flex-col gap-2">
+        {methods.map((m) => <PayOption key={m.id} m={m} d={d} studio={studio} total={total} open={openId === m.id} onToggle={() => setOpenId((v) => (v === m.id ? null : m.id))} />)}
+      </ul>
+      <div className="mt-4"><Primary onClick={onPaid}>I've paid</Primary></div>
+    </div>
+  );
+}
+
+function PayOption({ m, d, studio, total, open, onToggle }: { m: PayMethod; d: PDoc; studio: string; total: number; open: boolean; onToggle: () => void }) {
+  const upi = (m.kind === "upi" || m.kind === "qr") && isUpiId(m.detail);
+  const link = upi ? upiLink(m, d, studio, total) : "";
+  const [qr, setQr] = useState("");
+  useEffect(() => { if (link && open && !qr) void QRCode.toDataURL(link, { margin: 1, width: 360 }).then(setQr).catch(() => {}); }, [link, open, qr]);
+  const Icon = m.kind === "bank" ? Landmark : m.kind === "qr" ? QrCode : Smartphone;
+  const name = m.kind === "bank" ? "Pay by bank transfer" : m.kind === "qr" ? "Scan to pay" : "Pay with UPI";
+  const sub = [m.label, m.kind === "bank" ? m.holder : m.detail].filter(Boolean).join(" · ");
+  const row = "flex w-full items-center gap-3 px-4 py-3 text-left";
+  const face = (
+    <>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-foreground/[0.06]"><Icon className="h-[18px] w-[18px]" /></span>
+      <span className="min-w-0 flex-1"><span className="type-callout block">{name}</span><span className="type-footnote block truncate text-muted-foreground">{sub}</span></span>
+    </>
+  );
+  return (
+    <li className={`overflow-hidden rounded-[18px] border transition-colors ${open ? "border-foreground/30" : "border-border hover:border-foreground/20"}`}>
+      {/* A UPI id on a phone: the row itself opens the UPI app with the amount filled in. */}
+      {upi && m.kind === "upi" && <a href={link} className={`${row} md:hidden`}>{face}<ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" /></a>}
+      <button type="button" aria-expanded={open} onClick={onToggle} className={`${row} ${upi && m.kind === "upi" ? "hidden md:flex" : ""}`}>
+        {face}<ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
+            <div className="border-t border-border px-4 pb-4 pt-3">
+              {upi ? (
+                <div className="flex flex-col items-center gap-2 rounded-[16px] bg-white p-4">
+                  {qr ? <img src={qr} alt={`UPI QR code for ${inr(total)}`} className="h-44 w-44" /> : <span className="h-44 w-44 animate-pulse rounded-[8px] bg-black/5" />}
+                  <p className="text-[12px] text-black/60">Scan with any UPI app · {inr(total)}</p>
+                </div>
+              ) : null}
+              <dl className="mt-2 flex flex-col">
+                {[[m.kind === "bank" ? "Account" : "UPI ID", m.detail], ...(m.holder ? [["Name", m.holder]] : []), ["Reference", d.number], ["Amount", inr(total)]].map(([k, v]) => (
+                  <div key={k} className="flex items-center gap-3 py-1">
+                    <dt className="type-footnote w-20 shrink-0 text-muted-foreground">{k}</dt>
+                    <dd className="type-subhead min-w-0 flex-1 break-all tabular-nums">{v}</dd>
+                    {k !== "Amount" && k !== "Name" && <Copyable text={v!} label={k!} />}
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </li>
   );
 }
 
 const viaChoices: { id: PayClaim["via"]; label: string }[] = [{ id: "upi", label: "UPI" }, { id: "bank", label: "Bank transfer" }, { id: "cash", label: "Cash" }];
 
-function TellPaid({ d, studio, methods, canAttach, respond, onBack }: { d: PDoc; studio: string; methods: PayMethod[]; canAttach: boolean; respond: Respond; onBack: () => void }) {
+export function TellPaid({ d, studio, methods, canAttach, respond, onBack }: { d: PDoc; studio: string; methods: PayMethod[]; canAttach: boolean; respond: Respond; onBack: () => void }) {
   const s = useSession();
   const device = !!s?.accountId.startsWith("portal-");
   const first = methods[0]?.kind === "bank" ? "bank" : "upi";

@@ -71,7 +71,7 @@ export const emptyPipeline: Pipeline = { leads: [], docs: [], payments: [], coun
 
 export const kindName: Record<PKind, string> = { proposal: "Proposal", contract: "Contract", nda: "NDA", invoice: "Invoice", receipt: "Receipt" };
 /** Tools that write onto a base kind under their own name (a scope of work is a contract the client signs). */
-export const toolLabel: Record<string, string> = { quote: "Quotation", sow: "Scope of work", change: "Change request", brief: "Onboarding brief", handover: "Handover note", retainer: "Retainer agreement" };
+export const toolLabel: Record<string, string> = { quote: "Quotation", sow: "Scope of work", change: "Change request", brief: "Onboarding brief", handover: "Handover note", retainer: "Retainer agreement", request: "Payment request" };
 /** What the paper is called: the tool's name when a tool made it, else its kind. */
 export const docLabel = (d: Pick<PDoc, "kind" | "tool">) => (d.tool && toolLabel[d.tool]) || kindName[d.kind];
 export const kindPlural: Record<PKind, string> = { proposal: "Proposals", contract: "Contracts", nda: "NDAs", invoice: "Invoices", receipt: "Receipts" };

@@ -15,8 +15,10 @@ import { haptic, useSheet } from "./Sheet";
 import { cleanAmount, gstCalc, gstLines, gstRates, type GstDirection, type GstSupply } from "@/data/gst";
 import { useWorkspaceData } from "@/data/workspace";
 import { DeleteButton } from "./DeleteButton";
+import { QuickPayHost, quickPay } from "./QuickPayRequest";
+import { useAccess } from "./Workspace";
 
-type Tool = "meet" | "todo" | "calc" | "ai";
+type Tool = "meet" | "todo" | "calc" | "pay" | "ai";
 interface Todo { id: string; text: string; done: boolean }
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 
@@ -39,8 +41,12 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("pointerdown", onDown, true); };
   }, [open]);
   // Client meetings open the existing portal sheet from the button above Lee.
+  // Request payment (bill extra work in one short form) for anyone who can send invoices.
+  const { can } = useAccess();
+  const billing = audience === "freelancer" && (can("documents") || can("money"));
   const tools: { id: Tool; label: string; icon: GlossName | null }[] = [
     { id: "meet", label: "Meetings", icon: "calendar" },
+    ...(billing ? [{ id: "pay" as const, label: "Request payment", icon: "wallet" as const }] : []),
     ...(audience === "freelancer" ? [
       { id: "calc" as const, label: "Calculator", icon: "calculator" as const },
       { id: "todo" as const, label: "To-do", icon: "todo" as const },
@@ -68,6 +74,11 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
       <nav data-tour="quick" className="glass flex flex-col gap-2 rounded-full p-2" aria-label="Quick tools">
         {tools.map((t) => (
           <button key={t.id} onClick={() => {
+            if (t.id === "pay") {
+              setOpen(null);
+              quickPay.open();
+              return;
+            }
             if (audience === "client" && t.id === "meet") {
               setOpen(null);
               openSheet("meetings");
@@ -80,6 +91,7 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
           </button>
         ))}
       </nav>
+      {billing && <QuickPayHost />}
     </div>
   );
 }
