@@ -1,5 +1,4 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { SideStack, SideStat, Split } from "./PageKit";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronRight, FolderKanban, KeyRound, Lightbulb, Mail, MessageCircle, Plus } from "lucide-react";
 import { Pager, SectionHead, Segmented, Toast } from "./Widgets";
@@ -109,20 +108,12 @@ export function ClientsPage({ top }: { top: ReactNode }) {
       {top}
       <SectionHead eyebrow="People" title="Clients" sub={(() => { const n = list.filter((c) => c.status === "lead").length; const k = list.length - n; return list.length ? `${k} client${k === 1 ? "" : "s"} · ${n} lead${n === 1 ? "" : "s"}` : "No clients yet. Add your first one to share a portal with them."; })()}
         right={<button onClick={() => setAdding(true)} className="flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 text-[13px] font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><Plus className="h-4 w-4" /> Add client</button>} />
-      <Split side={
-        <SideStack>
-          <SideStat i={0} tint="mint" label="Active clients" value={list.filter((c) => c.status === "active").length} note="Working with you now" />
-          <SideStat i={1} tint="lime" label="Total billed" value={inr(list.reduce((s, c) => s + c.billed, 0))} note="Across every client" />
-          <SideStat i={2} tint="peach" label="Still to come in" value={inr(list.reduce((s, c) => s + c.outstanding, 0))} note="Unpaid right now" />
-          <SideStat i={3} tint="rose" label="Leads" value={list.filter((c) => c.status === "lead").length} note="Not clients yet" />
-        </SideStack>
-      }>
       <Insight clients={list} />
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <Segmented id="clients" value={filter} onChange={setFilter} items={(["all", "active", "lead", "past"] as const).map((x) => ({ id: x, label: x === "all" ? "All" : statusLabel[x] }))} />
         <SearchBox className="min-w-[12rem] flex-1 sm:max-w-xs" value={q} onChange={setQ} placeholder="Search clients" suggestions={list.flatMap((c) => [{ label: c.company, hint: c.name }, { label: c.name, hint: c.company }])} />
       </div>
-      <div key={filter} className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 2xl:grid-cols-3">
+      <div key={filter} className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <AnimatePresence>{pageItems.map((c, i) => <ClientCard key={c.id} c={c} i={i} onOpen={(tab = "overview") => setOpen({ id: c.id, tab })} />)}</AnimatePresence>
         <motion.button layout="position" {...reveal(shown.length)} onClick={() => setAdding(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
           <span className="ink-ball grid h-12 w-12 place-items-center rounded-full text-ink-foreground"><Plus className="h-5 w-5" /></span><span className="text-[13px] font-medium">Add a new client</span>
@@ -130,7 +121,6 @@ export function ClientsPage({ top }: { top: ReactNode }) {
       </div>
       <Pager page={at} pages={pages} onChange={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="mt-6" />
       {!shown.length && <p className="mt-6 text-center text-[13px] text-muted-foreground">No clients match. Try another filter.</p>}
-      </Split>
       <AnimatePresence>
         {current && open && <ClientPage key="p" c={current} tab={open.tab} setTab={(tab) => setOpen({ id: current.id, tab })} onClose={() => setOpen(null)} onSend={send} />}
         {adding && <ClientForm key="a" onClose={() => setAdding(false)} onAdd={async (c) => { setAdding(false); if (await addClient(c)) { setToast(`${c.company} added`); setOpen({ id: c.id, tab: "overview" }); } }} />}

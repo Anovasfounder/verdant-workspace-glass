@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertCircle, IndianRupee, ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, ChevronRight, Crown, FileText, Link2, Paperclip, Plus, Search, Sparkles, UploadCloud, UserPlus, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, ChevronRight, Crown, FileText, Link2, Paperclip, Plus, Search, Sparkles, UploadCloud, UserPlus, Users, X } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { milestoneAmounts, projectTypes, quoteTotals, statusLabel, type LineItem, type PayMilestone, type Priority, type ProjectFile, type ProjectFull, type ProjectStatus } from "@/data/projects";
@@ -15,7 +15,6 @@ import { uploadProjectFile } from "@/lib/project-uploads";
 import { fileKinds, guessKind, MAX_FILE_BYTES } from "@/lib/project-files";
 import { toast } from "sonner";
 import { projectFilesAction } from "@/app/actions/project-files";
-import { NextSteps, SideStack, SideStat, Split, type Step } from "./PageKit";
 import { ProjectPage } from "./ProjectPage";
 import { takeProjectPrefill } from "./projectPrefill";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, Slider, StepBody, StepRail, TermsSlider, areaCls, fieldCls, inr, intent } from "./Forms";
@@ -69,36 +68,27 @@ export function ProjectsPage() {
   const live = list.filter((p) => p.status === "active" || p.status === "review").length;
   const dueSoon = list.filter((p) => p.status !== "completed").length;
 
-  // At most three, late ones first; a row only shows when the record says so.
-  const today = todayIso();
-  const late = list.filter((p) => p.status !== "completed" && p.dueDate && p.dueDate < today);
-  const owed = money ? list.filter((p) => !late.includes(p) && p.milestones.some((m) => m.status === "due") && quoteTotals(p.quote).total > 0) : [];
-  const steps: Step[] = [
-    ...late.map((p) => ({ id: `late-${p.id}`, Icon: AlertCircle, title: `${p.name} is past its due date`, sub: `${p.client} · was due ${p.due}`, cta: "Open", run: () => setOpenId(p.id) })),
-    ...owed.map((p) => ({ id: `owed-${p.id}`, Icon: IndianRupee, title: `A payment is due on ${p.name}`, sub: `${p.client} · ${p.milestones.find((m) => m.status === "due")!.label}`, cta: "Open", run: () => setOpenId(p.id) })),
-  ].slice(0, 3);
-
   return (
     <>
       <SectionHead eyebrow={actor && !roles[actor.role].allProjects ? "Assigned to you" : "Work"} title="Projects"
         sub={`${list.length} project${list.length === 1 ? "" : "s"} · ${live} in progress`}
         right={canCreate ? <button data-tour="projects-new" onClick={() => { haptic(); setWizard(true); }} className="type-subhead flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><Plus className="h-4 w-4" /> New project</button> : undefined} />
 
-      <Split side={
-        <div data-tour="projects-summary">
-          <SideStack>
-            <SideStat i={0} tint="mint" label="In progress" value={live} note="Active or in review" />
-            <SideStat i={1} tint="lime" label="Open" value={dueSoon} note="Not completed yet" />
-            <SideStat i={2} tint="peach" label="Revisions left" value={list.reduce((s, p) => s + Math.max(0, p.commitments.revisions - p.commitments.revisionsUsed), 0)} note="Across all projects" />
-            {money
-              ? <SideStat i={3} tint="rose" label="Contract value" value={inr(value)} note="Incl. GST" />
-              : <SideStat i={3} tint="rose" label="Team" value={new Set(list.flatMap((p) => p.team)).size || 1} note="People on these projects" />}
-          </SideStack>
-        </div>
-      }>
-      {steps.length > 0 && <div className="mb-5"><NextSteps title="Needs a look" sub="Projects that are running late or have a payment due." steps={steps} /></div>}
+      {/* summary strip */}
+      <div data-tour="projects-summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          ["In progress", String(live), "Active or in review"],
+          ["Open", String(dueSoon), "Not completed yet"],
+          ["Revisions left", String(list.reduce((s, p) => s + Math.max(0, p.commitments.revisions - p.commitments.revisionsUsed), 0)), "Across all projects"],
+          money ? ["Contract value", inr(value), "Incl. GST"] : ["Team", String(new Set(list.flatMap((p) => p.team)).size || 1), "People on these projects"],
+        ].map(([k, v, n], i) => (
+          <motion.div key={k} {...reveal(i)} className="widget">
+            <div className="widget-inner @container p-4"><p className="type-footnote text-muted-foreground">{k}</p><p className="display-num mt-1 text-[26px] leading-none"><span className="block whitespace-nowrap text-[length:min(1em,20cqi)]">{v}</span></p><p className="type-footnote mt-1.5 text-muted-foreground">{n}</p></div>
+          </motion.div>
+        ))}
+      </div>
 
-      <div data-tour="projects-filter" className="flex flex-wrap items-center gap-2">
+      <div data-tour="projects-filter" className="mt-6 flex flex-wrap items-center gap-2">
         <Segmented id="projects" value={filter} onChange={setFilter} items={[
           ...(["all", "active", "review", "planning", "completed"] as const).map((x) => ({ id: x, label: x === "all" ? "All" : statusLabel[x] })),
           ...(archivedCount || filter === "archived" ? [{ id: "archived" as const, label: `Archived · ${archivedCount}` }] : []),
@@ -106,7 +96,7 @@ export function ProjectsPage() {
         <SearchBox className="flex-1 sm:max-w-xs" value={q} onChange={setQ} placeholder="Search projects" suggestions={all.flatMap((p) => [{ label: p.name, hint: p.client }, { label: p.client, hint: "Client" }])} />
       </div>
 
-      <div key={filter} data-tour="projects-grid" className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 2xl:grid-cols-3">
+      <div key={filter} data-tour="projects-grid" className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <AnimatePresence>{pageItems.map((p, i) => <ProjectCard key={p.id} p={p} i={i} onOpen={() => setOpenId(p.id)} />)}</AnimatePresence>
         {canCreate && filter !== "archived" && (
           <motion.button layout="position" {...reveal(shown.length)} onClick={() => setWizard(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
@@ -117,8 +107,6 @@ export function ProjectsPage() {
       </div>
       <Pager page={at} pages={pages} onChange={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="mt-6" />
       {!shown.length && <p className="type-footnote mt-6 text-center text-muted-foreground">{filter === "archived" ? "No archived projects." : list.length ? "No projects match. Try another filter." : canCreate ? "No projects yet. Start one above." : "No projects assigned to you yet."}</p>}
-
-      </Split>
 
       <AnimatePresence>
         {current && <ProjectPage key="d" p={current} onClose={() => setOpenId(null)} onToast={setToast} />}

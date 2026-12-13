@@ -1,5 +1,4 @@
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
-import { SideStack, SideStat, Split } from "./PageKit";
 import { useEffect, useMemo, useState } from "react";
 import { Bell, Building2, ChevronRight, QrCode, Smartphone, FilePlus2, FileSignature, FileText, Handshake, Plus, Receipt, Send, ShieldCheck, Sparkles, Wallet, Wand2 } from "lucide-react";
 import { ago, docLabel, draftLines, kindName, kindPlural, money, isOverdue, paginate, signedKind, totals, type PDoc, type PKind } from "@/data/pipeline";
@@ -221,11 +220,11 @@ export function FreelancerDocumentsPage() {
   const latest = useMemo(() => docs.flatMap((d) => d.history.map((h) => ({ ...h, d }))).filter((h) => h.who === "client").sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3), [docs]);
   const count = (s: Status) => docs.filter((d) => d.stage !== "void" && (s === "all" || statusOf(d, now) === s)).length;
 
-  const tiles: { id: Status; label: string; value: string; note: string; tone: "mint" | "lime" | "peach" | "rose" }[] = [
-    { id: "waiting", label: "Waiting on clients", value: String(count("waiting")), note: `${awaitingSig} need a signature`, tone: "mint" },
-    { id: "overdue", label: "Overdue", value: `₹${inr(m.overdue)}`, note: `${m.overdueCount} invoice${m.overdueCount === 1 ? "" : "s"}`, tone: m.overdueCount ? "rose" : "lime" },
-    { id: "action", label: "Your move", value: String(count("action")), note: "Drafts & change requests", tone: "peach" },
-    { id: "done", label: "Collected this month", value: `₹${inr(m.collectedThisMonth)}`, note: `₹${inr(m.outstanding)} still out`, tone: "lime" },
+  const tiles: { id: Status; label: string; value: string; note: string; tone: string }[] = [
+    { id: "waiting", label: "Waiting on clients", value: String(count("waiting")), note: `${awaitingSig} need a signature`, tone: "stat-card stat-mint" },
+    { id: "overdue", label: "Overdue", value: `₹${inr(m.overdue)}`, note: `${m.overdueCount} invoice${m.overdueCount === 1 ? "" : "s"}`, tone: m.overdueCount ? "stat-card stat-rose" : "stat-card stat-lime" },
+    { id: "action", label: "Your move", value: String(count("action")), note: "Drafts & change requests", tone: "stat-card stat-peach" },
+    { id: "done", label: "Collected this month", value: `₹${inr(m.collectedThisMonth)}`, note: `₹${inr(m.outstanding)} still out`, tone: "stat-card stat-lime" },
   ];
 
   return (
@@ -247,31 +246,34 @@ export function FreelancerDocumentsPage() {
           </div>
         } />
 
-      <Split side={
-        <div className="flex flex-col gap-4">
-          <SideStack>
-            {tiles.map((t, i) => <SideStat key={t.id} i={i} tint={t.tone} label={t.label} value={t.value} note={t.note} pressed={status === t.id} onClick={() => setStatus(status === t.id ? "all" : t.id)} />)}
-          </SideStack>
-          {latest.length > 0 && (
-            <Widget i={1} className="p-2" innerClassName="px-3 pb-1">
-              <p className="border-b border-border/70 px-1 py-3 text-[13px] text-muted-foreground">Latest from clients</p>
-              <ul className="grid grid-cols-1 divide-y divide-border/60">{latest.map((h) => (
-                <li key={h.d.id + h.at}><button type="button" onClick={() => docOpener.open(h.d.id)} className="flex w-full items-center gap-3 px-1 py-3 text-left">
-                  <span className="min-w-0 flex-1"><span className="block truncate text-[14px]"><span className="font-medium">{h.d.number}</span> <span className="text-muted-foreground">{h.text.replace(" by client", "").toLowerCase()}</span></span><span className="block text-[12px] text-muted-foreground">{h.d.client} · {ago(h.at, now)}</span></span>
-                  <Thumb kind={thumbFor(h.d)} />
-                </button></li>))}
-              </ul>
-            </Widget>
-          )}
-        </div>
-      }>
       <div className="flex min-w-0 flex-col gap-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {tiles.map((t, i) => (
+            <motion.button key={t.id} {...reveal(i)} whileTap={{ scale: 0.97 }} onClick={() => setStatus(status === t.id ? "all" : t.id)} aria-pressed={status === t.id}
+              className={`${t.tone} relative rounded-[26px] p-4 text-left transition-shadow ${status === t.id ? "ring-2 ring-foreground/25" : ""}`}>
+              <p className="text-[12px] opacity-70">{t.label}</p><p className="display-num mt-1 text-[24px] leading-none sm:text-[28px]">{t.value}</p><p className="mt-1.5 truncate text-[11.5px] opacity-70">{t.note}</p>
+            </motion.button>
+          ))}
+        </div>
+
         {late.length > 0 && (
           <div className="capsule flex items-center gap-3 rounded-full py-1.5 pl-2 pr-1.5">
             <Lee mood="searching" size={30} flat />
             <p className="min-w-0 flex-1 truncate text-[12.5px]"><b className="font-semibold">{late.length} overdue</b> <span className="text-muted-foreground">· Lee has a polite reminder ready for each</span></p>
             <button type="button" onClick={() => { haptic(14); toast.show(pipe.remind(late.map((d) => d.id))); }} className="h-9 shrink-0 rounded-full bg-ink px-4 text-[12.5px] font-medium text-ink-foreground">Remind {late.length > 1 ? "all" : ""}</button>
           </div>
+        )}
+
+        {latest.length > 0 && (
+          <Widget i={1} className="p-2" innerClassName="px-3 pb-1">
+            <p className="border-b border-border/70 px-1 py-3 text-[13px] text-muted-foreground">Latest from clients</p>
+            <ul className="grid grid-cols-1 divide-y divide-border/60 md:grid-cols-3 md:divide-x md:divide-y-0">{latest.map((h) => (
+              <li key={h.d.id + h.at}><button type="button" onClick={() => docOpener.open(h.d.id)} className="flex w-full items-center gap-3 px-1 py-3 text-left md:px-4">
+                <span className="min-w-0 flex-1"><span className="block truncate text-[14px]"><span className="font-medium">{h.d.number}</span> <span className="text-muted-foreground">{h.text.replace(" by client", "").toLowerCase()}</span></span><span className="block text-[12px] text-muted-foreground">{h.d.client} · {ago(h.at, now)}</span></span>
+                <Thumb kind={thumbFor(h.d)} />
+              </button></li>))}
+            </ul>
+          </Widget>
         )}
 
         <div className="flex flex-col gap-3 md:flex-row md:items-center">
@@ -299,7 +301,6 @@ export function FreelancerDocumentsPage() {
         </Widget>
         <Pager page={at} pages={pages} onChange={setPage} />
       </div>
-      </Split>
 
       <AnimatePresence>{creating && <NewDoc key="new" start={creating} onClose={() => setCreating(null)} />}</AnimatePresence>
     </>

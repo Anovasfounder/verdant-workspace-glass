@@ -1,0 +1,44 @@
+/*
+ * The app frame (DESIGN_SYSTEM.md §12). Tablet and up only; phones keep their own bars.
+ * The page still scrolls as a whole: .app-frame is a fixed window whose huge shadow paints
+ * the band over everything outside the panel, so nothing about scrolling changes.
+ */
+:root { --chrome: oklch(0.918 0.008 265); --chrome-item: oklch(1 0 0); }
+.dark { --chrome: oklch(0.238 0.012 285); --chrome-item: oklch(0.295 0.012 285); }
+.app-frame { display: none; }
+
+@media (min-width: 768px) {
+  .app-frame {
+    display: block;
+    position: fixed;
+    inset: 72px 12px 12px 96px;
+    z-index: 30;
+    border-radius: 28px;
+    border: 1px solid var(--border);
+    box-shadow: 0 0 0 200vmax var(--chrome);
+    pointer-events: none;
+  }
+  /* Whatever has scrolled under the top band can't be clicked through it. */
+  .app-frame::before { content: ""; position: absolute; left: -96px; right: -12px; bottom: 100%; height: 73px; pointer-events: auto; }
+
+  /* The dock and top bar: their own surfaces, on the band. */
+  html:root nav.dock-glass { left: 12px; background: var(--chrome-item); }
+  .sticky-top.frame-top { position: fixed; top: 10px; right: 12px; height: auto; margin: 0; z-index: 35; }
+  .frame-top > *, .sheet-head [data-tour="topbar"] { background-color: var(--chrome-item); }
+
+  /* Sections opened from the dock: the same frame, with their own page inside the panel. */
+  .sheet-panel { left: 96px; right: 0; top: 0; bottom: 0; max-width: none; margin: 0; border-radius: 0; box-shadow: none; background: var(--chrome); }
+  .sheet-head { min-height: 72px; padding: 0 12px 8px 4px; background: transparent !important; box-shadow: none !important; cursor: default; }
+  .sheet-grab { display: none; }
+  .sheet-body { margin: 0 12px 12px 0; border-radius: 28px; border: 1px solid var(--border); background: var(--background); padding-top: 24px; }
+  .sheet-backdrop { background: transparent; }
+  /* The page behind stays still: it is the same frame, so shrinking it would only show a seam. */
+  html:root.sheet-open .sheet-scene { transform: none; opacity: 1; border-radius: 0; }
+}
+
+/* Lee docked on the right: the frame makes room for the pane. */
+@media (min-width: 1080px) {
+  html:has([data-lee-split]) .app-frame,
+  html:has([data-lee-split]) .sticky-top.frame-top { right: calc(12px + var(--lee-space)); }
+  html:has([data-lee-split]) .sheet-panel { right: var(--lee-space); }
+}
