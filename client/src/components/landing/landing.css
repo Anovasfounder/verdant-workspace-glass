@@ -22,6 +22,8 @@ body:has(.ql) .theme-toggle { display: none; }
   --l-green: #0e9f6e;
   --l-spark: #e2ff7a;
   --l-mint: #7cf5b0;
+  --l-sheet: #ffffff;
+  --l-foot: #fbfbf8;
   --l-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --l-sheet-r: clamp(32px, 3.4vw, 56px);
   --l-noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
@@ -205,7 +207,7 @@ body:has(.ql) .theme-toggle { display: none; }
 .ql-sheen { background: linear-gradient(125deg, rgb(255 255 255 / 0.28) 0%, rgb(255 255 255 / 0.06) 28%, transparent 46%); mix-blend-mode: screen; }
 
 /* ---------- Footer: torn paper over the field ---------- */
-.ql-paper { background: #fbfbf8; }
+.ql-paper { background: var(--l-foot); }
 .ql-tear { filter: drop-shadow(0 10px 8px rgb(0 0 0 / 0.16)); }
 .ql-foot-scrim { background: linear-gradient(180deg, rgb(10 30 10 / 0) 25%, rgb(10 30 10 / 0.45) 100%); }
 /* Footer link groups: frosted bento tiles on phones, plain columns from md up. */
@@ -226,8 +228,67 @@ body:has(.ql) .theme-toggle { display: none; }
 .ql-legal p, .ql-legal li { margin-top: 12px; font-size: 16px; line-height: 1.65; color: var(--l-mute); }
 .ql-legal ul { margin-top: 4px; padding-left: 20px; list-style: disc; }
 .ql-legal strong { color: var(--l-ink); font-weight: 600; }
-.ql-legal a { color: var(--l-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgb(13 18 16 / 0.25); }
+.ql-legal a { color: var(--l-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--l-ink) 30%, transparent); }
 .ql-legal code { font: inherit; font-size: 0.92em; padding: 1px 6px; border-radius: 6px; background: var(--l-bg); color: var(--l-ink); }
+
+/* ---------- Night: the dark theme of these pages (html.ql-night, set by theme.ts) ----------
+ * Colours go through the tokens; what follows them only fixes surfaces that hard-code white.
+ * One-off colours in the components use the `night:` variant. */
+html.ql-night:has(.ql) { color-scheme: dark; }
+html.ql-night body:has(.ql), html.ql-night:has(.ql) .boot-loader { background: #0a0d0c; }
+
+html.ql-night .ql {
+  --l-bg: #0a0d0c;
+  --l-sheet: #101412;
+  --l-foot: #101412;
+  --l-paper: #191f1c;
+  --l-ink: #eef2ef;
+  --l-mute: #a0aba5;
+  --l-soft: #6f7a74;
+  --l-hair: rgb(255 255 255 / 0.1);
+}
+/* Dark sheets meet dark sheets, so each rounded edge gets a hairline. */
+html.ql-night .ql-sheet { box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.08), 0 30px 60px -40px rgb(0 0 0 / 0.8); }
+
+html.ql-night .ql-glass { background: rgb(22 28 25 / 0.66);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 1px 0 rgb(255 255 255 / 0.1), 0 18px 40px -22px rgb(0 0 0 / 0.8); }
+html.ql-night .ql-haze { background: radial-gradient(60% 46% at 50% 40%, rgb(8 12 20 / 0.55), transparent 72%), linear-gradient(180deg, rgb(5 8 14 / 0.4), transparent 40%); }
+html.ql-night .ql-ghost-light { color: var(--l-ink); background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 6px 16px -12px rgb(0 0 0 / 0.8); }
+html.ql-night .ql-ghost-light:hover { background: rgb(255 255 255 / 0.14); }
+html.ql-night .ql-ink { color: #0d1210; background: radial-gradient(80% 90% at 50% 10%, #fff, #d5ddd8 75%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6), 0 8px 18px -8px rgb(0 0 0 / 0.7); }
+html.ql-night .ql-brand:hover { background: rgb(255 255 255 / 0.06); }
+html.ql-night .ql .qk-word { --qk-w1: #e2ff7a; --qk-w2: #7cf5b0; --qk-w3: #3ee08f; }
+html.ql-night .ql .ql-word-belly { --qk-w1: #e6ffc7; --qk-w2: #e6ffc7; --qk-w3: #e6ffc7; }
+
+html.ql-night .ql-shell:not(.ql-shell-dark, .ql-shell-glass, .ql-shell-pro) { background: linear-gradient(180deg, #171d1a, #121614);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 40px -28px rgb(0 0 0 / 0.8); }
+html.ql-night .ql-inner:not(.ql-inner-pro) { background: #191f1c;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.06), 0 8px 18px -14px rgb(0 0 0 / 0.8); }
+html.ql-night .ql-shell-glass { background: rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 24px 50px -24px rgb(0 0 0 / 0.7); }
+html.ql-night .ql-shell-glass > .ql-inner { background: rgb(18 23 21 / 0.84);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09), inset 0 1px 0 rgb(255 255 255 / 0.08); }
+
+html.ql-night .ql-tile { background: radial-gradient(120% 90% at 100% 100%, var(--t-deep), transparent 62%), linear-gradient(180deg, #181e1b 0%, var(--t-soft) 100%);
+  box-shadow: inset 0 0 0 1.5px var(--t-rim), inset 0 1px 0 rgb(255 255 255 / 0.08), 0 16px 34px -26px rgb(0 0 0 / 0.9); }
+html.ql-night .ql-t-sky { --t-soft: #172033; --t-deep: rgb(90 135 230 / 0.28); --t-rim: rgb(128 170 245 / 0.24); --t-ink: #a3bfff; }
+html.ql-night .ql-t-mint { --t-soft: #11261f; --t-deep: rgb(40 180 135 / 0.26); --t-rim: rgb(95 205 170 / 0.24); --t-ink: #7ee2bd; }
+html.ql-night .ql-t-peach { --t-soft: #2a1e16; --t-deep: rgb(230 130 65 / 0.26); --t-rim: rgb(245 170 120 / 0.24); --t-ink: #ffbd92; }
+html.ql-night .ql-t-lime { --t-soft: #1f2613; --t-deep: rgb(150 200 50 / 0.24); --t-rim: rgb(180 220 100 / 0.24); --t-ink: #c6e57f; }
+html.ql-night .ql-t-lilac { --t-soft: #201b33; --t-deep: rgb(140 110 235 / 0.28); --t-rim: rgb(175 150 240 / 0.24); --t-ink: #c5b0ff; }
+html.ql-night .ql-t-rose { --t-soft: #2b1822; --t-deep: rgb(225 85 145 / 0.26); --t-rim: rgb(240 150 185 / 0.24); --t-ink: #ffabc9; }
+
+/* The demo's product mock: the app in its own dark mode. */
+html.ql-night .ql-win { background: #101412; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 0 0 1px rgb(0 0 0 / 0.5), 0 50px 100px -40px rgb(0 0 0 / 0.8); }
+html.ql-night .ql-card { background: #1a201d; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 6px 18px -12px rgb(0 0 0 / 0.8); }
+html.ql-night .ql-field { background: #121614; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); }
+html.ql-night .ql-field[data-on="true"] { box-shadow: inset 0 0 0 1.5px var(--l-mint), 0 0 0 4px rgb(124 245 176 / 0.14); }
+
+/* GlossLine icons use their dark rendering everywhere at night. */
+html.ql-night .ql.ql .gloss-icon > img.gl-light { display: none; }
+html.ql-night .ql.ql .gloss-icon > img.gl-dark { display: block; }
 
 @media (prefers-reduced-motion: reduce) {
   .ql-hero-img { animation: none; }

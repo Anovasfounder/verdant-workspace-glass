@@ -25,7 +25,7 @@ const COLS = [
 
 export function Footer({ cta = true }: { cta?: boolean }) {
   return (
-    <footer className="ql-under relative z-[3] overflow-hidden bg-[#fbfbf8]">
+    <footer className="ql-under relative z-[3] overflow-hidden bg-[var(--l-foot)]">
 
       {/* The last word, on paper. */}
       <div className="ql-paper ql-grain relative z-[1]">
@@ -43,9 +43,9 @@ export function Footer({ cta = true }: { cta?: boolean }) {
       </div>
       {/* The field, under a torn edge of the paper. */}
       <div className="relative">
-        <img src="/landing/field.webp" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_100%]" />
+        <img src="/landing/field.webp" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_100%] night:brightness-[0.45] night:saturate-[0.8]" />
         <div className="ql-foot-scrim absolute inset-0" />
-        <svg aria-hidden viewBox="0 0 1440 72" preserveAspectRatio="none" className="ql-tear relative -mt-px block h-[clamp(36px,5vw,72px)] w-full"><path d={TEAR} fill="#fbfbf8" /></svg>
+        <svg aria-hidden viewBox="0 0 1440 72" preserveAspectRatio="none" className="ql-tear relative -mt-px block h-[clamp(36px,5vw,72px)] w-full"><path d={TEAR} fill="var(--l-foot)" /></svg>
 
         <div className="ql-wrap relative flex min-h-[clamp(440px,42vw,600px)] flex-col justify-end gap-12 pb-7 pt-[clamp(140px,16vw,240px)] text-white">
           <div className="flex flex-col justify-between gap-10 md:flex-row md:items-end">

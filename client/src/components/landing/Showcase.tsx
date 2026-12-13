@@ -81,13 +81,13 @@ function Stage({ t }: { t: number }) {
     <div className="ql-stage text-[var(--l-ink)]" style={{ opacity: Math.min(1, fade) }}>
       {/* ---------- The dashboard window ---------- */}
       <div className="ql-win absolute left-0 top-[30px] h-[600px] w-[820px] overflow-hidden rounded-[26px]">
-        <div className="flex h-10 items-center gap-2 border-b border-black/[0.06] bg-white/70 px-4">
+        <div className="flex h-10 items-center gap-2 border-b border-black/[0.06] night:border-white/[0.08] bg-white/70 px-4 night:bg-white/[0.03]">
           <i className="h-3 w-3 rounded-full bg-[#ff5f57]" /><i className="h-3 w-3 rounded-full bg-[#febc2e]" /><i className="h-3 w-3 rounded-full bg-[#28c840]" />
-          <span className="mx-auto pr-12 text-[12px] font-medium text-black/45">Quicklee · Home</span>
+          <span className="mx-auto pr-12 text-[12px] font-medium text-black/45 night:text-white/45">Quicklee · Home</span>
         </div>
-        <div className="absolute left-[14px] top-[56px] flex w-[60px] flex-col items-center gap-3 rounded-[22px] bg-white/80 py-3 shadow-[0_0_0_1px_rgb(13_18_16/0.06),0_10px_24px_-14px_rgb(13_18_16/0.3)]">
+        <div className="absolute left-[14px] top-[56px] flex w-[60px] flex-col items-center gap-3 rounded-[22px] bg-white/80 night:bg-white/[0.05] py-3 shadow-[0_0_0_1px_rgb(13_18_16/0.06),0_10px_24px_-14px_rgb(13_18_16/0.3)]">
           {DOCK.map((d, i) => (
-            <span key={d} className={`grid h-10 w-10 place-items-center rounded-[11px] ${i === 0 ? "bg-[#0d1210] ql-dk" : "bg-white shadow-[0_0_0_1px_rgb(13_18_16/0.06)]"}`}>
+            <span key={d} className={`grid h-10 w-10 place-items-center rounded-[11px] ${i === 0 ? "bg-[#0d1210] night:bg-white/[0.16] ql-dk" : "bg-white night:bg-white/[0.05] shadow-[0_0_0_1px_rgb(13_18_16/0.06)]"}`}>
               <GlossIcon name={d} className="!h-7 !w-7" />
             </span>
           ))}
@@ -95,21 +95,21 @@ function Stage({ t }: { t: number }) {
 
         <div className="absolute left-[100px] top-[62px]">
           <p className="text-[26px] font-semibold tracking-[-0.035em]">Good morning, Riya</p>
-          <p className="mt-0.5 text-[14px] text-black/50">{paid ? "All clear. Nice work." : "2 things need you today"}</p>
+          <p className="mt-0.5 text-[14px] text-black/50 night:text-white/50">{paid ? "All clear. Nice work." : "2 things need you today"}</p>
         </div>
 
         {[["Collected this month", rupees(collected), "text-[var(--l-green)]"], ["Due from clients", rupees(due), ""], ["Active projects", "4", ""]].map(([label, value, cls], i) => (
           <div key={label} className="ql-card absolute top-[136px] h-[108px] w-[222px] rounded-[20px] p-4" style={{ left: 100 + i * 234 }}>
-            <p className="text-[13px] text-black/50">{label}</p>
+            <p className="text-[13px] text-black/50 night:text-white/50">{label}</p>
             <p className={`ql-num mt-3 text-[30px] font-semibold tracking-[-0.04em] ${cls}`}>{value}</p>
           </div>
         ))}
 
         <div className="ql-card absolute left-[100px] top-[262px] flex h-[112px] w-[690px] items-center gap-4 rounded-[20px] px-5">
-          <span className="grid h-12 w-12 place-items-center rounded-full bg-[#fdeede] text-[15px] font-semibold text-[#b8561d]">AF</span>
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-[#fdeede] night:bg-[#f0914f]/20 text-[15px] font-semibold text-[#b8561d] night:text-[#ffb98a]">AF</span>
           <div className="flex-1">
             <p className="text-[16px] font-semibold tracking-[-0.02em]">Asha Foods · Website v2</p>
-            <p className="mt-0.5 text-[14px] text-black/50">{paid ? "Paid in full. Receipt sent." : sent ? "Invoice sent. Waiting for payment." : "Approved yesterday. Send the invoice."}</p>
+            <p className="mt-0.5 text-[14px] text-black/50 night:text-white/50">{paid ? "Paid in full. Receipt sent." : sent ? "Invoice sent. Waiting for payment." : "Approved yesterday. Send the invoice."}</p>
           </div>
           <span className={`ql-ink h-11 w-[150px] text-[14px] transition-transform duration-150 ${t >= 1650 && t < 1800 ? "scale-95" : ""}`}>
             {paid ? <><Check className="h-4 w-4" /> Paid</> : sent ? "Sent" : "Create invoice"}
@@ -117,12 +117,12 @@ function Stage({ t }: { t: number }) {
         </div>
 
         <div className="ql-card absolute left-[100px] top-[388px] flex h-[92px] w-[690px] items-center gap-4 rounded-[20px] px-5">
-          <span className="grid h-12 w-12 place-items-center rounded-full bg-[#efe8fd] text-[15px] font-semibold text-[#6a43c9]">KS</span>
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-[#efe8fd] night:bg-[#9b7cf0]/20 text-[15px] font-semibold text-[#6a43c9] night:text-[#c3acff]">KS</span>
           <div className="flex-1">
             <p className="text-[16px] font-semibold tracking-[-0.02em]">Kavya Studio · Brand refresh</p>
-            <div className="mt-2.5 h-1.5 w-[360px] overflow-hidden rounded-full bg-black/[0.07]"><div className="h-full w-[60%] rounded-full bg-[var(--l-green)]" /></div>
+            <div className="mt-2.5 h-1.5 w-[360px] overflow-hidden rounded-full bg-black/[0.07] night:bg-white/[0.1]"><div className="h-full w-[60%] rounded-full bg-[var(--l-green)]" /></div>
           </div>
-          <span className="text-[13px] font-medium text-black/50">Stage 3 of 5</span>
+          <span className="text-[13px] font-medium text-black/50 night:text-white/50">Stage 3 of 5</span>
         </div>
 
         {/* The invoice tool slides in over the dashboard. */}
@@ -130,23 +130,23 @@ function Stage({ t }: { t: number }) {
           style={{ transform: panel ? "translateX(0)" : "translateX(420px)", opacity: panel ? 1 : 0, transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)" }}>
           <div className="flex items-baseline justify-between">
             <p className="text-[19px] font-semibold tracking-[-0.03em]">New invoice</p>
-            <p className="text-[12px] font-medium text-black/40">INV-0142</p>
+            <p className="text-[12px] font-medium text-black/40 night:text-white/40">INV-0142</p>
           </div>
           {[["Client", typed("Asha Foods", t, 2200, 2900)], ["Item", typed("Website redesign · v2", t, 3100, 3850)], ["Amount", t >= 4000 ? `₹ ${typed("48,000", t, 4000, 4450)}` : ""]].map(([label, value], i) => (
             <div key={label} className={i === 0 ? "mt-6" : "mt-[14px]"}>
-              <p className="mb-1.5 text-[12px] font-medium text-black/50">{label}</p>
+              <p className="mb-1.5 text-[12px] font-medium text-black/50 night:text-white/50">{label}</p>
               <div className="ql-field flex h-[42px] items-center rounded-[10px] px-3 text-[15px]" data-on={field === i}>
                 {value}{field === i && <span className="ql-caret !h-[1.05em]" />}
               </div>
             </div>
           ))}
           <div className="mt-5 space-y-2 text-[14px] transition-opacity duration-300" style={{ opacity: totals ? 1 : 0.25 }}>
-            <p className="flex justify-between text-black/55"><span>Subtotal</span><span className="ql-num">{totals ? "₹48,000" : "—"}</span></p>
-            <p className="flex justify-between text-black/55"><span>GST 18%</span><span className="ql-num">{totals ? "₹8,640" : "—"}</span></p>
-            <div className="h-px bg-black/[0.07]" />
+            <p className="flex justify-between text-black/55 night:text-white/55"><span>Subtotal</span><span className="ql-num">{totals ? "₹48,000" : "—"}</span></p>
+            <p className="flex justify-between text-black/55 night:text-white/55"><span>GST 18%</span><span className="ql-num">{totals ? "₹8,640" : "—"}</span></p>
+            <div className="h-px bg-black/[0.07] night:bg-white/[0.1]" />
             <p className="flex items-baseline justify-between pt-1 text-[15px] font-semibold"><span>Total</span><span className="ql-num text-[22px] tracking-[-0.03em]">{totals ? "₹56,640" : "—"}</span></p>
           </div>
-          <span className={`absolute inset-x-[22px] bottom-[22px] flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-white transition-[transform,background-color] duration-200 ${sent ? "bg-[var(--l-green)]" : "bg-[#0d1210]"} ${t >= 5650 && t < 5800 ? "scale-95" : ""}`}>
+          <span className={`absolute inset-x-[22px] bottom-[22px] flex h-12 items-center justify-center gap-2 rounded-full text-[15px] font-semibold text-white transition-[transform,background-color] duration-200 ${sent ? "bg-[var(--l-green)]" : "bg-[#0d1210] night:bg-[#eef2ef] night:text-[#0d1210]"} ${t >= 5650 && t < 5800 ? "scale-95" : ""}`}>
             {sent ? <><Check className="h-4 w-4" /> Sent on WhatsApp</> : <><MessageCircle className="h-4 w-4" /> Send on WhatsApp</>}
           </span>
         </div>
@@ -154,7 +154,7 @@ function Stage({ t }: { t: number }) {
         <AnimatePresence>
           {paid && t >= 9800 && t < 13400 && (
             <motion.div key="toast" initial={{ opacity: 0, y: 20, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10 }} transition={{ type: "spring", stiffness: 320, damping: 28 }}
-              className="absolute left-[275px] top-[516px] flex h-[52px] w-[340px] items-center gap-3 rounded-full bg-[#0d1210] pl-3 pr-5 text-white shadow-[0_16px_30px_-12px_rgb(0_0_0/0.5)]">
+              className="absolute left-[275px] top-[516px] flex h-[52px] w-[340px] items-center gap-3 rounded-full bg-[#0d1210] night:bg-[#2a322e] pl-3 pr-5 text-white shadow-[0_16px_30px_-12px_rgb(0_0_0/0.5)]">
               <Lee mood="celebrate" size={30} flat />
               <span className="text-[14px] font-medium">Asha Foods paid <b className="ql-num font-semibold text-[var(--l-spark)]">₹56,640</b></span>
             </motion.div>
@@ -164,28 +164,28 @@ function Stage({ t }: { t: number }) {
 
       {/* ---------- The client's phone ---------- */}
       <div className="ql-phone absolute left-[850px] top-[40px] h-[580px] w-[262px] rounded-[46px] p-2">
-        <div className="relative h-full overflow-hidden rounded-[38px] bg-[#f4f5f1]">
+        <div className="relative h-full overflow-hidden rounded-[38px] bg-[#f4f5f1] night:bg-[#0f1311]">
           <div className="flex h-9 items-center justify-between px-6 pt-1 text-[12px] font-semibold"><span>9:41</span><span className="h-[18px] w-16 rounded-full bg-black" /><span className="w-7" /></div>
           <div className="mt-3 flex items-center gap-2.5 px-4">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-[#0d1210] text-[14px] font-semibold text-white">R</span>
-            <div><p className="text-[14px] font-semibold leading-tight">Riya Design</p><p className="text-[11px] text-black/45">Your project portal</p></div>
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-[#0d1210] night:bg-white/[0.12] text-[14px] font-semibold text-white">R</span>
+            <div><p className="text-[14px] font-semibold leading-tight">Riya Design</p><p className="text-[11px] text-black/45 night:text-white/45">Your project portal</p></div>
           </div>
 
           <div className="ql-card mx-3 mt-4 rounded-[18px] p-3.5">
-            <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-black/40">Website v2</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-black/40 night:text-white/40">Website v2</p>
             <p className="mt-1 flex items-center gap-1.5 text-[14px] font-semibold"><Check className="h-4 w-4 text-[var(--l-green)]" /> You approved it</p>
           </div>
 
           <div className="ql-card absolute inset-x-3 top-[200px] rounded-[22px] p-4 transition-[transform,opacity] duration-500"
             style={{ transform: invoice ? "translateY(0)" : "translateY(24px)", opacity: invoice ? 1 : 0, transitionTimingFunction: "cubic-bezier(0.22,1,0.36,1)" }}>
             <div className="flex items-center justify-between">
-              <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-black/40">Invoice INV-0142</p>
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${paid ? "bg-[#dff6ee] text-[#0d7d5a]" : "bg-[#fdeede] text-[#b8561d]"}`}>{paid ? "Paid" : "Due today"}</span>
+              <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-black/40 night:text-white/40">Invoice INV-0142</p>
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${paid ? "bg-[#dff6ee] text-[#0d7d5a] night:bg-[#2fc48b]/20 night:text-[#7ee2b6]" : "bg-[#fdeede] night:bg-[#f0914f]/20 text-[#b8561d] night:text-[#ffb98a]"}`}>{paid ? "Paid" : "Due today"}</span>
             </div>
             <p className="ql-num mt-3 text-[34px] font-semibold tracking-[-0.045em]">₹56,640</p>
-            <p className="text-[13px] text-black/50">Website redesign · v2 · incl. GST</p>
-            <p className="mt-2 text-[12px] text-black/40">{paid ? "Receipt sent to your email" : "UPI · Bank transfer"}</p>
-            <div className={`relative mt-[58px] h-[54px] overflow-hidden rounded-full transition-colors duration-300 ${paid ? "bg-[var(--l-green)]" : "bg-[#0d1210]"}`}>
+            <p className="text-[13px] text-black/50 night:text-white/50">Website redesign · v2 · incl. GST</p>
+            <p className="mt-2 text-[12px] text-black/40 night:text-white/40">{paid ? "Receipt sent to your email" : "UPI · Bank transfer"}</p>
+            <div className={`relative mt-[58px] h-[54px] overflow-hidden rounded-full transition-colors duration-300 ${paid ? "bg-[var(--l-green)]" : "bg-[#0d1210] night:bg-white/[0.1]"}`}>
               <span className="absolute inset-0 grid place-items-center text-[14px] font-semibold text-white/80">
                 {paid ? <span className="flex items-center gap-1.5 text-white"><Check className="h-4 w-4" /> Paid</span> : <span className="flex items-center gap-1 pl-8">Slide to pay <ChevronsRight className="h-4 w-4 opacity-60" /></span>}
               </span>

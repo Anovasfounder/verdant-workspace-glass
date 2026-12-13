@@ -21,14 +21,13 @@ function apply(theme: Theme) {
 }
 
 /**
- * Switch theme. With View Transitions the new theme is revealed by a circle that grows from
- * `origin` (the toggle); otherwise colours ease for 0.45s. Reduced motion switches instantly.
+ * Run a theme change smoothly. With View Transitions the new theme is revealed by a circle that
+ * grows from `origin` (the toggle); otherwise colours ease for 0.45s. Reduced motion switches
+ * instantly. `change` must update the DOM synchronously.
  */
-export function setTheme(theme: Theme, origin?: { x: number; y: number }) {
-  if (theme === read()) return;
+export function transitionTheme(change: () => void, origin?: { x: number; y: number }) {
   const root = document.documentElement;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduce) return apply(theme);
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
 
   const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
   if (doc.startViewTransition) {
@@ -38,12 +37,16 @@ export function setTheme(theme: Theme, origin?: { x: number; y: number }) {
     root.style.setProperty("--theme-y", `${y}px`);
     root.style.setProperty("--theme-r", `${r}px`);
     root.classList.add("theme-vt");
-    doc.startViewTransition(() => apply(theme)).finished.finally(() => root.classList.remove("theme-vt"));
+    doc.startViewTransition(change).finished.finally(() => root.classList.remove("theme-vt"));
     return;
   }
   root.classList.add("theme-fade");
-  apply(theme);
+  change();
   window.setTimeout(() => root.classList.remove("theme-fade"), 500);
+}
+
+export function setTheme(theme: Theme, origin?: { x: number; y: number }) {
+  if (theme !== read()) transitionTheme(() => apply(theme), origin);
 }
 
 export function useTheme(): [Theme, (t: Theme, origin?: { x: number; y: number }) => void] {

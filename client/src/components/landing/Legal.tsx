@@ -12,7 +12,7 @@ export function LegalPage({ title, updated, intro, children }: { title: string; 
   return (
     <main className="ql">
       <Nav />
-      <section className="ql-sheet relative z-[5] bg-white">
+      <section className="ql-sheet relative z-[5] bg-[var(--l-sheet)]">
         <div className="ql-wrap pb-[clamp(72px,9vw,120px)] pt-[clamp(128px,14vw,180px)]">
           <div className="mx-auto max-w-[720px]">
             <p className="ql-eyebrow"><i />Legal</p>

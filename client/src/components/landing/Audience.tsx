@@ -59,7 +59,7 @@ export function Audience() {
       </div>
 
       <div className="mt-10 flex justify-center">
-        <div className="flex h-9 items-center gap-2 rounded-full bg-[#0d1210] px-3.5" role="group" aria-label="Choose a card">
+        <div className="flex h-9 items-center gap-2 rounded-full bg-[#0d1210] px-3.5 night:bg-white/[0.08]" role="group" aria-label="Choose a card">
           {CARDS.map((c, i) => (
             <button key={c.who} type="button" aria-label={c.who} aria-current={i === active} onClick={() => setActive(i)}
               className={`h-2 rounded-full transition-all duration-500 ${i === active ? "w-6 bg-white" : "w-2 bg-white/35 hover:bg-white/60"}`} />

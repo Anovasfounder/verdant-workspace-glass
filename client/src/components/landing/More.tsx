@@ -45,12 +45,12 @@ const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 function CycleSwitch({ cycle, setCycle }: { cycle: Cycle; setCycle: (c: Cycle) => void }) {
   const save = yearlySaving(plans[1]!);
   return (
-    <div className="relative flex h-12 rounded-full bg-white p-1 shadow-[0_0_0_1px_var(--l-hair)]" role="group" aria-label="Billing cycle">
+    <div className="relative flex h-12 rounded-full bg-[var(--l-paper)] p-1 shadow-[0_0_0_1px_var(--l-hair)]" role="group" aria-label="Billing cycle">
       <motion.span aria-hidden className="ql-ink absolute bottom-1 top-1 w-[calc(50%-4px)] rounded-full" animate={{ x: cycle === "monthly" ? 0 : "100%" }} transition={{ type: "spring", stiffness: 420, damping: 34 }} />
       {(["monthly", "yearly"] as const).map((c) => (
         <button key={c} type="button" aria-pressed={cycle === c} onClick={() => setCycle(c)}
-          className={`relative z-[1] flex w-[150px] items-center justify-center gap-1.5 rounded-full text-[15px] font-semibold capitalize transition-colors duration-300 ${cycle === c ? "text-white" : "text-[var(--l-mute)]"}`}>
-          {c}{c === "yearly" && <span className={`text-[12px] font-semibold ${cycle === c ? "text-[var(--l-spark)]" : "text-[var(--l-green)]"}`}>−{save}%</span>}
+          className={`relative z-[1] flex w-[150px] items-center justify-center gap-1.5 rounded-full text-[15px] font-semibold capitalize transition-colors duration-300 ${cycle === c ? "text-white night:text-[#0d1210]" : "text-[var(--l-mute)]"}`}>
+          {c}{c === "yearly" && <span className={`text-[12px] font-semibold ${cycle === c ? "text-[var(--l-spark)] night:text-[#0a7a54]" : "text-[var(--l-green)]"}`}>−{save}%</span>}
         </button>
       ))}
     </div>
@@ -126,7 +126,7 @@ export function Faq() {
             <details key={q} className="ql-faq group border-b border-[var(--l-hair)] first:border-t">
               <summary className="flex items-center justify-between gap-6 py-5 text-[clamp(17px,1.4vw,20px)] font-semibold tracking-[-0.025em]">
                 {q}
-                <span className="ql-plus grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white shadow-[0_0_0_1px_var(--l-hair)]"><Plus className="h-4 w-4" /></span>
+                <span className="ql-plus grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--l-paper)] shadow-[0_0_0_1px_var(--l-hair)]"><Plus className="h-4 w-4" /></span>
               </summary>
               <p className="-mt-1 max-w-[56ch] pb-5 text-[15px] leading-relaxed text-[var(--l-mute)]">{a}</p>
             </details>

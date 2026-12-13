@@ -27,14 +27,14 @@ export function Landing() {
       <Nav />
       <div className="relative">
         <Hero />
-        <section className="ql-sheet relative z-[11] rounded-t-[clamp(36px,4vw,64px)] bg-white shadow-[0_-30px_60px_-30px_rgb(0_0_0/0.35)]"><Bento /></section>
+        <section className="ql-sheet relative z-[11] rounded-t-[clamp(36px,4vw,64px)] bg-[var(--l-sheet)] shadow-[0_-30px_60px_-30px_rgb(0_0_0/0.35)]"><Bento /></section>
       </div>
       <section className="ql-sheet ql-under ql-dark z-[10] bg-[var(--l-forest)]"><Showcase /></section>
       <section className="ql-sheet ql-under z-[9] bg-[var(--l-bg)]"><Stack /></section>
       <section className="ql-sheet ql-under ql-dark z-[8] bg-[var(--l-night)]"><LeeSection /></section>
-      <section className="ql-sheet ql-under z-[7] bg-white"><Audience /></section>
+      <section className="ql-sheet ql-under z-[7] bg-[var(--l-sheet)]"><Audience /></section>
       <section className="ql-sheet ql-under z-[6] bg-[var(--l-bg)]"><Trust /></section>
-      <section className="ql-sheet ql-under z-[5] bg-white"><Pricing /></section>
+      <section className="ql-sheet ql-under z-[5] bg-[var(--l-sheet)]"><Pricing /></section>
       <section className="ql-sheet ql-under z-[4] bg-[var(--l-bg)]"><Faq /></section>
       <Footer />
     </main>

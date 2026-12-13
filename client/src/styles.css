@@ -11,6 +11,8 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* The marketing pages' own dark theme (components/landing/theme.ts), separate from the app's. */
+@custom-variant night (&:is(html.ql-night *));
 
 /*
  * Design system definition.
