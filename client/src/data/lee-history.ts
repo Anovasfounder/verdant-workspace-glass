@@ -24,24 +24,39 @@ export function readLeeHistory(key: string): LeeHistory {
   return emptyLeeHistory;
 }
 
-export function saveLeeHistory(key: string, history: LeeHistory) {
+export function saveLeeHistory(key: string, history: LeeHistory, previous: LeeHistory) {
   if (!key) return;
   try {
-    const threads = history.threads.map((thread) => ({
-      ...thread,
-      messages: thread.messages.flatMap((message): LeeMessage[] => {
-        if (message.from === "me") return [message];
-        if (!message.reply) return [];
-        const { action, ...reply } = message.reply;
-        const { progress, ...saved } = message;
-        const result = progress?.result;
-        const actionNote = result?.ok ? result.note
-          : progress?.status === "cancelled" ? "Action cancelled."
-            : action?.summary;
-        return [{ ...saved, reply, actionNote: actionNote ?? saved.actionNote }];
-      }),
-    }));
+    const saved = readLeeHistory(key);
+    const previousThreads = new Map(previous.threads.map((thread) => [thread.id, thread]));
+    const changed = history.threads.filter((thread) => thread !== previousThreads.get(thread.id));
+    const threads = changed.map((thread): LeeThread => {
+      // Retain turns added in another tab while this tab was open.
+      const stored = saved.threads.find((entry) => entry.id === thread.id);
+      const turns = new Map(stored?.messages.map((message) => [message.id, message]));
+      for (const message of thread.messages) {
+        if (message.from === "me") turns.set(message.id, message);
+        else if (message.reply) {
+          const { action, ...reply } = message.reply;
+          const { progress, actionNote: priorNote, ...answer } = message;
+          const result = progress?.result;
+          const note = result?.ok ? result.note
+            : progress?.status === "cancelled" ? "Action cancelled."
+              : action?.summary ?? priorNote;
+          turns.set(message.id, { ...answer, reply, ...(note ? { actionNote: note } : {}) });
+        }
+      }
+      return {
+        ...thread,
+        messages: [...turns.values()].flatMap((message): LeeMessage[] => {
+          if (message.from === "ai") return [];
+          const answer = turns.get(message.id.slice(0, -2));
+          return answer ? [message, answer] : [message];
+        }),
+      };
+    });
+    const updated = new Set(threads.map((thread) => thread.id));
     // Saved replies are a transcript. Action buttons and callbacks only live in the current session.
-    localStorage.setItem(key, JSON.stringify({ activeId: history.activeId, threads }));
+    localStorage.setItem(key, JSON.stringify({ activeId: history.activeId, threads: [...threads, ...saved.threads.filter((thread) => !updated.has(thread.id))] }));
   } catch { /* The current session still has its history. */ }
 }

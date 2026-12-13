@@ -82,9 +82,10 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, onOpen, o
     return () => pending.forEach((request) => request.abort());
   }, []);
   useEffect(() => {
-    if (lastSaved.current === history) return;
+    const previous = lastSaved.current;
+    if (previous === history) return;
     lastSaved.current = history;
-    saveLeeHistory(historyKey, history);
+    saveLeeHistory(historyKey, history, previous);
   }, [history, historyKey]);
   // Lee naps after a minute with nothing happening; any typing or message wakes him.
   useEffect(() => {

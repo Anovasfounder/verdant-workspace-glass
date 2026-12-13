@@ -39,8 +39,8 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
   useEffect(() => { setOpen((tool) => tool === "ai" ? tool : null); }, [current]);
   const collapseLee = useCallback(() => {
     setOpen(null);
-    if (phone) mobileLauncher.current?.focus();
-    else launcher.current?.querySelector<HTMLButtonElement>("[data-lee-toggle]")?.focus();
+    if (phone) mobileLauncher.current?.focus({ preventScroll: true });
+    else launcher.current?.querySelector<HTMLButtonElement>("[data-lee-toggle]")?.focus({ preventScroll: true });
   }, [phone]);
   useEffect(() => {
     const reveal = () => {
