@@ -15,6 +15,9 @@ const KEY = "quicklee-side";
 const subs = new Set<() => void>();
 let state: boolean | null = null;
 
+/** Set while Lee is docked: the menu stays folded, and this closes Lee if the person opens it. */
+let yieldLee: (() => void) | null = null;
+
 /** Open or folded, shared by every menu on screen. The layout reads it from `<html data-side>` (frame.css). */
 function read() {
   if (state === null) {
@@ -25,12 +28,29 @@ function read() {
   }
   return state;
 }
+const shown = () => !yieldLee && read();
+function apply() {
+  document.documentElement.dataset["side"] = shown() ? "open" : "closed";
+  subs.forEach((f) => f());
+}
 function toggle() {
   haptic();
-  state = !read();
-  document.documentElement.dataset["side"] = state ? "open" : "closed";
+  const dismiss = yieldLee;
+  state = !shown();
+  yieldLee = null;
   try { localStorage.setItem(KEY, state ? "open" : "closed"); } catch { /* storage blocked */ }
-  subs.forEach((f) => f());
+  apply();
+  dismiss?.();
+}
+/** Fold the menu to make room for docked Lee. The saved choice is kept and comes back on release. */
+export function foldSideForLee(dismiss: () => void) {
+  yieldLee = dismiss;
+  apply();
+  return () => {
+    if (yieldLee !== dismiss) return;
+    yieldLee = null;
+    apply();
+  };
 }
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 
@@ -42,12 +62,12 @@ export function SideNav({ items, active, onOpen, brand, mark, card, foot, back, 
   /** Inside a full page (a client, a project) rather than the app's own menu. */
   page?: boolean;
 }) {
-  const open = useSyncExternalStore(subscribe, read, () => true);
+  const open = useSyncExternalStore(subscribe, shown, () => true);
   const pill = useId();
   return (
     <aside className={`app-side ${page ? "is-page" : ""}`}>
       <div className="side-shell dock-glass">
-        <div className="side-core">
+        <div className="side-core" data-open={open}>
           {back && (
             <button type="button" onClick={back.onClick} aria-label={back.label} title={back.label}
               className={`type-subhead flex h-9 shrink-0 items-center gap-2 rounded-[10px] text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground ${open ? "w-fit px-2" : "mx-auto w-9 justify-center"}`}>

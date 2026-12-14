@@ -8,6 +8,7 @@ import { ArrowDownUp, Check, ChevronRight, CircleCheck, Copy, Plus, } from "luci
 import { Lee } from "@/components/brand/Brand";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { DockPanel as Panel } from "./DockPanel";
+import { foldSideForLee } from "./SideNav";
 import { MeetingsPanel } from "./Meetings";
 import { QuickPicks, fieldCls } from "./Forms";
 import { Segmented } from "./Widgets";
@@ -86,6 +87,21 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
       window.removeEventListener("pointerdown", onDown, true);
     };
   }, [open, phone, showLee, collapseLee]);
+  // Docked Lee takes the right side, so the menu folds to give the cards room. Opening the menu
+  // again puts Lee away. Below 1080px Lee floats over the page, so the menu is left alone.
+  const docked = !phone && open === "chat";
+  useEffect(() => {
+    if (!docked) return;
+    const wide = window.matchMedia("(min-width: 1080px)");
+    let release: (() => void) | undefined;
+    const sync = () => {
+      release?.();
+      release = wide.matches ? foldSideForLee(() => setOpen(null)) : undefined;
+    };
+    sync();
+    wide.addEventListener("change", sync);
+    return () => { wide.removeEventListener("change", sync); release?.(); };
+  }, [docked]);
   // Client meetings open the existing portal sheet from the button above Lee.
   // Request payment (bill extra work in one short form) for anyone who can send invoices.
   const { can } = useAccess();

@@ -6,6 +6,20 @@
  */
 .app-frame, .app-side { display: none; }
 
+/* The two gutters are animated as values, so the frame, the page, the menu and Lee move as one. */
+@property --side { syntax: "<length>"; inherits: true; initial-value: 104px; }
+@property --lee-space { syntax: "<length>"; inherits: true; initial-value: 0px; }
+html:root { transition: --side 0.36s cubic-bezier(0.22, 1, 0.36, 1), --lee-space 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
+/* The menu's labels and icons fade into their new places. Two names, so each switch replays it. */
+.side-core[data-open="true"] > * { animation: side-open 0.36s ease both; }
+.side-core[data-open="false"] > * { animation: side-folded 0.36s ease both; }
+@keyframes side-open { from { opacity: 0; } }
+@keyframes side-folded { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  html:root { transition: none; }
+  .side-core[data-open] > * { animation: none; }
+}
+
 @media (min-width: 768px) {
   :root { --side: 104px; }
 
@@ -27,7 +41,7 @@
   .side-shell { height: 100%; padding: 5px; }
   .app-side.is-page { position: static; flex-shrink: 0; width: calc(var(--side) - 10px); height: 100%; margin-left: 10px; padding-block: 12px; }
   .is-page .side-core { padding-bottom: 6px; }
-  .side-core { display: flex; flex-direction: column; gap: 18px; height: 100%; padding: 20px 10px 0; border: 1px solid var(--border); border-radius: 20px; }
+  .side-core { overflow: hidden; display: flex; flex-direction: column; gap: 18px; height: 100%; padding: 20px 10px 0; border: 1px solid var(--border); border-radius: 20px; }
   .side-scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
   .side-foot { display: flex; flex-shrink: 0; align-items: center; height: 68px; padding-inline: 8px; border-top: 1px solid var(--border); }
   @supports (corner-shape: squircle) { .side-core { border-radius: 27px; corner-shape: squircle; } }
