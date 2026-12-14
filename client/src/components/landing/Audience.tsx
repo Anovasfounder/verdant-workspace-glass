@@ -5,9 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import { EASE, SectionHead } from "./kit";
 
 const CARDS = [
-  { who: "Freelancers", title: "Solo, but looks like a studio.", line: "Quotes, a client portal and payments that make you look ten people big.", aura: "ql-aura-ember" },
-  { who: "Studios", title: "One team. One inbox.", line: "Roles, access and a shared pipeline. See the workspace as any teammate.", aura: "ql-aura-mint" },
-  { who: "Your clients", title: "Clients love it too.", line: "One link to follow progress, approve files and pay. Nothing to install.", aura: "ql-aura-dusk" },
+  { who: "Freelancers", title: "Client projects", line: "Draft quotes, track deadlines and share files with clients.", aura: "ql-aura-ember" },
+  { who: "Studios", title: "Team access", line: "Assign projects and choose which sections each teammate can use.", aura: "ql-aura-stone" },
+  { who: "Your clients", title: "Project reviews", line: "View project stages, approve files and request changes in the portal.", aura: "ql-aura-dusk" },
 ];
 
 /** Three grainy gradient cards on a turntable: the front one is sharp and readable, the side ones turn away. */
@@ -26,7 +26,7 @@ export function Audience() {
 
   return (
     <div id="who" className="ql-wrap ql-pad scroll-mt-10">
-      <SectionHead center eyebrow="Who it's for" title="Built for" accent="how you work." className="mx-auto" />
+      <SectionHead center title="Who uses" accent="Quicklee?" className="mx-auto" />
 
       <div ref={ref} className="ql-flow relative mx-auto mt-12 h-[clamp(420px,46vw,540px)] max-w-[1040px]" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
         {CARDS.map((c, i) => {
@@ -59,7 +59,7 @@ export function Audience() {
       </div>
 
       <div className="mt-10 flex justify-center">
-        <div className="flex h-9 items-center gap-2 rounded-full bg-[#0d1210] px-3.5 night:bg-white/[0.08]" role="group" aria-label="Choose a card">
+        <div className="flex h-9 items-center gap-2 rounded-full bg-[#181818] px-3.5 night:bg-white/[0.08]" role="group" aria-label="Choose a card">
           {CARDS.map((c, i) => (
             <button key={c.who} type="button" aria-label={c.who} aria-current={i === active} onClick={() => setActive(i)}
               className={`h-2 rounded-full transition-all duration-500 ${i === active ? "w-6 bg-white" : "w-2 bg-white/35 hover:bg-white/60"}`} />

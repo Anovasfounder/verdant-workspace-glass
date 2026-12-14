@@ -1,8 +1,8 @@
 import { Landing } from "@/components/landing/Landing";
 
 export const metadata = {
-  title: "Quicklee · Run every client. Get paid in full.",
-  description: "Leads, projects, client portal, documents and payments. One calm workspace for freelancers and studios.",
+  title: "Quicklee · Client and project management",
+  description: "Manage leads, projects, documents and client feedback with Quicklee.",
 };
 
 export default function Page() {

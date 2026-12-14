@@ -8,7 +8,7 @@ import { CloudShader } from "@/components/ui/cloud-shader";
 import { Brand, CtaButton, EASE } from "./kit";
 import { toggleNight, useNight } from "./theme";
 
-const LINKS = [["Product", "/landing#product"], ["Watch it work", "/landing#watch"], ["Lee", "/landing#lee"], ["Pricing", "/pricing"]] as const;
+const LINKS = [["Product", "/landing#product"], ["Feature demos", "/landing#watch"], ["Lee", "/landing#lee"], ["Pricing", "/pricing"]] as const;
 
 /** Moon in the light, sun in the dark; the new theme grows out of the button. */
 function ThemeButton() {
@@ -65,25 +65,25 @@ export function Hero() {
 
   return (
     <motion.section style={{ scale }} className="sticky top-0 z-0 h-[100svh] min-h-[620px] origin-top p-2.5 sm:p-3">
-      <div className="relative h-full overflow-hidden rounded-[30px] bg-[#dfe8f1] night:bg-[#0f1722] sm:rounded-[40px]">
-        <CloudShader className="!absolute inset-0 !min-h-0" speed={0.8} cloudColor={night ? "#33425a" : "#fdfcfa"} skyTopColor={night ? "#05080f" : "#a7c0d8"} skyBottomColor={night ? "#162231" : "#e6edf4"} />
+      <div className="relative h-full overflow-hidden rounded-[30px] bg-[#ebe8e5] night:bg-[#222] sm:rounded-[40px]">
+        <CloudShader className="!absolute inset-0 !min-h-0" speed={0.8} cloudColor={night ? "#3d3835" : "#fdfcfa"} skyTopColor={night ? "#101010" : "#cdc4bb"} skyBottomColor={night ? "#242120" : "#f3f0ed"} />
         <div className="ql-haze absolute inset-0" />
 
         <motion.div style={{ y: lift, opacity: fade }} className="relative flex h-full flex-col items-center justify-center px-6 pb-[8vh] text-center">
           <motion.h1 initial={{ opacity: 0, y: 18, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 1.1, ease: EASE, delay: 1 }}
             className="ql-display max-w-[14ch]">
-            Run every client. <span className="ql-accent !text-[#7d8b97] night:!text-[#8395a6]">Get paid in full.</span>
+            Manage clients <span className="ql-accent !text-[#806b5d] night:!text-[#bfada0]">and projects.</span>
           </motion.h1>
           <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 1.25 }}
-            className="ql-lead mt-6 max-w-[34ch] !text-[#4d5a64] night:!text-[#b4c0ca]">
-            From the first hello to the final payment, in one calm workspace.
+            className="ql-lead mt-6 max-w-[34ch] !text-[#544e49] night:!text-[#c7c2bd]">
+            Track enquiries, share files and review feedback with clients.
           </motion.p>
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 1.4 }}
             className="mt-9 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
             <CtaButton className="w-full max-w-[280px] sm:w-auto">Start free</CtaButton>
             <a href="#watch" className="ql-ghost ql-ghost-light ql-grain w-full max-w-[280px] sm:w-auto">
               <span className="grid h-6 w-6 place-items-center rounded-full bg-[var(--l-ink)] text-white night:text-[#0a0d0c]"><Play className="ml-[1px] h-2.5 w-2.5 fill-current" /></span>
-              Watch it work
+              Feature demos
             </a>
           </motion.div>
         </motion.div>
