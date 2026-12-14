@@ -8,7 +8,7 @@ import { CloudShader } from "@/components/ui/cloud-shader";
 import { Brand, CtaButton, EASE } from "./kit";
 import { toggleNight, useNight } from "./theme";
 
-const LINKS = [["Product", "/landing#product"], ["Watch it work", "/landing#watch"], ["Lee", "/landing#lee"], ["Pricing", "/landing#pricing"]] as const;
+const LINKS = [["Product", "/landing#product"], ["Watch it work", "/landing#watch"], ["Lee", "/landing#lee"], ["Pricing", "/pricing"]] as const;
 
 /** Moon in the light, sun in the dark; the new theme grows out of the button. */
 function ThemeButton() {
