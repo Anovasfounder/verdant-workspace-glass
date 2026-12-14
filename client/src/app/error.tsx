@@ -1,13 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
-import { reportLovableError } from "@/lib/lovable-error-reporting";
-
 export default function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   console.error(error);
-  useEffect(() => {
-    reportLovableError(error, { boundary: "next_error_boundary" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">

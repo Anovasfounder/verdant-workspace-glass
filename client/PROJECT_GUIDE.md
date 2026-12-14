@@ -1,10 +1,5 @@
 # Verdant Workspace Glass — Project Guide
 
-Lovable project: **Verdant Workspace Glass** (Delta's Lovable workspace)
-- Editor: https://lovable.dev/projects/589c943c-5ce4-4b47-a1ea-54d7a60ca069
-- Preview: https://id-preview--589c943c-5ce4-4b47-a1ea-54d7a60ca069.lovable.app
-- Originally pulled from Lovable at commit `a78b64e` (30 Nov 2026)
-
 ## What it is
 
 A **Freelancer Portal** (plus a client-facing portal at `/client`) for Indian freelancers:
@@ -96,7 +91,6 @@ Quicklee's own view of its customers. Page `app/admin/page.tsx` → `Admin.tsx`;
 
 Old URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents`, `/client/payments`) redirect to the matching sheet.
 `app/layout.tsx` renders the single app loader. Both portal pages render the **Notch** (top ticker; it has a feed per page and per sheet).
-`routeTree.gen.ts` is auto-generated — never edit by hand.
 
 ## Brand
 
@@ -142,7 +136,7 @@ Font: SF Pro Display stack with Geist fallback. Text selection and pinch-zoom ar
 - Only `/` and `/client` are pages; new sections are sheets in `sheets.tsx`.
 - Fixed-position UI inside a sheet or the top pill must be portalled to `document.body`.
 - Page wrappers use `overflow-x-clip` (not hidden) so the sticky top bar works.
-- Don't force-push or rewrite history on the Lovable-connected branch.
+- Don't force-push or rewrite history on `main`.
 - Don't hand-edit generated files, `supabase/migrations/`, or secrets.
 
 ## Known gaps / next steps
@@ -155,4 +149,4 @@ Font: SF Pro Display stack with Geist fallback. Text selection and pinch-zoom ar
 
 ## About this guide
 
-Snapshot pulled from Lovable on 30 Nov 2026; Vercel hosting added the same day (see CLAUDE.md). Updated 30 Nov 2026 for the two-page + sheets layout.
+Updated 30 Nov 2026 for the two-page + sheets layout.
