@@ -99,7 +99,7 @@ function AccountRequests() {
           return (
             <Card key={r.id} i={i} inner="p-pad-sm">
               <div className="flex flex-wrap items-center gap-4">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-[min(100%,260px)] flex-1">
                   <p className="type-footnote text-muted-foreground"><span className="font-semibold text-foreground">{requestKind[r.kind].label}</span> · {r.at}</p>
                   <p className="type-callout mt-0.5 font-semibold">{r.workspace}{r.amount !== undefined && <span className="ml-2 font-medium text-muted-foreground [font-feature-settings:'tnum']">{r.amount < 0 ? `−${inrShort(-r.amount)} MRR` : r.kind === "refund" ? inrFull(r.amount) : `+${inrShort(r.amount)} MRR`}</span>}</p>
                   <p className="type-subhead mt-1 text-muted-foreground">{r.note}</p>

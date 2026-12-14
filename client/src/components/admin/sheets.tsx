@@ -21,11 +21,11 @@ const Queries = lazyNamed(() => import("./Queries"), "QueriesPage");
 const System = lazyNamed(() => import("./System"), "SystemPage");
 
 export const adminSheets: SheetDef[] = [
-  { id: "revenue", title: "Revenue", eyebrow: "Founder", skeleton: "money", preload: Revenue.preload, render: () => wrap("money", <Revenue.C />) },
-  { id: "payments", title: "Payments", eyebrow: "Founder", skeleton: "money", preload: Payments.preload, render: () => wrap("money", <Payments.C />) },
+  { id: "revenue", title: "Revenue", eyebrow: "Founder", skeleton: "admin", preload: Revenue.preload, render: () => wrap("admin", <Revenue.C />) },
+  { id: "payments", title: "Payments", eyebrow: "Founder", skeleton: "admin", preload: Payments.preload, render: () => wrap("admin", <Payments.C />) },
   { id: "workspaces", title: "Workspaces", eyebrow: "Founder", skeleton: "clients", preload: Workspaces.preload, render: () => wrap("clients", <Workspaces.C />) },
-  { id: "growth", title: "Growth", eyebrow: "Founder", skeleton: "leads", preload: Growth.preload, render: () => wrap("leads", <Growth.C />) },
-  { id: "requests", title: "Requests", eyebrow: "Founder", skeleton: "documents", preload: Requests.preload, render: () => wrap("documents", <Requests.C />) },
-  { id: "queries", title: "Queries", eyebrow: "Founder", skeleton: "chats", preload: Queries.preload, render: () => wrap("chats", <Queries.C />) },
-  { id: "system", title: "System", eyebrow: "Founder", skeleton: "tools", preload: System.preload, render: () => wrap("tools", <System.C />) },
+  { id: "growth", title: "Growth", eyebrow: "Founder", skeleton: "admin", preload: Growth.preload, render: () => wrap("admin", <Growth.C />) },
+  { id: "requests", title: "Requests", eyebrow: "Founder", skeleton: "admin", preload: Requests.preload, render: () => wrap("admin", <Requests.C />) },
+  { id: "queries", title: "Queries", eyebrow: "Founder", skeleton: "admin-queries", preload: Queries.preload, render: () => wrap("admin-queries", <Queries.C />) },
+  { id: "system", title: "System", eyebrow: "Founder", skeleton: "admin", preload: System.preload, render: () => wrap("admin", <System.C />) },
 ];

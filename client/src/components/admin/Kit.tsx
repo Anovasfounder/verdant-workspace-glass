@@ -2,9 +2,9 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, CircleCheck, CircleDashed, CircleX, CreditCard, LifeBuoy, Receipt, RotateCcw, TrendingUp, UserPlus, UserMinus } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, CircleCheck, CircleDashed, CircleX, RotateCcw } from "lucide-react";
 import { Toast, Widget } from "@/components/portal/Widgets";
-import { reveal } from "@/components/portal/reveal";
+import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { Spark } from "./Charts";
 import { inrFull, inrShort, liveFeed, plans, type Charge, type ChargeStatus, type LiveKind, type PlanId } from "@/data/admin";
 
@@ -129,7 +129,7 @@ export function Road({ arr, goal, projectedArr, eta }: { arr: number; goal: numb
 
 /* ---------- Live feed: new events drop in at the top ---------- */
 
-const liveIcon: Record<LiveKind, typeof UserPlus> = { signup: UserPlus, payment: CreditCard, upgrade: TrendingUp, churn: UserMinus, ticket: LifeBuoy, invoice: Receipt };
+const liveIcon: Record<LiveKind, GlossName> = { signup: "users", payment: "wallet", upgrade: "analytics", churn: "pulse", ticket: "chat", invoice: "documents" };
 
 export function LiveFeed({ max = 6 }: { max?: number }) {
   const reduce = useReducedMotion();
@@ -149,11 +149,10 @@ export function LiveFeed({ max = 6 }: { max?: number }) {
     <ul className="flex flex-col" aria-live="polite">
       <AnimatePresence initial={false}>
         {items.map((e) => {
-          const Icon = liveIcon[e.kind];
           return (
             <motion.li key={e.key} layout="position" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
               className="flex items-center gap-3 border-b border-[var(--hairline)] py-2.5 last:border-0">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-pane"><Icon className="h-4 w-4 text-muted-foreground" /></span>
+              <GlossIcon name={liveIcon[e.kind]} className="!h-9 !w-9" />
               <span className="type-subhead min-w-0 flex-1 truncate">{e.text}</span>
               {e.amount !== undefined && <span className={`type-subhead shrink-0 font-semibold [font-feature-settings:'tnum'] ${e.amount < 0 ? "text-destructive" : ""}`}>{e.amount > 0 ? "+" : ""}{inrShort(e.amount)}</span>}
               <span className="type-footnote w-9 shrink-0 text-right text-muted-foreground">{e.ago}</span>
@@ -196,23 +195,6 @@ export function TillRoll({ items }: { items: Charge[] }) {
     </div>
   );
 }
-
-/* ---------- Needs you: one-line items that open the right page ---------- */
-
-export function NeedRow({ icon, tone, title, meta, cta, onClick, i = 0 }: { icon: ReactNode; tone: "crit" | "warn" | "info"; title: ReactNode; meta: ReactNode; cta: string; onClick: () => void; i?: number }) {
-  const ring = tone === "crit" ? "var(--crit)" : tone === "warn" ? "var(--warn)" : "var(--s1)";
-  return (
-    <motion.li {...reveal(i)} className="admin-viz flex items-center gap-3 rounded-[20px] bg-pane px-3 py-3">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface" style={{ boxShadow: `inset 0 0 0 2px ${ring}` }}>{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="type-callout block truncate font-medium">{title}</span>
-        <span className="type-footnote block truncate text-muted-foreground">{meta}</span>
-      </span>
-      <button type="button" onClick={onClick} className="gloss-btn type-footnote h-8 shrink-0 rounded-full px-3 font-medium">{cta}</button>
-    </motion.li>
-  );
-}
-
 
 /* ---------- Toast helper (stable onDone, so re-renders don't restart the timer) ---------- */
 

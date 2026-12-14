@@ -109,7 +109,7 @@ export function ActionStack({ items, no = "01", title = "Needs your action", onD
           <ul className="flex h-full flex-col">
             <AnimatePresence initial={false}>
               {list.map((a, i) => {
-                const icon = actionIcon[a.kind] ?? "documents";
+                const icon = a.icon ?? actionIcon[a.kind] ?? "documents";
                 const snoozed = later.includes(a.id);
                 return (
                   <motion.li key={a.id} layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, x: 24, transition: { duration: 0.18 } }}

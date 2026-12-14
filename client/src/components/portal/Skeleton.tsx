@@ -88,6 +88,17 @@ const layouts: Record<string, () => ReactNode> = {
       <div className="space-y-5"><Card c="h-96"><B c="h-6 w-1/2" /><div className="h-24 rounded-[22px] bg-skeleton-2" /><B c="h-12 w-full" /><B c="h-12 w-full" /></Card><Card c="h-56" /></div>
     </div>
   </>),
+  // Founder console: a title, a row of number tiles, then cards side by side.
+  "admin": () => (<>
+    <Head />
+    <Grid n={4} c="grid-cols-2 xl:grid-cols-4" item="h-32" />
+    <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[1.4fr_1fr]"><Card c="h-80"><B c="h-4 w-40" /><div className="h-52 rounded-[22px] bg-skeleton-2" /></Card><Card c="h-80"><Rows n={4} /></Card></div>
+  </>),
+  "admin-queries": () => (<>
+    <Head />
+    <Grid n={4} c="grid-cols-2 xl:grid-cols-4" item="h-32" />
+    <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[1fr_360px]"><Card c="hidden h-[520px] lg:block"><Rows n={1} /></Card><Card c="h-[520px]"><Rows n={6} /></Card></div>
+  </>),
   messages: () => (
     <Card c="h-[calc(100dvh-160px)] min-h-[480px]"><Rows n={1} /><div className="space-y-3 pt-2">{[55, 40, 65, 35, 50].map((w, i) => <div key={i} style={{ width: `${w}%`, marginLeft: i % 2 ? "auto" : 0 }}><B c="h-11" /></div>)}</div></Card>
   ),
