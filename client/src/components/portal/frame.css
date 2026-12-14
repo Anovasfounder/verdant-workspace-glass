@@ -70,8 +70,8 @@
 /* Short screens keep the card's button and drop its sentence. */
 @media (max-height: 860px) {
   .side-card-sub { display: none; }
-  .side-scroll ul { gap: 2px; }
-  .side-scroll li > button { height: 38px; }
+  .side-scroll ul { gap: clamp(3px, calc((100dvh - 700px) / 16), 6px); }
+  .side-scroll li > button { height: 40px; }
   .side-core { gap: 12px; }
 }
 
