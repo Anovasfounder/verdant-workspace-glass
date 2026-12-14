@@ -1,5 +1,6 @@
 import { Audience } from "./Audience";
 import { Bento } from "./Bento";
+import { Dock } from "./Dock";
 import { Footer } from "./Footer";
 import { Hero, Nav } from "./Hero";
 import { LeeSection } from "./LeeSection";
@@ -25,7 +26,8 @@ export function Landing() {
   return (
     <main className="ql">
       <Nav />
-      <div className="relative">
+      <Dock />
+      <div id="top" className="relative">
         <Hero />
         <section className="ql-sheet relative z-[11] rounded-t-[clamp(36px,4vw,64px)] bg-[var(--l-sheet)] shadow-[0_-30px_60px_-30px_rgb(0_0_0/0.35)]"><Bento /></section>
       </div>
