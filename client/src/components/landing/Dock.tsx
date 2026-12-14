@@ -35,7 +35,7 @@ export function Dock() {
       const box = document.getElementById(id)?.getBoundingClientRect();
       return !!box && box.top < middle && box.bottom > middle;
     };
-    setActive(y < middle ? "top" : on("lee") ? "lee" : "");
+    setActive(y < middle ? "top" : on("lee") ? "lee" : on("pricing") ? "pricing" : "");
     setAtEnd(y + window.innerHeight > document.documentElement.scrollHeight - 220);
   });
 
@@ -47,7 +47,7 @@ export function Dock() {
           <ul className="ql-dock ql-grain pointer-events-auto flex items-center rounded-full p-1.5">
             {ITEMS.map(({ id, label, icon }) => (
               <li key={id}>
-                <a href={id === "pricing" ? "/pricing" : `#${id}`} aria-label={label} aria-current={active === id ? "true" : undefined}
+                <a href={`#${id}`} aria-label={label} aria-current={active === id ? "true" : undefined}
                   onClick={id === "top" ? (e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); } : undefined}
                   className="group relative grid h-[52px] w-[68px] place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-[76px]">
                   {active === id && <motion.span layoutId="ql-dock-on" transition={{ duration: 0.5, ease: EASE }} className="absolute inset-0 rounded-full bg-white/[0.16] shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]" />}

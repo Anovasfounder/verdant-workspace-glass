@@ -6,19 +6,19 @@
  */
 
 /* The app's page gradient, vignette and theme switch don't belong on the marketing pages. */
-body:has(.ql) { background: #f6f5f3; user-select: auto; }
+body:has(.ql) { background: #f4f5f1; user-select: auto; }
 body:has(.ql)::before, body:has(.ql)::after { display: none; }
 body:has(.ql) .theme-toggle { display: none; }
 
 .ql {
-  --l-bg: #f6f5f3;
+  --l-bg: #f4f5f1;
   --l-paper: #ffffff;
-  --l-ink: #171615;
-  --l-mute: #625f5c;
-  --l-soft: #918880;
+  --l-ink: #0d1210;
+  --l-mute: #5d6661;
+  --l-soft: #9aa29d;
   --l-hair: rgb(13 18 16 / 0.08);
-  --l-charcoal: #1b1918;
-  --l-night: #111111;
+  --l-forest: #0b1a12;
+  --l-night: #0a0d0c;
   --l-green: #0e9f6e;
   --l-spark: #e2ff7a;
   --l-mint: #7cf5b0;
@@ -33,7 +33,7 @@ body:has(.ql) .theme-toggle { display: none; }
   letter-spacing: -0.011em;
   -webkit-font-smoothing: antialiased;
 }
-.ql ::selection { background: var(--l-spark); color: var(--l-charcoal); }
+.ql ::selection { background: var(--l-spark); color: var(--l-forest); }
 
 /* ---------- Type: one family, weight and colour carry the rhythm ---------- */
 .ql-display { font-size: clamp(42px, 5.6vw, 92px); line-height: 0.98; font-weight: 600; letter-spacing: -0.05em; text-wrap: balance; }
@@ -45,7 +45,7 @@ body:has(.ql) .theme-toggle { display: none; }
 
 .ql-eyebrow { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 10px; border-radius: 999px;
   font-size: 13px; font-weight: 500; color: var(--l-ink); background: var(--l-paper); box-shadow: 0 0 0 1px var(--l-hair), 0 4px 12px -8px rgb(13 18 16 / 0.2); }
-.ql-eyebrow i { width: 6px; height: 6px; border-radius: 99px; background: #ad805d; box-shadow: 0 0 0 3px rgb(173 128 93 / 0.16); }
+.ql-eyebrow i { width: 6px; height: 6px; border-radius: 99px; background: var(--l-green); box-shadow: 0 0 0 3px rgb(14 159 110 / 0.16); }
 .ql-dark .ql-eyebrow { color: #fff; background: rgb(255 255 255 / 0.08); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); }
 
 /* ---------- Grain: a still noise layer over glass, paper and the button ---------- */
@@ -60,14 +60,14 @@ body:has(.ql) .theme-toggle { display: none; }
 .ql-glass-clear { background: rgb(255 255 255 / 0.16); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.55); color: #fff; }
 
-.ql-dock { color: #fff; background: linear-gradient(180deg, rgb(75 68 62 / 0.6), rgb(36 34 32 / 0.52));
+.ql-dock { color: #fff; background: linear-gradient(180deg, rgb(62 96 134 / 0.6), rgb(48 82 122 / 0.52));
   -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.38), inset 0 1.5px 1px rgb(255 255 255 / 0.55), inset 0 -1.5px 1px rgb(255 255 255 / 0.4),
-    inset 10px 0 18px -12px rgb(255 255 255 / 0.5), inset -10px 0 18px -12px rgb(255 255 255 / 0.5), 0 18px 34px -16px rgb(30 25 22 / 0.55); }
+    inset 10px 0 18px -12px rgb(255 255 255 / 0.5), inset -10px 0 18px -12px rgb(255 255 255 / 0.5), 0 18px 34px -16px rgb(16 40 70 / 0.55); }
 
 /* ---------- Double border: a shell with an inset card (the app's .widget / .widget-inner) ---------- */
 .ql-shell { --sh-r: 34px; --sh-p: 7px; border-radius: var(--sh-r); padding: var(--sh-p);
-  background: linear-gradient(180deg, #fbfbf9, #efedeb);
+  background: linear-gradient(180deg, #fbfbf9, #eef0eb);
   box-shadow: inset 0 0 0 1px rgb(13 18 16 / 0.06), inset 0 1px 0 #fff, 0 18px 40px -28px rgb(13 18 16 / 0.22); }
 .ql-inner { border-radius: calc(var(--sh-r) - var(--sh-p)); background: #fff;
   box-shadow: 0 0 0 1px rgb(13 18 16 / 0.06), 0 1px 2px rgb(13 18 16 / 0.04), 0 8px 18px -14px rgb(13 18 16 / 0.12); }
@@ -78,25 +78,19 @@ body:has(.ql) .theme-toggle { display: none; }
 .ql-shell-glass > .ql-inner { background: rgb(255 255 255 / 0.82); -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7), inset 0 1px 0 #fff; }
 
-/* The Pro plan keeps the original mint action and a thin, muted edge. */
-.ql-shell-pro {
-  background: linear-gradient(150deg, #749b82, #304e41 48%, #50866b);
-  box-shadow: 0 24px 52px -28px rgb(15 48 33 / 0.48);
-}
-.ql-inner-pro {
-  color: #f8fffa;
-  background:
-    radial-gradient(130% 75% at 5% 0%, rgb(154 228 186 / 0.13), transparent 70%),
-    radial-gradient(120% 85% at 95% 110%, rgb(66 156 114 / 0.22), transparent 74%),
-    linear-gradient(165deg, #142c22, #0c1d16 50%, #14392b);
-}
-.ql-inner-pro .ql-num { color: #ddf8df; }
-.ql-tag { padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600;
-  color: #d6f8df; background: rgb(166 241 195 / 0.1); box-shadow: inset 0 0 0 1px rgb(166 241 195 / 0.2); }
+/* The recommended plan: a lit Spark → Mint rim around a deep forest card. */
+.ql-shell-pro { background:
+    linear-gradient(160deg, rgb(226 255 122 / 0.75), rgb(124 245 176 / 0.55) 45%, rgb(14 159 110 / 0.5));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.8), 0 40px 80px -36px rgb(14 120 80 / 0.55); }
+.ql-inner-pro { color: #fff; background:
+    radial-gradient(120% 70% at 0% 0%, rgb(124 245 176 / 0.16), transparent 60%),
+    radial-gradient(90% 60% at 100% 100%, rgb(226 255 122 / 0.1), transparent 60%),
+    linear-gradient(180deg, #14261c, #0b1a12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 0 0 1px rgb(0 0 0 / 0.25); }
 
 /* ---------- The signature button: frosted glass, grain, a light Spark → Mint wash ---------- */
 .ql-cta { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 12px; height: 50px; padding: 0 6px 0 22px;
-  border-radius: 999px; color: var(--l-charcoal); font-size: 15px; font-weight: 600; letter-spacing: -0.012em; white-space: nowrap; overflow: hidden;
+  border-radius: 999px; color: var(--l-forest); font-size: 15px; font-weight: 600; letter-spacing: -0.012em; white-space: nowrap; overflow: hidden;
   background:
     linear-gradient(180deg, rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.18) 55%, rgb(255 255 255 / 0.05)),
     radial-gradient(90% 160% at 0% 0%, rgb(250 255 225 / 0.9), transparent 60%),
@@ -114,13 +108,9 @@ body:has(.ql) .theme-toggle { display: none; }
 .ql-cta > * { position: relative; z-index: 3; }
 .ql-cta:hover { background-position: 0 0, 60% 40%, 40% 60%, 0 0; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9), inset 0 1.5px 0 #fff, inset 0 -6px 14px -6px rgb(14 159 110 / 0.22),
     0 0 0 1px rgb(14 90 60 / 0.15), 0 16px 30px -14px rgb(14 159 110 / 0.45), 0 2px 4px rgb(13 18 16 / 0.05); }
-.ql-cta:not(.ql-inner-pro *) {
-  background: linear-gradient(165deg, #fff, #f0eae4);
-  box-shadow: inset 0 1px 0 white, 0 0 0 1px rgb(60 40 25 / 0.12), 0 8px 18px -10px rgb(60 40 25 / 0.35);
-}
 .ql-cta:hover::before { transform: skewX(-18deg) translateX(620%); }
 .ql-cta:active { transform: scale(0.97); }
-.ql-cta-dot { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 99px; color: var(--l-charcoal);
+.ql-cta-dot { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 99px; color: var(--l-forest);
   background: rgb(255 255 255 / 0.62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9), inset 0 1px 0 #fff, 0 4px 10px -6px rgb(11 26 18 / 0.3); transition: transform 0.45s var(--l-ease); }
 .ql-cta:hover .ql-cta-dot { transform: rotate(45deg); }
@@ -135,7 +125,7 @@ body:has(.ql) .theme-toggle { display: none; }
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.8), 0 0 0 1px var(--l-hair), 0 6px 16px -12px rgb(13 18 16 / 0.3); }
 .ql-ghost-light:hover { background: #fff; }
 .ql-ink { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; font-weight: 600; color: #fff;
-  background: radial-gradient(80% 90% at 50% 10%, #43413f, #171615 72%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.2), 0 8px 18px -8px rgb(13 18 16 / 0.5); }
+  background: radial-gradient(80% 90% at 50% 10%, #3b4440, #0d1210 72%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.2), 0 8px 18px -8px rgb(13 18 16 / 0.5); }
 
 /* ---------- Sections: each sheet rounds off at its end and tucks over the next ---------- */
 .ql-sheet { position: relative; border-radius: 0 0 var(--l-sheet-r) var(--l-sheet-r); }
@@ -156,11 +146,19 @@ body:has(.ql) .theme-toggle { display: none; }
 @keyframes ql-drift { from { transform: scale(1.04) translate3d(0, 0, 0); } to { transform: scale(1.12) translate3d(-1%, 1%, 0); } }
 .ql-haze { background: radial-gradient(60% 46% at 50% 40%, rgb(255 255 255 / 0.55), transparent 72%), linear-gradient(180deg, rgb(255 255 255 / 0.35), transparent 40%); }
 
-/* Workspace tiles */
-.ql-tile { border-radius: 28px; background: linear-gradient(155deg, var(--l-paper), var(--l-bg));
-  box-shadow: inset 0 0 0 1px var(--l-hair), 0 16px 34px -26px rgb(48 35 24 / 0.16);
-  transition: transform 0.45s var(--l-ease); }
+/* ---------- Bento tiles (pastel quick-access tiles) ---------- */
+.ql-tile { position: relative; border-radius: 28px; overflow: hidden; transition: transform 0.45s var(--l-ease), box-shadow 0.45s var(--l-ease);
+  background: radial-gradient(120% 90% at 100% 100%, var(--t-deep), transparent 62%), linear-gradient(180deg, #fff 0%, var(--t-soft) 100%);
+  box-shadow: inset 0 0 0 1.5px var(--t-rim), inset 0 2px 0 #fff, inset 0 -18px 30px -18px var(--t-deep), 0 16px 34px -26px var(--t-shadow); }
 .ql-tile:hover { transform: translateY(-4px); }
+.ql-t-sky { --t-soft: #e6effe; --t-deep: rgb(147 186 252 / 0.5); --t-rim: rgb(128 170 245 / 0.5); --t-shadow: rgb(60 110 220 / 0.5); --t-ink: #2f5fcf; }
+.ql-t-mint { --t-soft: #dff6ee; --t-deep: rgb(110 218 180 / 0.45); --t-rim: rgb(95 205 170 / 0.5); --t-shadow: rgb(20 150 110 / 0.45); --t-ink: #0d7d5a; }
+.ql-t-peach { --t-soft: #fdeede; --t-deep: rgb(252 190 140 / 0.5); --t-rim: rgb(245 170 120 / 0.5); --t-shadow: rgb(220 120 60 / 0.45); --t-ink: #b8561d; }
+.ql-t-lime { --t-soft: #f0f8d8; --t-deep: rgb(200 236 120 / 0.5); --t-rim: rgb(180 220 100 / 0.55); --t-shadow: rgb(120 170 30 / 0.45); --t-ink: #567a12; }
+.ql-t-lilac { --t-soft: #efe8fd; --t-deep: rgb(190 165 250 / 0.5); --t-rim: rgb(175 150 240 / 0.5); --t-shadow: rgb(120 80 220 / 0.45); --t-ink: #6a43c9; }
+.ql-t-rose { --t-soft: #fde8ef; --t-deep: rgb(248 165 195 / 0.5); --t-rim: rgb(240 150 185 / 0.5); --t-shadow: rgb(220 70 130 / 0.4); --t-ink: #c23a72; }
+.ql-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 99px; font-size: 12px; font-weight: 600; color: #fff;
+  background: linear-gradient(180deg, #2fc48b, #0e9f6e); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 4px 10px -4px rgb(14 159 110 / 0.6); }
 .ql-dots { background-image: radial-gradient(circle, rgb(255 255 255 / 0.12) 1px, transparent 1.4px); background-size: 16px 16px; }
 
 /* GlossLine icons: light rendering on the light page even when the app theme is dark; dark inside .ql-dk. */
@@ -168,6 +166,20 @@ body:has(.ql) .theme-toggle { display: none; }
 .ql.ql .gloss-icon > img.gl-dark { display: none; }
 .ql.ql .ql-dk .gloss-icon > img.gl-light, .ql.ql .dark .gloss-icon > img.gl-light { display: none; }
 .ql.ql .ql-dk .gloss-icon > img.gl-dark, .ql.ql .dark .gloss-icon > img.gl-dark { display: block; }
+
+/* ---------- Showcase (the automatic cursor demo) ---------- */
+.ql-stage { position: absolute; left: 0; top: 0; width: 1120px; height: 660px; transform-origin: 0 0; }
+.ql-win { background: #f6f7f4; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9), 0 0 0 1px rgb(0 0 0 / 0.25), 0 50px 100px -40px rgb(0 0 0 / 0.7); }
+.ql-card { background: #fff; box-shadow: 0 0 0 1px rgb(13 18 16 / 0.06), 0 6px 18px -12px rgb(13 18 16 / 0.25); }
+.ql-field { background: #fff; box-shadow: inset 0 0 0 1px rgb(13 18 16 / 0.1); }
+.ql-field[data-on="true"] { box-shadow: inset 0 0 0 1.5px var(--l-forest), 0 0 0 4px rgb(14 159 110 / 0.14); }
+.ql-phone { background: #0d1210; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.14), 0 0 0 1px rgb(0 0 0 / 0.5), 0 40px 80px -30px rgb(0 0 0 / 0.8); }
+.ql-cursor-arrow { transition: transform 0.14s var(--l-ease); transform-origin: 4px 3px; }
+.ql-cursor[data-down="true"] .ql-cursor-arrow { transform: scale(0.82); }
+.ql-cursor-tag { transition: transform 0.14s var(--l-ease); transform-origin: 0 0; }
+.ql-cursor[data-down="true"] .ql-cursor-tag { transform: scale(0.94); }
+.ql-click { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; border-radius: 10px; border: 2px solid var(--c); animation: ql-click 0.55s var(--l-ease) forwards; }
+@keyframes ql-click { from { transform: scale(0.3) rotate(0deg); opacity: 1; } to { transform: scale(1.7) rotate(45deg); opacity: 0; } }
 
 /* ---------- Stacked story cards ---------- */
 .ql-story-scrim { background: linear-gradient(180deg, rgb(6 10 8 / 0.05) 0%, rgb(6 10 8 / 0) 35%, rgb(6 10 8 / 0.5) 100%); }
@@ -194,20 +206,20 @@ body:has(.ql) .theme-toggle { display: none; }
   background: radial-gradient(90% 55% at 50% 50%, rgb(255 255 255 / 0.12), transparent 70%); mix-blend-mode: soft-light; }
 .ql-aura::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background-image: var(--l-noise); background-size: 140px 140px; opacity: 0.42; mix-blend-mode: overlay; }
-.ql-aura-ember { --g1: #976849; --g2: #6c4936; --g3: #ad7757; --sm: #38322e; --base: #30241d; }
-.ql-aura-stone { --g1: #726e6b; --g2: #555352; --g3: #817f7a; --sm: #303030; --base: #191919; }
-.ql-aura-dusk { --g1: #947e6b; --g2: #544940; --g3: #7a6252; --sm: #363330; --base: #24211f; }
+.ql-aura-ember { --g1: #ff9a5c; --g2: #e7744a; --g3: #f3b9a0; --sm: #3a3836; --base: linear-gradient(180deg, #8d8a88 0%, #6f625c 45%, #c98463 100%); }
+.ql-aura-mint  { --g1: #cdf2a6; --g2: #63c497; --g3: #e6f7b4; --sm: #2c3430; --base: linear-gradient(180deg, #7f8783 0%, #4c5f56 45%, #5fae86 100%); }
+.ql-aura-dusk  { --g1: #b9a2ff; --g2: #7d86f0; --g3: #f2a9d8; --sm: #33323a; --base: linear-gradient(180deg, #8a8990 0%, #5d5b70 45%, #8a7fd0 100%); }
 .ql-sheen { background: linear-gradient(125deg, rgb(255 255 255 / 0.28) 0%, rgb(255 255 255 / 0.06) 28%, transparent 46%); mix-blend-mode: screen; }
 
 /* ---------- Footer: torn paper over the field ---------- */
 .ql-paper { background: var(--l-foot); }
 .ql-tear { filter: drop-shadow(0 10px 8px rgb(0 0 0 / 0.16)); }
-.ql-foot-scrim { background: linear-gradient(180deg, rgb(20 15 10 / 0) 25%, rgb(20 15 10 / 0.45) 100%); }
+.ql-foot-scrim { background: linear-gradient(180deg, rgb(10 30 10 / 0) 25%, rgb(10 30 10 / 0.45) 100%); }
 /* Footer link groups: frosted bento tiles on phones, plain columns from md up. */
 @media (max-width: 767px) { .ql-foot-tile { padding: 16px; border-radius: 22px; background: rgb(255 255 255 / 0.14); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.5); } }
 /* The pixel wordmark knocked out in Belly (BRAND.md palette) over the photo. */
-.ql-word-belly { --qk-w1: #fffaf5; --qk-w2: #fffaf5; --qk-w3: #fffaf5; }
+.ql-word-belly { --qk-w1: #e6ffc7; --qk-w2: #e6ffc7; --qk-w3: #e6ffc7; }
 
 /* ---------- FAQ ---------- */
 .ql-faq summary { list-style: none; }
@@ -228,41 +240,56 @@ body:has(.ql) .theme-toggle { display: none; }
  * Colours go through the tokens; what follows them only fixes surfaces that hard-code white.
  * One-off colours in the components use the `night:` variant. */
 html.ql-night:has(.ql) { color-scheme: dark; }
-html.ql-night body:has(.ql), html.ql-night:has(.ql) .boot-loader { background: #111111; }
+html.ql-night body:has(.ql), html.ql-night:has(.ql) .boot-loader { background: #0a0d0c; }
 
 html.ql-night .ql {
-  --l-bg: #111111;
-  --l-sheet: #191919;
-  --l-foot: #191919;
-  --l-paper: #232323;
-  --l-ink: #f5f4f2;
-  --l-mute: #b5b3b1;
-  --l-soft: #999694;
+  --l-bg: #0a0d0c;
+  --l-sheet: #101412;
+  --l-foot: #101412;
+  --l-paper: #191f1c;
+  --l-ink: #eef2ef;
+  --l-mute: #a0aba5;
+  --l-soft: #6f7a74;
   --l-hair: rgb(255 255 255 / 0.1);
 }
 /* Dark sheets meet dark sheets, so each rounded edge gets a hairline. */
 html.ql-night .ql-sheet { box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.08), 0 30px 60px -40px rgb(0 0 0 / 0.8); }
 
-html.ql-night .ql-glass { background: rgb(26 25 24 / 0.66);
+html.ql-night .ql-glass { background: rgb(22 28 25 / 0.66);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), inset 0 1px 0 rgb(255 255 255 / 0.1), 0 18px 40px -22px rgb(0 0 0 / 0.8); }
-html.ql-night .ql-haze { background: radial-gradient(60% 46% at 50% 40%, rgb(15 14 13 / 0.55), transparent 72%), linear-gradient(180deg, rgb(13 12 11 / 0.4), transparent 40%); }
+html.ql-night .ql-haze { background: radial-gradient(60% 46% at 50% 40%, rgb(8 12 20 / 0.55), transparent 72%), linear-gradient(180deg, rgb(5 8 14 / 0.4), transparent 40%); }
 html.ql-night .ql-ghost-light { color: var(--l-ink); background: rgb(255 255 255 / 0.08);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 6px 16px -12px rgb(0 0 0 / 0.8); }
 html.ql-night .ql-ghost-light:hover { background: rgb(255 255 255 / 0.14); }
-html.ql-night .ql-ink { color: #171615; background: radial-gradient(80% 90% at 50% 10%, #fff, #dddad7 75%);
+html.ql-night .ql-ink { color: #0d1210; background: radial-gradient(80% 90% at 50% 10%, #fff, #d5ddd8 75%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6), 0 8px 18px -8px rgb(0 0 0 / 0.7); }
 html.ql-night .ql-brand:hover { background: rgb(255 255 255 / 0.06); }
-html.ql-night .ql .qk-word { --qk-w1: #fff; --qk-w2: #eee; --qk-w3: #dedbd7; }
-html.ql-night .ql .ql-word-belly { --qk-w1: #fffaf5; --qk-w2: #fffaf5; --qk-w3: #fffaf5; }
+html.ql-night .ql .qk-word { --qk-w1: #e2ff7a; --qk-w2: #7cf5b0; --qk-w3: #3ee08f; }
+html.ql-night .ql .ql-word-belly { --qk-w1: #e6ffc7; --qk-w2: #e6ffc7; --qk-w3: #e6ffc7; }
 
-html.ql-night .ql-shell:not(.ql-shell-dark, .ql-shell-glass, .ql-shell-pro) { background: linear-gradient(180deg, #222120, #191919);
+html.ql-night .ql-shell:not(.ql-shell-dark, .ql-shell-glass, .ql-shell-pro) { background: linear-gradient(180deg, #171d1a, #121614);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 40px -28px rgb(0 0 0 / 0.8); }
-html.ql-night .ql-inner:not(.ql-inner-pro) { background: #232323;
+html.ql-night .ql-inner:not(.ql-inner-pro) { background: #191f1c;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.06), 0 8px 18px -14px rgb(0 0 0 / 0.8); }
 html.ql-night .ql-shell-glass { background: rgb(255 255 255 / 0.08);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 24px 50px -24px rgb(0 0 0 / 0.7); }
-html.ql-night .ql-shell-glass > .ql-inner { background: rgb(25 24 23 / 0.84);
+html.ql-night .ql-shell-glass > .ql-inner { background: rgb(18 23 21 / 0.84);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09), inset 0 1px 0 rgb(255 255 255 / 0.08); }
+
+html.ql-night .ql-tile { background: radial-gradient(120% 90% at 100% 100%, var(--t-deep), transparent 62%), linear-gradient(180deg, #181e1b 0%, var(--t-soft) 100%);
+  box-shadow: inset 0 0 0 1.5px var(--t-rim), inset 0 1px 0 rgb(255 255 255 / 0.08), 0 16px 34px -26px rgb(0 0 0 / 0.9); }
+html.ql-night .ql-t-sky { --t-soft: #172033; --t-deep: rgb(90 135 230 / 0.28); --t-rim: rgb(128 170 245 / 0.24); --t-ink: #a3bfff; }
+html.ql-night .ql-t-mint { --t-soft: #11261f; --t-deep: rgb(40 180 135 / 0.26); --t-rim: rgb(95 205 170 / 0.24); --t-ink: #7ee2bd; }
+html.ql-night .ql-t-peach { --t-soft: #2a1e16; --t-deep: rgb(230 130 65 / 0.26); --t-rim: rgb(245 170 120 / 0.24); --t-ink: #ffbd92; }
+html.ql-night .ql-t-lime { --t-soft: #1f2613; --t-deep: rgb(150 200 50 / 0.24); --t-rim: rgb(180 220 100 / 0.24); --t-ink: #c6e57f; }
+html.ql-night .ql-t-lilac { --t-soft: #201b33; --t-deep: rgb(140 110 235 / 0.28); --t-rim: rgb(175 150 240 / 0.24); --t-ink: #c5b0ff; }
+html.ql-night .ql-t-rose { --t-soft: #2b1822; --t-deep: rgb(225 85 145 / 0.26); --t-rim: rgb(240 150 185 / 0.24); --t-ink: #ffabc9; }
+
+/* The demo's product mock: the app in its own dark mode. */
+html.ql-night .ql-win { background: #101412; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 0 0 1px rgb(0 0 0 / 0.5), 0 50px 100px -40px rgb(0 0 0 / 0.8); }
+html.ql-night .ql-card { background: #1a201d; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 6px 18px -12px rgb(0 0 0 / 0.8); }
+html.ql-night .ql-field { background: #121614; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); }
+html.ql-night .ql-field[data-on="true"] { box-shadow: inset 0 0 0 1.5px var(--l-mint), 0 0 0 4px rgb(124 245 176 / 0.14); }
 
 /* GlossLine icons use their dark rendering everywhere at night. */
 html.ql-night .ql.ql .gloss-icon > img.gl-light { display: none; }

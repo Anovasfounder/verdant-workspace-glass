@@ -18,7 +18,7 @@ const TEAR = (() => {
 })();
 
 const COLS = [
-  { title: "Product", links: [["Features", "/landing#product"], ["Feature demos", "/landing#watch"], ["How it works", "/landing#flow"], ["Lee", "/landing#lee"], ["Pricing", "/pricing"]] },
+  { title: "Product", links: [["Features", "/landing#product"], ["Watch it work", "/landing#watch"], ["How it works", "/landing#flow"], ["Lee", "/landing#lee"], ["Pricing", "/landing#pricing"]] },
   { title: "Get started", links: [["Start free", "/signup"], ["Sign in", "/login"], ["Live demo", "/demo"], ["Waitlist", "/waitlist"]] },
   { title: "Legal", links: [["Privacy", "/privacy"], ["Terms", "/terms"], ["Security", "/landing#security"], ["FAQ", "/landing#faq"]] },
 ] as const;
@@ -33,7 +33,7 @@ export function Footer({ cta = true }: { cta?: boolean }) {
           <div className="ql-wrap flex flex-col items-center pb-[clamp(88px,10vw,150px)] pt-[clamp(88px,10vw,150px)] text-center">
             <Reveal><Lee mood="hello" size={64} /></Reveal>
             <Reveal delay={0.05}><h2 className="ql-h2 mt-7 max-w-[13ch]">Start with your <span className="ql-accent">next client.</span></h2></Reveal>
-            <Reveal delay={0.1}><p className="ql-lead mt-4">Free for your first three clients. Compare plans for larger projects and teams.</p></Reveal>
+            <Reveal delay={0.1}><p className="ql-lead mt-4">Free for your first three clients. Set up in minutes.</p></Reveal>
             <Reveal delay={0.15} className="mt-9 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
               <CtaButton className="w-full max-w-[280px] justify-between sm:w-auto">Start free</CtaButton>
               <Link href="/demo" className="ql-ghost ql-ghost-light w-full max-w-[280px] justify-center sm:w-auto">Try the live demo</Link>
@@ -43,7 +43,7 @@ export function Footer({ cta = true }: { cta?: boolean }) {
       </div>
       {/* The field, under a torn edge of the paper. */}
       <div className="relative">
-        <img src="/landing/field.webp" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_100%] grayscale brightness-75 night:brightness-[0.45]" />
+        <img src="/landing/field.webp" alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[50%_100%] night:brightness-[0.45] night:saturate-[0.8]" />
         <div className="ql-foot-scrim absolute inset-0" />
         <svg aria-hidden viewBox="0 0 1440 72" preserveAspectRatio="none" className="ql-tear relative -mt-px block h-[clamp(36px,5vw,72px)] w-full"><path d={TEAR} fill="var(--l-foot)" /></svg>
 
@@ -53,7 +53,7 @@ export function Footer({ cta = true }: { cta?: boolean }) {
               <Link href="/landing" aria-label="Quicklee home" className="inline-block [filter:drop-shadow(0_2px_14px_rgb(0_0_0/0.3))]">
                 <Wordmark height={34} className="ql-word-belly" />
               </Link>
-              <p className="mt-3 text-[14px] leading-snug text-white/85 [text-shadow:0_1px_12px_rgb(0_0_0/0.3)]">Client and project management for freelancers and studios.</p>
+              <p className="mt-3 text-[14px] leading-snug text-white/85 [text-shadow:0_1px_12px_rgb(0_0_0/0.3)]">Run every client, from the first hello to the final payment.</p>
             </div>
             {/* Mobile: link groups as frosted bento tiles, two across. */}
             <nav aria-label="Footer" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:flex md:gap-14">
@@ -70,7 +70,7 @@ export function Footer({ cta = true }: { cta?: boolean }) {
             </nav>
           </div>
           <div className="flex flex-col items-center justify-between gap-2 border-t border-white/20 pt-5 text-[13px] text-white/75 sm:flex-row">
-            <p>© {new Date().getFullYear()} Quicklee. Made in India.</p>
+            <p>© {new Date().getFullYear()} Quicklee. Made in India for people who make things.</p>
             <p className="flex gap-4"><Link href="/privacy" className="hover:text-white">Privacy</Link><Link href="/terms" className="hover:text-white">Terms</Link></p>
           </div>
         </div>
