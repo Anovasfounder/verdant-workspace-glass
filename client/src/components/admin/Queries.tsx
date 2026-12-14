@@ -1,61 +1,71 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CheckCheck, Lock, Mail, MessageCircle, MonitorSmartphone } from "lucide-react";
+import { CheckCheck, Lock } from "lucide-react";
+import { updateTicket } from "@/app/actions/founder";
 import { SectionHead, Segmented } from "@/components/portal/Widgets";
 import { Composer, ComposerChip } from "@/components/portal/Composer";
-import { pct, supportStats, tickets as seed, workspaces, type Ticket, type TicketStatus } from "@/data/admin";
+import { ago, replyDue, type Ticket, type TicketStatus } from "@/data/admin";
 import { Ring } from "./Charts";
-import { Kpi, PlanTag, useToast } from "./Kit";
+import { useFounder } from "./data";
+import { Kpi, useToast } from "./Kit";
 
-const channelIcon = { Email: Mail, "In-app": MonitorSmartphone, WhatsApp: MessageCircle } as const;
-const macros = ["Looking into this now, I'll update you within the hour.", "Fixed on our side. Could you refresh and check?", "Refund started. It reaches your account in 5–7 working days."];
+const macros = ["Looking into this now, I'll update you within the hour.", "Fixed on our side. Could you refresh and check?"];
+const key = (t: Ticket) => `${t.workspace}:${t.audience}:${t.id}`;
+const span = (m: number) => (m >= 1440 ? `${Math.floor(m / 1440)}d` : m >= 60 ? `${Math.floor(m / 60)}h` : `${m}m`);
 
 function slaTone(t: Ticket) {
   if (t.status !== "open") return "var(--muted-foreground)";
-  return t.slaMins < 0 ? "var(--crit)" : t.slaMins < 30 ? "var(--warn)" : "var(--good)";
+  const { left } = replyDue(t);
+  return left < 0 ? "var(--crit)" : left < 60 ? "var(--warn)" : "var(--good)";
 }
 function slaText(t: Ticket) {
   if (t.status === "resolved") return "Resolved";
   if (t.status === "waiting") return "Waiting on them";
-  return t.slaMins < 0 ? `Late by ${-t.slaMins}m` : t.slaMins >= 60 ? `${Math.floor(t.slaMins / 60)}h ${t.slaMins % 60}m left` : `${t.slaMins}m left`;
+  const { left } = replyDue(t);
+  return left < 0 ? `Late by ${span(-left)}` : `${span(left)} left`;
 }
 
 export function QueriesPage() {
-  const [list, setList] = useState(seed);
+  const { tickets } = useFounder();
+  const router = useRouter();
   const [tab, setTab] = useState<TicketStatus>("open");
-  const [openId, setOpenId] = useState(seed[0]!.id);
+  const [openId, setOpenId] = useState("");
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [toast, say] = useToast();
-  const shown = list.filter((t) => t.status === tab).sort((a, b) => a.slaMins - b.slaMins);
-  const current = list.find((t) => t.id === openId) ?? shown[0] ?? null;
-  const count = (s: TicketStatus) => list.filter((t) => t.status === s).length;
+  const shown = tickets.filter((t) => t.status === tab).sort((a, b) => replyDue(a).left - replyDue(b).left);
+  const current = tickets.find((t) => key(t) === openId) ?? shown[0] ?? null;
+  const count = (s: TicketStatus) => tickets.filter((t) => t.status === s).length;
+  const late = tickets.filter((t) => t.status === "open" && replyDue(t).left < 0).length;
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [current?.thread.length, current?.id]);
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [current?.messages.length, current?.id]);
+  // Their first message is the request itself.
+  const thread = current ? [{ founder: false, note: false, body: current.text, at: current.created }, ...current.messages] : [];
 
-  const update = (id: string, f: (t: Ticket) => Ticket) => setList((l) => l.map((t) => (t.id === id ? f(t) : t)));
-  const send = () => {
-    if (!current || !draft.trim()) return;
-    update(current.id, (t) => ({ ...t, status: note ? t.status : "waiting", thread: [...t.thread, { from: "me", text: draft.trim(), at: "Now", note }] }));
-    setDraft("");
-    if (!note) say(`Reply sent to ${current.person}`);
+  const save = async (change: { body?: string; note?: boolean; status?: TicketStatus }, done?: string) => {
+    if (!current || busy) return false;
+    setBusy(true);
+    const ok = await updateTicket({ workspace: current.workspace, audience: current.audience, id: current.id, ...change });
+    setBusy(false);
+    if (!ok) say("That wasn't saved. Try again.");
+    else { setOpenId(key(current)); router.refresh(); if (done) say(done); }
+    return ok;
   };
-  const resolve = () => {
-    if (!current) return;
-    update(current.id, (t) => ({ ...t, status: "resolved" }));
-    say(`${current.id} resolved`);
+  const send = async () => {
+    if (current && draft.trim() && await save({ body: draft.trim(), note }, note ? undefined : `Reply sent to ${current.person}`)) setDraft("");
   };
-  const ws = current ? workspaces.find((w) => w.name === current.workspace) : undefined;
 
   return (
     <div>
-      <SectionHead eyebrow="Queries" title="Support inbox" sub="Questions from freelancers and agencies, oldest reply target first" />
+      <SectionHead eyebrow="Queries" title="Support inbox" sub="Questions from freelancers and agencies, closest reply target first" />
       <div className="gap-g grid grid-cols-2 xl:grid-cols-4">
-        <Kpi i={0} label="Open" value={String(count("open"))} note={`${list.filter((t) => t.status === "open" && t.slaMins < 0).length} past the reply target`} />
-        <Kpi i={1} label="First reply" value={`${supportStats.firstReplyMins}m`} goodWhenUp={false} delta={-0.18} note="median, 7 days" />
-        <Kpi i={2} label="Resolved this week" value={String(supportStats.resolvedThisWeek)} delta={0.09} />
-        <Kpi i={3} label="Happy with the answer" value={pct(supportStats.csat, 0)} note="from ratings" />
+        <Kpi i={0} label="Open" value={String(count("open"))} note={`${late} past the reply target`} />
+        <Kpi i={1} label="Waiting on them" value={String(count("waiting"))} note="you replied" />
+        <Kpi i={2} label="Resolved" value={String(count("resolved"))} note="all time" />
+        <Kpi i={3} label="Requests" value={String(tickets.length)} note="all time" />
       </div>
 
       <div className="mt-[var(--gap)] grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_360px] min-[1800px]:grid-cols-[minmax(0,1fr)_420px]">
@@ -66,28 +76,27 @@ export function QueriesPage() {
               <header className="flex min-h-[68px] flex-wrap items-center gap-3 border-b border-[var(--hairline)] bg-surface px-5 py-3">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-pane font-semibold">{current.person[0]}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="type-headline truncate">{current.subject}</p>
-                  <p className="type-footnote truncate text-muted-foreground">{current.person} · {current.workspace} · {current.id} · via {current.channel}</p>
+                  <p className="type-headline truncate">{current.topic}</p>
+                  <p className="type-footnote truncate text-muted-foreground">{current.person} · {current.studio} · {current.email}</p>
                 </div>
-                {ws && <PlanTag plan={ws.plan} />}
-                {current.status !== "resolved" && <button type="button" onClick={resolve} className="type-subhead inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 font-medium text-ink-foreground"><CheckCheck className="h-4 w-4" />Resolve</button>}
+                {current.status !== "resolved" && <button type="button" onClick={() => void save({ status: "resolved" }, "Marked resolved")} disabled={busy} className="type-subhead inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 font-medium text-ink-foreground"><CheckCheck className="h-4 w-4" />Resolve</button>}
               </header>
               <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto bg-pane px-4 py-6 sm:px-8">
-                {current.thread.map((msg, k) => {
-                  const mine = msg.from === "me", isNote = !!msg.note;
+                {thread.map((msg, k) => {
+                  const mine = msg.founder, isNote = !!msg.note;
                   return (
                     <div key={k} className={`rise-in flex flex-col ${mine ? "items-end" : "items-start"}`}>
-                      <div className={`type-body max-w-[min(620px,75%)] rounded-[22px] px-4 py-3 ${isNote ? "rounded-br-md bg-[oklch(0.95_0.06_90)] text-[oklch(0.3_0.05_80)] dark:bg-[oklch(0.35_0.06_85)] dark:text-[oklch(0.95_0.05_90)]" : mine ? "rounded-br-md bg-ink text-ink-foreground" : "rounded-bl-md bg-surface-2 shadow-[0_0_0_1px_var(--hairline)]"}`}>
-                        {isNote ? <span className="inline-flex items-start gap-2"><Lock className="mt-1 h-3.5 w-3.5 shrink-0" />{msg.text}</span> : msg.text}
+                      <div className={`type-body max-w-[min(620px,75%)] whitespace-pre-wrap rounded-[22px] px-4 py-3 ${isNote ? "rounded-br-md bg-[oklch(0.95_0.06_90)] text-[oklch(0.3_0.05_80)] dark:bg-[oklch(0.35_0.06_85)] dark:text-[oklch(0.95_0.05_90)]" : mine ? "rounded-br-md bg-ink text-ink-foreground" : "rounded-bl-md bg-surface-2 shadow-[0_0_0_1px_var(--hairline)]"}`}>
+                        {isNote ? <span className="inline-flex items-start gap-2"><Lock className="mt-1 h-3.5 w-3.5 shrink-0" />{msg.body}</span> : msg.body}
                       </div>
-                      <span className="type-footnote mt-1 text-muted-foreground">{isNote ? "Internal note · " : ""}{msg.at}</span>
+                      <span suppressHydrationWarning className="type-footnote mt-1 text-muted-foreground">{isNote ? "Internal note · " : ""}{ago(msg.at)}</span>
                     </div>
                   );
                 })}
                 <div ref={end} />
               </div>
               <div className="border-t border-[var(--hairline)] bg-surface">
-                <Composer value={draft} onChange={setDraft} onSend={send} label={note ? "Internal note" : "Reply"}
+                <Composer value={draft} onChange={setDraft} onSend={() => void send()} label={note ? "Internal note" : "Reply"}
                   placeholder={note ? "Note for the team, the customer won't see it" : `Reply to ${current.person.split(" ")[0]}…`}
                   above={note ? undefined : macros.map((m) => <button key={m} type="button" onClick={() => setDraft(m)} className="capsule type-footnote h-8 shrink-0 rounded-full px-3 font-medium">{m.split(".")[0]}</button>)}
                   tools={<ComposerChip on={note} onClick={() => setNote((v) => !v)} icon={<Lock className="h-3.5 w-3.5" />}>Internal note</ComposerChip>} />
@@ -101,20 +110,20 @@ export function QueriesPage() {
           <Segmented id="q-tab" fill value={tab} onChange={setTab} items={[{ id: "open", label: `Open ${count("open")}` }, { id: "waiting", label: "Waiting" }, { id: "resolved", label: "Resolved" }]} />
           <ul key={tab} className="flex flex-col gap-2">
             {shown.map((t, i) => {
-              const Icon = channelIcon[t.channel];
-              const on = current?.id === t.id;
+              const on = !!current && key(current) === key(t);
+              const due = replyDue(t);
               return (
-                <li key={t.id} className="rise-in" style={{ animationDelay: `${0.04 * Math.min(i, 8)}s` }}>
-                  <button type="button" onClick={() => setOpenId(t.id)} aria-current={on ? "true" : undefined}
+                <li key={key(t)} className="rise-in" style={{ animationDelay: `${0.04 * Math.min(i, 8)}s` }}>
+                  <button type="button" onClick={() => { setOpenId(key(t)); setDraft(""); }} aria-current={on ? "true" : undefined}
                     className={`relative flex w-full items-center gap-3 rounded-[20px] p-3 text-left transition-colors ${on ? "bg-surface shadow-soft" : "hover:bg-surface/60"}`}>
                     {on && <span aria-hidden className="absolute inset-y-3 left-0 w-[3px] rounded-full bg-primary" />}
-                    <Ring value={t.status === "open" ? (t.slaMins < 0 ? 1 : t.slaMins / t.slaTotal) : 1} size={42} color={slaTone(t)} label={slaText(t)}>
-                      <Icon className="h-4 w-4 text-muted-foreground" />
+                    <Ring value={t.status === "open" ? Math.max(0, due.left < 0 ? 1 : due.left / due.total) : 1} size={42} color={slaTone(t)} label={slaText(t)}>
+                      <span className="type-footnote font-semibold">{t.studio[0]}</span>
                     </Ring>
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline gap-2"><span className="type-callout truncate font-medium">{t.subject}</span></span>
-                      <span className="type-footnote block truncate text-muted-foreground">{t.workspace} · {t.topic}</span>
-                      <span className="type-footnote mt-0.5 block font-medium" style={{ color: t.status === "open" && t.slaMins < 0 ? "var(--crit)" : undefined }}>{slaText(t)}{t.priority === "urgent" && t.status === "open" ? " · Urgent" : ""}</span>
+                      <span className="type-callout block truncate font-medium">{t.text}</span>
+                      <span className="type-footnote block truncate text-muted-foreground">{t.studio} · {t.topic}</span>
+                      <span suppressHydrationWarning className="type-footnote mt-0.5 block font-medium" style={{ color: t.status === "open" && due.left < 0 ? "var(--crit)" : undefined }}>{slaText(t)}</span>
                     </span>
                   </button>
                 </li>

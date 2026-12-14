@@ -2,16 +2,19 @@
 
 import { useSearchParams } from "next/navigation";
 import { AdminMobileBar, AdminSidebar, AdminTopPill } from "@/components/admin/AdminShell";
+import { FounderData } from "@/components/admin/data";
 import { PulseBody } from "@/components/admin/Pulse";
 import { adminSheets } from "@/components/admin/sheets";
 import { AppFrame } from "@/components/portal/AppFrame";
 import { SheetProvider, SheetScene } from "@/components/portal/Sheet";
+import type { Overview, Ticket } from "@/data/admin";
 import { navigateSheet } from "@/lib/navigate-sheet";
 import "@/components/admin/admin.css";
 
-export default function Admin() {
+export default function Admin({ overview, tickets }: { overview: Overview; tickets: Ticket[] }) {
   const sheet = useSearchParams().get("sheet");
   return (
+    <FounderData.Provider value={{ overview, tickets }}>
     <SheetProvider current={sheet ?? null} onNavigate={navigateSheet} sheets={adminSheets} toolbar={<AdminTopPill />}>
       <div className="admin-viz min-h-screen overflow-x-clip">
         <AppFrame />
@@ -24,5 +27,6 @@ export default function Admin() {
         </SheetScene>
       </div>
     </SheetProvider>
+    </FounderData.Provider>
   );
 }

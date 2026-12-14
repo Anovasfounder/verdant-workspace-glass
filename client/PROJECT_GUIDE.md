@@ -86,13 +86,13 @@ Public marketing page (no sign-in): `app/landing/page.tsx` → `components/landi
 
 ### Founder console (`/admin`)
 
-Quicklee's own dashboard for the founder: Quicklee as a SaaS business, not a workspace. Page `app/admin/page.tsx` → `Admin.tsx`; components in `src/components/admin/`; sample data and tested helpers in `src/data/admin.ts` (`src/test/admin.test.ts`).
+Quicklee's own view of its customers. Page `app/admin/page.tsx` → `Admin.tsx`; components in `src/components/admin/`; shapes and tested maths in `src/data/admin.ts` (`src/test/admin.test.ts`); server side in `src/server/founder.ts` and `app/actions/founder.ts`; database in `drizzle/0022_founder.sql`.
 
-- **Access:** open to anyone at `/admin` (no sign-in) while every number is sample data; the workspace profile menu has a "Founder console" link. Put a sign-in check back in `app/admin/page.tsx` before it shows real revenue or customer data.
-- **Frame:** the same as the workspace (`AppFrame` + `SideNav`, `components/admin/AdminShell.tsx`): side menu with open-request and query counts, one framed panel, and a top bar (sample-data chip, queries bell, back to workspace, profile) repeated in every section. Phones get a scrolling capsule of sections.
-- **Pulse** (the page), laid out like the workspace Home: greeting, four stat tiles (MRR, net new, paying workspaces, MRR at risk), "Needs you today" beside a live event feed, then run rate (ARR odometer + "road to ₹1 Cr", "Default alive?"), trend (MRR, client invoices paid through Quicklee per week) and MRR by plan.
-- **Sheets** (`components/admin/sheets.tsx`, `/admin?sheet=…`): `revenue` (KPIs, MRR chart/table, MRR bridge, plans, costs, growth what-if slider), `payments` (daily collections, failed renewals with retry/link, today's till receipt, all charges, settlements), `workspaces` (health score 0–100, filters, detail modal), `growth` (funnel, cohort retention heatmap, sources, cities), `requests` (account requests with hold-to-confirm refunds; feature requests ranked by the MRR asking), `queries` (support inbox with reply-target rings, macros, internal notes), `system` (service status + 30-day strips, latency, limits, incidents, releases).
-- Charts (`Charts.tsx`) follow the dataviz rules: validated categorical slots and a one-hue sequential ramp in `admin.css`, status colours always with a label, hover/focus readouts. Money uses lakh/crore (`inrShort`).
+- **Access:** only accounts in `app.founders` (add one with `node scripts/add-founder.mjs <email>`). Signed out → `/login`; anyone else gets "not found". Every founder database function checks it again. The profile menu shows "Founder console" to founders only.
+- **What it may show:** studio, owner name and email, counts, money totals and support requests. Never client names, documents or messages (the privacy page says so).
+- **Sections:** Pulse, `workspaces` (health score from the last 30 days), `growth` (sign-ups per week, activation funnel), `requests` ("Feature idea" requests with a stage), `queries` (support inbox: replies, internal notes, resolve). `revenue`, `payments` and `system` are empty states until billing and monitoring exist.
+- **Active days** come from `app.activity`, filled by `portalData()` from when 0022 was applied.
+- **Support:** requests are `app.records` (bucket `tickets`); replies, notes and our status are in `app.support_messages` / `app.support_state`. The sender reads and answers them in Settings → Support (`app/actions/support.ts`).
 
 Old URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents`, `/client/payments`) redirect to the matching sheet.
 `app/layout.tsx` renders the single app loader. Both portal pages render the **Notch** (top ticker; it has a feed per page and per sheet).

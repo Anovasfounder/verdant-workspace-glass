@@ -13,6 +13,8 @@ export interface Session {
   clientId?: string;
   teamSize?: string;
   services?: string[];
+  /** May open the founder console (/admin). */
+  founder?: boolean;
 }
 
 const nonEmpty = (value: unknown) => typeof value === "string" ? value.trim() : "";

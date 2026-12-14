@@ -181,7 +181,7 @@ export function TopPill({ inSheet = false }: { inSheet?: boolean }) {
       <NewMenu />
       <RefreshButton />
       <BellMenu items={bell} account={session?.email ?? ""} {...(activity.freelancer.length ? {} : { onSeen: notes.markSeen })} />
-      <ProfileMenu profile name={name} org={org} letter={name[0]?.toUpperCase() ?? "A"} switcher={session?.kind === "agency"} settings extra={{ label: "Founder console", to: "/admin" }} />
+      <ProfileMenu profile name={name} org={org} letter={name[0]?.toUpperCase() ?? "A"} switcher={session?.kind === "agency"} settings extra={session?.founder ? { label: "Founder console", to: "/admin" } : undefined} />
     </motion.div>
   );
 }

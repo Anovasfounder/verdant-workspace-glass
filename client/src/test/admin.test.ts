@@ -1,79 +1,45 @@
 import { describe, expect, it } from "bun:test";
 import { niceTicks } from "@/components/admin/Charts";
-import {
-  accountRequests, cmgr, costs, cogsIds, defaultAlive, featureRequests, finance, healthBand, healthScore, inrShort, last, momGrowth,
-  monthsToGoal, movement, mrrBridge, mrrSeries, planMix, requestWeight, stepRates, sum, tickets, unitEconomics, workspaces,
-} from "@/data/admin";
+import { ago, funnel, healthBand, healthScore, inrShort, replyDue, stepRates, type Workspace } from "@/data/admin";
 
+const now = Date.parse("2026-12-14T12:00:00Z");
+const day = (n: number) => new Date(now - n * 86_400_000).toISOString();
+const w = (over: Partial<Workspace>): Workspace => ({ id: "w", studio: "S", owner: "O", email: "o@x.in", seats: 1, joined: day(90), lastActive: null, activeDays: 0, clients: 0, projects: 0, invoices: 0, invoicesAll: 0, paymentsAll: 0, gmv: 0, portalDevices: 0, tickets: 0, ...over });
 
-describe("revenue maths", () => {
-  it("keeps the sample data consistent", () => {
-    expect(sum(planMix.map((p) => p.mrr))).toBe(last(mrrSeries));
-    expect(mrrBridge(movement).end).toBe(last(mrrSeries));
+describe("customers", () => {
+  it("scores health against the days that could be counted", () => {
+    expect(healthScore(w({ activeDays: 30, invoices: 10, portalDevices: 5 }), day(60), now)).toBe(100);
+    // Counting began yesterday: one active day is half of the two possible, not 1 of 30.
+    expect(healthScore(w({ activeDays: 1 }), day(1), now)).toBe(23);
+    expect(healthScore(w({ tickets: 3 }), day(60), now)).toBe(0);
+    expect([healthBand(70), healthBand(69), healthBand(39)]).toEqual(["healthy", "watch", "risk"]);
   });
-  it("computes the MRR bridge, NRR and revenue churn", () => {
-    const b = mrrBridge({ start: 1000, newBiz: 200, expansion: 50, contraction: 30, churned: 20 });
-    expect(b).toEqual({ net: 200, end: 1200, nrr: 1, revenueChurn: 0.05 });
-  });
-  it("measures growth", () => {
-    expect(momGrowth([100, 110])).toBeCloseTo(0.1);
-    expect(cmgr([100, 121])).toBeCloseTo(0.21);
-    expect(cmgr([100, 110, 121])).toBeCloseTo(0.1);
-    expect(momGrowth([5])).toBe(0);
-  });
-  it("finds the month the ARR goal is reached", () => {
-    expect(monthsToGoal(100000, 1200000, 0.1)).toBe(0);
-    expect(monthsToGoal(50000, 1200000, 0.1)).toBe(8); // 1.1^8 = 2.14 ≥ 2
-    expect(monthsToGoal(50000, 1200000, 0)).toBe(Infinity);
-  });
-  it("derives unit economics, margin, burn and runway", () => {
-    expect(unitEconomics(10000, 10, 0.02, 0.8)).toEqual({ arpa: 1000, ltv: 40000 });
-    expect(unitEconomics(10000, 10, 0, 0.8).ltv).toBe(Infinity);
-    const f = finance(1000, [{ id: "a", amount: 300 }, { id: "b", amount: 1200 }], ["a"], 5000);
-    expect(f).toMatchObject({ total: 1500, grossMargin: 0.7, burn: 500, runway: 10, profitable: false });
-    expect(finance(2000, [{ id: "a", amount: 500 }], [], 0)).toMatchObject({ burn: -1500, runway: Infinity, profitable: true });
-    expect(finance(last(mrrSeries), costs, cogsIds, 1).grossMargin).toBeGreaterThan(0.8);
-  });
-  it("says whether the company is default alive", () => {
-    expect(defaultAlive(1000, 0.1, 900, 0)).toBe(0);
-    expect(defaultAlive(1000, 0.1, 1210, 10000)).toBe(2);
-    expect(defaultAlive(1000, 0, 2000, 5000)).toBeNull();
+  it("counts the funnel and step rates, with no divide by zero", () => {
+    const steps = funnel([w({ clients: 1, invoicesAll: 2 }), w({ clients: 3 })]);
+    expect(steps.map((s) => s.value)).toEqual([2, 2, 1, 0]);
+    expect(stepRates(steps)).toEqual([1, 1, 0.5, 0]);
+    expect(stepRates(funnel([]))).toEqual([1, 0, 0, 0]);
   });
 });
 
-describe("customers, requests and support", () => {
-  it("scores workspace health from usage and tickets", () => {
-    expect(healthScore({ activeDays: 30, invoices: 15, portalLogins: 40, tickets: 0 })).toBe(100);
-    expect(healthScore({ activeDays: 0, invoices: 0, portalLogins: 0, tickets: 3 })).toBe(0);
-    expect(healthBand(70)).toBe("healthy");
-    expect(healthBand(69)).toBe("watch");
-    expect(healthBand(39)).toBe("risk");
-  });
-  it("weighs a feature request by the MRR of the workspaces behind it", () => {
-    expect(requestWeight({ voters: ["w1", "w6", "nope"] }, workspaces)).toBe(3333 + 499);
-    for (const r of featureRequests) for (const v of r.voters) expect(workspaces.some((w) => w.id === v)).toBe(true);
-  });
-  it("computes funnel step rates", () => {
-    expect(stepRates([{ value: 100 }, { value: 50 }, { value: 10 }])).toEqual([1, 0.5, 0.2]);
-  });
-  it("has unique ids", () => {
-    for (const list of [tickets, accountRequests, workspaces]) expect(new Set(list.map((x) => x.id)).size).toBe(list.length);
+describe("support", () => {
+  const t = { topic: "Billing" as const, created: day(1), messages: [] };
+  it("counts the reply target from their latest unanswered message, ignoring notes", () => {
+    expect(replyDue(t, now)).toEqual({ left: 8 * 60 - 24 * 60, total: 480 });
+    const messages = [{ founder: true, body: "a", at: day(0.5) }, { founder: false, body: "b", at: day(0.125) }, { founder: true, note: true, body: "n", at: day(0) }];
+    expect(replyDue({ ...t, messages }, now).left).toBe(5 * 60);
   });
 });
 
 describe("formatting and axes", () => {
-  it("formats rupees the Indian way", () => {
-    expect(inrShort(14230000)).toBe("₹1.42 Cr");
-    expect(inrShort(694500)).toBe("₹6.95 L");
-    expect(inrShort(1e7)).toBe("₹1 Cr");
-    expect(inrShort(58400)).toBe("₹58.4K");
-    expect(inrShort(-7700)).toBe("−₹7.7K");
-    expect(inrShort(499)).toBe("₹499");
+  it("formats rupees and ages", () => {
+    expect([inrShort(14230000), inrShort(694500), inrShort(1e7), inrShort(58400), inrShort(-7700), inrShort(499)])
+      .toEqual(["₹1.42 Cr", "₹6.95 L", "₹1 Cr", "₹58.4K", "−₹7.7K", "₹499"]);
+    expect([ago(null, now), ago(day(0), now), ago(day(2), now)]).toEqual(["never", "just now", "2d ago"]);
   });
   it("picks clean axis ticks that cover the maximum", () => {
     expect(niceTicks(694500 * 1.04)).toEqual([0, 200000, 400000, 600000, 800000]);
     expect(niceTicks(0)).toEqual([0]);
-    const t = niceTicks(281);
-    expect(last(t)).toBeGreaterThanOrEqual(281);
+    expect(niceTicks(281).at(-1)!).toBeGreaterThanOrEqual(281);
   });
 });

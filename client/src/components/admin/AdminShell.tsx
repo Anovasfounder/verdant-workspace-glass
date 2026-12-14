@@ -10,7 +10,7 @@ import { NotifBell } from "@/components/portal/Shell";
 import { SideBrand, SideCard, SideNav } from "@/components/portal/SideNav";
 import { ProfileMenu } from "@/components/portal/TopMenus";
 import { useSession } from "@/lib/session";
-import { accountRequests, tickets } from "@/data/admin";
+import { useFounder } from "./data";
 
 // Pulse is the console's one real page; every other section opens as a sheet over it.
 export const adminNav: { id: string; label: string; gloss: GlossName }[] = [
@@ -29,12 +29,13 @@ function useNav() {
   return { active: current ?? "pulse", go: (id: string) => (id === "pulse" ? (haptic(), close()) : open(id)) };
 }
 
-const openQueries = tickets.filter((t) => t.status === "open").length;
+const useOpenQueries = () => useFounder().tickets.filter((t) => t.status === "open").length;
 
 /** Tablet and up: the same labelled side menu as the workspace (SideNav.tsx). */
 export function AdminSidebar() {
   const { active, go } = useNav();
-  const badges: Record<string, number> = { queries: openQueries, requests: accountRequests.length };
+  const openQueries = useOpenQueries();
+  const badges: Record<string, number> = { queries: openQueries };
   const mark = <Lee size={34} still flat />;
   return (
     <SideNav items={adminNav.map((n) => ({ ...n, badge: badges[n.id] ?? 0 }))} active={active} onOpen={go}
@@ -67,10 +68,10 @@ export function AdminTopPill() {
   const s = useSession();
   const { open } = useSheet();
   const name = s?.name ?? "Founder";
+  const openQueries = useOpenQueries();
   return (
     <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05, duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
       className="glass glass-thin flex w-full min-w-0 items-center justify-end gap-2 rounded-full p-1.5 sm:w-auto">
-      <span className="type-footnote mr-auto inline-flex h-10 items-center whitespace-nowrap rounded-full bg-pane px-3.5 text-muted-foreground" title="Numbers are sample data until billing and support are connected">Sample data</span>
       <NotifBell count={openQueries} label="Open queries" onClick={() => open("queries")} />
       <Link href="/" aria-label="Back to my workspace" title="Back to my workspace" className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full transition-transform hover:scale-105"><LayoutGrid className="h-[18px] w-[18px]" /></Link>
       <ProfileMenu name={name} org="Quicklee · Founder" letter={name[0] ?? "Q"} extra={{ label: "Back to my workspace", to: "/" }} />

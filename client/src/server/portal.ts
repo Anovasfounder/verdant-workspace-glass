@@ -1,9 +1,11 @@
 import "server-only";
+import { sql } from "drizzle-orm";
 import type { User } from "@supabase/supabase-js";
-import { dbConfigured } from "@/db/client";
+import { asUser, dbConfigured } from "@/db/client";
 import { serverAuth } from "@/lib/auth-server";
 import { sessionFromUser } from "@/lib/identity";
 import { loadWorkspace, type WorkspaceData } from "./data";
+import { isFounder } from "./founder";
 
 /**
  * The signed-in workspace's projects, clients and team for a portal page, or null when the
@@ -19,5 +21,8 @@ export async function portalData(): Promise<WorkspaceData | null> {
   if (!c?.sub || c.is_anonymous) return null; // requirePortalSession redirects to sign-in
   const session = sessionFromUser({ id: c.sub, email: c.email, user_metadata: c.user_metadata ?? {}, app_metadata: c.app_metadata ?? {} } as User);
   if (session.kind === "client") return null;
-  return loadWorkspace(c.sub, { name: session.name, email: session.email, studio: session.workspace });
+  const [workspace, founder] = await Promise.all([loadWorkspace(c.sub, { name: session.name, email: session.email, studio: session.workspace }), isFounder(c.sub)]);
+  // Counts this as an active day for the founder console. Never worth failing the page over.
+  await asUser(c.sub, (d) => [d.execute(sql`select app.touch_activity()`)]).catch(() => {});
+  return { ...workspace, founder };
 }

@@ -49,7 +49,7 @@ export function Gate({ session, seeds, data, device, children }: { session: Sess
   if (readyAccount !== accountId) return null;
   return (
     <SessionContext.Provider value={{
-      session: { ...session, actingAs },
+      session: { ...session, actingAs, founder: !!data?.founder },
       viewAs: (memberId) => {
         if (kind === "agency") setActingAs(memberId === session.userId ? null : memberId);
       },

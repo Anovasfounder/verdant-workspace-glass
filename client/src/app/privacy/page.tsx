@@ -35,6 +35,7 @@ export default function Page() {
         <li><strong>Client portal devices.</strong> When a client opens a portal link, a record of that device and whether you allowed it. We store a hash of the device secret, never the secret itself.</li>
         <li><strong>Connections.</strong> If you connect Google or Zoom, the access tokens they give us, encrypted at rest, used only to create and cancel the meetings you book.</li>
         <li><strong>Waitlist.</strong> If you join the waitlist, your email address and the details you choose to give.</li>
+        <li><strong>Usage and support.</strong> Which days your workspace is opened, and the support requests and replies you send us.</li>
         <li><strong>Technical data.</strong> IP address and basic request data, used to keep the service secure and to apply rate limits.</li>
       </ul>
       <p>We don’t run advertising, ad trackers or third-party analytics on Quicklee.</p>
@@ -79,6 +80,11 @@ export default function Page() {
       <p>
         Everything in your workspace is locked to your studio in the database. Teammates see only the sections their role allows.
         Your clients see only what you share in their portal, and only from devices you’ve approved.
+      </p>
+      <p>
+        To run the service, Quicklee can see for each workspace the studio’s name, the owner’s name and email, how many clients,
+        projects and invoices it has, the money totals it records and the support requests sent to us. That view does not include
+        your client names, documents or messages.
       </p>
 
       <h2>How long we keep it</h2>

@@ -9,6 +9,7 @@ import {
 } from "@/data/settings";
 import { automationsStore, connectionsStore, subscriptionStore, ticketsStore } from "@/lib/session";
 import { usesServerData } from "@/lib/store";
+import { mySupport, replySupport, type SupportThreads } from "@/app/actions/support";
 import { providerOf, refreshConnections, startConnect, useConnections, useOAuthState } from "@/lib/connections";
 import { disconnectAction } from "@/app/actions/meetings";
 import { storageUsedAction } from "@/app/actions/project-files";
@@ -374,6 +375,9 @@ function ConfirmPlan({ plan, cycle, method }: { plan: Plan; cycle: Cycle; method
 
 function Support({ onToast }: { onToast: (m: string) => void }) {
   const tickets = ticketsStore.use();
+  // Our replies live on the server; /demo has none.
+  const [threads, setThreads] = useState<SupportThreads>({});
+  useEffect(() => { if (usesServerData()) void mySupport().then(setThreads); }, []);
   const [topic, setTopic] = useState<SupportTopic>("Connections");
   const [text, setText] = useState("");
   const [open, setOpen] = useState<number | null>(0);
@@ -389,6 +393,7 @@ function Support({ onToast }: { onToast: (m: string) => void }) {
     { Icon: Mail, label: "Email", hint: "Replies within a day", act: () => onToast("Opening your email app") },
   ];
   const statusTone = { open: "tag-sky", answered: "tag-lime", closed: "tag-lilac" } as const;
+  const shown = (t: (typeof tickets)[number]) => (t.status === "closed" || threads[t.id]?.status === "resolved" ? "closed" : threads[t.id]?.status === "waiting" ? "answered" : t.status);
   return (
     <div className="gap-s grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12">
       <div className="gap-s flex min-w-0 flex-col lg:col-span-7">
@@ -403,7 +408,7 @@ function Support({ onToast }: { onToast: (m: string) => void }) {
           ))}
         </div>
         <Widget i={2} innerClassName="p-5">
-          <div className="flex items-center gap-3"><GlossIcon name="chat" className="!h-11 !w-11" /><div><p className="type-headline">Send a request</p><p className="type-footnote text-muted-foreground">Tell us what's up; we'll reply here and by email.</p></div></div>
+          <div className="flex items-center gap-3"><GlossIcon name="chat" className="!h-11 !w-11" /><div><p className="type-headline">Send a request</p><p className="type-footnote text-muted-foreground">Tell us what's up; we'll reply here.</p></div></div>
           <form onSubmit={(e) => { e.preventDefault(); send(); }} className="mt-5 space-y-5">
             <Label label="Topic" group><Chips items={supportTopics} value={topic} onChange={setTopic} /></Label>
             <Label label="What happened?" hint={`${text.length}/600`}>
@@ -443,8 +448,13 @@ function Support({ onToast }: { onToast: (m: string) => void }) {
               {tickets.map((t) => (
                 <motion.li key={t.id} layout="position" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="border-b border-[var(--hairline)] py-3 last:border-0">
                   <div className="flex items-center gap-2"><span className="type-footnote font-semibold tabular-nums">{t.id}</span><span className="type-footnote text-muted-foreground">· {t.topic} · {fmtDate(t.at)}</span>
-                    <span className={`tag ${statusTone[t.status]} type-footnote ml-auto px-2.5 py-0.5 font-medium capitalize`}>{t.status}</span></div>
+                    <span className={`tag ${statusTone[shown(t)]} type-footnote ml-auto px-2.5 py-0.5 font-medium capitalize`}>{shown(t)}</span></div>
                   <p className="type-subhead mt-1 line-clamp-2">{t.text}</p>
+                  {threads[t.id]?.messages.length ? <Thread messages={threads[t.id]!.messages} closed={t.status === "closed"} onSend={async (text) => {
+                    const ok = await replySupport(t.id, text);
+                    if (ok) setThreads(await mySupport()); else onToast("Your reply wasn't sent. Try again.");
+                    return ok;
+                  }} /> : null}
                   {t.status==="closed" ? <DeleteButton size="xs" className="mt-1.5" onClick={()=>{if(confirm("Delete this ticket?"))ticketsStore.set(list=>list.filter(item=>item.id!==t.id));}}>Delete ticket</DeleteButton> :
                     <button className="type-footnote text-primary" onClick={()=>ticketsStore.set(list=>list.map(item=>item.id===t.id?{...item,status:"closed"}:item))}>Close ticket</button>}
                 </motion.li>
@@ -458,3 +468,22 @@ function Support({ onToast }: { onToast: (m: string) => void }) {
   );
 }
 
+function Thread({ messages, closed, onSend }: { messages: SupportThreads[string]["messages"]; closed: boolean; onSend: (text: string) => Promise<boolean> }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="my-2 flex flex-col gap-2">
+      {messages.map((m, i) => (
+        <p key={i} className="type-subhead whitespace-pre-wrap rounded-[16px] bg-pane px-3 py-2">
+          <span className="type-footnote block text-muted-foreground">{m.founder ? "Quicklee" : "You"} · {fmtDate(m.at)}</span>{m.body}
+        </p>
+      ))}
+      {!closed && (
+        <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (!text.trim() || busy) return; setBusy(true); if (await onSend(text.trim())) setText(""); setBusy(false); }}>
+          <input value={text} onChange={(e) => setText(e.target.value.slice(0, 600))} placeholder="Write back…" aria-label="Reply to Quicklee" className={`${areaCls} min-w-0 flex-1`} />
+          <InkBtn type="submit" disabled={!text.trim() || busy}>Reply</InkBtn>
+        </form>
+      )}
+    </div>
+  );
+}
