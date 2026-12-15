@@ -1,12 +1,12 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { tabSwap } from "./reveal";
 import { Check, X } from "lucide-react";
-import { useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { type CSSProperties, type ReactNode } from "react";
 import { Layer, Switch } from "./Widgets";
 
 /**
  * Shared kit for big forms in modals (New project, Add client, Invite member).
- * Tally-style and solid: a white card, one or two questions per screen with a big
+ * A frosted card with one or two questions per screen with a big
  * question title, bordered 10px fields, rectangular choice buttons, sliders with
  * quick picks, a thin progress bar and a footer with Back / Next.
  */
@@ -130,10 +130,10 @@ export function Modal({ title, sub, icon, onClose, children, footer, wide, size,
   const h = { sm: "h-[min(680px,92dvh)]", md: "h-[min(760px,92dvh)]", lg: "h-[min(820px,92dvh)]" }[k];
   return (
     <Layer onClose={onClose}>
-      <motion.div className="modal-scrim fixed inset-0 z-[85] grid place-items-end p-2 sm:place-items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+      <motion.div className="modal-scrim fixed inset-0 z-[85] grid place-items-end p-2 sm:place-items-center sm:p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} onClick={onClose}>
         <motion.div role="dialog" aria-modal="true" aria-label={label} onClick={(e) => e.stopPropagation()}
-          initial={{ y: 24, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 16, opacity: 0, scale: 0.98 }} transition={{ type: "spring", stiffness: 380, damping: 34 }}
-          className={`form-card flex w-full flex-col overflow-hidden rounded-[20px] ${w} ${h}`}>
+          initial={{ y: 12, scale: 0.985 }} animate={{ y: 0, scale: 1 }} exit={{ y: 8, scale: 0.99, transition: { duration: 0.12 } }} transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+          className={`menu-glass form-glass flex w-full flex-col overflow-hidden rounded-[28px] ${w} ${h}`}>
           <div className="flex items-center gap-3 border-b border-[var(--hairline)] px-6 py-4">
             {icon && <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-ink text-ink-foreground [&_svg]:h-4 [&_svg]:w-4">{icon}</span>}
             <div className="min-w-0 flex-1"><p className="type-callout truncate font-semibold">{title}</p>{sub && <p className="type-footnote truncate text-muted-foreground">{sub}</p>}</div>
@@ -165,11 +165,11 @@ export function StepRail({ steps, at, onPick }: { steps: string[]; at: number; o
   );
 }
 
-/** Cross-fades the body of the current step. */
+/** Mount the next step immediately so the fields and progress rail stay in sync. */
 export function StepBody({ k, children }: { k: string | number; children: ReactNode }) {
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      <motion.div key={k} {...tabSwap}>{children}</motion.div>
+    <AnimatePresence initial={false}>
+      <motion.div key={k} initial={tabSwap.initial} animate={tabSwap.animate}>{children}</motion.div>
     </AnimatePresence>
   );
 }
@@ -196,13 +196,6 @@ export function EnterHint() {
   return <span className="type-footnote hidden items-center gap-1.5 text-muted-foreground sm:flex">press <kbd className="rounded-[5px] border border-foreground/15 px-1.5 py-0.5 font-sans text-[11px] font-semibold text-foreground">Enter ↵</kbd></span>;
 }
 
-/* ---------- one-shot intents (e.g. "New project" in the + menu opens the wizard) ---------- */
-let pending: string | null = null;
-const subs = new Set<() => void>();
-export const intent = {
-  set(v: string) { pending = v; subs.forEach((f) => f()); },
-  take(v: string) { if (pending !== v) return false; pending = null; return true; },
-  use() { return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => pending, () => null); },
-};
+export { intent } from "./formIntent";
 
 export const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");

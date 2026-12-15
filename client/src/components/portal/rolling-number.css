@@ -1,0 +1,38 @@
+.roll-slot {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.roll-slot > span {
+  display: block;
+  position: relative;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .roll-down {
+    --roll-start: -100%;
+  }
+  .roll-next {
+    animation: digit-roll 220ms cubic-bezier(0.2, 0.75, 0.24, 1);
+  }
+  .roll-next::before {
+    content: attr(data-old);
+    filter: blur(0.045em);
+    display: block;
+    position: absolute;
+    top: calc(-1 * var(--roll-start, 100%));
+    user-select: none;
+  }
+  @keyframes digit-roll {
+    from {
+      transform: translateY(var(--roll-start, 100%));
+    }
+    35% {
+      opacity: 0.62;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+}

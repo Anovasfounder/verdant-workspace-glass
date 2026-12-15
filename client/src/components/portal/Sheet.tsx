@@ -1,3 +1,4 @@
+import { intent } from "./formIntent";
 import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { SectionBoundary, Skeleton } from "./Skeleton";
@@ -91,6 +92,7 @@ export function SheetScene({ children, className = "" }: { children: ReactNode; 
 function SheetHost({ def, onClose, toolbar }: { def: SheetDef | null; onClose: () => void; toolbar?: ReactNode }) {
   const [shown, setShown] = useState<SheetDef | null>(def);
   const [closing, setClosing] = useState(false);
+  const [direct, setDirect] = useState(false);
   const [ready, setReady] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
@@ -99,7 +101,16 @@ function SheetHost({ def, onClose, toolbar }: { def: SheetDef | null; onClose: (
 
   // Own presence: keep the panel mounted while it animates out.
   useEffect(() => {
-    if (def) { setShown(def); setClosing(false); return; }
+    if (def) {
+      setShown(def);
+      setClosing(false);
+      // Shortcuts open a dialog above this section. Mount both together and
+      // skip the underlying slide. Reduced motion has no animationend event.
+      const immediate = intent.opensForm() || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      setDirect(immediate);
+      if (immediate) setReady(def.id);
+      return;
+    }
     if (!shown) return;
     setClosing(true);
     const t = setTimeout(() => { setShown(null); setClosing(false); setReady(null); }, CLOSE_MS);
@@ -109,18 +120,19 @@ function SheetHost({ def, onClose, toolbar }: { def: SheetDef | null; onClose: (
   // Mount the (heavy) content once the slide-in is done: on a fresh open that's the end of
   // the panel animation; when switching sheets the panel is already up, so two frames.
   const id = shown?.id ?? null;
-  const settled = useRef(false);
   const mount = useCallback((which: string) => startTransition(() => setReady(which)), []);
   useEffect(() => {
     if (!id) return;
     scroller.current?.scrollTo({ top: 0 });
     setScrolled(false);
-    if (!settled.current) { const t = setTimeout(() => mount(id), 520); return () => clearTimeout(t); }
+  }, [id]);
+  useEffect(() => {
+    if (!id || ready === id) return;
+    if (ready === null) { const t = setTimeout(() => mount(id), 520); return () => clearTimeout(t); }
     let r2 = 0;
     const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => mount(id)); });
     return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
-  }, [id, mount]);
-  useEffect(() => { if (!shown) settled.current = false; }, [shown]);
+  }, [id, mount, ready]);
 
   const content = useMemo(() => (shown && ready === shown.id ? shown.render() : null), [shown, ready]);
 
@@ -151,8 +163,8 @@ function SheetHost({ def, onClose, toolbar }: { def: SheetDef | null; onClose: (
   return (
     <>
       <div aria-hidden onClick={onClose} data-closing={closing ? "" : undefined} className="sheet-backdrop fixed inset-0 z-[55] bg-[oklch(0.2_0.004_260/0.28)]" />
-      <div ref={panel} role="dialog" aria-modal="true" aria-label={shown.title} data-closing={closing ? "" : undefined}
-        onAnimationEnd={(e) => { if (e.target !== e.currentTarget || closing) return; e.currentTarget.dataset["open"] = ""; settled.current = true; if (id) mount(id); }}
+      <div ref={panel} data-open={ready !== null ? "" : undefined} role="dialog" aria-modal="true" aria-label={shown.title} data-closing={closing ? "" : undefined}
+        onAnimationEnd={(e) => { if (e.target !== e.currentTarget || closing) return; if (id) mount(id); }}
         className="sheet-panel fixed inset-x-0 bottom-0 top-[max(14px,env(safe-area-inset-top))] z-[60] mx-auto flex max-w-[1320px] flex-col md:max-w-[1960px] overflow-hidden rounded-t-[30px] bg-background shadow-[0_-20px_60px_-20px_oklch(0.2_0_0/0.18)] md:left-[124px] md:right-8 md:top-7 md:rounded-t-[40px]">
         <div onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
           className={`sheet-head relative z-10 flex shrink-0 cursor-grab touch-none items-center gap-3 px-4 pb-2 pt-2.5 transition-[background-color,box-shadow] duration-200 active:cursor-grabbing sm:px-6 ${scrolled ? "bg-background/90 shadow-[0_1px_0_oklch(0.2_0_0/0.07)]" : ""}`}>
@@ -168,7 +180,7 @@ function SheetHost({ def, onClose, toolbar }: { def: SheetDef | null; onClose: (
         <div ref={scroller} onScroll={(e) => { const s = e.currentTarget.scrollTop > 70; if (s !== scrolled) setScrolled(s); }}
           className="sheet-body min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:auto] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-4 pb-36 pt-1 sm:px-6 md:px-[clamp(28px,2.6vw,72px)] md:pb-24">
           <div className="ui-scale mx-auto w-full max-w-[1760px]">
-            {content ? <SectionBoundary key={shown.id} onRetry={shown.preload}><div className="sheet-content">{content}</div></SectionBoundary> : <Skeleton id={shown.skeleton ?? shown.id} />}
+            {content ? <SectionBoundary key={shown.id} onRetry={shown.preload}><div className="sheet-content" data-direct={direct || undefined}>{content}</div></SectionBoundary> : <Skeleton id={shown.skeleton ?? shown.id} />}
           </div>
         </div>
       </div>

@@ -143,11 +143,11 @@ function QuickActions({ go }: { go: (id: string) => void }) {
           </div>
         )}
         <div className="grid grid-cols-3 gap-2 pb-1">
-          {tiles.map(({ Icon, label, run }, i) => (
-            <motion.button key={label} initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1, transition: { delay: 0.03 * i, type: "spring", stiffness: 420, damping: 22 } }} whileTap={{ scale: 0.9 }}
-              onClick={() => { haptic(); run(); }} className="glass-thin pill-glass flex aspect-square flex-col items-center justify-center gap-2 rounded-[22px] text-[12px] font-medium">
+          {tiles.map(({ Icon, label, run }) => (
+            <button type="button" key={label}
+              onClick={() => { haptic(); run(); }} className="glass-choice flex aspect-square flex-col items-center justify-center gap-2 rounded-[22px] text-[12px] font-medium">
               <span className="gloss-btn grid h-11 w-11 place-items-center rounded-[14px]"><Icon className="h-5 w-5" strokeWidth={1.9} /></span>{label}
-            </motion.button>
+            </button>
           ))}
         </div>
       </Pop>

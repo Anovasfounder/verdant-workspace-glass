@@ -12,6 +12,7 @@ import { foldSideForLee } from "./SideNav";
 import { MeetingsPanel } from "./Meetings";
 import { QuickPicks, fieldCls } from "./Forms";
 import { Segmented } from "./Widgets";
+import { RollingNumber } from "./RollingNumber";
 import { haptic, useSheet } from "./Sheet";
 import { cleanAmount, gstCalc, gstLines, gstRates, type GstDirection, type GstSupply } from "@/data/gst";
 import { useWorkspaceData } from "@/data/workspace";
@@ -297,7 +298,11 @@ function GstCard({ initial }: { initial: string }) {
         </div>
         <div className="rounded-[18px] bg-surface px-4 py-3 shadow-[0_0_0_1px_var(--hairline)]" aria-live="polite">
           <span className="flex items-center justify-between gap-3">
-            <span className="display-num min-w-0 flex-1 truncate text-[30px] leading-tight">{out ? out.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : <span className="text-muted-foreground/50">0</span>}</span>
+            <span className="display-num min-w-0 flex-1 truncate text-[30px] leading-tight">
+              <span className={out ? undefined : "text-muted-foreground/50"}>
+                <RollingNumber value={out} />
+              </span>
+            </span>
             <span className="capsule-done shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-medium">{bottomLabel}</span>
           </span>
           <span className="mt-0.5 block text-[11.5px] text-muted-foreground">{direction === "add" ? "What the client pays" : "Your price"}</span>

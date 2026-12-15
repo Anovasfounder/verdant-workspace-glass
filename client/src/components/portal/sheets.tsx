@@ -12,10 +12,18 @@ import { SectionGuard } from "./Workspace";
 /** Lazy component from a named export, plus a preload() that starts fetching its chunk. */
 function lazyNamed<P extends object>(load: () => Promise<Record<string, unknown>>, name: string) {
   let p: Promise<Record<string, unknown>> | null = null;
-  // A failed download (flaky network) is forgotten so "Try again" fetches it afresh.
-  const preload = () => (p ??= load().catch((e: unknown) => { p = null; throw e; }));
-  const C = lazy(() => preload().then((m) => ({ default: m[name] as ComponentType<P> })));
-  return { C, preload };
+  // Use the preloaded component directly. Suspending on a fresh .then() for
+  // an already-loaded module otherwise shows a skeleton on the first click.
+  let loaded: ComponentType<P> | undefined;
+  const preload = () => (p ??= load().then((mod) => {
+    loaded = mod[name] as ComponentType<P>;
+    return mod;
+  }, (error: unknown) => {
+    p = null;
+    throw error;
+  }));
+  const cold = lazy(() => preload().then((mod) => ({ default: mod[name] as ComponentType<P> })));
+  return { get C() { return loaded ?? cold; }, preload };
 }
 const wrap = (id: string, node: ReactNode) => <Suspense fallback={<Skeleton id={id} />}>{node}</Suspense>;
 /** Workspace sections check the viewer's role first (agency members see only what they're given). */

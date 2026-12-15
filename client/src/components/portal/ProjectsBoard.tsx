@@ -50,9 +50,9 @@ export function ProjectsPage() {
   const [filter, setFilter] = useState<"all" | "archived" | ProjectStatus>("all");
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [wizard, setWizard] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
   const want = intent.use();
+  const [wizard, setWizard] = useState(want === "new-project" && canCreate);
+  const [toast, setToast] = useState<string | null>(null);
   useEffect(() => { if (want === "new-project" && intent.take("new-project") && canCreate) setWizard(true); }, [want, canCreate]);
 
   const all = list;
@@ -298,7 +298,7 @@ function StepClient({ d, set, clients }: StepProps & { clients: ClientProfile[] 
           const on = d.clientId === c.id;
           return (
             <button key={c.id} type="button" onClick={() => set("clientId", c.id)} aria-pressed={on}
-              className={`flex items-center gap-3 rounded-[12px] border px-3 py-3 text-left transition-[border-color,box-shadow] ${on ? "border-foreground shadow-[0_0_0_1px_var(--foreground)]" : "border-foreground/15 bg-surface hover:border-foreground/35 dark:bg-foreground/[0.04]"}`}>
+              className={`glass-choice flex items-center gap-3 rounded-[14px] border px-3 py-3 text-left transition-colors ${on ? "border-foreground shadow-[0_0_0_1px_var(--foreground)]" : "border-foreground/15 bg-surface hover:border-foreground/35 dark:bg-foreground/[0.04]"}`}>
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[8px] bg-foreground/[0.06]"><Briefcase className="h-4 w-4" /></span>
               <span className="min-w-0 flex-1"><span className="type-subhead block truncate font-semibold">{c.company}</span><span className="type-footnote block truncate text-muted-foreground">{c.name} · {c.status === "lead" ? "Lead" : c.project ? `Working on ${c.project.name}` : "No project"}</span></span>
               {on && <span className="bg-success grid h-6 w-6 place-items-center rounded-full text-primary-foreground"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>}

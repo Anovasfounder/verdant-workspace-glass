@@ -1,8 +1,15 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ArrowUp, Check, Copy, History as HistoryIcon, LayoutGrid, Maximize2, Menu, MessageSquare, Minimize2, PanelRightOpen, Plus, Square, X } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
-import { aiEntities, aiPrompts, aiReply, leeVerbs, type AiCard, type AiContext, type Audience } from "@/data/assistant";
+import {
+  aiEntities,
+  aiPrompts,
+  aiReply,
+  type AiCard,
+  type AiContext,
+  type Audience,
+} from "@/data/assistant";
 import { leeSnapshot } from "@/data/lee-snapshot";
 import { askLee } from "@/data/lee-client";
 import { readLeeHistory, saveLeeHistory, type ActionProgress, type LeeMessage } from "@/data/lee-history";
@@ -209,7 +216,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
   const mood: LeeMood = busy ? "thinking" : reaction ?? (napping ? "snoozing" : text ? "searching" : "idle");
   const composer = (compact: boolean) => (
     <form data-lee-composer onSubmit={(e) => { e.preventDefault(); ask(text); }}
-      className={compact ? "lee-bar pop-glass" : "lee-composer"}>
+      className={compact ? "lee-bar menu-glass" : "lee-composer"}>
       {compact && <LeePet compact mood={mood} expanded={open} onToggle={open ? close : onOpen} />}
       {!compact && msgs.length > 0 && <IconBtn label={showShortcuts ? "Back to conversation" : "Quick actions"}
         onClick={() => setView(showShortcuts ? "thread" : "shortcuts")}>{showShortcuts ? <ArrowLeft size={18} /> : <LayoutGrid size={18} />}</IconBtn>}
@@ -270,7 +277,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
         </header>
         <div ref={scroller} data-chat-scroll className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pb-4 pt-3">
           {showShortcuts ? (
-            <div className="lee-column my-auto">
+            <div className="lee-column menu-glass my-auto rounded-[24px] p-3">
               {msgs.length > 0 && <button type="button" className="lee-menu-item mb-2" data-lee-dismiss onClick={() => setView("thread")}><ArrowLeft size={16} />Back to conversation</button>}
               {actions(false)}
             </div>
@@ -372,6 +379,8 @@ function Answer({ msg, onPick, run, who, onLeave, onDone, onActionChange }: {
   onActionChange: (progress: ActionProgress) => void;
 }) {
   const r = msg.reply;
+  // Only a mounted pending turn gets the reveal. History opens fully readable.
+  const [wasPending] = useState(!!msg.pending);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -389,8 +398,10 @@ function Answer({ msg, onPick, run, who, onLeave, onDone, onActionChange }: {
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring} className="min-w-0 [overflow-wrap:anywhere]">
       {msg.pending && <div className="type-footnote text-muted-foreground"><Working /></div>}
       {r && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
-          <p className="whitespace-pre-wrap text-[14px] leading-relaxed">{r.text}</p>
+        <div>
+          <p className="whitespace-pre-wrap text-[14px] leading-relaxed">
+            {wasPending ? <FreshReply text={r.text} /> : r.text}
+          </p>
           {r.steps && (
             <ol className="mt-3 flex flex-col gap-2">
               {r.steps.map((s, i) => (
@@ -409,7 +420,7 @@ function Answer({ msg, onPick, run, who, onLeave, onDone, onActionChange }: {
             <ReadReply id={msg.id} text={content} />
             {msg.at && <time className="ml-2" dateTime={msg.at}>{new Date(msg.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>}
           </div>
-        </motion.div>
+        </div>
       )}
     </motion.div>
   );
@@ -521,19 +532,58 @@ function ActionCard({ progress, onChange, run, onDone }: { progress: ActionProgr
   );
 }
 
-/** Lee's live status while he works: a rotating squirrel verb and the elapsed time, like a terminal spinner. */
+/** Keep the answer selectable and its wrapping stable throughout the reveal. */
+function FreshReply({ text }: { text: string }) {
+  const [settled, setSettled] = useState(false);
+  const reduced = useReducedMotion();
+  if (settled || reduced) return text;
+  // Limit the stagger to the opening words, even on a long reply.
+  const phrases: string[] = text.match(/(?:\s*\S+){1,3}\s*|\s+/gu) ?? [];
+  if (phrases.length > 9) phrases.push(phrases.splice(8).join(""));
+  return (
+    <span className="relative block">
+      <span aria-hidden className="lee-soft-copy">
+        {text}
+      </span>
+      {phrases.map((phrase, i) => (
+        <span
+          key={i}
+          className="lee-phrase"
+          style={{ animationDelay: `${i * 38}ms` }}
+          onAnimationEnd={
+            i === phrases.length - 1 ? () => setSettled(true) : undefined
+          }
+        >
+          {phrase}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function Working() {
-  const [ms, setMs] = useState(0);
+  const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const start = performance.now();
-    const t = window.setInterval(() => setMs(performance.now() - start), 100);
+    const t = window.setInterval(
+      () => setSeconds(Math.round((performance.now() - start) / 1000)),
+      1000,
+    );
     return () => clearInterval(t);
   }, []);
-  const verb = leeVerbs[Math.floor(ms / 900) % leeVerbs.length];
   return (
-    <span role="status" aria-label="Lee is working" className="flex items-center gap-2">
-      <span className="font-medium text-foreground/80">{verb}…</span>
-      <span className="tabular-nums">{(ms / 1000).toFixed(1)}s</span>
+    <span role="status" className="flex items-center gap-2">
+      <span className="shimmer-text lee-working font-medium">
+        Lee is thinking…
+        <span aria-hidden className="shimmer-win">
+          <span>Lee is thinking…</span>
+        </span>
+      </span>
+      {seconds > 0 && (
+        <span aria-hidden className="tabular-nums">
+          {seconds}s
+        </span>
+      )}
     </span>
   );
 }

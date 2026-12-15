@@ -1,0 +1,4 @@
+interface:
+  display_name: "Quicklee Side Art"
+  short_description: "Use image-only watercolour panels across Quicklee"
+  default_prompt: "Use $quicklee-side-art to add a watercolour side image to this Quicklee layout."
