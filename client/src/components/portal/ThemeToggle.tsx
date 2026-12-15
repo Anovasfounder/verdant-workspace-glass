@@ -2,7 +2,10 @@
 
 import { motion } from "framer-motion";
 import { Moon, Sun } from "lucide-react";
-import { useTheme } from "@/lib/theme";
+import { useLayoutEffect } from "react";
+import { usePathname } from "next/navigation";
+import { SYSTEM_THEME_PATH } from "@/lib/theme-boot";
+import { followSystemTheme, useTheme } from "@/lib/theme";
 import { haptic } from "./Sheet";
 
 const spring = { type: "spring", stiffness: 520, damping: 34, mass: 0.8 } as const;
@@ -16,6 +19,11 @@ const STARS = [[13, 9, 1.6], [22, 20, 1.1], [31, 8, 1.2], [18, 26, 0.9], [8, 21,
  */
 export function ThemeToggle() {
   const [theme, setTheme] = useTheme();
+  const system = SYSTEM_THEME_PATH.test(usePathname());
+  useLayoutEffect(() => {
+    return system ? followSystemTheme() : undefined;
+  }, [system]);
+  if (system) return null;
   const dark = theme === "dark";
   return (
     <button type="button" role="switch" aria-checked={dark} aria-label="Dark theme"

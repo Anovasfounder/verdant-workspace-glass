@@ -1,0 +1,71 @@
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+  padding: clamp(18px, 3.6vw, 60px);
+  gap: clamp(24px, 2.5vw, 44px);
+  max-width: 1760px;
+  margin-inline: auto;
+}
+
+.panel {
+  min-width: 0;
+  border-radius: clamp(32px, 3.6vw, 60px);
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--hairline),
+    0 0 0 5px color-mix(in srgb, var(--foreground) 4%, var(--background)),
+    0 0 0 6px var(--hairline),
+    0 14px 40px -18px rgb(0 0 0 / 18%);
+}
+
+.form {
+  display: grid;
+  place-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(24px, 4vh, 48px) clamp(18px, 4vw, 64px);
+}
+
+.form :global(.qk-word) > g:last-child {
+  translate: 0 -36px;
+}
+
+@media (min-width: 64rem) {
+  .shell {
+    grid-template-columns: 1.05fr 1fr;
+    padding-block: clamp(32px, 5vh, 60px);
+  }
+}
+
+@media (max-height: 880px) {
+  .form {
+    padding-block: 24px;
+  }
+  .form form {
+    gap: 12px;
+  }
+  .shell {
+    padding-block: clamp(18px, 3.5vh, 30px);
+  }
+  .form :global(.qk-word) {
+    margin-bottom: 16px;
+  }
+  .form ol {
+    margin-bottom: 16px;
+  }
+}
+
+@media (max-height: 800px) {
+  .shell {
+    padding-block: 20px;
+  }
+  .form form {
+    gap: 10px;
+  }
+  .form :global(.mt-6) {
+    margin-top: 16px;
+  }
+  .form :global(.my-4) {
+    margin-block: 10px;
+  }
+}

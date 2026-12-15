@@ -6,18 +6,36 @@ import { useSyncExternalStore } from "react";
  * THEME_BOOT runs in <head> before paint so a reload never flashes the wrong theme.
  */
 export type Theme = "light" | "dark";
-import { KEY } from "./theme-boot";
+import { DARK_QUERY, KEY } from "./theme-boot";
 
 
 const listeners = new Set<() => void>();
 const read = (): Theme => (typeof document !== "undefined" && document.documentElement.classList.contains("dark") ? "dark" : "light");
 
-function apply(theme: Theme) {
+function renderTheme(theme: Theme) {
   const root = document.documentElement;
   root.classList.toggle("dark", theme === "dark");
   root.style.colorScheme = theme;
-  try { localStorage.setItem(KEY, theme); } catch { /* private mode */ }
   listeners.forEach((l) => l());
+}
+
+function apply(theme: Theme) {
+  try { localStorage.setItem(KEY, theme); } catch { /* private mode */ }
+  renderTheme(theme);
+}
+
+// Account entry follows the OS without overwriting the workspace preference.
+export function followSystemTheme() {
+  const media = window.matchMedia(DARK_QUERY);
+  const sync = () => renderTheme(media.matches ? "dark" : "light");
+  sync();
+  media.addEventListener("change", sync);
+  return () => {
+    media.removeEventListener("change", sync);
+    let saved: Theme = "dark";
+    try { if (localStorage.getItem(KEY) === "light") saved = "light"; } catch { /* private mode */ }
+    renderTheme(saved);
+  };
 }
 
 /**

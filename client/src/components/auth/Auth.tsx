@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { Eye, EyeOff } from "lucide-react";
 import { Lockup } from "@/components/brand/Brand";
 import { useState, type InputHTMLAttributes, type ReactNode } from "react";
+import styles from "./Auth.module.css";
 import { SideArt } from "@/components/brand/SideArt";
 import { Label, fieldCls } from "@/components/portal/Forms";
 
@@ -17,11 +18,11 @@ export function AuthShell({
   footer?: ReactNode;
 }) {
   return (
-    <div className="auth-shell grid grid-cols-[minmax(0,1fr)] min-h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-      <SideArt className="m-6 hidden rounded-[40px] lg:block" sizes="50vw" />
-      <main className="flex min-h-dvh flex-col items-center justify-center px-5 py-20 sm:px-10">
+    <div className={`auth-shell ${styles["shell"]}`}>
+      <SideArt className={`${styles["panel"]} hidden lg:block`} sizes="50vw" />
+      <main className={`${styles["panel"]} ${styles["form"]}`}>
         <div className="w-full max-w-[440px]">
-          <Logo className="mb-8" />
+          <Logo className="mb-6" />
           <motion.h1
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -39,12 +40,12 @@ export function AuthShell({
           <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0, transition: { delay: 0.1 } }}
-            className="mt-8"
+            className="mt-6"
           >
             {children}
           </motion.div>
           {footer && (
-            <div className="type-subhead mt-8 text-center text-muted-foreground">
+            <div className="type-subhead mt-6 text-center text-muted-foreground">
               {footer}
             </div>
           )}
@@ -54,7 +55,7 @@ export function AuthShell({
   );
 }
 
-/** The Quicklee lockup: Lee (alive, blinking) on one ground line with the pixel wordmark. */
+/** The Quicklee lockup: Lee (alive, blinking) on the same optical centre as the pixel wordmark. */
 export function Logo({ className = "" }: { className?: string }) {
   return <Lockup height={34} className={`block ${className}`} />;
 }
@@ -136,7 +137,7 @@ export function PrimaryButton({
       whileTap={{ scale: 0.98 }}
       disabled={disabled}
       onClick={onClick}
-      className="type-callout flex h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-ink font-semibold text-ink-foreground transition-opacity disabled:opacity-40"
+      className="type-callout flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-ink font-semibold text-ink-foreground transition-opacity disabled:opacity-40"
     >
       {children}
     </motion.button>
@@ -145,7 +146,7 @@ export function PrimaryButton({
 
 export function OrLine({ text = "or" }: { text?: string }) {
   return (
-    <div className="type-footnote my-6 flex items-center gap-3 text-muted-foreground">
+    <div className="type-footnote my-4 flex items-center gap-3 text-muted-foreground">
       <span className="h-px flex-1 bg-foreground/10" />
       {text}
       <span className="h-px flex-1 bg-foreground/10" />
@@ -165,7 +166,7 @@ export function GoogleButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="type-callout flex h-12 w-full items-center justify-center gap-3 rounded-[10px] border border-foreground/15 bg-surface font-medium transition-colors hover:border-foreground/35 disabled:opacity-40 dark:bg-foreground/[0.04]"
+      className="type-callout flex h-12 w-full items-center justify-center gap-3 rounded-[14px] border border-foreground/15 bg-surface font-medium transition-colors hover:border-foreground/35 disabled:opacity-40 dark:bg-foreground/[0.04]"
     >
       <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
         <path
