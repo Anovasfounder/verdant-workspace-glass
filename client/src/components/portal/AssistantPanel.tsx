@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ArrowUp, Check, Copy, History as HistoryIcon, LayoutGrid, Maximize2, Menu, MessageSquare, Minimize2, PanelRightOpen, Plus, Square, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUp, ChartNoAxesCombined, Zap, Check, Copy, History as HistoryIcon, LayoutGrid, Maximize2, Menu, MessageSquare, Minimize2, PanelRightOpen, Plus, Square, X } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import {
   aiEntities,
@@ -22,6 +22,8 @@ import { usesServerData } from "@/lib/store";
 import { areaCls, fieldCls } from "./Forms";
 import { useMyProjects } from "./Workspace";
 import type { LeeMood } from "@/components/brand/Brand";
+import { LeeDeep } from "./LeeDeep";
+import { Segmented } from "./Widgets";
 import { LeePet } from "./LeePet";
 import { LeeHistoryPanel } from "./LeeHistoryPanel";
 import { LeeSpeech, ReadReply } from "./LeeSpeech";
@@ -51,6 +53,8 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
   onOpen: () => void;
   onClose: () => void;
 }) {
+  const [mode, setMode] = useState<"quick" | "deep">("quick");
+  const deep = who === "freelancer" && mode === "deep";
   const [wide, setWide] = useState(false);
   const [view, setView] = useState<"thread" | "shortcuts" | "history">("thread");
   const [history, setHistory] = useState(() => readLeeHistory(historyKey));
@@ -68,7 +72,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
   };
   const msgs = history.threads.find((thread) => thread.id === history.activeId)?.messages ?? noMessages;
   const busy = msgs.some((m) => m.from === "ai" && m.pending);
-  const showHistory = view === "history";
+  const showHistory = !deep && view === "history";
   const showShortcuts = view === "shortcuts" || msgs.length === 0;
   const [napping, setNapping] = useState(false);
   const lastMessage = msgs.at(-1);
@@ -119,11 +123,12 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
     return () => clearTimeout(t);
   }, [msgs, text, busy, open]);
   useEffect(() => {
-    if (!chatting || full || showHistory) return;
+    if (deep || !chatting || full || showHistory) return;
     input.current?.focus({ preventScroll: true });
-  }, [chatting, full, history.activeId, showHistory]);
+  }, [chatting, full, history.activeId, showHistory, deep]);
   useEffect(() => {
     if (!open) {
+      setMode("quick");
       setWide(false);
       setView("thread");
     }
@@ -135,7 +140,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
   useEffect(() => {
     const thread = scroller.current;
     if (open && thread) thread.scrollTo({ top: showShortcuts ? 0 : thread.scrollHeight, behavior: "instant" });
-  }, [lastId, lastReply, open, showShortcuts, chatting, full]);
+  }, [lastId, lastReply, open, showShortcuts, chatting, full, deep]);
   // Rewrapping text when the panel changes width should keep the latest turn in view,
   // unless the reader deliberately scrolled up.
   useEffect(() => {
@@ -154,7 +159,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
       observer.disconnect();
       thread.removeEventListener("scroll", onScroll);
     };
-  }, [open, chatting, full, showShortcuts, history.activeId]);
+  }, [open, chatting, full, showShortcuts, history.activeId, deep]);
 
   const ask = (q: string) => {
     const t = q.trim(); if (!t || busy) return;
@@ -256,18 +261,26 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
     </>
   );
 
+  const modeSwitch = who === "freelancer" && (
+    <Segmented<"quick" | "deep"> id="lee-mode" size="sm" className={deep ? "ld-mode" : "mx-auto mb-2 shrink-0"} value={mode}
+      onChange={setMode} items={[
+        { id: "quick", label: <><Zap size={14} />Lee Quick</> },
+        { id: "deep", label: <><ChartNoAxesCombined size={14} />Lee Deep</> },
+      ]} />
+  );
+
   const chat = (
     <>
       <div inert={showHistory} className="flex min-h-0 flex-1 flex-col">
-        <header className="lee-chat-head">
-          <div className="lee-controls">
+        <header className={deep ? "lee-chat-head ld-head" : "lee-chat-head"}>
+          {deep ? <LeePet mood="idle" /> : <div className="lee-controls">
             <IconBtn label="Chat history" onClick={() => setView("history")}><Menu size={18} /></IconBtn>
             <IconBtn label="New chat" onClick={() => selectThread(null)}><Plus size={18} /></IconBtn>
-          </div>
-          <div className="flex flex-col items-center">
+          </div>}
+          {deep ? modeSwitch : <div className="flex flex-col items-center">
             <LeePet mood={mood} />
             <h2 className="text-xs font-semibold">Lee</h2>
-          </div>
+          </div>}
           <div className="lee-controls justify-self-end">
             {!full && <IconBtn label={wide ? "Restore split view" : "Full page"} onClick={() => setWide(!wide)}>
               {wide ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
@@ -275,6 +288,8 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
             <IconBtn label={full ? "Back" : "Collapse Lee"} onClick={close}><X size={18} /></IconBtn>
           </div>
         </header>
+        {!deep && modeSwitch}
+        {deep ? <LeeDeep projects={mine} clients={clients} meetings={meetings} /> : <>
         <div ref={scroller} data-chat-scroll className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4 pb-4 pt-3">
           {showShortcuts ? (
             <div className="lee-column menu-glass my-auto rounded-[24px] p-3">
@@ -298,6 +313,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
         <div className="lee-column shrink-0 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-1">
           {composer(false)}
         </div>
+        </>}
       </div>
       <AnimatePresence>
         {showHistory && (
@@ -326,6 +342,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
                     <button type="button" onClick={openChat} className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold">
                       <MessageSquare size={16} />{msgs.length ? "Continue chat" : "Open chat"}
                     </button>
+                    {who === "freelancer" && <button type="button" className="type-footnote mr-1 flex items-center gap-1.5 rounded-full bg-foreground/[0.06] px-3 py-2" onClick={() => { setMode("deep"); openChat(); }}><ChartNoAxesCombined size={15} />Lee Deep</button>}
                     <IconBtn label="Chat history" onClick={() => { onChat(); setView("history"); }}><HistoryIcon size={17} /></IconBtn>
                     <IconBtn label="New chat" onClick={() => { onChat(); selectThread(null); }}><Plus size={18} /></IconBtn>
                     <IconBtn label="Collapse Lee" onClick={close}><X size={17} /></IconBtn>
