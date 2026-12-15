@@ -4,7 +4,7 @@ import { motion, useInView, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, Maximize2, SquarePen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Lee, type LeeMood } from "@/components/brand/Brand";
-import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
+import { GlossIcon } from "@/components/brand/GlossIcon";
 import { leeVerbs } from "@/data/assistant";
 import { Reveal, SectionHead } from "./kit";
 
@@ -16,13 +16,50 @@ import { Reveal, SectionHead } from "./kit";
  * Cancel, and the capsule composer. It plays one request on a loop while in view.
  */
 
-const ACTIONS: { icon: GlossName; label: string; hint: string }[] = [
-  { icon: "chat", label: "Message a client", hint: "Drafted, then sent sealed from your browser" },
-  { icon: "calendar", label: "Book a meeting", hint: "Google Meet or Zoom, invite included" },
-  { icon: "documents", label: "Draft a document", hint: "Quotes and invoices start as drafts" },
-  { icon: "todo", label: "Add a to-do", hint: "Straight into your list" },
-  { icon: "briefcase", label: "Add a lead", hint: "Name, need and value filled in" },
+/*
+ * The scan (reference: a scan line that resolves blurred rows into checked pills). What Lee reads is
+ * what you can already see: clients, money, meetings and leads. Rows drift right; left of Lee's line
+ * they are raw, right of it they come out resolved. Two copies share one animation, each clipped to
+ * its half, so only transforms move.
+ */
+const ROWS = [
+  ["Asha Foods · ₹56,640 due", "Website v2 · approved", "Kavya Studio · call Thu"],
+  ["Mehta Interiors · new lead", "INV-0142 · sent", "Brand refresh · 2 revisions left"],
+  ["Nudge Asha Foods", "Book Kavya for Thursday", "Draft a quote for Mehta"],
+  ["3 unread from clients", "₹18,000 late · 6 days", "Logo files · shared"],
 ];
+
+function ScanRows({ raw }: { raw?: boolean }) {
+  return (
+    <div className={`absolute inset-0 flex flex-col justify-center gap-3 ${raw ? "ql-scan-raw" : "ql-scan-clear"}`} aria-hidden={raw}>
+      {ROWS.map((row, r) => (
+        <div key={r} className="ql-scan-row" style={{ animationDuration: `${30 + r * 6}s`, animationDelay: `${-r * 7}s` }}>
+          {[...row, ...row, ...row, ...row].map((item, i) => (
+            <span key={i} className="ql-scan-pill">
+              <span className="ql-scan-txt">{item}</span>
+              <Check className="ql-scan-ok h-3.5 w-3.5" strokeWidth={2.6} />
+            </span>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Scan() {
+  return (
+    <div className="ql-scan">
+      <ScanRows raw />
+      <ScanRows />
+      <div aria-hidden className="ql-scan-haze absolute inset-0" />
+      <span aria-hidden className="absolute bottom-[54px] left-1/2 top-[52px] w-px -translate-x-1/2 bg-[#6d5dfc]" />
+      <span className="absolute left-1/2 top-4 z-[3] flex h-8 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-[10px] bg-[#111312] px-3 text-[13px] font-medium text-white shadow-[0_8px_18px_-8px_rgb(0_0_0/0.5)]">
+        <span className="ql-spin" aria-hidden />Lee is reading
+      </span>
+      <span className="absolute bottom-3 left-1/2 z-[3] -translate-x-1/2"><Lee mood="searching" size={34} flat still /></span>
+    </div>
+  );
+}
 
 const PROMPTS = ["Who owes me money?", "Nudge Asha Foods", "Plan my day"];
 const DRAFT = "Hi Asha, a gentle reminder that invoice INV-0142 for ₹56,640 is due. Happy to help if anything's unclear. Thanks!";
@@ -143,21 +180,12 @@ export function LeeSection() {
     <div id="lee" className="ql-wrap ql-pad scroll-mt-10">
       <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.02fr] lg:gap-16">
         <div>
-          <SectionHead eyebrow="Meet Lee" title="Lee proposes." accent="You decide." lead="Ask about clients, money or meetings. Nothing goes out until you say yes." />
+          <SectionHead eyebrow="Meet Lee" title="Lee proposes." accent="You decide." lead="Ask about clients, money or meetings. Lee drafts the next step. Nothing goes out until you say yes." />
           <Reveal delay={0.12} className="mt-10">
-            <div className="ql-shell ql-shell-dark" style={{ ["--sh-r" as string]: "28px", ["--sh-p" as string]: "6px" }}>
-              <ul className="ql-dk max-h-[340px] overflow-y-auto rounded-[22px] bg-[#121614] p-2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] [scrollbar-width:none] sm:max-h-none">
-                {ACTIONS.map((a, i) => (
-                  <li key={a.label} className={`flex items-center gap-3.5 rounded-[16px] px-3 py-3 ${i ? "border-t border-white/[0.06]" : ""}`}>
-                    <GlossIcon name={a.icon} className="!h-9 !w-9" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-medium text-white">{a.label}</span>
-                      <span className="block truncate text-[13px] text-white/50">{a.hint}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
+            <div className="ql-shell ql-shell-dark" style={{ ["--sh-r" as string]: "30px", ["--sh-p" as string]: "6px" }}>
+              <Scan />
             </div>
+            <p className="mt-4 text-[14px] leading-snug text-white/55">Lee reads only what you can already see. Chat messages stay sealed.</p>
           </Reveal>
         </div>
 
