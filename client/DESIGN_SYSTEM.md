@@ -122,7 +122,7 @@ inner screen.
 | 0 Flat | `shadow-[0_0_0_1px_oklch(0.2_0_0/0.06)]` | Inner cards, bubbles, rows on a tinted surface |
 | 1 Raised | `shadow-soft` | Cards on the page, the selected row |
 | 2 Control | `gloss-btn`, `capsule` | Buttons and chips |
-| 3 Overlay | `pop-glass`, `modal-card` | Popovers, modals |
+| 3 Overlay | `menu-glass`, `pop-glass`, `modal-card` | Popovers, modals |
 
 Z-index ladder (don't invent new values): content 0–10 · in-card menus 20 · dock 40 · sheet
 backdrop 55 · sheet panel 60 · shell nav 65 · `Layer` modals 85 · `Pop` popovers 90 · coming-soon 200.
@@ -263,7 +263,8 @@ The thread is the product. It should read like a professional messenger, not a f
 ## 11. Overlays
 
 - **Modal** (`Layer` + `modal-scrim` + `modal-card`): radius 34, padding 24 (`p-6`). Title in `type-title-2`, body subhead, footer actions L. Widths 440 / 560 / 720 / 880. On phones, a bottom sheet with 8px side margins.
-- **Popover** (`Pop`): `pop-glass`, radius 28, padding 10. Rows are 44 tall with radius 18 (concentric), label callout and hint footnote.
+- Use `menu-glass` for temporary actions and alerts (4px blur, 65% light or 76% dark tint). Add `data-picker` for suggestions and emoji (5px blur, 54% light or 68% dark tint). The shared MenuLens filter bends the backdrop at the rim in Chromium. CSS highlights provide the gloss elsewhere. Keep blur constant during motion. Reduced transparency and increased contrast use solid surfaces.
+- **Popover** (`Pop`): `menu-glass`, radius 28, padding 10. Rows are 44 tall with radius 18 (concentric), label callout and hint footnote.
 - **Form modal / wizard** (`Forms.tsx`), Tally-style and solid: `Modal` is a solid `form-card` (radius 20, sizes `sm` 520 / `md` 620 / `lg` 760) with a hairline header (ink 36px tile with radius 10, title in callout 600) and a hairline footer. Each step shows **one or two questions**: open it with `Question` (title-2 heading + one subhead line), then the fields, 24px apart (`space-y-6`). `StepRail` is a thin segmented progress bar with "2 / 7 · Step" under it. Inputs are `fieldCls` (`form-field`: 48 tall, radius 10, 1px border, solid surface, ink border and ring on focus, body text); text areas `areaCls`. Labels are callout 500 in foreground with an optional footnote hint on the right. Choices are `Chips` (44 tall rectangles, radius 10, selected = ink), the main choice of a step is `Options` (cards with title, hint and a radio dot), suggestions under a field are `QuickPicks` (32 tall), numbers with a range are `Slider` (big value, ink-filled track, quick picks; `TermsSlider` for payment terms), on/off is `ToggleRow`. Buttons in forms are `InkBtn`/`GhostBtn` (44 tall, radius 10). Enter in a one-line field goes to the next step, shown by `EnterHint` beside Next. No pill-shaped inputs or capsule chips in forms.
 - **Every form uses this kit**, not only the wizards: add/edit dialogs (Add a lead, Add payment method, Request withdrawal), the in-page Tools generator, side sheets (lead notes), inline quick-adds inside cards (plan a post, request a change, QuickDock task), the client e-sign and revision sheets, and login/signup (`Auth.tsx` `Field`/`Input` wrap `Label`/`fieldCls`). Dialogs with fields are `Modal` with Cancel (`GhostBtn`) on the left and the action (`InkBtn`) on the right in the footer. Wrap a set of buttons (`Chips`, `Options`, `Segmented`) in `Label group` so the label isn't a click target. Search bars and chat composers are separate controls and keep their own look.
 - **Locked section:** `SectionGuard` shows a centred `metal` lock tile, `type-title-2` heading, one callout line and a gloss "Back to home" button. Never hide a section silently when someone deep-links to it.
@@ -287,7 +288,7 @@ The thread is the product. It should read like a professional messenger, not a f
 ## 13. Motion
 
 - Animate only `transform` and `opacity` (see the performance rules in `AGENTS.md`).
-- Tap feedback 100–150ms (`whileTap` scale 0.95–0.97). Popovers 180–220ms. Sheets and drawers use a spring (stiffness 300–420, damping 30–36).
+- Tap feedback 100–150ms (`whileTap` scale 0.95–0.97). Anchored menus use `menuMotion` (320ms in, 180ms out). Static lists use `menu-rows` for a 33ms stagger capped at the fifth row. Live search results appear immediately. Sheets and drawers use a spring (stiffness 300–420, damping 30–36).
 - Items enter with an 8–12px rise and a fade, staggered by at most 50ms. Exit faster than enter.
 - **Card reveal is one animation everywhere:** `reveal(i)` from `portal/reveal.ts` (fade, 12px rise, 0.985→1 scale, 0.5s, ease `[0.22, 1, 0.36, 1]`, 40ms stagger capped at 8 items). `Widget` uses its CSS twin `.rise-in`. Don't write a new `initial`/`animate` for a card or list row.
 - Filtered lists put `key={filter}` on the list so a filter switch re-reveals every item the same way. Never wrap cards in `AnimatePresence mode="popLayout"` or put plain `layout` on the list.

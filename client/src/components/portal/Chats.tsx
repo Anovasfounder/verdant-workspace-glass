@@ -1,3 +1,4 @@
+import { menuMotion } from "./menuMotion";
 import { Attachment } from "./Attachment";
 import { ChatProblem, MessageEditor, MessageMenu } from "./MessageActions";
 import { bubbleIn, bubbleSpring, threadReveal, useArrivals, useStickToBottom } from "./chatMotion";
@@ -174,8 +175,8 @@ function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat, live = 
         <div className="relative">
           <button onClick={() => setMenu((v) => !v)} aria-expanded={menu} className="capsule type-subhead flex h-10 items-center gap-1.5 rounded-full px-4 font-medium">{kindMeta[view].label}<motion.span animate={{ rotate: menu ? 180 : 0 }}><ChevronDown className="h-4 w-4" /></motion.span></button>
           <AnimatePresence>{menu && (
-            <motion.ul initial={{ opacity: 0, y: -6, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.96 }} transition={{ duration: 0.18 }}
-              className="pop-glass absolute right-0 top-12 z-20 w-64 origin-top-right rounded-[28px] p-2.5">
+            <motion.ul {...menuMotion}
+              className="menu-glass menu-rows absolute right-0 top-12 z-20 w-64 origin-top-right rounded-[28px] p-2.5">
               {tabs.map((k) => {
                 const n = k === "all" ? t.messages.length : t.messages.filter((m) => m.kind === k).length;
                 return <li key={k}><button onClick={() => { setView(k); setMenu(false); }} className={`flex min-h-11 w-full items-center gap-3 rounded-[18px] px-2.5 py-2 text-left hover:bg-muted/70 ${view === k ? "bg-muted/70" : ""}`}>

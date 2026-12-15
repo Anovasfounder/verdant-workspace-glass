@@ -49,7 +49,7 @@ export function MessageMenu({ text, onEdit, onDelete, align = "right" }: {
               </div>
             </motion.div>
           ) : (
-            <motion.ul key="menu" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
+            <motion.ul className="menu-rows" key="menu" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
               {onEdit && <li><button type="button" className={row} onClick={() => { close(); onEdit(); }}><Pencil className="h-4 w-4 text-muted-foreground" />Edit</button></li>}
               {text && <li><button type="button" className={row} onClick={() => void copy()}><Copy className="h-4 w-4 text-muted-foreground" />Copy text</button></li>}
               <li><button type="button" className={`${row} text-destructive`} onClick={() => setConfirm(true)}><Trash2 className="h-4 w-4" />Delete</button></li>

@@ -3,13 +3,16 @@
 import { ArrowRight } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { OTPInput, REGEXP_ONLY_DIGITS, type SlotProps } from "input-otp";
-import { resendSignupCode, verifySignupCode } from "@/app/auth/actions";
+import { requestPasswordReset, resendSignupCode, verifyResetCode, verifySignupCode } from "@/app/auth/actions";
 import { PrimaryButton } from "./Auth";
 
 const RESEND_SECONDS = 60;
 
-/** Six-digit email confirmation code entry with resend countdown. `justSent` starts the countdown, since a code was just emailed. */
-export function VerifyCode({ email, next = "", justSent = true }: { email: string; next?: string; justSent?: boolean }) {
+/**
+ * Six-digit emailed code entry with resend countdown, for confirming a new account or
+ * (`recovery`) a password reset. `justSent` starts the countdown, since a code was just emailed.
+ */
+export function VerifyCode({ email, next = "", justSent = true, recovery = false }: { email: string; next?: string; justSent?: boolean; recovery?: boolean }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -27,7 +30,7 @@ export function VerifyCode({ email, next = "", justSent = true }: { email: strin
     setError("");
     setNotice("");
     start(async () => {
-      const result = await verifySignupCode(email, value, next);
+      const result = recovery ? await verifyResetCode(email, value) : await verifySignupCode(email, value, next);
       if (result?.error) {
         setError(result.error);
         setCode("");
@@ -39,10 +42,10 @@ export function VerifyCode({ email, next = "", justSent = true }: { email: strin
     setError("");
     setNotice("");
     start(async () => {
-      const result = await resendSignupCode(email);
+      const result = recovery ? await requestPasswordReset(email) : await resendSignupCode(email);
       if (result.error) setError(result.error);
       else {
-        setNotice("If this account still needs confirming, a new code is on its way.");
+        setNotice(recovery ? `A new code was requested for ${email}. Use the latest email.` : "If this account still needs confirming, a new code is on its way.");
         setCode("");
       }
       setWait(RESEND_SECONDS);
@@ -52,7 +55,7 @@ export function VerifyCode({ email, next = "", justSent = true }: { email: strin
   return (
     <form onSubmit={(e) => { e.preventDefault(); verify(); }} className="flex flex-col gap-5">
       <div>
-        <span id="verify-code-label" className="type-subhead block font-medium">Confirmation code</span>
+        <span id="verify-code-label" className="type-subhead block font-medium">{recovery ? "Reset code" : "Confirmation code"}</span>
         <OTPInput
           aria-labelledby="verify-code-label"
           maxLength={6}

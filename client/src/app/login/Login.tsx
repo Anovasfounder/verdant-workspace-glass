@@ -11,18 +11,24 @@ export default function Login({ next, invalidLink, google }: { next: string; inv
   const [reset, setReset] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState(invalidLink ? "This sign-in link is invalid or expired. You can sign in or request a new password reset link below." : "");
-  const [sent, setSent] = useState(false);
+  const [error, setError] = useState(invalidLink ? "This sign-in link is invalid or expired. You can sign in, or use Forgot password to get a reset code." : "");
+  const [sent, setSent] = useState<{ email: string; known: boolean } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, start] = useTransition();
 
   function submit() {
     setError("");
-    setSent(false);
+    const address = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(address)) return setError("Enter a valid email address.");
     start(async () => {
-      const result = reset ? await requestPasswordReset(email) : await signIn(email, password, next);
+      if (reset) {
+        const result = await requestPasswordReset(address);
+        if (result.error) setError(result.error);
+        else setSent({ email: address, known: "known" in result && result.known });
+        return;
+      }
+      const result = await signIn(address, password, next);
       if (result.error) setError(result.error);
-      else setSent(true);
       if ("unconfirmed" in result && result.unconfirmed) {
         setPassword("");
         setConfirming(true);
@@ -32,9 +38,21 @@ export default function Login({ next, invalidLink, google }: { next: string; inv
 
   function toggleReset() {
     setReset(!reset);
-    setSent(false);
+    setSent(null);
     setError("");
     setPassword("");
+  }
+
+  if (sent) {
+    return (
+      <AuthShell title="Check your email" sub={sent.known
+        ? <>We sent a 6-digit reset code to <strong className="text-foreground">{sent.email}</strong>. Check spam if you don’t see it.</>
+        : <>If an account exists for <strong className="text-foreground">{sent.email}</strong>, a 6-digit reset code is on its way.</>}>
+        <VerifyCode email={sent.email} recovery />
+        <button type="button" onClick={() => setSent(null)} className="type-subhead mt-4 block w-full text-center text-muted-foreground hover:text-foreground">Use a different email</button>
+        <button type="button" onClick={toggleReset} className="type-subhead mt-3 block w-full text-center text-muted-foreground hover:text-foreground">Back to sign in</button>
+      </AuthShell>
+    );
   }
 
   if (confirming) {
@@ -48,7 +66,7 @@ export default function Login({ next, invalidLink, google }: { next: string; inv
 
   return (
     <AuthShell title={reset ? "Reset your password" : "Welcome back"}
-      sub={reset ? "Enter the email address for your Quicklee account." : "Sign in to your workspace or client portal."}
+      sub={reset ? "Enter your account email and we’ll send a 6-digit code." : "Sign in to your workspace or client portal."}
       footer={reset ? undefined : <>New here? <Link href="/signup" className="font-semibold text-foreground underline-offset-4 hover:underline">Create an account</Link></>}>
       <form onSubmit={(event) => { event.preventDefault(); submit(); }} className="flex flex-col gap-4">
         <Field label="Email"><Input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@studio.com" /></Field>
@@ -56,8 +74,7 @@ export default function Login({ next, invalidLink, google }: { next: string; inv
           <PasswordInput required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
         </Field>}
         {error && <p role="alert" className="type-footnote rounded-[10px] bg-destructive/10 px-4 py-3 text-destructive">{error}</p>}
-        {sent && <p role="status" className="type-subhead text-muted-foreground">If an account exists for this email, we’ll send it a password reset link.</p>}
-        <PrimaryButton disabled={busy}>{busy ? "Please wait…" : <>{reset ? "Send reset link" : "Sign in"} <ArrowRight className="h-4 w-4" /></>}</PrimaryButton>
+        <PrimaryButton disabled={busy}>{busy ? "Please wait…" : <>{reset ? "Send reset code" : "Sign in"} <ArrowRight className="h-4 w-4" /></>}</PrimaryButton>
         <button type="button" disabled={busy} onClick={toggleReset} className="type-subhead self-center text-muted-foreground hover:text-foreground">{reset ? "Back to sign in" : "Forgot password?"}</button>
       </form>
       {google && !reset && <><OrLine /><GoogleButton disabled={busy} onClick={() => {

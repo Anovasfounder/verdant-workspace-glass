@@ -184,7 +184,7 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
             {profile && headline && <p className="truncate text-[12px] text-muted-foreground">{headline}</p>}
           </div>
         </div>
-        <ul className="flex flex-col gap-0.5">
+        <ul className="menu-rows flex flex-col gap-0.5">
           {rows.map(({ Icon, label, badge, muted, hint, onClick }) => (
             <li key={label}>
               <button onClick={onClick} className={`flex h-11 w-full items-center gap-3 rounded-[16px] px-3 text-left text-[14px] transition-colors hover:bg-muted/70 ${muted ? "text-muted-foreground" : ""}`}>
@@ -302,14 +302,14 @@ export function NewMenu() {
         <motion.span animate={{ rotate: open ? 45 : 0 }} className="grid"><Plus className="h-4 w-4" /></motion.span> <span className="hidden min-[380px]:inline">New</span>
       </motion.button>
       <Pop open={open} onClose={() => setOpen(false)} width={300} label="Create new">
-        <ul className="flex flex-col gap-0.5">
-          {rows.map(({ Icon, label, hint, sheet, want }, i) => (
-            <motion.li key={label} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0, transition: { delay: 0.03 * i } }}>
+        <ul className="menu-rows flex flex-col gap-0.5">
+          {rows.map(({ Icon, label, hint, sheet, want }) => (
+            <li key={label}>
               <button onClick={() => go(sheet, want)} className="flex w-full items-center gap-3 rounded-[18px] px-3 py-2.5 text-left transition-colors hover:bg-muted/70">
                 <span className="gloss-btn grid h-9 w-9 shrink-0 place-items-center rounded-[12px]"><Icon className="h-[17px] w-[17px]" strokeWidth={1.9} /></span>
                 <span className="min-w-0"><span className="block text-[14px]">{label}</span><span className="block truncate text-[11.5px] text-muted-foreground">{hint}</span></span>
               </button>
-            </motion.li>
+            </li>
           ))}
         </ul>
         {can("tools") && <motion.button whileTap={{ scale: 0.97 }} onClick={() => go("tools")} className="mt-2 flex h-14 w-full items-center justify-between rounded-[20px] bg-ink px-5 text-ink-foreground">

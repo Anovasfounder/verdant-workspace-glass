@@ -198,7 +198,7 @@ export function Composer({
               <Smile className="h-[18px] w-[18px]" />
             </button>
             {emoji && (
-              <span className="pop-glass absolute bottom-11 left-0 z-10 grid w-[208px] grid-cols-6 gap-1 rounded-[18px] p-2 shadow-soft">
+              <span data-picker="" className="menu-glass absolute bottom-11 left-0 z-10 grid w-[208px] grid-cols-6 gap-1 rounded-[18px] p-2 shadow-soft">
                 {[
                   "👍",
                   "🙏",

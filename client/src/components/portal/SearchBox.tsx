@@ -3,6 +3,7 @@
 // One search field for every list page, with suggestions from the page's own records.
 // Focus shows a few to start from; typing narrows them (names that start with the text first).
 // Picking one fills the search, so the list below shows just that. ↑ ↓ Enter Esc work.
+import { menuMotion } from "./menuMotion";
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Search, X } from "lucide-react";
@@ -54,8 +55,8 @@ export function SearchBox({ value, onChange, placeholder, label, suggestions, cl
       </label>
       <AnimatePresence>
         {show && (
-          <motion.ul id={listId} role="listbox" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, transition: { duration: 0.12 } }} transition={{ duration: 0.18 }}
-            className="pop-glass absolute inset-x-0 top-full z-50 mt-2 rounded-[22px] p-1.5">
+          <motion.ul id={listId} role="listbox" {...menuMotion}
+            data-picker="" className="menu-glass origin-top absolute inset-x-0 top-full z-50 mt-2 rounded-[22px] p-1.5">
             {!q && <li className="type-caption px-3 pb-1 pt-1.5 text-muted-foreground" aria-hidden>Suggestions</li>}
             {shown.map((s, i) => (
               <li key={s.label} id={`${listId}-${i}`} role="option" aria-selected={i === at}>

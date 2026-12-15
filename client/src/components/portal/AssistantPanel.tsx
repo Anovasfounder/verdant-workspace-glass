@@ -313,7 +313,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
         <div data-tour="lee" className="lee-launcher">
           <div inert={!open} aria-hidden={!open} className={`lee-reveal ${open ? "is-open" : ""}`}>
             <div className="min-h-0 overflow-hidden">
-              <div className="lee-suggestions pop-glass">
+              <div data-picker="" className="lee-suggestions menu-glass">
                 {!text.trim() && (
                   <div className="mb-1 flex items-center justify-between pl-2">
                     <button type="button" onClick={openChat} className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold">

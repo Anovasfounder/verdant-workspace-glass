@@ -40,7 +40,7 @@ export function NotificationAlerts() {
 function AlertCard({ h, more, onOpen }: { h: Happening; more: number; onOpen: () => void }) {
   const I = icons[h.icon];
   return (
-    <button type="button" onClick={onOpen} className="pop-glass flex w-full items-center gap-3 rounded-[24px] p-2.5 pr-4 text-left text-foreground">
+    <button type="button" onClick={onOpen} className="menu-glass flex w-full items-center gap-3 rounded-[24px] p-2.5 pr-4 text-left text-foreground">
       <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-ink text-ink-foreground">
         <I className="h-[18px] w-[18px]" />
         <span className="alert-ping absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-[var(--surface)]" />

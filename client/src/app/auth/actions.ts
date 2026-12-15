@@ -6,6 +6,7 @@ import { z } from "zod";
 import { afterLogin, isJoinPath, needsGoogleWorkspaceSetup, sessionFromUser } from "@/lib/identity";
 import { authCallbackUrl, serverAuth } from "@/lib/auth-server";
 import { DEVICE_COOKIE } from "@/server/client-access";
+import { accountExists } from "@/server/account-lookup";
 import { authLimits, clear, hitAll, retryMessage, type Rule } from "@/lib/rate-limit";
 
 const configurationError = { error: "Sign-in is unavailable until Supabase is configured." };
@@ -231,6 +232,10 @@ export async function completeGoogleSignup(input: unknown, accountId: string, ne
   redirect(afterLogin(sessionFromUser(data.user).kind, next));
 }
 
+/**
+ * Emails a 6-digit reset code. `known` is true when we checked that the account exists,
+ * so the screen can say the code was sent rather than "if an account exists".
+ */
 export async function requestPasswordReset(email: string) {
   if (typeof email !== "string") return { error: "Enter a valid email address." };
   email = email.trim();
@@ -244,11 +249,47 @@ export async function requestPasswordReset(email: string) {
   if (!client) return configurationError;
   const callback = await authCallbackUrl("recovery");
   if (!callback) return configurationError;
+  const exists = await accountExists(email);
+  if (exists === false) return { error: "No account uses this email. Check the spelling, or create an account." };
   const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: callback.href });
   if (error && error.code !== "user_not_found") {
-    return { error: "We couldn’t request a reset link. Please try again shortly." };
+    console.warn("[auth] resetPasswordForEmail failed", { code: error.code, status: error.status });
+    return {
+      error: error.code === "over_email_send_rate_limit" || error.status === 429
+        ? "Too many emails were sent. Please wait a few minutes and try again."
+        : "We couldn’t send the code. Please try again shortly.",
+    };
   }
-  return { error: null };
+  return { error: null, known: exists === true };
+}
+
+/** Checks the emailed reset code, signs the person in and opens the new password screen. */
+export async function verifyResetCode(email: string, code: string) {
+  if (typeof email !== "string" || typeof code !== "string") return { error: "Enter the 6-digit code from your email." };
+  email = email.trim();
+  code = code.trim();
+  if (!emailSchema.safeParse(email).success || !codeSchema.safeParse(code).success) return { error: "Enter the 6-digit code from your email." };
+  const ip = await clientIp();
+  const blocked = limited([
+    [`verify:ip:${ip}`, authLimits.verifyPerIp],
+    [`verify:email:${email.toLowerCase()}`, authLimits.verifyPerEmail],
+  ]);
+  if (blocked) return blocked;
+  const client = await serverAuth(true);
+  if (!client) return configurationError;
+  const { data, error } = await client.auth.verifyOtp({ email, token: code, type: "recovery" });
+  if (error || !data.user) {
+    console.warn("[auth] recovery verifyOtp failed", { code: error?.code, status: error?.status });
+    return {
+      error: error?.code === "otp_expired"
+        ? "That code is wrong or has expired. Check the latest email, or send a new code."
+        : error?.status === 429
+          ? "Too many attempts. Please wait a few minutes and try again."
+          : "We couldn’t verify that code. Please try again.",
+    };
+  }
+  clear(`verify:email:${email.toLowerCase()}`);
+  redirect("/reset-password");
 }
 
 export async function updatePassword(password: string) {
@@ -256,10 +297,10 @@ export async function updatePassword(password: string) {
   const client = await serverAuth(true);
   if (!client) return configurationError;
   const { data } = await client.auth.getUser();
-  if (!data.user) return { error: "Your reset link has expired. Request a new one from the sign-in screen." };
+  if (!data.user) return { error: "Your reset session has expired. Request a new code from the sign-in screen." };
   const { error } = await client.auth.updateUser({ password });
   if (error) return { error: error.message };
-  redirect(afterLogin(sessionFromUser(data.user).kind, ""));
+  return { error: null, next: afterLogin(sessionFromUser(data.user).kind, "") };
 }
 
 export async function signInWithGoogle(next: string) {

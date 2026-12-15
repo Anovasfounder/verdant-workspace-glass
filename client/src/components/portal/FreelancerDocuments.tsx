@@ -234,7 +234,7 @@ export function FreelancerDocumentsPage() {
           <div className="relative">
             <motion.button whileTap={{ scale: 0.95 }} onClick={() => { haptic(); setMenu((v) => !v); }} aria-expanded={menu} className="flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-[13px] font-medium text-ink-foreground"><Plus className="h-4 w-4" />New</motion.button>
             <Pop open={menu} onClose={() => setMenu(false)} width={280} label="New document">
-              <ul className="flex flex-col gap-0.5">
+              <ul className="menu-rows flex flex-col gap-0.5">
                 {kinds.map(({ id, label }) => { const I = kindIcon[id]; return (
                   <li key={id}><button type="button" onClick={() => { setMenu(false); setCreating(id); }} className="flex w-full items-center gap-3 rounded-[16px] px-3 py-2.5 text-left hover:bg-muted/70">
                     <span className="gloss-btn grid h-9 w-9 place-items-center rounded-[12px]"><I className="h-4 w-4" /></span>
