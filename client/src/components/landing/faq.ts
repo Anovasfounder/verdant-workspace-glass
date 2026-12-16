@@ -6,5 +6,7 @@ export const FAQ = [
   ["How do clients pay me?", "They see what's due in their portal, with your UPI and bank details. Online checkout with your own Razorpay account is on the way."],
   ["Who can read my client chats?", "Only the people in the conversation. Messages are encrypted in the browser before they're sent."],
   ["What does Lee do on its own?", "Nothing. Lee drafts messages, meetings and documents, and you confirm each one before it happens."],
-  ["Can my team use it?", "Yes. The Agency plan has up to 10 teammates, each with a role and only the sections they need."],
+  ["Can my team use it?", "Yes. Agency plans have 10 to 60 teammates, each with a role and only the sections they need."],
+  ["How does yearly billing work?", "Pay for twelve months up front and you're charged for ten. The cards show what that works out to each month."],
+  ["Can I change plans later?", "Yes, any time. Upgrades start straight away; downgrades start when the period you've paid for ends. Nothing is deleted."],
 ] as const;

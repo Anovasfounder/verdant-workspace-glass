@@ -1,13 +1,13 @@
-import { plans } from "@/data/settings";
+import { SITE_PLANS } from "@/data/pricing";
 import { SITE_URL } from "@/lib/site";
 import { Dock } from "./Dock";
 import { Footer } from "./Footer";
 import { Hero, Nav } from "./Hero";
 import { Hours } from "./Hours";
 import { LeeSection } from "./LeeSection";
-import { Money } from "./Money";
+import { ClientSide } from "./ClientSide";
 import { FAQ } from "./faq";
-import { Faq, Pricing, Trust } from "./More";
+import { Faq, Trust } from "./More";
 import { Showcase } from "./Showcase";
 import { Tabs } from "./Tabs";
 import "./landing.css";
@@ -17,8 +17,8 @@ import "./landing.css";
  * it works, with one short line of words:
  *   Hero (a chromatic beam pouring out of Lee) · Time back (coverflow of weekly chores) ·
  *   Five tabs or one (tool tabs fold into one Quicklee card) · Watch it work (scripted demo) ·
- *   Money (eclipse discs) · Lee (scan line + the real panel) · Security (lens over sealed text) ·
- *   Pricing · FAQ.
+ *   Client portal (labelled walkthrough) · Lee (scan line + the real panel) · Security (lens over
+ *   sealed text) · FAQ. Plans live on their own page (/pricing).
  *
  * Sections are sheets that round off at their end and tuck over the next one (.ql-sheet +
  * .ql-under, z-index falling down the page). The hero is pinned and the first sheet slides over it.
@@ -41,7 +41,7 @@ export function LandingJsonLd({ faq = true }: { faq?: boolean }) {
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       description: "Leads, projects, a client portal, GST documents and payments in one workspace for freelancers and studios.",
-      offers: plans.map((p) => ({ "@type": "Offer", name: p.name, price: p.monthly, priceCurrency: "INR", description: p.tag })),
+      offers: [...SITE_PLANS.freelancer, ...SITE_PLANS.agency].map((p) => ({ "@type": "Offer", name: p.name, price: p.monthly, priceCurrency: "INR", description: p.tag })),
     },
     ...(faq ? [{
       "@context": "https://schema.org",
@@ -63,11 +63,10 @@ export function Landing() {
       </div>
       <section className="ql-sheet ql-under z-[10] bg-[var(--l-sheet)]"><Tabs /></section>
       <section className="ql-sheet ql-under ql-dark z-[9] bg-[var(--l-forest)]"><Showcase /></section>
-      <section className="ql-sheet ql-under z-[8] bg-[var(--l-bg)]"><Money /></section>
+      <section className="ql-sheet ql-under z-[8] bg-[var(--l-bg)]"><ClientSide /></section>
       <section className="ql-sheet ql-under ql-dark z-[7] bg-[var(--l-night)]"><LeeSection /></section>
       <section className="ql-sheet ql-under z-[6] bg-[var(--l-sheet)]"><Trust /></section>
-      <section className="ql-sheet ql-under z-[5] bg-[var(--l-bg)]"><Pricing /></section>
-      <section className="ql-sheet ql-under z-[4] bg-[var(--l-sheet)]"><Faq /></section>
+      <section className="ql-sheet ql-under z-[5] bg-[var(--l-bg)]"><Faq /></section>
       <Footer />
       <LandingJsonLd />
     </main>

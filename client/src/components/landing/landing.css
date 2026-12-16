@@ -251,21 +251,6 @@ html.ql-night .ql-nav-core, .ql .ql-nav-dark .ql-nav-core { border-color: oklch(
 .ql-sun { fill: #fff6e6; filter: drop-shadow(0 0 10px rgb(255 190 110 / 0.95)) drop-shadow(0 0 24px rgb(255 150 60 / 0.7)); }
 html.ql-night .ql-tab { background: #e9ece9; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 28px 50px -20px var(--halo), 0 0 70px -12px var(--halo); }
 
-/* ---------- Money: eclipse discs in a black card ---------- */
-.ql-vault { position: relative; overflow: hidden; border-radius: clamp(32px, 4vw, 48px); background: #000;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 40px 80px -40px rgb(0 0 0 / 0.55); }
-.ql-orb { --orb: clamp(250px, 33vw, 410px); width: var(--orb); height: var(--orb); border-radius: 50%; overflow: hidden; isolation: isolate;
-  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.32), inset 0 2px 10px rgb(255 255 255 / 0.12), 0 30px 80px -30px var(--o-glow);
-  background:
-    radial-gradient(58% 30% at 50% 86%, #000 62%, transparent 65%),
-    radial-gradient(64% 36% at 50% 86%, transparent 56%, var(--o-ring1) 60%, var(--o-ring2) 63.5%, var(--o-ring3) 67%, transparent 76%),
-    radial-gradient(95% 62% at 50% 84%, var(--o-glow) 0%, var(--o-mid) 34%, transparent 64%),
-    linear-gradient(180deg, #050302 0%, var(--o-band) 9%, var(--o-deep) 18%, var(--o-deep) 100%); }
-.ql-orb::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(80% 50% at 30% 10%, rgb(255 255 255 / 0.08), transparent 60%), var(--l-noise); background-size: 100% 100%, 140px; opacity: 0.9; mix-blend-mode: overlay; }
-.ql-orb-amber { --o-band: #8a4a2a; --o-deep: #1d0d07; --o-glow: #f3b28d; --o-mid: #b86a45; --o-ring1: #ff2a00; --o-ring2: #ffd23a; --o-ring3: #fff1c9; }
-.ql-orb-mint { --o-band: #1f6b58; --o-deep: #04140f; --o-glow: #8fe6bf; --o-mid: #2b8d6c; --o-ring1: #00c27a; --o-ring2: #d6ff6a; --o-ring3: #f2ffd6; }
-.ql-orb-plum { --o-band: #5b2a7a; --o-deep: #12061b; --o-glow: #d9a5f5; --o-mid: #8a4cc0; --o-ring1: #c21bff; --o-ring2: #ff5ad6; --o-ring3: #ffd6f5; }
 
 /* ---------- Lee's scan: raw rows on the left of the line, resolved on the right ---------- */
 .ql-scan { position: relative; height: 320px; overflow: hidden; border-radius: 24px; background: #fff; color: #0d1210;
@@ -300,15 +285,29 @@ html.ql-night .ql-tab { background: #e9ece9; box-shadow: 0 0 0 1px rgb(255 255 2
 @keyframes ql-lens { 0%, 22% { transform: translateY(0); } 34%, 56% { transform: translateY(var(--lh)); } 68%, 90% { transform: translateY(calc(var(--lh) * 2)); } 100% { transform: translateY(0); } }
 @keyframes ql-lens-read { 0%, 22% { transform: translateY(0); } 34%, 56% { transform: translateY(calc(var(--lh) * -1)); } 68%, 90% { transform: translateY(calc(var(--lh) * -2)); } 100% { transform: translateY(0); } }
 
-/* ---------- Pricing: the recommended plan as a grainy deep-blue card ---------- */
-.ql-shell-blue { background: linear-gradient(160deg, rgb(170 215 255 / 0.85), rgb(80 120 255 / 0.55) 50%, rgb(20 40 150 / 0.6));
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.8), 0 40px 80px -36px rgb(30 80 220 / 0.55); }
-.ql-inner-blue { color: #fff; background:
-    radial-gradient(70% 50% at 88% 100%, rgb(150 225 255 / 0.8), transparent 60%),
-    radial-gradient(80% 60% at 15% 90%, rgb(30 90 255 / 0.85), transparent 65%),
-    linear-gradient(180deg, #050f2e 0%, #0a2780 55%, #1b5cff 100%);
+/* ---------- Client portal, labelled: a soft frame holding the portal's parts ---------- */
+.ql-cs-frame { display: grid; gap: 10px; padding: 12px; border-radius: 30px;
+  background: linear-gradient(160deg, #e4f3e9, #d7ecf0 60%, #eef0e6);
+  box-shadow: inset 0 0 0 1px rgb(13 18 16 / 0.05), inset 0 1px 0 #fff, 0 30px 60px -36px rgb(13 60 40 / 0.35); }
+.ql-cs-part { padding: 14px; border-radius: 20px; background: var(--l-paper);
+  box-shadow: 0 0 0 1px rgb(13 18 16 / 0.05), 0 6px 14px -10px rgb(13 18 16 / 0.18); transition: box-shadow 0.4s; }
+.ql-cs-lit { box-shadow: 0 0 0 1.5px var(--l-green), 0 0 0 6px rgb(14 159 110 / 0.12), 0 14px 30px -16px rgb(14 120 80 / 0.45); }
+html.ql-night .ql-cs-frame { background: linear-gradient(160deg, #102019, #0f1c1e 60%, #151a14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07); }
+html.ql-night .ql-cs-part { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.07); }
+html.ql-night .ql-cs-lit { box-shadow: 0 0 0 1.5px var(--l-mint), 0 0 0 6px rgb(124 245 176 / 0.12); }
+
+/* ---------- Pricing ---------- */
+/* The recommended plan in green: the blue card's depth (dark top, lit bottom), re-toned from
+   forest through emerald into a teal-mint glow, so it reads cool and fresh, not flat green. */
+.ql-shell-pick { background: linear-gradient(160deg, rgb(214 255 170 / 0.9), rgb(110 235 190 / 0.6) 45%, rgb(8 110 90 / 0.7));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.85), 0 40px 80px -36px rgb(10 120 90 / 0.6), 0 0 80px -30px rgb(120 240 200 / 0.45); }
+.ql-inner-pick { color: #fff; background:
+    radial-gradient(70% 45% at 90% 102%, rgb(150 255 220 / 0.75), transparent 62%),
+    radial-gradient(65% 45% at 8% 100%, rgb(210 255 120 / 0.38), transparent 60%),
+    radial-gradient(90% 60% at 50% 85%, rgb(20 170 130 / 0.7), transparent 70%),
+    linear-gradient(180deg, #03140e 0%, #073326 45%, #0c6a50 78%, #19a07a 100%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 0 0 1px rgb(0 0 0 / 0.2); }
-.ql-inner-blue.ql-grain::after { opacity: 0.32; }
+.ql-inner-pick.ql-grain::after { opacity: 0.3; }
 .ql-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 99px; font-size: 12px; font-weight: 600; color: #fff;
   background: linear-gradient(180deg, #2fc48b, #0e9f6e); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 4px 10px -4px rgb(14 159 110 / 0.6); }
 .ql-tag-glass { background: rgb(255 255 255 / 0.16); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.4); }
@@ -405,9 +404,9 @@ html.ql-night .ql-brand:hover { background: rgb(255 255 255 / 0.06); }
 html.ql-night .ql .qk-word { --qk-w1: #e2ff7a; --qk-w2: #7cf5b0; --qk-w3: #3ee08f; }
 html.ql-night .ql .ql-word-belly { --qk-w1: #e6ffc7; --qk-w2: #e6ffc7; --qk-w3: #e6ffc7; }
 
-html.ql-night .ql-shell:not(.ql-shell-dark, .ql-shell-glass, .ql-shell-pro) { background: linear-gradient(180deg, #171d1a, #121614);
+html.ql-night .ql-shell:not(.ql-shell-dark, .ql-shell-glass, .ql-shell-pro, .ql-shell-pick) { background: linear-gradient(180deg, #171d1a, #121614);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 40px -28px rgb(0 0 0 / 0.8); }
-html.ql-night .ql-inner:not(.ql-inner-pro) { background: #191f1c;
+html.ql-night .ql-inner:not(.ql-inner-pro, .ql-inner-pick) { background: #191f1c;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.06), 0 8px 18px -14px rgb(0 0 0 / 0.8); }
 html.ql-night .ql-shell-glass { background: rgb(255 255 255 / 0.08);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 24px 50px -24px rgb(0 0 0 / 0.7); }

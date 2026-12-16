@@ -8,7 +8,7 @@ import { Lee, type LeeMood } from "@/components/brand/Brand";
 import { Brand, CtaButton, EASE } from "./kit";
 import { toggleNight, useNight } from "./theme";
 
-const LINKS = [["Product", "/landing#tabs"], ["Watch it work", "/landing#watch"], ["Lee", "/landing#lee"], ["Pricing", "/landing#pricing"]] as const;
+const LINKS = [["Product", "/landing#tabs"], ["Watch it work", "/landing#watch"], ["Lee", "/landing#lee"], ["Pricing", "/pricing"]] as const;
 
 /** Moon in the light, sun in the dark; the new theme grows out of the button. */
 function ThemeButton() {
@@ -134,7 +134,7 @@ export function Hero() {
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 1.3 }} className="ql-hero-cta">
           <div className="flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
             <CtaButton className="w-full max-w-[280px] justify-between sm:w-auto">Start free</CtaButton>
-            <a href="#pricing" className="ql-ghost ql-ghost-dark ql-grain w-full max-w-[280px] sm:w-auto">See pricing</a>
+            <a href="/pricing" className="ql-ghost ql-ghost-dark ql-grain w-full max-w-[280px] sm:w-auto">See pricing</a>
           </div>
           <p className="mt-4 text-[13px] font-medium text-white/55">Free for your first 3 clients · No card needed</p>
         </motion.div>

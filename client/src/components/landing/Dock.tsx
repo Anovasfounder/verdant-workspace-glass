@@ -4,7 +4,7 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-
 import { useState } from "react";
 import { EASE } from "./kit";
 
-/* Three shortcuts, drawn to match the dock's reference: home, ask (Lee), the bill (pricing). */
+/* Three shortcuts, drawn to match the dock's reference: home, ask (Lee), the bill (the pricing page). */
 const ITEMS = [
   { id: "top", label: "Home", icon: <path d="M4.5 10.2 12 4l7.5 6.2V18a2.5 2.5 0 0 1-2.5 2.5H7A2.5 2.5 0 0 1 4.5 18Z" /> },
   {
@@ -35,7 +35,7 @@ export function Dock() {
       const box = document.getElementById(id)?.getBoundingClientRect();
       return !!box && box.top < middle && box.bottom > middle;
     };
-    setActive(y < middle ? "top" : on("lee") ? "lee" : on("pricing") ? "pricing" : "");
+    setActive(y < middle ? "top" : on("lee") ? "lee" : "");
     setAtEnd(y + window.innerHeight > document.documentElement.scrollHeight - 220);
   });
 
@@ -47,7 +47,7 @@ export function Dock() {
           <ul className="ql-dock ql-grain pointer-events-auto flex items-center rounded-full p-1.5">
             {ITEMS.map(({ id, label, icon }) => (
               <li key={id}>
-                <a href={`#${id}`} aria-label={label} aria-current={active === id ? "true" : undefined}
+                <a href={id === "pricing" ? "/pricing" : `#${id}`} aria-label={label} aria-current={active === id ? "true" : undefined}
                   onClick={id === "top" ? (e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); } : undefined}
                   className="group relative grid h-[52px] w-[68px] place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-[76px]">
                   {active === id && <motion.span layoutId="ql-dock-on" transition={{ duration: 0.5, ease: EASE }} className="absolute inset-0 rounded-full bg-white/[0.16] shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]" />}
