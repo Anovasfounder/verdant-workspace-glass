@@ -141,10 +141,21 @@ body:has(.ql) .theme-toggle { display: none; }
 .ql-brand .lee { transition: transform 0.5s var(--l-ease); }
 .ql-brand:hover .lee { transform: translateY(-2px); }
 
-/* ---------- Nav over the dark hero: smoky glass ---------- */
-.ql-glass { transition: background-color 0.5s var(--l-ease), box-shadow 0.5s var(--l-ease); }
-.ql .ql-glass.ql-nav-dark { --l-ink: #fff; --l-mute: rgb(255 255 255 / 0.72); color: #fff; background: rgb(10 12 14 / 0.42);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.16), 0 18px 40px -22px rgb(0 0 0 / 0.6); }
+/* ---------- Nav: the dashboard's dock glass (styles.css .dock-glass) with two concentric rims ----------
+ * Outside: clear frosted glass, a 1px light rim, a bright top edge, a soft bottom edge and a 0.5px
+ * outer hairline. Inside, 4px in: a pill with its own hairline border (the side menu's .side-core). */
+.ql-nav-shell { padding: 4px; border-radius: 999px;
+  background: linear-gradient(180deg, oklch(1 0 0 / 0.34), oklch(1 0 0 / 0.16));
+  -webkit-backdrop-filter: blur(26px) saturate(185%); backdrop-filter: blur(26px) saturate(185%);
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.55), inset 0 1px 0 oklch(1 0 0 / 0.85), inset 0 -1px 0 oklch(1 0 0 / 0.25),
+    0 0 0 0.5px oklch(0.2 0 0 / 0.12), 0 24px 60px -24px oklch(0.2 0.01 260 / 0.228);
+  transition: background 0.5s var(--l-ease), box-shadow 0.5s var(--l-ease); }
+.ql-nav-core { border-radius: 999px; border: 1px solid oklch(0.2 0 0 / 0.09); background: oklch(1 0 0 / 0.38); transition: border-color 0.5s var(--l-ease), background 0.5s var(--l-ease); }
+/* Dark (night theme, or over the black hero): the dock's smoked glass. */
+html.ql-night .ql-nav-shell, .ql .ql-nav-shell.ql-nav-dark { background: linear-gradient(180deg, oklch(0.26 0.004 286 / 0.5), oklch(0.2 0.004 286 / 0.42));
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.08), inset 0 1px 0 oklch(1 0 0 / 0.1), 0 0 0 0.5px oklch(0 0 0 / 0.7), 0 24px 60px -24px oklch(0 0 0 / 0.8); }
+html.ql-night .ql-nav-core, .ql .ql-nav-dark .ql-nav-core { border-color: oklch(1 0 0 / 0.1); background: oklch(1 0 0 / 0.03); }
+.ql .ql-nav-shell.ql-nav-dark { --l-ink: #fff; --l-mute: rgb(255 255 255 / 0.72); color: #fff; }
 .ql .ql-nav-dark .ql-nl:hover, .ql .ql-nav-dark .ql-brand:hover { background: rgb(255 255 255 / 0.09); color: #fff; }
 .ql-ghost-dark { color: #fff; background: rgb(255 255 255 / 0.1); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.22), 0 10px 24px -14px rgb(0 0 0 / 0.6); }
@@ -215,10 +226,14 @@ body:has(.ql) .theme-toggle { display: none; }
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06), inset 0 1px 0 rgb(255 255 255 / 0.08), 0 40px 80px -40px rgb(0 0 0 / 0.6); }
 .ql-reel::after { content: ""; position: absolute; inset: 0; z-index: 60; border-radius: inherit; pointer-events: none;
   background: linear-gradient(90deg, #000 0%, transparent 18%, transparent 82%, #000 100%); }
-.ql-reel-card { position: absolute; left: 50%; top: 50%; height: 86%; aspect-ratio: 0.92; max-width: 86%; translate: -50% -50%; border-radius: 24px; overflow: hidden;
+.ql-reel-card { position: absolute; left: 50%; top: 50%; height: 86%; aspect-ratio: 0.92; max-width: 86%; translate: -50% -50%; border-radius: 24px; overflow: hidden; container-type: inline-size;
   background: #111; backface-visibility: hidden; box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.8), inset 0 0 0 1px rgb(255 255 255 / 0.08); }
 .ql-reel-card img { filter: saturate(0.9) contrast(1.05); }
-.ql-reel-scrim { background: linear-gradient(180deg, rgb(0 0 0 / 0.28) 0%, rgb(0 0 0 / 0) 32%, rgb(0 0 0 / 0.12) 55%, rgb(0 0 0 / 0.72) 100%); }
+.ql-reel-scrim { background: linear-gradient(180deg, rgb(0 0 0 / 0.18) 0%, rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0) 52%, rgb(0 0 0 / 0.66) 100%); }
+/* Card copy scales with the card (cqw), not the viewport: one scale across all three levels. */
+.ql-reel-words { padding: 0 9cqw 8cqw; }
+.ql-reel-title { font-size: clamp(17px, 6.4cqw, 26px); font-weight: 600; line-height: 1.15; letter-spacing: -0.022em; text-wrap: balance; }
+.ql-reel-was { margin-top: 0.5em; font-size: clamp(13px, 3.7cqw, 15px); line-height: 1.4; color: rgb(255 255 255 / 0.72); text-wrap: balance; }
 
 /* ---------- Five tabs or one: bezelled gradient cards with a coloured halo ---------- */
 .ql-tab { position: absolute; width: min(340px, 82vw); aspect-ratio: 1.78; padding: 6px; border-radius: 32px; background: #fff; color: #fff;
@@ -324,11 +339,16 @@ html.ql-night .ql-tab { background: #e9ece9; box-shadow: 0 0 0 1px rgb(255 255 2
 @keyframes ql-click { from { transform: scale(0.3) rotate(0deg); opacity: 1; } to { transform: scale(1.7) rotate(45deg); opacity: 0; } }
 
 /* ---------- Words laid into a picture: faint base, overlay, soft-light gloss ---------- */
-.ql-cine { position: relative; display: grid; }
-.ql-cine > span { grid-area: 1 / 1; }
-.ql-cine-base { color: rgb(255 255 255 / 0.3); }
-.ql-cine-blend { color: rgb(255 255 255 / 0.75); mix-blend-mode: overlay; }
-.ql-cine-gloss { background: linear-gradient(175deg, rgb(255 255 255 / 0.8) 0%, rgb(255 255 255 / 0.1) 58%, rgb(255 255 255 / 0.4) 100%);
+/* Big figure: sized to fit the card from its character count, one line, medium weight so it reads as
+   a display figure against the semibold title. Layers: a faint plain base for legibility, an overlay
+   pass that lets the photo's texture show through, and a soft-light gloss. */
+.ql-cine { position: absolute; inset-inline: 0; top: 13%; display: grid; justify-items: center; margin: 0; pointer-events: none;
+  font-size: min(31cqw, calc(158cqw / var(--len, 6))); font-weight: 500; line-height: 0.9; letter-spacing: -0.055em;
+  white-space: nowrap; font-feature-settings: "tnum", "ss01"; }
+.ql-cine > span { grid-area: 1 / 1; padding-inline: 0.06em; }
+.ql-cine-base { color: rgb(255 255 255 / 0.16); }
+.ql-cine-blend { color: #fff; mix-blend-mode: overlay; }
+.ql-cine-gloss { background: linear-gradient(180deg, rgb(255 255 255 / 0.9) 0%, rgb(255 255 255 / 0.15) 70%);
   -webkit-background-clip: text; background-clip: text; color: transparent; mix-blend-mode: soft-light; }
 /* ---------- Footer: torn paper over the field ---------- */
 .ql-paper { background: var(--l-foot); }

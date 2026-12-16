@@ -39,7 +39,9 @@ export function Nav({ overHero = false }: { overHero?: boolean }) {
   return (
     <motion.header initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE, delay: overHero ? 1.2 : 0.2 }}
       style={{ top }} className="fixed inset-x-0 z-50 px-3">
-      <nav aria-label="Main" className={`ql-glass ql-grain mx-auto flex h-[60px] max-w-[1100px] items-center gap-1 rounded-full px-2 ${dark ? "ql-nav-dark" : ""}`}>
+      {/* Two concentric rims, like the dashboard's side menu: the dock's glass outside, a hairline pill inside. */}
+      <nav aria-label="Main" className={`ql-nav-shell mx-auto max-w-[1100px] ${dark ? "ql-nav-dark" : ""}`}>
+       <div className="ql-nav-core flex h-[56px] items-center gap-1 px-1.5">
         <Link href="/landing" aria-label="Quicklee home" className="ql-brand mr-auto"><Brand size={28} tone={dark ? "dark" : "light"} /></Link>
         <ul className="hidden items-center md:flex">
           {LINKS.map(([label, href]) => (
@@ -49,6 +51,7 @@ export function Nav({ overHero = false }: { overHero?: boolean }) {
         <Link href="/login" className="ql-nl hidden h-10 items-center rounded-full px-3.5 text-[14px] font-medium transition-colors hover:bg-black/[0.04] night:hover:bg-white/[0.06] sm:flex">Sign in</Link>
         <ThemeButton />
         <CtaButton small>Start free</CtaButton>
+       </div>
       </nav>
     </motion.header>
   );
