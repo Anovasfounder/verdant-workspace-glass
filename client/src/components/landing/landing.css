@@ -156,47 +156,57 @@ body:has(.ql) .theme-toggle { display: none; }
  * On tall screens the box turns 90° so the beam pours down into Lee. */
 .ql-hero { container-type: size; background: #040406; }
 .ql-beam-frame { position: absolute; left: 50%; top: 50%; width: 100cqw; height: 100cqh; transform: translate(-50%, -50%); pointer-events: none; }
-.ql-beam-pull, .ql-beam-in { position: absolute; inset: 0; transform-origin: 81.4% 52%; }
+.ql-beam-wave, .ql-beam-in { position: absolute; inset: 0; transform-origin: 81.4% 44.4%; }
 .ql-beam-in { animation: ql-beam-in 2s var(--l-ease) 0.15s both; }
+/* The wave: the wide end flexes slowly about Lee's point, and a band of light runs along the beam. */
+.ql-beam-wave { animation: ql-wave 7s ease-in-out 2.2s infinite alternate; will-change: transform; }
+@keyframes ql-wave { 0% { transform: none; } 50% { transform: scaleY(1.05) skewY(-1.6deg); } 100% { transform: scaleY(0.97) skewY(1.4deg); } }
 .ql-beam { position: absolute; inset: 0; overflow: hidden; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   background: linear-gradient(90deg, #3fd2e4 0%, #25bbd3 26%, #13a08a 46%, #0a1424 60%, #1b1552 72%, #c9c2ff 80%, #fff 81.5%); }
 .ql-beam > i { position: absolute; display: block; }
 .ql-beam-a { inset: -10%; will-change: transform; animation: ql-flow-a 16s ease-in-out infinite alternate;
   background:
-    radial-gradient(26% 30% at 24% 26%, rgb(200 250 255 / 0.9), transparent 70%),
-    radial-gradient(14% 20% at 14% 60%, rgb(16 40 190 / 0.95), transparent 72%),
-    radial-gradient(22% 24% at 32% 76%, rgb(40 215 200 / 0.8), transparent 70%),
-    radial-gradient(18% 26% at 45% 50%, rgb(52 212 98 / 0.95), transparent 70%),
-    radial-gradient(16% 16% at 36% 22%, rgb(90 230 245 / 0.7), transparent 70%); }
+    radial-gradient(26% 30% at 24% 22%, rgb(200 250 255 / 0.9), transparent 70%),
+    radial-gradient(14% 20% at 14% 52%, rgb(16 40 190 / 0.95), transparent 72%),
+    radial-gradient(22% 24% at 32% 68%, rgb(40 215 200 / 0.8), transparent 70%),
+    radial-gradient(18% 26% at 45% 44%, rgb(52 212 98 / 0.95), transparent 70%),
+    radial-gradient(16% 16% at 36% 18%, rgb(90 230 245 / 0.7), transparent 70%); }
 .ql-beam-b { inset: -6%; will-change: transform; animation: ql-flow-b 10s ease-in-out infinite alternate;
   background:
-    radial-gradient(12% 14% at 57% 70%, rgb(255 90 40 / 0.6), transparent 70%),
-    radial-gradient(10% 12% at 66% 36%, rgb(80 60 255 / 0.55), transparent 70%),
-    radial-gradient(14% 18% at 48% 36%, rgb(20 120 255 / 0.35), transparent 70%); }
+    radial-gradient(12% 14% at 57% 60%, rgb(255 90 40 / 0.6), transparent 70%),
+    radial-gradient(10% 12% at 66% 30%, rgb(80 60 255 / 0.55), transparent 70%),
+    radial-gradient(14% 18% at 48% 30%, rgb(20 120 255 / 0.35), transparent 70%); }
 .ql-beam-n { inset: 0;
   background:
-    radial-gradient(5% 4.5% at 81.6% 52%, #fff 0%, rgb(255 255 255 / 0.75) 40%, transparent 100%),
-    radial-gradient(10% 7% at 77% 51%, rgb(225 215 255 / 0.85), transparent 70%),
-    radial-gradient(12% 9% at 71% 45%, rgb(110 80 255 / 0.95), transparent 70%),
-    radial-gradient(9% 8% at 73% 58%, rgb(60 90 255 / 0.8), transparent 70%),
-    radial-gradient(15% 15% at 61% 64%, rgb(255 60 30 / 0.95), transparent 70%),
-    radial-gradient(11% 11% at 66% 56%, rgb(255 140 40 / 0.85), transparent 72%),
-    radial-gradient(12% 12% at 60% 40%, rgb(4 6 14 / 0.9), transparent 72%); }
+    radial-gradient(5% 4.5% at 81.6% 44.4%, #fff 0%, rgb(255 255 255 / 0.75) 40%, transparent 100%),
+    radial-gradient(10% 7% at 77% 43.5%, rgb(225 215 255 / 0.85), transparent 70%),
+    radial-gradient(12% 9% at 71% 38%, rgb(110 80 255 / 0.95), transparent 70%),
+    radial-gradient(9% 8% at 73% 50%, rgb(60 90 255 / 0.8), transparent 70%),
+    radial-gradient(15% 15% at 61% 56%, rgb(255 60 30 / 0.95), transparent 70%),
+    radial-gradient(11% 11% at 66% 48%, rgb(255 140 40 / 0.85), transparent 72%),
+    radial-gradient(12% 12% at 60% 33%, rgb(4 6 14 / 0.9), transparent 72%); }
+.ql-beam-w { top: 0; bottom: 0; left: 0; width: 34%; will-change: transform; animation: ql-sweep 6.5s cubic-bezier(0.45, 0, 0.55, 1) 2.4s infinite;
+  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.16) 45%, rgb(255 255 255 / 0.26) 50%, rgb(255 255 255 / 0.16) 55%, transparent 100%); opacity: 0; }
+@keyframes ql-sweep { 0% { transform: translate3d(-100%, 0, 0); opacity: 0; } 15% { opacity: 1; } 75% { opacity: 1; } 100% { transform: translate3d(260%, 0, 0); opacity: 0; } }
 .ql-beam-rim { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; mix-blend-mode: screen; }
 @keyframes ql-beam-in { from { transform: scale(0.04, 0.3); opacity: 0; } 25% { opacity: 1; } to { transform: none; opacity: 1; } }
 @keyframes ql-flow-a { from { transform: translate3d(-4%, -3%, 0) scale(1.02); } to { transform: translate3d(4%, 3%, 0) scale(1.1); } }
 @keyframes ql-flow-b { from { transform: translate3d(2%, 2%, 0) rotate(-3deg); } to { transform: translate3d(-3%, -2%, 0) rotate(3deg); } }
 .ql-hero-grain { background-image: var(--l-noise); background-size: 150px 150px; opacity: 0.42; mix-blend-mode: overlay; pointer-events: none; }
-/* A soft dark pool under the words, and the corners falling off to black. */
-.ql-hero-shade { pointer-events: none; background: radial-gradient(34% 30% at 40% 50%, rgb(3 8 16 / 0.34), transparent 72%), radial-gradient(130% 100% at 45% 50%, transparent 58%, rgb(0 0 0 / 0.5) 100%); }
-.ql-hero-lee { position: absolute; z-index: 2; left: calc(81.4% + 12px); top: 52%; transform: translateY(-50%); }
-.ql-hero-copy { position: relative; z-index: 3; display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; padding: 0 24px 4vh; text-align: center; }
-@media (min-width: 1024px) { .ql-hero-copy { padding-right: 22%; } }
+.ql-hero-shade { pointer-events: none; background: radial-gradient(30% 26% at 24% 44%, rgb(3 8 16 / 0.3), transparent 72%), radial-gradient(130% 100% at 45% 50%, transparent 58%, rgb(0 0 0 / 0.5) 100%); }
+.ql-hero-lee { position: absolute; z-index: 2; left: calc(81.4% + 12px); top: 44.4%; transform: translateY(-50%); }
+/* Words inside the beam's wide end; buttons below it on the black, on the same left edge. */
+.ql-hero-copy { position: absolute; z-index: 3; left: max(6%, 32px); top: 44.4%; width: min(44%, 600px); transform: translateY(-50%); }
+.ql-hero-cta { position: absolute; z-index: 3; left: max(6%, 32px); bottom: clamp(28px, 6vh, 64px); }
 @media (max-aspect-ratio: 4/5) {
-  .ql-beam-frame { width: 100cqh; height: 100cqw; transform: translate(-50%, -50%) rotate(90deg); }
-  .ql-hero-lee { left: 48%; top: calc(81.4% + 10px); transform: translateX(-50%); }
-  .ql-hero-copy { justify-content: flex-start; padding: 17svh 20px 0; }
-  .ql-hero-shade { background: radial-gradient(70% 30% at 50% 32%, rgb(3 8 16 / 0.36), transparent 72%), radial-gradient(120% 100% at 50% 40%, transparent 58%, rgb(0 0 0 / 0.5) 100%); }
+  /* Tall screens: the beam turns to pour down, is shortened to 74% of the height, and is
+     shifted so its wide end centres on the screen; Lee and the buttons sit below it. */
+  .ql-beam-frame { top: 37cqh; width: 74cqh; height: 100cqw; transform: translateX(-5.6cqw) translate(-50%, -50%) rotate(90deg); }
+  .ql-hero-lee { left: 50%; top: calc(60.2% + 8px); transform: translateX(-50%); }
+  .ql-hero-copy { left: 20px; right: 20px; width: auto; top: 13svh; transform: none; text-align: center; }
+  .ql-hero-copy p { margin-inline: auto; }
+  .ql-hero-cta { left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 104px); display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .ql-hero-shade { background: radial-gradient(70% 26% at 50% 24%, rgb(3 8 16 / 0.32), transparent 72%), radial-gradient(120% 100% at 50% 40%, transparent 58%, rgb(0 0 0 / 0.5) 100%); }
 }
 
 /* ---------- Time back: a coverflow packed in one dark frame ---------- */
@@ -290,7 +300,7 @@ html.ql-night .ql-tab { background: #e9ece9; box-shadow: 0 0 0 1px rgb(255 255 2
 
 @media (prefers-reduced-motion: reduce) {
   .ql-cta, .ql-cta::before { transition: none; }
-  .ql-beam-in, .ql-beam-a, .ql-beam-b, .ql-scan-row, .ql-lens, .ql-lens-read, .ql-spin { animation: none; }
+  .ql-beam-in, .ql-beam-wave, .ql-beam-w, .ql-beam-a, .ql-beam-b, .ql-scan-row, .ql-lens, .ql-lens-read, .ql-spin { animation: none; }
 }
 
 /* GlossLine icons: light rendering on the light page even when the app theme is dark; dark inside .ql-dk. */

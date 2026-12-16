@@ -60,7 +60,7 @@ export function Nav({ overHero = false }: { overHero?: boolean }) {
  * edged with a thin light rim and covered in grain. On tall screens the whole box turns 90°, so
  * the beam pours down into Lee instead of across.
  */
-const BEAM = "M-60 -80C240 -70 430 10 560 130C700 260 790 340 930 405C1030 448 1110 462 1172 468C1110 474 1030 492 930 535C790 600 700 650 600 770C480 910 250 980 -60 980Z";
+const BEAM = "M-60 40C240 50 430 120 560 200C700 290 790 345 930 380C1030 395 1110 399 1172 400C1110 401 1030 410 930 430C790 465 700 520 600 600C470 670 250 705 -60 705Z";
 const MASK = `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='none'><filter id='f' x='-5%' y='-5%' width='110%' height='110%'><feGaussianBlur stdDeviation='2.5'/></filter><path d='${BEAM}' fill='#fff' filter='url(#f)'/></svg>`,
 )}")`;
@@ -72,6 +72,7 @@ function Beam() {
         <i className="ql-beam-a" />
         <i className="ql-beam-b" />
         <i className="ql-beam-n" />
+        <i className="ql-beam-w" />
       </div>
       <svg className="ql-beam-rim" viewBox="0 0 1440 900" preserveAspectRatio="none">
         <defs>
@@ -91,18 +92,11 @@ function Beam() {
 }
 
 /**
- * Black frame, the beam pouring out of Lee, one headline over its widest part, two buttons.
- * Sticky: the next sheet slides over it while the beam draws back into Lee.
+ * Black frame, the beam pouring out of Lee and waving gently in place (CSS only; nothing follows
+ * the scroll, so the page stays light). The headline sits inside the beam's wide end; the buttons
+ * sit below it on the black, on the same left edge. Sticky: the next sheet slides over it.
  */
 export function Hero() {
-  const [vh, setVh] = useState(900);
-  useEffect(() => { const f = () => setVh(window.innerHeight); f(); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
-  const { scrollY } = useScroll();
-  const scale = useTransform(scrollY, [0, vh], [1, 0.94]);
-  const pull = useTransform(scrollY, [0, vh * 0.9], [1, 0.25]);
-  const lift = useTransform(scrollY, [0, vh], [0, -60]);
-  const fade = useTransform(scrollY, [0, vh * 0.6], [1, 0]);
-
   // Lee waves once the beam has reached full length, then settles.
   const [mood, setMood] = useState<LeeMood>("idle");
   useEffect(() => {
@@ -112,36 +106,36 @@ export function Hero() {
   }, []);
 
   return (
-    <motion.section aria-labelledby="hero-title" style={{ scale }} className="sticky top-0 z-0 h-[100svh] min-h-[640px] origin-top p-2.5 sm:p-3">
+    <section aria-labelledby="hero-title" className="sticky top-0 z-0 h-[100svh] min-h-[640px] p-2.5 sm:p-3">
       <div className="ql-hero relative h-full overflow-hidden rounded-[30px] sm:rounded-[40px]">
         <div aria-hidden className="ql-beam-frame">
-          <motion.div style={{ scaleX: pull }} className="ql-beam-pull">
+          <div className="ql-beam-wave">
             <div className="ql-beam-in"><Beam /></div>
-          </motion.div>
+          </div>
         </div>
         <div aria-hidden className="ql-hero-grain absolute inset-0" />
         <div aria-hidden className="ql-hero-shade absolute inset-0" />
         <div className="ql-hero-lee"><Lee mood={mood} size={56} label="Lee, the Quicklee squirrel" /></div>
 
-        <motion.div style={{ y: lift, opacity: fade }} className="ql-hero-copy">
-          <motion.h1 id="hero-title" initial={{ opacity: 0, y: 18, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 1.1, ease: EASE, delay: 0.9 }}
-            className="ql-display max-w-[13ch] text-white [text-shadow:0_2px_40px_rgb(0_0_0/0.25)]">
-            Run every client. <span className="text-white/65">Get paid in full.</span>
+        <div className="ql-hero-copy">
+          <motion.h1 id="hero-title" initial={{ opacity: 0, y: 14, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 1.1, ease: EASE, delay: 0.9 }}
+            className="text-[clamp(34px,4.3vw,66px)] font-semibold leading-[1] tracking-[-0.045em] text-white [text-shadow:0_2px_30px_rgb(0_0_0/0.22)] [text-wrap:balance]">
+            Run every client. <span className="text-white/70">Get paid in full.</span>
           </motion.h1>
-          <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 1.1 }}
-            className="ql-lead mt-5 max-w-[34ch] !text-white/80 sm:mt-6">
+          <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 1.1 }}
+            className="mt-4 max-w-[34ch] text-[clamp(15px,1.15vw,18px)] leading-[1.5] text-white/85">
             Leads, projects, a client portal, GST documents and payments. One workspace.
           </motion.p>
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 1.25 }}
-            className="mt-8 flex w-full flex-col items-center justify-center gap-3 sm:mt-9 sm:w-auto sm:flex-row">
+        </div>
+
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 1.3 }} className="ql-hero-cta">
+          <div className="flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
             <CtaButton className="w-full max-w-[280px] justify-between sm:w-auto">Start free</CtaButton>
             <a href="#pricing" className="ql-ghost ql-ghost-dark ql-grain w-full max-w-[280px] sm:w-auto">See pricing</a>
-          </motion.div>
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.9, ease: EASE, delay: 1.45 }} className="mt-5 text-[13px] font-medium text-white/60">
-            Free for your first 3 clients · No card needed
-          </motion.p>
+          </div>
+          <p className="mt-4 text-[13px] font-medium text-white/55">Free for your first 3 clients · No card needed</p>
         </motion.div>
       </div>
-    </motion.section>
+    </section>
   );
 }
