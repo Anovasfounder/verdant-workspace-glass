@@ -2,7 +2,7 @@
 
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { SectionHead } from "./kit";
 
 /*
@@ -37,13 +37,13 @@ function Card({ c, i, p }: { c: (typeof CARDS)[number]; i: number; p: MotionValu
     <motion.article style={{ x, rotateY, scale, zIndex }} className="ql-reel-card">
       <img src={c.img} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
       <div aria-hidden className="ql-reel-scrim absolute inset-0" />
-      {/* The figure is laid into the photo: a faint base, an overlay layer and a soft-light gloss. */}
-      <p aria-hidden className="ql-cine absolute inset-x-0 top-[34%] -translate-y-1/2 text-center text-[clamp(62px,8.4vw,124px)] font-semibold leading-none tracking-[-0.06em] text-white">
+      {/* The figure is laid into the photo: the <p> stays free of transforms/opacity so its layers blend with the image. */}
+      <p aria-hidden className="ql-cine" style={{ "--len": c.big.length } as CSSProperties}>
         <span className="ql-cine-base">{c.big}</span><span className="ql-cine-blend">{c.big}</span><span className="ql-cine-gloss">{c.big}</span>
       </p>
-      <motion.div style={{ opacity: words }} className="absolute inset-x-0 bottom-0 p-5 text-center text-white sm:p-6">
-        <h3 className="text-[clamp(19px,1.7vw,23px)] font-semibold leading-tight tracking-[-0.025em]"><span className="sr-only">{c.big}: </span>{c.title}</h3>
-        <p className="mt-1.5 text-[14px] leading-snug text-white/70">{c.was}</p>
+      <motion.div style={{ opacity: words }} className="ql-reel-words absolute inset-x-0 bottom-0 text-center text-white">
+        <h3 className="ql-reel-title"><span className="sr-only">{c.big}: </span>{c.title}</h3>
+        <p className="ql-reel-was">{c.was}</p>
       </motion.div>
       <motion.div aria-hidden style={{ opacity: shade }} className="absolute inset-0 bg-black" />
     </motion.article>
