@@ -5,7 +5,7 @@ import { SITE_URL, siteLocked } from "@/lib/site";
 export default function sitemap(): MetadataRoute.Sitemap {
   if (siteLocked) return [];
   return [
-    { url: `${SITE_URL}/landing`, changeFrequency: "weekly", priority: 1 },
+    { url: `${SITE_URL}/`, changeFrequency: "weekly", priority: 1 },
     { url: `${SITE_URL}/pricing`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE_URL}/privacy`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${SITE_URL}/refunds`, changeFrequency: "yearly", priority: 0.3 },

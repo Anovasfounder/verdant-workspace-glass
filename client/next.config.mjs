@@ -2,13 +2,17 @@ const sheetRoutes = ["leads", "chats", "clients", "money", "tools", "client/docu
 
 export default {
   async redirects() {
-    return sheetRoutes.map((route) => {
+    const moved = [
+      { source: "/landing", destination: "/", permanent: true },
+      { source: "/waitlist", destination: "/signup", permanent: true },
+    ];
+    return [...moved, ...sheetRoutes.map((route) => {
       const [first, second] = route.split("/");
       return {
         source: `/${route}`,
         destination: `${second ? "/client" : "/"}?sheet=${second ?? first}`,
         permanent: false,
       };
-    });
+    })];
   },
 };

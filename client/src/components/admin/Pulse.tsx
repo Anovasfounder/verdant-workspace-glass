@@ -22,7 +22,7 @@ export const PulseBody = memo(function PulseBody() {
   const s = useSession();
   const { open } = useSheet();
   const { overview, tickets } = useFounder();
-  const { workspaces, weeks, recent, waitlist } = overview;
+  const { workspaces, weeks, recent } = overview;
   const waiting = tickets.filter((t) => t.status === "open").map((t) => ({ t, due: replyDue(t).left })).sort((a, b) => a.due - b.due);
   const active = workspaces.filter((w) => w.activeDays > 0).length;
   const week = weeks.at(-1)!;
@@ -73,15 +73,9 @@ export const PulseBody = memo(function PulseBody() {
 
         <section className="flex flex-col gap-g">
           <SecLabel no="03" title="Trend" action="Growth" onAction={() => open("growth")} />
-          <div className="gap-g grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12">
-            <Card i={3} className="lg:col-span-7" title="Client money recorded per week" sub={`${week.paid} payment${week.paid === 1 ? "" : "s"} this week · last 12 weeks`}>
-              <Columns data={weeks.map((w) => w.value)} labels={labels} format={inrFull} axisFormat={(n) => inrShort(n, 1)} label="Payments freelancers recorded from their clients per week" sub={(i) => `${weeks[i]!.paid} payments`} />
-            </Card>
-            <Card i={4} className="lg:col-span-5" title="Waitlist" sub={`${waitlist.week} joined in the last 7 days`}>
-              <p className="t-num font-semibold tracking-[-0.03em]">{waitlist.total.toLocaleString("en-IN")}</p>
-              <p className="type-subhead mt-1 text-muted-foreground">people waiting</p>
-            </Card>
-          </div>
+          <Card i={3} title="Client money recorded per week" sub={`${week.paid} payment${week.paid === 1 ? "" : "s"} this week · last 12 weeks`}>
+            <Columns data={weeks.map((w) => w.value)} labels={labels} format={inrFull} axisFormat={(n) => inrShort(n, 1)} label="Payments freelancers recorded from their clients per week" sub={(i) => `${weeks[i]!.paid} payments`} />
+          </Card>
         </section>
       </div>
     </>

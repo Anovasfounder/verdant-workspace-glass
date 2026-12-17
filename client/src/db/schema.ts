@@ -263,15 +263,14 @@ export const memberInvites = pgTable("member_invites", {
 ]);
 
 /**
- * Pre-launch waitlist (/waitlist). Not workspace data: the app never reads or writes this
- * table directly. Visitors join through app.join_waitlist (drizzle/0005_waitlist_security.sql),
- * which also returns their place in line; RLS is on with no policies, so app_user sees nothing.
+ * Pre-launch waitlist, now closed: nothing in the app joins or reads it any more. The table stays
+ * only because it holds the emails people left; drop it with a migration once they aren't needed.
  */
 export const waitlist = pgTable("waitlist", {
   id: uuid("id").primaryKey().defaultRandom(),
   email: text("email").notNull(),
   kind: text("kind").notNull().default("freelancer"),
-  /** This person's own invite code, shared as /waitlist?ref=<code>. */
+  /** This person's own invite code. */
   code: text("code").notNull(),
   /** The code of whoever invited them, if any. */
   referredBy: text("referred_by"),

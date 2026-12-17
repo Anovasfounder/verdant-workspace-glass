@@ -18,9 +18,9 @@ const TEAR = (() => {
 })();
 
 const COLS = [
-  { title: "Product", links: [["Features", "/landing#tabs"], ["Time back", "/landing#hours"], ["Watch it work", "/landing#watch"], ["Lee", "/landing#lee"], ["Pricing", "/pricing"]] },
-  { title: "Get started", links: [["Start free", "/signup"], ["Sign in", "/login"], ["Live demo", "/demo"], ["Waitlist", "/waitlist"]] },
-  { title: "Legal", links: [["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refunds"], ["Contact", "/contact"], ["Security", "/landing#security"], ["FAQ", "/landing#faq"]] },
+  { title: "Product", links: [["Features", "/#tabs"], ["Time back", "/#hours"], ["Watch it work", "/#watch"], ["Lee", "/#lee"], ["Pricing", "/pricing"]] },
+  { title: "Get started", links: [["Start free", "/signup"], ["Sign in", "/login"], ["Live demo", "/demo"]] },
+  { title: "Legal", links: [["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refunds"], ["Contact", "/contact"], ["Security", "/#security"], ["FAQ", "/#faq"]] },
 ] as const;
 
 export function Footer({ cta = true }: { cta?: boolean }) {
@@ -50,7 +50,7 @@ export function Footer({ cta = true }: { cta?: boolean }) {
         <div className="ql-wrap relative flex min-h-[clamp(440px,42vw,600px)] flex-col justify-end gap-12 pb-7 pt-[clamp(140px,16vw,240px)] text-white">
           <div className="flex flex-col justify-between gap-10 md:flex-row md:items-end">
             <div className="max-w-[32ch]">
-              <Link href="/landing" aria-label="Quicklee home" className="inline-block [filter:drop-shadow(0_2px_14px_rgb(0_0_0/0.3))]">
+              <Link href="/" aria-label="Quicklee home" className="inline-block [filter:drop-shadow(0_2px_14px_rgb(0_0_0/0.3))]">
                 <Wordmark height={34} className="ql-word-belly" />
               </Link>
               <p className="mt-3 text-[14px] leading-snug text-white/85 [text-shadow:0_1px_12px_rgb(0_0_0/0.3)]">Run every client, from the first hello to the final payment.</p>

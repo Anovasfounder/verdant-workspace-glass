@@ -8,7 +8,7 @@ import { Card, Kpi } from "./Kit";
 
 export function GrowthPage() {
   const { overview } = useFounder();
-  const { workspaces, weeks, waitlist } = overview;
+  const { workspaces, weeks } = overview;
   const steps = funnel(workspaces);
   const rates = stepRates(steps);
   const agencies = workspaces.filter((w) => workspaceKind(w) === "agency").length;
@@ -19,11 +19,10 @@ export function GrowthPage() {
     <div>
       <SectionHead eyebrow="Growth" title="Who comes, who stays" sub="Sign-ups and how far each workspace gets" />
 
-      <div className="gap-g grid grid-cols-2 xl:grid-cols-4">
+      <div className="gap-g grid grid-cols-[minmax(0,1fr)] md:grid-cols-3">
         <Kpi i={0} label="Sign-ups, 4 weeks" value={month.toLocaleString("en-IN")} note={`${workspaces.length} in total`} />
         <Kpi i={1} label="Sent an invoice" value={share(steps[2]!.value)} note="of all workspaces" />
         <Kpi i={2} label="Agencies" value={share(agencies)} note={`${agencies} with more than one seat`} />
-        <Kpi i={3} label="Waitlist" value={waitlist.total.toLocaleString("en-IN")} note={`${waitlist.week} this week`} />
       </div>
 
       <div className="gap-g mt-[var(--gap)] grid grid-cols-[minmax(0,1fr)] lg:grid-cols-2">

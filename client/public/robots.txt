@@ -13,4 +13,4 @@ Allow: /
 User-agent: *
 Allow: /
 
-Sitemap: https://verdant-workspace-glass.vercel.app/sitemap.xml
+Sitemap: https://www.quicklee.pro/sitemap.xml

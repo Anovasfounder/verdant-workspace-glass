@@ -4,7 +4,7 @@ Read `AGENTS.md` (Next.js rules), `PROJECT_GUIDE.md` (what every page, component
 
 ## How we work
 - The owner gives instructions in chat; implement them, commit, and push to `main`.
-- Every push to `main` deploys to **Vercel** (https://verdant-workspace-glass.vercel.app, project `verdant-workspace-glass`, team `weanovas-7740s-projects`).
+- Every push to `main` deploys to **Vercel** (https://www.quicklee.pro, project `verdant-workspace-glass`, team `weanovas-7740s-projects`).
 - After pushing, check the Vercel deployment reaches READY; if it fails, read the build logs and fix.
 - Never force-push or rewrite pushed history. Keep `main` buildable.
 
@@ -17,6 +17,9 @@ Read `AGENTS.md` (Next.js rules), `PROJECT_GUIDE.md` (what every page, component
 
 ## Coming soon switch
 - `src/lib/site.ts` → `COMING_SOON`. While `true`, the live site (Vercel) shows only the "Coming soon" screen and none of the app is rendered or loaded; `bun run dev` still shows the full app. Set it to `false` and push to go live again.
+
+## What `/` shows
+- Signed out: the landing page (`src/proxy.ts` rewrites `/` to `src/app/home`). Signed in: the workspace. A signed-out deep link such as `/?sheet=leads` still goes to `/login` and back. `/landing` redirects to `/`, `/waitlist` to `/signup`.
 
 ## Sample data
 - Sample records (`src/data/demo`, plus the seeds in `src/lib/sample-data.ts`) show only on `/demo` routes. The real dashboard (`/`, `/client`) always starts empty, ready for the database. Don't seed real routes with samples.

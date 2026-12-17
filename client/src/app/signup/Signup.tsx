@@ -71,7 +71,7 @@ export default function Signup({ googleEnabled, googleAccount }: SignupProps) {
   const titles = [
     googleAccount
       ? ["Finish setting up your account", `Signed in with Google as ${googleAccount.email}.`]
-      : ["Create your account", "Free while we're in early access. No card needed."],
+      : ["Create your account", "Free for your first 3 clients. No card needed."],
     ["How will you use Quicklee?", "This sets up the right workspace. You can switch later."],
     [f.kind === "agency" ? "Set up your agency" : "Set up your studio", "Clients see this name on proposals, invoices and their portal."],
   ] as const;

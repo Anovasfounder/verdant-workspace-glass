@@ -36,7 +36,7 @@ export default function Page() {
         <li><strong>Client portal devices.</strong> When a client opens a portal link, a record of that device and whether you allowed it. We store a hash of the device secret, never the secret itself.</li>
         <li><strong>Connections.</strong> If you connect Google or Zoom, the access tokens they give us, encrypted at rest, used only to create and cancel the meetings you book.</li>
         <li><strong>Plan payments.</strong> If you buy a Quicklee plan: which plan, the amount, the date and Razorpay’s payment ID. You enter card and UPI details with Razorpay; we never see them.</li>
-        <li><strong>Waitlist.</strong> If you join the waitlist, your email address and the details you choose to give.</li>
+        <li><strong>Waitlist.</strong> If you joined our waitlist before launch, the email address you gave. The waitlist is now closed.</li>
         <li><strong>Usage and support.</strong> Which days your workspace is opened, and the support requests and replies you send us.</li>
         <li><strong>Technical data.</strong> IP address and basic request data, used to keep the service secure and to apply rate limits.</li>
       </ul>

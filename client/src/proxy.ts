@@ -14,7 +14,17 @@ export async function proxy(request: NextRequest) {
       for (const { name, value, options } of updates) response.cookies.set(name, value, options);
     },
   });
-  await auth?.auth.getClaims();
+  const claims = (await auth?.auth.getClaims())?.data?.claims;
+  // Signed-out visitors get the landing page at `/`. Links into the workspace (/?sheet=…) still go to sign-in.
+  const { pathname, searchParams } = request.nextUrl;
+  const reading = request.method === "GET" || request.method === "HEAD";
+  if (pathname === "/" && reading && !searchParams.has("sheet") && (!claims || claims.is_anonymous)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/home";
+    const landing = NextResponse.rewrite(url, { request });
+    for (const cookie of response.cookies.getAll()) landing.cookies.set(cookie);
+    response = landing;
+  }
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }

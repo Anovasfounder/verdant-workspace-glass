@@ -9,11 +9,12 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title,
   description,
-  alternates: { canonical: "/landing" },
-  openGraph: { title, description, url: "/landing", siteName: "Quicklee", type: "website", locale: "en_IN", images: [{ url: "/brand/quicklee-icon-app.png", alt: "Quicklee" }] },
+  alternates: { canonical: "/" },
+  openGraph: { title, description, url: "/", siteName: "Quicklee", type: "website", locale: "en_IN", images: [{ url: "/brand/quicklee-icon-app.png", alt: "Quicklee" }] },
   twitter: { card: "summary", title, description, images: ["/brand/quicklee-icon-app.png"] },
 };
 
+/** Served at `/` to anyone signed out (the rewrite is in proxy.ts). Signed-in people can still see it at /home. */
 export default function Page() {
   return <Landing />;
 }

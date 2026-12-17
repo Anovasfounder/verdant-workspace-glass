@@ -13,7 +13,7 @@ import { Tabs } from "./Tabs";
 import "./landing.css";
 
 /*
- * The marketing page (/landing). Each section shows one real thing the product does, drawn the way
+ * The marketing page: `/` for anyone signed out. Each section shows one real thing the product does, drawn the way
  * it works, with one short line of words:
  *   Hero (a chromatic beam pouring out of Lee) · Time back (coverflow of weekly chores) ·
  *   Five tabs or one (tool tabs fold into one Quicklee card) · Watch it work (scripted demo) ·
@@ -37,7 +37,7 @@ export function LandingJsonLd({ faq = true }: { faq?: boolean }) {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",
       name: "Quicklee",
-      url: `${SITE_URL}/landing`,
+      url: `${SITE_URL}/`,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
       description: "Leads, projects, a client portal, GST documents and payments in one workspace for freelancers and studios.",

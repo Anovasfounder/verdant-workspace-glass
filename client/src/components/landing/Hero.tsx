@@ -8,7 +8,7 @@ import { Lee, type LeeMood } from "@/components/brand/Brand";
 import { Brand, CtaButton, EASE } from "./kit";
 import { toggleNight, useNight } from "./theme";
 
-const LINKS = [["Product", "/landing#tabs"], ["Watch it work", "/landing#watch"], ["Lee", "/landing#lee"], ["Pricing", "/pricing"]] as const;
+const LINKS = [["Product", "/#tabs"], ["Watch it work", "/#watch"], ["Lee", "/#lee"], ["Pricing", "/pricing"]] as const;
 
 /** Moon in the light, sun in the dark; the new theme grows out of the button. */
 function ThemeButton() {
@@ -42,7 +42,7 @@ export function Nav({ overHero = false }: { overHero?: boolean }) {
       {/* Two concentric rims, like the dashboard's side menu: the dock's glass outside, a hairline pill inside. */}
       <nav aria-label="Main" className={`ql-nav-shell mx-auto max-w-[1100px] ${dark ? "ql-nav-dark" : ""}`}>
        <div className="ql-nav-core flex h-[56px] items-center gap-1 px-1.5">
-        <Link href="/landing" aria-label="Quicklee home" className="ql-brand mr-auto"><Brand size={28} tone={dark ? "dark" : "light"} /></Link>
+        <Link href="/" aria-label="Quicklee home" className="ql-brand mr-auto"><Brand size={28} tone={dark ? "dark" : "light"} /></Link>
         <ul className="hidden items-center md:flex">
           {LINKS.map(([label, href]) => (
             <li key={href}><a href={href} className="ql-nl flex h-10 items-center rounded-full px-3.5 text-[14px] font-medium text-[var(--l-mute)] transition-colors hover:bg-black/[0.04] hover:text-[var(--l-ink)] night:hover:bg-white/[0.06]">{label}</a></li>

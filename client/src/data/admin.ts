@@ -26,7 +26,6 @@ export interface Overview {
   /** First day activity was counted; null until someone opens the app after the update. */
   measuredSince: string | null;
   workspaces: Workspace[]; weeks: Week[]; recent: Event[];
-  waitlist: { total: number; week: number };
 }
 
 export type TicketStatus = "open" | "waiting" | "resolved";
