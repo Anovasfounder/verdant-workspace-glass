@@ -10,6 +10,7 @@ export const metadata = {
 export default function Page() {
   return (
     <LegalPage
+      page="terms"
       title="Terms of service"
       updated="13 December 2026"
       intro="The short version: your work is yours, use Quicklee fairly, and confirm what Lee drafts before it goes out."

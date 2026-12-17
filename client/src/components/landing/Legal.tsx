@@ -2,30 +2,87 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Footer } from "./Footer";
 import { Nav } from "./Hero";
+import { LegalContents } from "./LegalContents";
 import "./landing.css";
 
+const PAGES = {
+  privacy: ["Privacy", "/privacy", "/landing/green-hills.webp"],
+  terms: ["Terms", "/terms", "/landing/meadow-clouds.webp"],
+} as const;
+export type LegalId = keyof typeof PAGES;
+
 /**
- * The frame for /privacy and /terms: the landing's nav and footer around one readable column,
- * in the same type as everything else. Sections go in as plain h2 / p / ul (styled by .ql-legal).
+ * The frame for /privacy and /terms, laid out like an editorial page: a full-width landscape
+ * (toned to pastel and woven with a fine texture of tiny letters, .ql-legal-art), then the title on
+ * the left and the short version + page switch on the right, a strip that jumps to each section,
+ * and the text in one readable column. Sections go in as plain h2 / p / ul (styled by .ql-legal).
  */
-export function LegalPage({ title, updated, intro, children }: { title: string; updated: string; intro: ReactNode; children: ReactNode }) {
+export function LegalPage({
+  page,
+  title,
+  updated,
+  intro,
+  children,
+}: {
+  page: LegalId;
+  title: string;
+  updated: string;
+  intro: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <main className="ql">
       <Nav />
-      <section className="ql-sheet relative z-[5] bg-[var(--l-sheet)]">
-        <div className="ql-wrap pb-[clamp(72px,9vw,120px)] pt-[clamp(128px,14vw,180px)]">
-          <div className="mx-auto max-w-[720px]">
-            <p className="ql-eyebrow"><i />Legal</p>
-            <h1 className="ql-h2 mt-5">{title}</h1>
-            <p className="mt-3 text-[14px] text-[var(--l-soft)]">Last updated {updated}</p>
-            <p className="ql-lead mt-6">{intro}</p>
-            <nav aria-label="Legal pages" className="mt-8 flex gap-2">
-              {([["Privacy", "/privacy"], ["Terms", "/terms"]] as const).map(([label, href]) => (
-                <Link key={href} href={href} className="ql-ghost ql-ghost-light h-10 px-4 text-[14px]">{label}</Link>
-              ))}
-            </nav>
-            <article className="ql-legal mt-6 border-t border-[var(--l-hair)] pt-2">{children}</article>
-          </div>
+      <section className="ql-sheet relative z-[5] bg-[var(--l-sheet)] pt-[clamp(92px,9vw,108px)]">
+        <figure aria-hidden className="ql-legal-art">
+          <img
+            src={PAGES[page][2]}
+            alt=""
+            decoding="async"
+            fetchPriority="high"
+          />
+        </figure>
+
+        <div className="ql-wrap">
+          <header className="grid gap-8 pb-[clamp(36px,5vw,64px)] pt-[clamp(36px,5vw,60px)] md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:items-start">
+            <h1 className="ql-legal-title">{title}</h1>
+            <div className="md:max-w-[360px] md:justify-self-end">
+              <p className="text-[15px] leading-[1.55] text-[var(--l-mute)]">
+                {intro}
+              </p>
+              <p className="mt-2 text-[13px] text-[var(--l-soft)]">
+                Last updated {updated}
+              </p>
+              <nav aria-label="Legal pages" className="mt-5 flex gap-2">
+                {Object.entries(PAGES).map(([id, [label, href]]) =>
+                  id === page ? (
+                    <span key={id} aria-current="page" className="ql-legal-on">
+                      {label}
+                    </span>
+                  ) : (
+                    <Link
+                      key={id}
+                      href={href}
+                      className="ql-ghost ql-ghost-light !h-10 !px-4 !text-[14px]"
+                    >
+                      {label}
+                    </Link>
+                  ),
+                )}
+              </nav>
+            </div>
+          </header>
+        </div>
+
+        <LegalContents />
+
+        <div className="ql-wrap pb-[clamp(72px,9vw,120px)]">
+          <article
+            id="legal-text"
+            className="ql-legal mx-auto max-w-[720px] pt-2"
+          >
+            {children}
+          </article>
         </div>
       </section>
       <Footer cta={false} />

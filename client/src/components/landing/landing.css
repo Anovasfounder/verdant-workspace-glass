@@ -424,3 +424,28 @@ html.ql-night .ql.ql .gloss-icon > img.gl-light { display: none; }
 html.ql-night .ql.ql .gloss-icon > img.gl-dark { display: block; }
 
 
+
+/* ---------- Legal pages: editorial header ----------
+ * A full-width landscape toned to pastel, with a fine weave of tiny letters laid over it (the
+ * pages are text, so the picture is "printed" in type). Title left, short version right. */
+.ql-legal-art { position: relative; margin: 0; height: clamp(240px, 34vw, 460px); overflow: hidden; background: #e9e4d6; isolation: isolate; }
+.ql-legal-art img { width: 100%; height: 100%; object-fit: cover; filter: saturate(0.62) contrast(0.86) brightness(1.1) sepia(0.18) hue-rotate(-4deg); }
+.ql-legal-art::before, .ql-legal-art::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+/* A warm wash (peach sky, lilac distance), then a dense weave of tiny letters printed over everything. */
+.ql-legal-art::before { mix-blend-mode: soft-light;
+  background: linear-gradient(to bottom, rgb(255 196 150 / 0.75), rgb(190 170 255 / 0.45) 42%, transparent 62%, rgb(255 240 200 / 0.25)); }
+.ql-legal-art::after { mix-blend-mode: overlay; opacity: 0.42; background-size: 46px 7px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='46' height='7'><text x='0' y='5.5' textLength='46' lengthAdjust='spacingAndGlyphs' font-family='Menlo,monospace' font-size='5.4' fill='white'>a§e¶o·s§r¶t</text></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='46' height='7'><text x='0' y='5.5' textLength='46' lengthAdjust='spacingAndGlyphs' font-family='Menlo,monospace' font-size='5.4' fill='black'>§n¶i·e§a¶o·</text></svg>");
+  background-position: 0 0, 3px 3.5px; }
+
+.ql-legal-title { font-size: clamp(44px, 6.4vw, 88px); line-height: 0.98; font-weight: 500; letter-spacing: -0.055em; text-wrap: balance; }
+.ql-legal-on { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 500;
+  color: var(--l-sheet); background: var(--l-ink); }
+.ql-legal-strip { border-block: 1px solid var(--l-hair); background: var(--l-foot); }
+.ql-legal-strip ul { scrollbar-width: none; }
+.ql-legal h2 { scroll-margin-top: 110px; }
+
+html.ql-night .ql-legal-art { background: #1a1d1b; }
+html.ql-night .ql-legal-art img { filter: saturate(0.7) contrast(0.95) brightness(0.62) sepia(0.12); }
+html.ql-night .ql-legal-art::before { opacity: 0.4; }

@@ -13,6 +13,7 @@ export const metadata = {
 export default function Page() {
   return (
     <LegalPage
+      page="privacy"
       title="Privacy policy"
       updated="13 December 2026"
       intro="Quicklee holds your client work, so we keep as little as we can, never sell it, and lock chats so even we can't read them."
