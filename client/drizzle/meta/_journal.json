@@ -169,6 +169,13 @@
       "when": 1797076735494,
       "tag": "0023_billing",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797076735495,
+      "tag": "0024_plan_access",
+      "breakpoints": true
     }
   ]
 }

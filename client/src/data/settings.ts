@@ -80,7 +80,7 @@ export const seedTickets: Ticket[] = [
 ];
 
 export const faqs = [
-  { q: "How do I change or cancel my plan?", a: "Settings → Plan & billing → pick a plan. Upgrades start as soon as you pay. You can move to a smaller plan when the period you've paid for ends; nothing is deleted." },
+  { q: "How do I renew or change my plan?", a: "Settings → Plan & billing → pick a plan. Nothing is charged by itself: you can renew from 10 days before it ends. Upgrades start as soon as you pay. You can move to a smaller plan when the period you've paid for ends; nothing is deleted." },
   { q: "What happens when I disconnect an app?", a: "Automations that use it pause straight away. Meetings already booked keep their links, and you can reconnect any time." },
   { q: "Can my clients see my connections?", a: "No. Clients only see what you share in their portal: projects, documents, payments and messages." },
   { q: "Is my data safe?", a: "Your workspace is private to you and your team. Connections use each app's own sign-in, so we never see your passwords." },

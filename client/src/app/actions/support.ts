@@ -15,7 +15,7 @@ export type SupportThreads = Record<
 export async function mySupport(): Promise<SupportThreads> {
   if (!dbConfigured) return {};
   try {
-    const { userId } = await requireDbActor();
+    const { userId } = await requireDbActor({ evenIfEnded: true });
     const [r] = await asUser(userId, (d) => [
       d.execute(sql`select app.my_support() as data`),
     ]);
@@ -30,7 +30,7 @@ export async function replySupport(
   text: string,
 ): Promise<boolean> {
   try {
-    const { userId } = await requireDbActor();
+    const { userId } = await requireDbActor({ evenIfEnded: true });
     const id = z.string().min(1).max(128).parse(ticket);
     const body = z.string().trim().min(1).max(4000).parse(text);
     await asUser(userId, (d) => [

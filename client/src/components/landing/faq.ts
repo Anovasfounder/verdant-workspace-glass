@@ -8,5 +8,6 @@ export const FAQ = [
   ["What does Lee do on its own?", "Nothing. Lee drafts messages, meetings and documents, and you confirm each one before it happens."],
   ["Can my team use it?", "Yes. Agency plans have 10 to 60 teammates, each with a role and only the sections they need."],
   ["How does yearly billing work?", "Pay for twelve months up front and you're charged for ten. The cards show what that works out to each month."],
+  ["What happens when my plan ends?", "We remind you before it does. If you don't renew, your workspace pauses until you do. Your work is kept, and your clients can still open their portals."],
   ["Can I change plans later?", "Yes, any time. Upgrades start straight away; downgrades start when the period you've paid for ends. Nothing is deleted."],
 ] as const;

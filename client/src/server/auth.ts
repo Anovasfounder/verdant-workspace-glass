@@ -1,5 +1,6 @@
 import "server-only";
 import { serverAuth } from "@/lib/auth-server";
+import { planEnded } from "./plan-access";
 
 export class ActionAuthError extends Error {
   constructor(readonly kind: "unauthorized" | "forbidden") { super(kind); }
@@ -11,8 +12,11 @@ export class ActionAuthError extends Error {
  * project's signing keys (no network call once the keys are cached; with asymmetric
  * keys turned on in Supabase). The workspace is never taken from the browser: the
  * database works it out from this user id (see app.me() in drizzle/0001_security.sql).
+ *
+ * It also refuses a workspace whose paid time has run out. `evenIfEnded` is for the few things
+ * that must still work then: paying, asking for help, joining another team.
  */
-export async function requireDbActor(): Promise<{ userId: string }> {
+export async function requireDbActor({ evenIfEnded = false } = {}): Promise<{ userId: string }> {
   const auth = await serverAuth(true);
   if (!auth) throw new ActionAuthError("unauthorized");
   const { data, error } = await auth.auth.getClaims();
@@ -20,5 +24,6 @@ export async function requireDbActor(): Promise<{ userId: string }> {
   if (error || !claims?.sub || claims.is_anonymous) throw new ActionAuthError("unauthorized");
   // Client-portal logins don't own a workspace; their read-only access comes later.
   if (claims.app_metadata?.["quicklee_client_id"]) throw new ActionAuthError("forbidden");
+  if (!evenIfEnded && (await planEnded(claims.sub))) throw new ActionAuthError("forbidden");
   return { userId: claims.sub };
 }

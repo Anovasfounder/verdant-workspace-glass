@@ -12,7 +12,7 @@ import { checkoutSigned } from "@/server/razorpay";
 export async function billingAction(): Promise<BillingState | null> {
   if (!dbConfigured) return null;
   try {
-    return await billingState((await requireDbActor()).userId);
+    return await billingState((await requireDbActor({ evenIfEnded: true })).userId);
   } catch (e) {
     console.error("billing: load", e);
     return null;
@@ -26,7 +26,7 @@ export interface Checkout { key: string; id: string; amount: number; email: stri
 export async function startPlanAction(data: z.input<typeof pick>): Promise<{ checkout: Checkout } | { error: string }> {
   try {
     const { plan, cycle } = pick.parse(data);
-    const { userId } = await requireDbActor();
+    const { userId } = await requireDbActor({ evenIfEnded: true });
     const s = await billingState(userId);
     if (!s.owner) return { error: "Only the workspace owner can change the plan." };
     if (!s.open) return { error: "Payments aren't open yet." };
@@ -45,7 +45,7 @@ const result = z.strictObject({ id: z.string().regex(/^(sub|order)_[A-Za-z0-9]+$
 export async function confirmPlanAction(data: z.input<typeof result>): Promise<boolean> {
   try {
     const r = result.parse(data);
-    const { userId } = await requireDbActor();
+    const { userId } = await requireDbActor({ evenIfEnded: true });
     if (!checkoutSigned(r.id, r.payment, r.signature)) return false;
     await syncPurchase(r.id);
     return (await billingState(userId)).current?.id === r.id;
@@ -57,7 +57,7 @@ export async function confirmPlanAction(data: z.input<typeof result>): Promise<b
 
 export async function cancelRenewalAction(): Promise<boolean> {
   try {
-    await stopRenewal((await requireDbActor()).userId);
+    await stopRenewal((await requireDbActor({ evenIfEnded: true })).userId);
     return true;
   } catch (e) {
     console.error("billing: cancel", e);

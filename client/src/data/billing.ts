@@ -28,6 +28,10 @@ export interface BillingState {
   test: boolean;
 }
 
+/** What decides whether the workspace is open (app.plan_status). */
+export interface PlanStatus { plan: string; cycle: Cycle; ends: string; ended: boolean; owner: boolean; renews: boolean }
+
+/** How long before the end people are reminded, and can pay for the next period. */
 export const RENEW_DAYS = 10;
 
 /**

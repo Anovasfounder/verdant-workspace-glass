@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { writeRequest } from "@/data/doc-writer";
 import { verifiedUser } from "@/lib/auth-server";
 import { hitAll } from "@/lib/rate-limit";
+import { planEnded } from "@/server/plan-access";
 import { writeDocument } from "@/server/doc-writer";
 import { isQuotaError, leeConfigured } from "@/server/lee";
 
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
   if (!leeConfigured()) return json(503, { error: "not_configured" });
   const user = await verifiedUser().catch(() => null);
   if (!user) return json(401, { error: "unauthorized" });
+  if (await planEnded(user.id)) return json(403, { error: "plan_ended" });
 
   const parsed = writeRequest.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json(400, { error: "bad_request" });

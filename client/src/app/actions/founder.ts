@@ -20,7 +20,7 @@ export async function updateTicket(
   data: z.input<typeof input>,
 ): Promise<boolean> {
   try {
-    const { userId } = await requireDbActor();
+    const { userId } = await requireDbActor({ evenIfEnded: true });
     const t = input.parse(data);
     await asUser(userId, (d) => [
       d.execute(

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Notch } from "@/components/portal/Notch";
 import { Gate } from "@/components/portal/Gate";
+import { PlanEnded } from "@/components/portal/PlanEnded";
 import { requirePortalSession } from "@/lib/auth-server";
 import { withMembership, type PortalSearch } from "@/lib/identity";
 import { siteLocked } from "@/lib/site";
@@ -18,5 +19,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Por
   // Sign-in check and the workspace data load in parallel: one Supabase check, one database round trip.
   const [signedIn, data] = await Promise.all([requirePortalSession("/client", search), portalData()]);
   const session = withMembership(signedIn, data?.me);
+  if (data?.plan?.ended) return <PlanEnded plan={data.plan} />;
   return <Gate key={session.accountId} session={session} data={data}><Suspense><Notch /><ClientOverview /></Suspense></Gate>;
 }

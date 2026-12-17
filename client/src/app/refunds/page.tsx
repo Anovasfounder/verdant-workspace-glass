@@ -10,22 +10,20 @@ export const metadata = {
 export default function Page() {
   return (
     <LegalPage page="refunds" title="Refunds & cancellation" updated="17 December 2026"
-      intro="Stop any time and keep your plan until the period you've paid for ends. If we charged you by mistake, you get it back.">
+      intro="You pay for a set time and nothing is charged by itself. If we charged you by mistake, you get it back.">
       <h2>Cancelling</h2>
       <ul>
-        <li>If your plan renews by itself, the workspace owner can stop it in <strong>Settings → Plan &amp; billing → Turn off renewal</strong>.</li>
-        <li>You keep the plan until the end of the period you’ve paid for, then move to the free Starter plan. Nothing is deleted.</li>
-        <li>A plan that doesn’t renew by itself simply ends on the date shown there.</li>
+        <li>Each payment covers a month or a year, until the date shown in <strong>Settings → Plan &amp; billing</strong>. Nothing is charged by itself, so there is nothing to cancel: just don’t renew.</li>
+        <li>When the time ends, your workspace pauses until you renew. Nothing is deleted.</li>
       </ul>
 
       <h2>When we refund</h2>
       <ul>
         <li>You were charged twice for the same period.</li>
         <li>You paid and the plan never switched on, and we couldn’t fix it.</li>
-        <li>You were charged after turning renewal off.</li>
         <li>The law requires it.</li>
       </ul>
-      <p>Otherwise we don’t refund a period that has already started, including unused days when you upgrade or stop early.</p>
+      <p>Otherwise we don’t refund a period that has already started, including unused days when you upgrade or stop using it early.</p>
 
       <h2>How to ask</h2>
       <p>

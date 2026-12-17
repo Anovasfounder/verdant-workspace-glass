@@ -62,8 +62,9 @@ export default function Page() {
       <ul>
         <li>The Starter plan is free, with the limits shown on the <Link href="/pricing">pricing</Link> page.</li>
         <li>Paid plans are for a month or a year, in Indian rupees, paid through Razorpay. {GST_NOTE}.</li>
-        <li>Before you pay we show whether the plan renews by itself. If it does, it renews until you turn renewal off; if not, it ends on the date shown.</li>
-        <li>Cancel any time; your plan runs to the end of the period you’ve paid for. We don’t refund partial periods unless the law requires it. See <Link href="/refunds">refunds &amp; cancellation</Link>.</li>
+        <li>Each payment gives you the plan until the date shown before you pay. Nothing is charged by itself; we remind you to renew.</li>
+        <li>When that time ends, your workspace pauses until you renew. Your work is kept, and your clients can still open their portals.</li>
+        <li>We don’t refund part of a period unless the law requires it. See <Link href="/refunds">refunds &amp; cancellation</Link>.</li>
         <li>We’ll tell you at least 30 days before a price change applies to you.</li>
       </ul>
 

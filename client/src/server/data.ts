@@ -9,6 +9,7 @@ import type { ClientProfile } from "@/data/clients";
 import type { ProjectFull } from "@/data/projects";
 import { newProjectStages, stagesForType } from "@/data/project-stages";
 import type { Member } from "@/data/team";
+import type { PlanStatus } from "@/data/billing";
 import type { clientCreate, clientPatch, memberCreate, memberUpdate, newClientInput, projectCreate, projectPatch, projectTeam } from "./schemas";
 
 // Every query below names its workspace explicitly (`mine`) AND runs under the RLS policies,
@@ -62,7 +63,7 @@ function memberQuery(d: Db) {
  * an invite. Read from the database, never from Supabase metadata.
  */
 export interface Membership { memberId: string; studio: string; owner: boolean }
-export interface WorkspaceData { workspaceId: string; records: import('@/lib/records').Stored[]; projects: ProjectFull[]; clients: ClientProfile[]; members: Member[]; me: Membership | null; /** May open the founder console. */ founder?: boolean }
+export interface WorkspaceData { workspaceId: string; records: import('@/lib/records').Stored[]; projects: ProjectFull[]; clients: ClientProfile[]; members: Member[]; me: Membership | null; /** May open the founder console. */ founder?: boolean; /** The paid plan, if there ever was one. */ plan?: PlanStatus | null }
 
 /** Page load: make sure the workspace exists, then read projects, clients and team. One round trip. */
 export async function loadWorkspace(userId: string, owner: { name: string; email: string; studio: string }): Promise<WorkspaceData> {

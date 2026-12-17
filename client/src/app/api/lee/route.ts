@@ -3,6 +3,7 @@ import { dbConfigured } from "@/db/client";
 import { verifiedUser } from "@/lib/auth-server";
 import { hitAll } from "@/lib/rate-limit";
 import { DEVICE_COOKIE, deviceState } from "@/server/client-access";
+import { planEnded } from "@/server/plan-access";
 import { askLee, isQuotaError, leeConfigured, leeRequest } from "@/server/lee";
 
 // POST /api/lee: one question to Lee. Only for a signed-in person or an approved client device,
@@ -32,6 +33,7 @@ export async function POST(request: Request) {
   if (!leeConfigured()) return json(503, { error: "not_configured" });
   const who = await caller();
   if (!who) return json(401, { error: "unauthorized" });
+  if (who.startsWith("user:") && (await planEnded(who.slice(5)))) return json(403, { error: "plan_ended" });
 
   const parsed = leeRequest.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json(400, { error: "bad_request" });

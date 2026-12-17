@@ -59,8 +59,8 @@ function Price({ p, cycle }: { p: SitePlan; cycle: Cycle }) {
       <p className={`mt-2 flex h-5 items-center gap-2 text-[13px] ${sub}`}>
         {yearly ? <>
           <span className={`rounded-full px-2 py-0.5 text-[12px] font-semibold ${pick ? "bg-[var(--l-spark)] text-[#0b1a12]" : "bg-[var(--l-green)]/12 text-[var(--l-green)]"}`}>Save {inr(p.monthly * 12 - yearlyTotal(p))}</span>
-          {inr(yearlyTotal(p))} billed once a year
-        </> : "Billed monthly, cancel any time"}
+          {inr(yearlyTotal(p))} paid once for the year
+        </> : "Pay month by month, no auto-charge"}
       </p>
     </div>
   );
@@ -159,7 +159,7 @@ function CompareTable({ who, cycle }: { who: Audience; cycle: Cycle }) {
   );
 }
 
-const FACTS = ["Your clients never pay to use it", GST_NOTE, "Change or cancel your plan any time"];
+const FACTS = ["Your clients never pay to use it", GST_NOTE, "Nothing is charged by itself"];
 
 export function PricingPage() {
   const [who, setWho] = useState<Audience>("freelancer");

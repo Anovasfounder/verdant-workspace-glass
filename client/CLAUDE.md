@@ -103,7 +103,9 @@ Read `AGENTS.md` (Next.js rules), `PROJECT_GUIDE.md` (what every page, component
 - `choice()` in `src/data/billing.ts` decides buy / renew / wait, for the screen and the server. Upgrades are full price with no credit and stop the old subscription; smaller plans wait for the period to end.
 - Test keys on the production site work for founders only. Test rows are kept apart (`test` column).
 - `GST_REGISTERED` in `pricing.ts` stays false until Quicklee has a GSTIN; it switches both the charge and the wording.
-- Plan limits are not enforced yet.
+- **Access is for a set time** (owner's choice, 2026-12): every purchase is one payment, worded as "Renew". `RAZORPAY_AUTOPAY` stays off; turning it on also means rewording /terms, /refunds and the pricing page. From 10 days before the end `PlanWatch` reminds and Renew opens; days left are added on. At the end `app.plan_status` says `ended`: pages show `PlanEnded` with no workspace data, and `requireDbActor` refuses every action except those passing `evenIfEnded` (billing, support, founder, accepting an invite). Client portals and the public page stay open. A workspace that never paid is on Starter and never locks.
+- To try the lock with test keys: `update app.billing set ends = now() where test;` in Neon.
+- Plan limits (clients, storage, Lee) are not enforced yet.
 
 ## Current state
 Supabase auth; Neon for projects, clients, team and messages (see above); teammates sign in through invite links. Other sections (money, documents, meetings, settings) still run on browser storage. Next for the client portal: online payment (each freelancer's own Razorpay keys). Use `bun` (lockfile is `bun.lock`); `bun run test` runs the Bun test suite.
