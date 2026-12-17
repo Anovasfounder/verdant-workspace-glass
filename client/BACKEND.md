@@ -6,7 +6,7 @@ The app uses NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY f
 
 ## Access and data
 
-Owners have access to all shared records. Team section defaults and overrides control leads, chats, documents, money and meetings (Clients). Documents includes invoices and receipts. Recording payment with a receipt requires Money and Documents. Personal profiles, support tickets, connection labels and automation preferences belong to individual accounts. Connection labels do not perform OAuth. Subscription changes and external payment processing are outside this storage layer.
+Owners have access to all shared records. Team section defaults and overrides control leads, chats, documents, money and meetings (Clients). Documents includes invoices and receipts. Recording payment with a receipt requires Money and Documents. Personal profiles, support tickets, connection labels and automation preferences belong to individual accounts. Connection labels do not perform OAuth. Quicklee plan purchases live in app.billing (migration 0023_billing; see CLAUDE.md).
 
 For a portal document, choose the recipient explicitly during creation. Drafts and cancelled documents remain private. Approved devices need Documents for agreements, Payments for invoices and receipts, and Messages for chat. Portal signatures record the entered name and server time against an approved device session. The studio confirms payments manually.
 

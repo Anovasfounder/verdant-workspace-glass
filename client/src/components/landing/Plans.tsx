@@ -5,7 +5,7 @@ import { Check, X } from "lucide-react";
 import Link from "next/link";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import {
-  COMPARE, SITE_PLANS, inr, yearlyPerMonth, yearlySavingPct, yearlyTotal,
+  COMPARE, GST_NOTE, SITE_PLANS, inr, yearlyPerMonth, yearlySavingPct, yearlyTotal,
   type Audience, type Cell, type Cycle, type SitePlan,
 } from "@/data/pricing";
 import { CtaButton, EASE, Reveal, SectionHead } from "./kit";
@@ -159,7 +159,7 @@ function CompareTable({ who, cycle }: { who: Audience; cycle: Cycle }) {
   );
 }
 
-const FACTS = ["Your clients never pay to use it", "Prices in rupees, plus 18% GST", "Change or cancel your plan any time"];
+const FACTS = ["Your clients never pay to use it", GST_NOTE, "Change or cancel your plan any time"];
 
 export function PricingPage() {
   const [who, setWho] = useState<Audience>("freelancer");
@@ -200,7 +200,7 @@ export function PricingPage() {
             <Segmented label="Compare plans for" value={who} set={setWho} options={AUDIENCES} wide={140} />
           </div>
           <CompareTable who={who} cycle={cycle} />
-          <p className="mt-6 text-center text-[14px] text-[var(--l-mute)]">Prices in rupees, plus 18% GST. Yearly plans cost ten months.</p>
+          <p className="mt-6 text-center text-[14px] text-[var(--l-mute)]">{GST_NOTE}. Yearly plans cost ten months.</p>
         </div>
       </section>
     </>

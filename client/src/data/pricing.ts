@@ -1,11 +1,18 @@
 /**
  * The plans as sold on the marketing site (/pricing): two audiences, three plans each.
- * Prices are in rupees a month, before 18% GST. Paying for a year up front costs ten months
- * (two months free), shown on the cards as the lower monthly figure it works out to.
- *
- * The in-app billing screen still reads `plans` in data/settings.ts; bring that in line with
- * this list before billing goes live.
+ * Prices are in rupees a month. Paying for a year up front costs ten months (two months free),
+ * shown on the cards as the lower monthly figure it works out to. The in-app Plan & billing screen
+ * and the server's charges (src/server/billing.ts) read this list too.
  */
+
+/**
+ * Is Quicklee itself registered for GST? A business without a GSTIN must not charge GST, so while
+ * this is false the price shown is the whole price. Turn it on once there is a GSTIN: 18% is then
+ * added to every charge and the wording changes with it.
+ */
+export const GST_REGISTERED: boolean = false;
+export const GST_NOTE = GST_REGISTERED ? "Prices in rupees, plus 18% GST" : "Prices in rupees, nothing added on top";
+
 export type Audience = "freelancer" | "agency";
 export type Cycle = "monthly" | "yearly";
 
@@ -24,6 +31,8 @@ export interface SitePlan {
 export const YEAR_MONTHS = 10; // a year paid up front costs this many months
 export const yearlyTotal = (p: SitePlan) => p.monthly * YEAR_MONTHS;
 export const yearlyPerMonth = (p: SitePlan) => Math.round(yearlyTotal(p) / 12);
+/** What Razorpay charges for one period, in paise. */
+export const chargeOf = (p: SitePlan, cycle: Cycle) => Math.round((cycle === "yearly" ? yearlyTotal(p) : p.monthly) * (GST_REGISTERED ? 118 : 100));
 export const yearlySavingPct = Math.round((1 - YEAR_MONTHS / 12) * 100); // 17
 
 export const SITE_PLANS: Record<Audience, SitePlan[]> = {

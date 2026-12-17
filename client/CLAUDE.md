@@ -96,6 +96,15 @@ Read `AGENTS.md` (Next.js rules), `PROJECT_GUIDE.md` (what every page, component
 - **Branding on paper**: `useDocBrand` (`lib/doc-brand.ts`) takes the workspace logo (portal: from the client view) and derives the accent colour from it (`data/accent.ts`).
 - **Writing** (`/api/tools/write`): `AiWriter` sends the form's facts (`docFacts`, no email/address/GSTIN) and current words; Gemini returns title, intro, sections and terms only, never prices. Figures not in the facts are flagged. Signed-in studio people only, sharing Lee's limits. Per-document guidance is `briefs` in `data/doc-writer.ts`.
 
+## Quicklee's own plans (Razorpay, `drizzle/0023_billing.sql`)
+- Settings -> Plan & billing (`Billing.tsx`) sells the plans in `src/data/pricing.ts` through **Quicklee's** Razorpay account. This is separate from a studio collecting money from its clients, which will use the studio's own keys.
+- Yearly = one Order for 12 months (card/UPI autopay needs approval each time above 15,000 rupees). Monthly = a Razorpay Subscription when `RAZORPAY_AUTOPAY=1`, otherwise one Order for a month. Razorpay plans are made on first use, found again by `notes.quicklee`.
+- Razorpay is the source of truth: checkout (`confirmPlanAction`) and the webhook (`/api/razorpay/webhook`, events subscription.* and order.paid) both call `syncPurchase`, which reads the purchase back and stores it with `app.billing_apply`. Never mark a plan paid from what the browser says.
+- `choice()` in `src/data/billing.ts` decides buy / renew / wait, for the screen and the server. Upgrades are full price with no credit and stop the old subscription; smaller plans wait for the period to end.
+- Test keys on the production site work for founders only. Test rows are kept apart (`test` column).
+- `GST_REGISTERED` in `pricing.ts` stays false until Quicklee has a GSTIN; it switches both the charge and the wording.
+- Plan limits are not enforced yet.
+
 ## Current state
 Supabase auth; Neon for projects, clients, team and messages (see above); teammates sign in through invite links. Other sections (money, documents, meetings, settings) still run on browser storage. Next for the client portal: online payment (each freelancer's own Razorpay keys). Use `bun` (lockfile is `bun.lock`); `bun run test` runs the Bun test suite.
        

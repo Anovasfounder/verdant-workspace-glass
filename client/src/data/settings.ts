@@ -1,6 +1,9 @@
 // Settings sheet: connections (apps the workspace talks to), automations built on them,
 // the Quicklee subscription, and support. Sample data; the shapes become tables later.
 
+import type { PlanPayment } from "./billing";
+import type { Cycle } from "./pricing";
+
 export type IntegrationId =
   | "google-calendar" | "google-meet" | "zoom" | "outlook"
   | "whatsapp" | "gmail" | "slack"
@@ -59,35 +62,12 @@ export const automationLive = (a: Automation, on: Partial<Record<AutomationId, b
 
 /* ---------- Subscription ---------- */
 
-export type PlanId = "free" | "pro" | "agency";
-export type Cycle = "monthly" | "yearly";
-export interface Plan { id: PlanId; name: string; tag: string; monthly: number; yearly: number; features: string[] }
-export const plans: Plan[] = [
-  { id: "free", name: "Starter", tag: "For your first clients", monthly: 0, yearly: 0, features: ["3 active clients", "2 projects at a time", "Documents & invoices", "20 Lee answers a month"] },
-  { id: "pro", name: "Pro", tag: "For full-time freelancers", monthly: 799, yearly: 7990, features: ["Unlimited clients & projects", "Client portal & welcome kit", "Connections & automations", "Meeting scheduler", "500 Lee answers a month"] },
-  { id: "agency", name: "Agency", tag: "For studios and teams", monthly: 2499, yearly: 24990, features: ["Everything in Pro", "Up to 10 teammates", "Roles, access & view-as", "Shared pipeline and inbox", "2,000 Lee answers a month"] },
-];
-export const GST = 0.18;
-export const withGst = (n: number) => Math.round(n * (1 + GST) * 100) / 100;
-/** Saving on yearly vs 12 monthly payments, as a whole percent. */
-export const yearlySaving = (p: Plan) => (p.monthly ? Math.round((1 - p.yearly / (p.monthly * 12)) * 100) : 0);
+/** The plan shown in /demo. Real workspaces read theirs from the database (app/actions/billing.ts). */
+export interface Subscription { plan: string; cycle: Cycle; renews: string }
+export const seedSubscription: Subscription = { plan: "pro", cycle: "monthly", renews: "2027-01-06" };
 
-export interface Subscription { plan: PlanId; cycle: Cycle; renews: string; method: { kind: "upi" | "card"; label: string } }
-export const seedSubscription: Subscription = { plan: "pro", cycle: "monthly", renews: "2027-01-06", method: { kind: "upi", label: "arjun@okhdfc · UPI Autopay" } };
-
-export const usage = [
-  { id: "lee", label: "Lee answers", used: 182, limit: 500, unit: "" },
-  { id: "storage", label: "Storage", used: 3.2, limit: 20, unit: " GB" },
-  { id: "runs", label: "Automation runs", used: 240, limit: 1000, unit: "" },
-] as const;
-
-export interface BillInvoice { id: string; date: string; amount: number; status: "paid" | "due" }
-export const billInvoices: BillInvoice[] = [
-  { id: "QL-2026-012", date: "2026-12-06", amount: 942.82, status: "paid" },
-  { id: "QL-2026-011", date: "2026-11-06", amount: 942.82, status: "paid" },
-  { id: "QL-2026-010", date: "2026-10-06", amount: 942.82, status: "paid" },
-  { id: "QL-2026-009", date: "2026-09-06", amount: 0, status: "paid" },
-];
+/** Sample payments, /demo only. */
+export const demoPayments: PlanPayment[] = ["2026-12-06", "2026-11-06", "2026-10-06"].map((at, i) => ({ id: `QL-2026-0${12 - i}`, amount: 79900, at, plan: "pro", cycle: "monthly" }));
 
 /* ---------- Support ---------- */
 
@@ -100,8 +80,7 @@ export const seedTickets: Ticket[] = [
 ];
 
 export const faqs = [
-  { q: "How do I change or cancel my plan?", a: "Settings → Plan & billing → pick a plan. Downgrades start at the end of the period you've paid for; nothing is deleted." },
-  { q: "Do invoices include GST?", a: "Yes. Prices are shown before GST; your invoice adds 18% and shows our GSTIN. Add your own GSTIN under Payment method to claim input credit." },
+  { q: "How do I change or cancel my plan?", a: "Settings → Plan & billing → pick a plan. Upgrades start as soon as you pay. You can move to a smaller plan when the period you've paid for ends; nothing is deleted." },
   { q: "What happens when I disconnect an app?", a: "Automations that use it pause straight away. Meetings already booked keep their links, and you can reconnect any time." },
   { q: "Can my clients see my connections?", a: "No. Clients only see what you share in their portal: projects, documents, payments and messages." },
   { q: "Is my data safe?", a: "Your workspace is private to you and your team. Connections use each app's own sign-in, so we never see your passwords." },

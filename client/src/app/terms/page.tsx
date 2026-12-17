@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GST_NOTE } from "@/data/pricing";
 import { LegalPage } from "@/components/landing/Legal";
 
 export const metadata = {
@@ -12,7 +13,7 @@ export default function Page() {
     <LegalPage
       page="terms"
       title="Terms of service"
-      updated="13 December 2026"
+      updated="17 December 2026"
       intro="The short version: your work is yours, use Quicklee fairly, and confirm what Lee drafts before it goes out."
     >
       <h2>Agreeing to these terms</h2>
@@ -59,9 +60,10 @@ export default function Page() {
 
       <h2>Plans and billing</h2>
       <ul>
-        <li>The Starter plan is free, with the limits shown on the <Link href="/landing#pricing">pricing</Link> section.</li>
-        <li>Paid plans are billed monthly or yearly in Indian rupees, plus 18% GST, and renew until you cancel.</li>
-        <li>Cancel any time; your plan runs to the end of the period you’ve paid for. We don’t refund partial periods unless the law requires it.</li>
+        <li>The Starter plan is free, with the limits shown on the <Link href="/pricing">pricing</Link> page.</li>
+        <li>Paid plans are for a month or a year, in Indian rupees, paid through Razorpay. {GST_NOTE}.</li>
+        <li>Before you pay we show whether the plan renews by itself. If it does, it renews until you turn renewal off; if not, it ends on the date shown.</li>
+        <li>Cancel any time; your plan runs to the end of the period you’ve paid for. We don’t refund partial periods unless the law requires it. See <Link href="/refunds">refunds &amp; cancellation</Link>.</li>
         <li>We’ll tell you at least 30 days before a price change applies to you.</li>
       </ul>
 

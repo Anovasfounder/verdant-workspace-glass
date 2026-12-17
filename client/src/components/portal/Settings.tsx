@@ -4,16 +4,15 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Check, ChevronDown, CircleCheck, Download, LifeBuoy, Loader2, Mail, MessageCircle, Plug, Search, Send, Smartphone, Zap } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import {
-  automationLive, automations, billInvoices, faqs, integrationGroups, integrationName, integrations, plans, supportTopics, usage, withGst, yearlySaving,
-  type Cycle, type Integration, type Plan, type SupportTopic,
+  automationLive, automations, faqs, integrationGroups, integrationName, integrations, supportTopics,
+  type Integration, type SupportTopic,
 } from "@/data/settings";
-import { automationsStore, connectionsStore, subscriptionStore, ticketsStore } from "@/lib/session";
+import { automationsStore, connectionsStore, ticketsStore } from "@/lib/session";
 import { usesServerData } from "@/lib/store";
 import { mySupport, replySupport, type SupportThreads } from "@/app/actions/support";
 import { providerOf, refreshConnections, startConnect, useConnections, useOAuthState } from "@/lib/connections";
 import { disconnectAction } from "@/app/actions/meetings";
-import { storageUsedAction } from "@/app/actions/project-files";
-import { fileSize } from "@/lib/project-files";
+import { Billing } from "./Billing";
 import { Branding } from "./Branding";
 import { GhostBtn, InkBtn, Label, Modal, Chips, areaCls, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
@@ -243,130 +242,6 @@ function ManageBody({ i }: { i: Integration }) {
           <ul className="space-y-2">{uses.map((a) => <li key={a.id} className="form-field flex items-center justify-between gap-3 px-4 py-3"><span className="type-callout">{a.name}</span><span className="type-footnote text-muted-foreground">{on[a.id] ? "On" : "Off"}</span></li>)}</ul>
         ) : <p className="type-footnote text-muted-foreground">No automation uses it yet. It's ready for the ones coming next.</p>}
       </div>
-    </div>
-  );
-}
-
-/* ================= Plan & billing ================= */
-
-function Billing({ onToast }: { onToast: (m: string) => void }) {
-  const sub = subscriptionStore.use();
-  const [cycle, setCycle] = useState<Cycle>(sub.cycle);
-  const [pick, setPick] = useState<Plan | null>(null);
-  const current = plans.find((p) => p.id === sub.plan)!;
-  const price = sub.cycle === "monthly" ? current.monthly : current.yearly;
-  // On a real workspace the Storage meter shows what is actually stored (project files and chat
-  // attachments); /demo keeps its sample numbers.
-  const [stored, setStored] = useState<number | null | undefined>(usesServerData() ? undefined : null);
-  useEffect(() => { if (usesServerData()) void storageUsedAction().then(setStored); }, []);
-  const meters = usage.map((u) => (u.id === "storage" && stored !== null ? { ...u, used: stored === undefined ? 0 : Math.round((stored / 1e9) * 100) / 100, loading: stored === undefined } : { ...u, loading: false }));
-  const switchTo = (p: Plan) => {
-    const renews = new Date(); renews.setMonth(renews.getMonth() + (cycle === "monthly" ? 1 : 12));
-    subscriptionStore.set((s) => ({ ...s, plan: p.id, cycle, renews: renews.toISOString().slice(0, 10) }));
-    setPick(null); onToast(`You're on ${p.name} · ${cycle}`);
-  };
-  return (
-    <div className="gap-s flex flex-col">
-      <div className="gap-s grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12">
-        <Widget i={0} className="lg:col-span-7" innerClassName="p-pad">
-          <div className="flex items-start gap-4">
-            <GlossIcon name="wallet" className="!h-14 !w-14" />
-            <div className="min-w-0 flex-1">
-              <p className="type-footnote font-medium uppercase tracking-[0.1em] text-muted-foreground">Current plan</p>
-              <p className="mt-1 text-[clamp(26px,1.2vw+10px,40px)] font-semibold leading-none tracking-[-0.03em]">Quicklee {current.name}</p>
-              <p className="type-subhead mt-2 text-muted-foreground">
-                {price ? <><span className="font-semibold text-foreground">{inr(price)}</span> / {sub.cycle === "monthly" ? "month" : "year"} + GST · renews {fmtDate(sub.renews)}</> : "Free forever · upgrade any time"}
-              </p>
-            </div>
-          </div>
-          <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-3">
-            {meters.map((u) => {
-              const pct = Math.min(100, (u.used / u.limit) * 100);
-              return (
-                <div key={u.id}>
-                  <div className="type-footnote flex justify-between"><span className="text-muted-foreground">{u.label}</span><span className="font-semibold tabular-nums">{u.loading ? "…" : u.id === "storage" && stored != null ? fileSize(stored) : `${u.used}${u.unit}`} / {u.limit}{u.unit}</span></div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-foreground/[0.08]">
-                    <motion.div className={`h-full rounded-full ${pct > 85 ? "bg-destructive" : "bg-ink"}`} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ ...springy, delay: 0.2 }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Widget>
-        <Widget i={1} className="lg:col-span-5" innerClassName="p-5">
-          <p className="type-headline">Payment method</p>
-          <div className="form-field mt-3 flex items-center gap-3 px-4 py-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-ink text-ink-foreground"><Smartphone className="h-4 w-4" /></span>
-            <div className="min-w-0 flex-1"><p className="type-callout truncate font-medium">{sub.method.label}</p><p className="type-footnote text-muted-foreground">Charged on the renewal date</p></div>
-            <button type="button" onClick={() => onToast("Opens the secure payment page")} className="capsule type-footnote h-8 shrink-0 px-3 font-medium">Change</button>
-          </div>
-          <p className="type-headline mt-5">Invoices</p>
-          <ul className="mt-2">
-            {billInvoices.map((b) => (
-              <li key={b.id} className="flex items-center gap-3 border-b border-[var(--hairline)] py-2.5 last:border-0">
-                <div className="min-w-0 flex-1"><p className="type-callout font-medium tabular-nums">{b.id}</p><p className="type-footnote text-muted-foreground">{fmtDate(b.date)}</p></div>
-                <span className="type-callout font-semibold tabular-nums">{b.amount ? `₹${b.amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "Free"}</span>
-                <span className="capsule-done type-footnote px-2 py-0.5 font-medium">Paid</span>
-                <button type="button" aria-label={`Download ${b.id}`} onClick={() => onToast(`${b.id}.pdf downloaded`)} className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted"><Download className="h-4 w-4" /></button>
-              </li>
-            ))}
-          </ul>
-        </Widget>
-      </div>
-
-      <section className="rise-in" style={{ animationDelay: "0.1s" }}>
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-3 px-1">
-          <div><p className="type-headline">Plans</p><p className="type-footnote text-muted-foreground">Prices before 18% GST. Switch or cancel any time.</p></div>
-          <Segmented id="billing-cycle" size="sm" value={cycle} onChange={setCycle} items={[{ id: "monthly", label: "Monthly" }, { id: "yearly", label: "Yearly · 2 months free" }]} />
-        </div>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-3">
-          {plans.map((p) => {
-            const isCur = p.id === sub.plan && cycle === sub.cycle;
-            const amt = cycle === "monthly" ? p.monthly : p.yearly;
-            const hot = p.id === "pro";
-            return (
-              <div key={p.id} className={`widget flex ${hot ? "ring-2 ring-ink" : ""}`}>
-                <div className="widget-inner flex flex-1 flex-col p-5">
-                  <div className="flex items-center justify-between gap-2"><p className="type-headline">{p.name}</p>{hot && <span className="type-footnote rounded-full bg-ink px-2.5 py-0.5 font-semibold text-ink-foreground">Popular</span>}</div>
-                  <p className="type-footnote text-muted-foreground">{p.tag}</p>
-                  <p className="mt-4"><span className="display-num text-[34px] leading-none">{amt ? inr(amt) : "₹0"}</span><span className="type-footnote text-muted-foreground"> / {cycle === "monthly" ? "month" : "year"}</span></p>
-                  <p className="type-footnote h-5 text-muted-foreground">{amt ? `${inr(withGst(amt))} with GST${cycle === "yearly" && yearlySaving(p) ? ` · save ${yearlySaving(p)}%` : ""}` : ""}</p>
-                  <ul className="mt-4 flex-1 space-y-2">
-                    {p.features.map((f) => <li key={f} className="type-subhead flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={2.6} />{f}</li>)}
-                  </ul>
-                  <div className="mt-5">
-                    {isCur ? <span className="type-callout flex h-11 items-center justify-center gap-1.5 rounded-[10px] bg-foreground/[0.06] font-medium text-muted-foreground"><CircleCheck className="h-4 w-4" />Current plan</span>
-                      : <InkBtn full onClick={() => setPick(p)}>{p.id === sub.plan ? `Switch to ${cycle}` : plans.findIndex((x) => x.id === p.id) > plans.findIndex((x) => x.id === sub.plan) ? `Upgrade to ${p.name}` : `Move to ${p.name}`}</InkBtn>}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      <AnimatePresence>
-        {pick && (
-          <Modal label="Confirm plan" title={`Quicklee ${pick.name}`} sub={cycle === "monthly" ? "Billed monthly" : "Billed yearly"} icon={<ArrowUpRight />} onClose={() => setPick(null)}
-            footer={<><GhostBtn onClick={() => setPick(null)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn onClick={() => switchTo(pick)}>Confirm</InkBtn></>}>
-            <ConfirmPlan plan={pick} cycle={cycle} method={sub.method.label} />
-          </Modal>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
-function ConfirmPlan({ plan, cycle, method }: { plan: Plan; cycle: Cycle; method: string }) {
-  const amt = cycle === "monthly" ? plan.monthly : plan.yearly;
-  const rows = [["Plan", `${plan.name} · ${cycle}`], ["Price", amt ? inr(amt) : "₹0"], ["GST (18%)", amt ? `₹${(withGst(amt) - amt).toLocaleString("en-IN", { maximumFractionDigits: 2 })}` : "₹0"], ["Paid with", amt ? method : "Nothing to pay"]];
-  return (
-    <div className="space-y-4">
-      <ul className="form-field divide-y divide-[var(--hairline)] px-4">
-        {rows.map(([k, v]) => <li key={k} className="type-callout flex justify-between gap-3 py-3"><span className="text-muted-foreground">{k}</span><span className="font-medium">{v}</span></li>)}
-        <li className="type-callout flex justify-between gap-3 py-3 font-semibold"><span>Total today</span><span className="tabular-nums">{amt ? `₹${withGst(amt).toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "₹0"}</span></li>
-      </ul>
-      <p className="type-footnote text-muted-foreground">Upgrades start now and the unused part of your current plan is credited. Moving down keeps everything; extra clients and teammates become read-only.</p>
     </div>
   );
 }

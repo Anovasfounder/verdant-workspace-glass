@@ -20,7 +20,7 @@ const TEAR = (() => {
 const COLS = [
   { title: "Product", links: [["Features", "/landing#tabs"], ["Time back", "/landing#hours"], ["Watch it work", "/landing#watch"], ["Lee", "/landing#lee"], ["Pricing", "/pricing"]] },
   { title: "Get started", links: [["Start free", "/signup"], ["Sign in", "/login"], ["Live demo", "/demo"], ["Waitlist", "/waitlist"]] },
-  { title: "Legal", links: [["Privacy", "/privacy"], ["Terms", "/terms"], ["Security", "/landing#security"], ["FAQ", "/landing#faq"]] },
+  { title: "Legal", links: [["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refunds"], ["Contact", "/contact"], ["Security", "/landing#security"], ["FAQ", "/landing#faq"]] },
 ] as const;
 
 export function Footer({ cta = true }: { cta?: boolean }) {

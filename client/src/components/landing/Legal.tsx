@@ -8,11 +8,13 @@ import "./landing.css";
 const PAGES = {
   privacy: ["Privacy", "/privacy", "/landing/green-hills.webp"],
   terms: ["Terms", "/terms", "/landing/meadow-clouds.webp"],
+  refunds: ["Refunds", "/refunds", "/landing/green-hills.webp"],
+  contact: ["Contact", "/contact", "/landing/meadow-clouds.webp"],
 } as const;
 export type LegalId = keyof typeof PAGES;
 
 /**
- * The frame for /privacy and /terms, laid out like an editorial page: a full-width landscape
+ * The frame for /privacy, /terms, /refunds and /contact, laid out like an editorial page: a full-width landscape
  * (toned to pastel and woven with a fine texture of tiny letters, .ql-legal-art), then the title on
  * the left and the short version + page switch on the right, a strip that jumps to each section,
  * and the text in one readable column. Sections go in as plain h2 / p / ul (styled by .ql-legal).
@@ -53,7 +55,7 @@ export function LegalPage({
               <p className="mt-2 text-[13px] text-[var(--l-soft)]">
                 Last updated {updated}
               </p>
-              <nav aria-label="Legal pages" className="mt-5 flex gap-2">
+              <nav aria-label="Legal pages" className="mt-5 flex flex-wrap gap-2">
                 {Object.entries(PAGES).map(([id, [label, href]]) =>
                   id === page ? (
                     <span key={id} aria-current="page" className="ql-legal-on">

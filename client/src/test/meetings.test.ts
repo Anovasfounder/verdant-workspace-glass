@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { meetLink, countdown, dayGrid, dayLabel, hourLabel, effectiveStatus, groupBy, seedMeetings, splitMeetings, validateDraft, isoDay, type Meeting } from "@/data/meetings";
-import { automationLive, automations, plans, withGst, yearlySaving } from "@/data/settings";
+import { automationLive, automations } from "@/data/settings";
 
 test("manual Meet rooms accept a code or Google link and remove host parameters", () => {
   const room = "https://meet.google.com/abc-defg-hij";
@@ -71,11 +71,6 @@ describe("settings", () => {
     expect(automationLive(a, {}, { "google-calendar": { at: "2026-12-01", account: "a@b.c" } })).toBe(false);
   });
 
-  test("prices", () => {
-    expect(withGst(799)).toBe(942.82);
-    expect(yearlySaving(plans.find((p) => p.id === "pro")!)).toBe(17);
-    expect(yearlySaving(plans.find((p) => p.id === "free")!)).toBe(0);
-  });
 });
 
 describe("meetings in the client portal", () => {

@@ -8,7 +8,7 @@ import { SITE_URL } from "@/lib/site";
 import "@/components/landing/landing.css";
 
 const title = "Pricing · Quicklee";
-const description = "Plans for freelancers and agencies. Starter is free; Pro ₹799 a month; agency plans from ₹2,499 a month. Pay yearly and get two months free. In rupees, plus GST.";
+const description = "Plans for freelancers and agencies. Starter is free; Pro ₹799 a month; agency plans from ₹2,499 a month. Pay yearly and get two months free. In rupees.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
