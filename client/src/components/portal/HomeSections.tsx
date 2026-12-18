@@ -67,7 +67,7 @@ export function Hero({ name, eyebrow, children }: { name: string; eyebrow?: stri
       <p aria-hidden suppressHydrationWarning className="tategaki hidden shrink-0 border-r border-foreground/10 pr-[clamp(12px,0.8vw,20px)] t-xs font-medium uppercase text-muted-foreground xl:block">{date}</p>
       <div className="min-w-0">
         <p className="t-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">{eyebrow}<span suppressHydrationWarning className="xl:hidden">{eyebrow ? ` · ${date}` : date}</span></p>
-        <h1 className="t-hero mt-[clamp(8px,0.6vw,16px)] font-semibold"><span suppressHydrationWarning>{`${greet},`}</span><br /><span className="text-foreground/45">{name}.</span></h1>
+        <h1 className="t-hero mt-[clamp(8px,0.6vw,16px)] font-semibold"><span suppressHydrationWarning>{`${greet},`}</span><br /><span className="sky-type">{name}.</span></h1>
         <div className="t-md mt-[clamp(12px,1vw,24px)] max-w-[52ch] text-muted-foreground">{children}</div>
       </div>
     </motion.section>

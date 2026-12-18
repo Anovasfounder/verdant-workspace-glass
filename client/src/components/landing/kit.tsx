@@ -46,7 +46,7 @@ export function Reveal({ children, delay = 0, y = 20, className = "", style, as 
   );
 }
 
-/** Eyebrow, a two-tone title (the second part in a softer grey, same typeface) and one line under it. */
+/** Eyebrow, a title whose accent phrase is in sky type (script filled with clouds) and one line under it. */
 export function SectionHead({ eyebrow, title, accent, lead, center = false, className = "" }:
   { eyebrow?: string; title: ReactNode; accent?: ReactNode; lead?: ReactNode; center?: boolean; className?: string }) {
   return (
@@ -54,7 +54,7 @@ export function SectionHead({ eyebrow, title, accent, lead, center = false, clas
       {eyebrow && <Reveal><Eyebrow>{eyebrow}</Eyebrow></Reveal>}
       <Reveal delay={0.05}>
         <h2 className="ql-h2 max-w-[18ch]">
-          {title}{accent && <> <span className="ql-accent">{accent}</span></>}
+          {title}{accent && <> <span className="sky-type">{accent}</span></>}
         </h2>
       </Reveal>
       {lead && <Reveal delay={0.1}><p className={`ql-lead max-w-[46ch] ${center ? "mx-auto" : ""}`}>{lead}</p></Reveal>}

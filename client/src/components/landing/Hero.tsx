@@ -123,7 +123,7 @@ export function Hero() {
         <div className="ql-hero-copy">
           <motion.h1 id="hero-title" initial={{ opacity: 0, y: 14, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 1.1, ease: EASE, delay: 0.9 }}
             className="text-[clamp(34px,4.3vw,66px)] font-semibold leading-[1] tracking-[-0.045em] text-white [text-shadow:0_2px_30px_rgb(0_0_0/0.22)] [text-wrap:balance]">
-            Run every client. <span className="text-white/70">Get paid in full.</span>
+            Run every client. <span className="sky-type">Get paid in full.</span>
           </motion.h1>
           <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 1.1 }}
             className="mt-4 max-w-[34ch] text-[clamp(15px,1.15vw,18px)] leading-[1.5] text-white/85">

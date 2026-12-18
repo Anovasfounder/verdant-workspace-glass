@@ -32,7 +32,7 @@ export function Footer({ cta = true }: { cta?: boolean }) {
         {cta ? (
           <div className="ql-wrap flex flex-col items-center pb-[clamp(88px,10vw,150px)] pt-[clamp(88px,10vw,150px)] text-center">
             <Reveal><Lee mood="hello" size={64} /></Reveal>
-            <Reveal delay={0.05}><h2 className="ql-h2 mt-7 max-w-[13ch]">Start with your <span className="ql-accent">next client.</span></h2></Reveal>
+            <Reveal delay={0.05}><h2 className="ql-h2 mt-7 max-w-[13ch]">Start with your <span className="sky-type">next client.</span></h2></Reveal>
             <Reveal delay={0.1}><p className="ql-lead mt-4">Free for your first three clients. Set up in minutes.</p></Reveal>
             <Reveal delay={0.15} className="mt-9 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
               <CtaButton className="w-full max-w-[280px] justify-between sm:w-auto">Start free</CtaButton>
