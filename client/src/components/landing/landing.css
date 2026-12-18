@@ -19,6 +19,7 @@ body:has(.ql) .theme-toggle { display: none; }
   --l-hair: rgb(13 18 16 / 0.08);
   --l-forest: #0b1a12;
   --l-night: #0a0d0c;
+  --l-dusk: #0e0b22;
   --l-green: #0e9f6e;
   --l-spark: #e2ff7a;
   --l-mint: #7cf5b0;
@@ -339,7 +340,7 @@ html.ql-night .ql-cs-lit { box-shadow: 0 0 0 1.5px var(--l-mint), 0 0 0 6px rgb(
 
 @media (prefers-reduced-motion: reduce) {
   .ql-cta, .ql-cta::before { transition: none; }
-  .ql-layer-sky img, .ql-layer-grass picture, .ql-meadow-title > span, .ql-meadow-light, .ql-meadow-grain, .ql-meadow-cta > *, .ql-scan-row, .ql-lens, .ql-lens-read, .ql-spin { animation: none; }
+  .ql-layer-sky img, .ql-layer-grass picture, .ql-meadow-title > span, .ql-meadow-light, .ql-meadow-grain, .ql-watch-grain, .ql-meadow-cta > *, .ql-scan-row, .ql-lens, .ql-lens-read, .ql-spin { animation: none; }
 }
 
 /* GlossLine icons: light rendering on the light page even when the app theme is dark; dark inside .ql-dk. */
@@ -350,10 +351,35 @@ html.ql-night .ql-cs-lit { box-shadow: 0 0 0 1.5px var(--l-mint), 0 0 0 6px rgb(
 
 /* ---------- Showcase (the automatic cursor demo) ---------- */
 .ql-stage { position: absolute; left: 0; top: 0; width: 1120px; height: 660px; transform-origin: 0 0; }
-.ql-win { background: #f6f7f4; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9), 0 0 0 1px rgb(0 0 0 / 0.25), 0 50px 100px -40px rgb(0 0 0 / 0.7); }
-.ql-card { background: #fff; box-shadow: 0 0 0 1px rgb(13 18 16 / 0.06), 0 6px 18px -12px rgb(13 18 16 / 0.25); }
-.ql-field { background: #fff; box-shadow: inset 0 0 0 1px rgb(13 18 16 / 0.1); }
-.ql-field[data-on="true"] { box-shadow: inset 0 0 0 1.5px var(--l-forest), 0 0 0 4px rgb(14 159 110 / 0.14); }
+/* Watch it work: the app in its own dark theme (recipes copied from styles.css .dark), over a rendered dusk meadow. */
+.ql-watch { position: relative; isolation: isolate; overflow: hidden; border-radius: clamp(28px, 3.4vw, 48px); background: #1a1440;
+  padding: clamp(28px, 4.4vw, 68px) clamp(10px, 3.4vw, 56px) clamp(18px, 2.4vw, 34px);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 50px 100px -50px rgb(0 0 0 / 0.9); }
+.ql-watch-sky, .ql-watch-sky img { position: absolute; inset: 0; z-index: -3; width: 100%; height: 100%; object-fit: cover; object-position: 50% 72%; }
+.ql-watch::before { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background: radial-gradient(60% 55% at 50% 52%, rgb(10 6 34 / 0.4), transparent 75%), linear-gradient(180deg, rgb(10 8 40 / 0.2), transparent 30%, transparent 70%, rgb(4 10 6 / 0.45)); }
+.ql-watch-grain { position: absolute; inset: -50%; z-index: -1; pointer-events: none; background-image: var(--l-noise); background-size: 170px 170px; opacity: 0.24; mix-blend-mode: overlay; animation: ql-grain 1s steps(7) infinite; }
+.ql-watch .ql-steps { background: rgb(14 10 36 / 0.42); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.18), 0 16px 40px -20px rgb(0 0 0 / 0.7); }
+
+.ql-app { color: oklch(0.975 0.002 286); --a-surface: oklch(0.217 0.004 286); --a-rim: inset 0 0 0 1px oklch(1 0 0 / 0.07), inset 0 1px 0 oklch(1 0 0 / 0.12);
+  --st-mint: oklch(0.78 0.16 155); --st-lime: oklch(0.76 0.13 230); --st-peach: oklch(0.8 0.15 60); --st-rose: oklch(0.76 0.15 300);
+  --a-sheen: linear-gradient(180deg, oklch(1 0 0 / 0.07), oklch(1 0 0 / 0) 40%); }
+.ql-app-win { background: radial-gradient(120% 90% at 50% 25%, oklch(0.205 0.006 286) 0%, oklch(0.15 0.004 286) 55%, oklch(0.115 0.003 286) 100%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 0 0 1px rgb(0 0 0 / 0.45), 0 60px 110px -40px rgb(8 4 30 / 0.95); }
+.ql-app-pane { background: oklch(0.175 0.004 286); box-shadow: var(--a-rim); }
+.ql-app-glass { background: oklch(0.27 0.004 286 / 0.86); box-shadow: var(--a-rim), 0 14px 34px -16px oklch(0 0 0 / 0.75); }
+.ql-app-pill { background: linear-gradient(180deg, oklch(0.31 0.004 286 / 0.95), oklch(0.255 0.004 286 / 0.9)); box-shadow: var(--a-rim); }
+.ql-app-sheet { background: var(--a-surface); box-shadow: var(--a-rim), 0 30px 60px -20px rgb(0 0 0 / 0.75); }
+.ql-app-screen { background: radial-gradient(120% 90% at 50% 25%, oklch(0.2 0.006 286), oklch(0.12 0.003 286)); }
+.ql-app-metal { background: linear-gradient(180deg, oklch(0.34 0.004 286), oklch(0.24 0.004 286)); box-shadow: var(--a-rim), 0 4px 10px -4px rgb(0 0 0 / 0.6); }
+.ql-app-green { color: #fff; background: linear-gradient(180deg, oklch(0.72 0.16 150), oklch(0.6 0.15 152));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.3), inset 0 -2px 4px oklch(0.3 0.08 150 / 0.4), 0 6px 16px -8px oklch(0.6 0.17 150 / 0.55); }
+.ql-stat { box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.1), inset 0 -24px 40px -28px oklch(0 0 0 / 0.5), 0 0 0 0.5px oklch(1 0 0 / 0.07), 0 14px 32px -16px oklch(0 0 0 / 0.75); }
+.ql-stat-mint { background: var(--a-sheen), radial-gradient(120% 90% at 100% 0%, oklch(0.55 0.14 155 / 0.6), transparent 60%), linear-gradient(160deg, oklch(0.28 0.025 155), oklch(0.215 0.012 160)); }
+.ql-stat-lime { background: var(--a-sheen), radial-gradient(120% 90% at 100% 0%, oklch(0.55 0.12 235 / 0.6), transparent 60%), linear-gradient(160deg, oklch(0.28 0.025 235), oklch(0.215 0.012 235)); }
+.ql-stat-peach { background: var(--a-sheen), radial-gradient(120% 90% at 100% 0%, oklch(0.62 0.14 60 / 0.55), transparent 60%), linear-gradient(160deg, oklch(0.29 0.03 60), oklch(0.215 0.012 55)); }
+.ql-stat-rose { background: var(--a-sheen), radial-gradient(120% 90% at 100% 0%, oklch(0.55 0.14 305 / 0.6), transparent 60%), linear-gradient(160deg, oklch(0.28 0.025 305), oklch(0.215 0.012 300)); }
 .ql-phone { background: #0d1210; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.14), 0 0 0 1px rgb(0 0 0 / 0.5), 0 40px 80px -30px rgb(0 0 0 / 0.8); }
 .ql-cursor-arrow { transition: transform 0.14s var(--l-ease); transform-origin: 4px 3px; }
 .ql-cursor[data-down="true"] .ql-cursor-arrow { transform: scale(0.82); }
@@ -439,10 +465,6 @@ html.ql-night .ql-shell-glass > .ql-inner { background: rgb(18 23 21 / 0.84);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09), inset 0 1px 0 rgb(255 255 255 / 0.08); }
 
 /* The demo's product mock: the app in its own dark mode. */
-html.ql-night .ql-win { background: #101412; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 0 0 1px rgb(0 0 0 / 0.5), 0 50px 100px -40px rgb(0 0 0 / 0.8); }
-html.ql-night .ql-card { background: #1a201d; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 6px 18px -12px rgb(0 0 0 / 0.8); }
-html.ql-night .ql-field { background: #121614; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); }
-html.ql-night .ql-field[data-on="true"] { box-shadow: inset 0 0 0 1.5px var(--l-mint), 0 0 0 4px rgb(124 245 176 / 0.14); }
 
 /* GlossLine icons use their dark rendering everywhere at night. */
 html.ql-night .ql.ql .gloss-icon > img.gl-light { display: none; }
