@@ -1688,13 +1688,11 @@ html.theme-fade :is(*, *::before, *::after) { transition: background-color 0.45s
   background-image: var(--sky-ink), url("/landing/sky-type.webp");
   background-blend-mode: multiply;
   background-size: 100% 100%, 8em auto;
-  background-position: 0 0, 0% 40%;
+  background-position: 0 0, 30% 45%;
   -webkit-background-clip: text; background-clip: text;
   filter: drop-shadow(0 2px 18px rgb(150 170 255 / 0.18));
-  animation: sky-drift 38s ease-in-out infinite alternate;
+  /* Still on purpose: animating a text-clipped background repaints every accented word on every frame. */
 }
-@keyframes sky-drift { to { background-position: 0 0, 100% 60%; } }
-@media (prefers-reduced-motion: reduce) { .sky-type { animation: none; } }
 /* Light surfaces: the app in light mode, the landing's light sheets. */
 html:not(.dark) .sky-type, .ql .sky-type { --sky-ink: linear-gradient(115deg, #4656b4, #6670cc 55%, #5163be); filter: none; }
 /* Dark surfaces: the app in dark mode, the landing's dark hero and sheets, its night theme. */

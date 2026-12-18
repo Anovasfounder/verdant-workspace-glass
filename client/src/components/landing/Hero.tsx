@@ -30,7 +30,6 @@ function ThemeButton() {
  */
 export function Nav({ overHero = false }: { overHero?: boolean }) {
   const { scrollY } = useScroll();
-  const top = useTransform(scrollY, [0, 140], [32, 12]);
   const [dark, setDark] = useState(overHero);
   const check = (y: number) => setDark(overHero && y < window.innerHeight - 90);
   useEffect(() => { check(window.scrollY); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -38,17 +37,17 @@ export function Nav({ overHero = false }: { overHero?: boolean }) {
 
   return (
     <motion.header initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE, delay: overHero ? 1.2 : 0.2 }}
-      style={{ top }} className="fixed inset-x-0 z-50 px-3">
+      className="fixed inset-x-0 top-2.5 z-50 px-3 sm:top-3.5">
       {/* Two concentric rims, like the dashboard's side menu: the dock's glass outside, a hairline pill inside. */}
-      <nav aria-label="Main" className={`ql-nav-shell mx-auto max-w-[1100px] ${dark ? "ql-nav-dark ql-nav-sky" : ""}`}>
-       <div className="ql-nav-core flex h-[56px] items-center gap-1 px-1.5">
-        <Link href="/" aria-label="Quicklee home" className="ql-brand mr-auto"><Brand size={28} tone={dark ? "dark" : "light"} /></Link>
+      <nav aria-label="Main" className={`ql-nav-shell mx-auto max-w-[980px] ${dark ? "ql-nav-dark ql-nav-sky" : ""}`}>
+       <div className="ql-nav-core flex h-[46px] items-center gap-0.5 px-1">
+        <Link href="/" aria-label="Quicklee home" className="ql-brand mr-auto"><Brand size={23} tone={dark ? "dark" : "light"} /></Link>
         <ul className="hidden items-center md:flex">
           {LINKS.map(([label, href]) => (
-            <li key={href}><a href={href} className="ql-nl flex h-10 items-center rounded-full px-3.5 text-[14px] font-medium text-[var(--l-mute)] transition-colors hover:bg-black/[0.04] hover:text-[var(--l-ink)] night:hover:bg-white/[0.06]">{label}</a></li>
+            <li key={href}><a href={href} className="ql-nl flex h-9 items-center rounded-full px-3 text-[13.5px] font-medium text-[var(--l-mute)] transition-colors hover:bg-black/[0.04] hover:text-[var(--l-ink)] night:hover:bg-white/[0.06]">{label}</a></li>
           ))}
         </ul>
-        <Link href="/login" className="ql-nl hidden h-10 items-center rounded-full px-3.5 text-[14px] font-medium transition-colors hover:bg-black/[0.04] night:hover:bg-white/[0.06] sm:flex">Sign in</Link>
+        <Link href="/login" className="ql-nl hidden h-9 items-center rounded-full px-3 text-[13.5px] font-medium transition-colors hover:bg-black/[0.04] night:hover:bg-white/[0.06] sm:flex">Sign in</Link>
         <ThemeButton />
         <CtaButton small>Start free</CtaButton>
        </div>
@@ -102,6 +101,9 @@ export function Hero() {
   const { scrollY } = useScroll();
   const sky = useDepth(sx, sy, scrollY, -8, -5, 0.1), words = useDepth(sx, sy, scrollY, -16, -9, 0.42), grass = useDepth(sx, sy, scrollY, -30, -12, 0);
   const fade = useTransform(scrollY, [0, 320], [1, 0]);
+  // Once the page has slid over the pinned hero, stop drawing it (its layers, grain and blur cost frames).
+  const [covered, setCovered] = useState(false);
+  useMotionValueEvent(scrollY, "change", (y) => setCovered(y > window.innerHeight * 1.35));
   const move = (e: React.PointerEvent<HTMLDivElement>) => {
     if (reduce || e.pointerType !== "mouse") return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -110,7 +112,7 @@ export function Hero() {
   const still = reduce ? { x: 0, y: 0 } : null;
 
   return (
-    <section aria-labelledby="hero-title" className="sticky top-0 z-0 h-[100svh] min-h-[600px] p-2.5 sm:p-3">
+    <section aria-labelledby="hero-title" className={`sticky top-0 z-0 h-[100svh] min-h-[600px] p-2.5 sm:p-3 ${covered ? "invisible" : ""}`}>
       <div className="ql-hero ql-meadow relative h-full overflow-hidden rounded-[30px] sm:rounded-[40px]" onPointerMove={move} onPointerLeave={() => { px.set(0); py.set(0); }}>
         <div className="ql-meadow-stage">
           <motion.div aria-hidden style={still ?? sky} className="ql-layer ql-layer-sky"><Layer art={ART.sky} priority /></motion.div>
