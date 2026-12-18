@@ -26,22 +26,17 @@ function ThemeButton() {
 
 /**
  * Floating glass pill with grain. Links fold away on phones; the button stays.
- * Over the meadow hero (`overHero`) the glass turns clear and the words white, like the sky behind it.
+ * It has its own strip at the top of the page: the hero starts below it (Hero's top padding), so it never
+ * sits on the art. One look everywhere (smoked at night); nothing changes while scrolling.
  */
-export function Nav({ overHero = false }: { overHero?: boolean }) {
-  const { scrollY } = useScroll();
-  const [dark, setDark] = useState(overHero);
-  const check = (y: number) => setDark(overHero && y < window.innerHeight - 90);
-  useEffect(() => { check(window.scrollY); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  useMotionValueEvent(scrollY, "change", check);
-
+export function Nav() {
   return (
-    <motion.header initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE, delay: overHero ? 1.2 : 0.2 }}
+    <motion.header initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE, delay: 0.1 }}
       className="fixed inset-x-0 top-2.5 z-50 px-3 sm:top-3.5">
       {/* Two concentric rims, like the dashboard's side menu: the dock's glass outside, a hairline pill inside. */}
-      <nav aria-label="Main" className={`ql-nav-shell mx-auto max-w-[980px] ${dark ? "ql-nav-dark ql-nav-sky" : ""}`}>
+      <nav aria-label="Main" className="ql-nav-shell mx-auto max-w-[980px]">
        <div className="ql-nav-core flex h-[46px] items-center gap-0.5 px-1">
-        <Link href="/" aria-label="Quicklee home" className="ql-brand mr-auto"><Brand size={23} tone={dark ? "dark" : "light"} /></Link>
+        <Link href="/" aria-label="Quicklee home" className="ql-brand mr-auto"><Brand size={23} tone="light" /></Link>
         <ul className="hidden items-center md:flex">
           {LINKS.map(([label, href]) => (
             <li key={href}><a href={href} className="ql-nl flex h-9 items-center rounded-full px-3 text-[13.5px] font-medium text-[var(--l-mute)] transition-colors hover:bg-black/[0.04] hover:text-[var(--l-ink)] night:hover:bg-white/[0.06]">{label}</a></li>
@@ -112,13 +107,13 @@ export function Hero() {
   const still = reduce ? { x: 0, y: 0 } : null;
 
   return (
-    <section aria-labelledby="hero-title" className={`sticky top-0 z-0 h-[100svh] min-h-[600px] p-2.5 sm:p-3 ${covered ? "invisible" : ""}`}>
+    <section aria-labelledby="hero-title" className={`sticky top-0 z-0 h-[100svh] min-h-[600px] p-2.5 pt-[72px] sm:p-3 sm:pt-[80px] ${covered ? "invisible" : ""}`}>
       <div className="ql-hero ql-meadow relative h-full overflow-hidden rounded-[30px] sm:rounded-[40px]" onPointerMove={move} onPointerLeave={() => { px.set(0); py.set(0); }}>
         <div className="ql-meadow-stage">
           <motion.div aria-hidden style={still ?? sky} className="ql-layer ql-layer-sky"><Layer art={ART.sky} priority /></motion.div>
           <motion.h1 id="hero-title" style={still ?? words} className="ql-meadow-title">
             <span className="ql-meadow-l1">Run every client.</span>
-            <span className="ql-meadow-l2"><span className="sky-type">Get paid in full.</span></span>
+            <span className="ql-meadow-l2"><span className="sky-type">Get paid <br className="ql-meadow-br" />in full.</span></span>
           </motion.h1>
           <motion.div aria-hidden style={still ?? grass} className="ql-layer ql-layer-grass">
             <Layer art={ART.grass} priority />

@@ -3,3 +3,5 @@ launch-film/**/*.mp4
 launch-film/**/*.mov
 launch-film/**/*.wav
 .DS_Store
+# Launch-film stills (~70 MB) upload too slowly to push; they stay on disk.
+launch-film/**/*.png

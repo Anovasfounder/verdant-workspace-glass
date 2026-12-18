@@ -57,7 +57,7 @@ export function LandingJsonLd({ faq = true }: { faq?: boolean }) {
 export function Landing() {
   return (
     <main className="ql">
-      <Nav overHero />
+      <Nav />
       <Dock />
       <div id="top" className="relative">
         <Hero />

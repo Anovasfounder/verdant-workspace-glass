@@ -163,10 +163,6 @@ html.ql-night .ql-nav-shell, .ql .ql-nav-shell.ql-nav-dark { background: linear-
   box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.08), inset 0 1px 0 oklch(1 0 0 / 0.1), 0 0 0 0.5px oklch(0 0 0 / 0.7), 0 24px 60px -24px oklch(0 0 0 / 0.8); }
 html.ql-night .ql-nav-core, .ql .ql-nav-dark .ql-nav-core { border-color: oklch(1 0 0 / 0.1); background: oklch(1 0 0 / 0.03); }
 .ql .ql-nav-shell.ql-nav-dark { --l-ink: #fff; --l-mute: rgb(255 255 255 / 0.72); color: #fff; }
-/* Over the meadow's sky: clear glass instead of smoke. */
-.ql .ql-nav-shell.ql-nav-sky { --l-mute: rgb(255 255 255 / 0.86); background: linear-gradient(180deg, oklch(1 0 0 / 0.2), oklch(1 0 0 / 0.07));
-  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.36), inset 0 1px 0 oklch(1 0 0 / 0.6), 0 0 0 0.5px oklch(0.3 0.06 250 / 0.18), 0 24px 60px -24px oklch(0.3 0.08 250 / 0.4); }
-.ql .ql-nav-sky .ql-nav-core { border-color: oklch(1 0 0 / 0.2); background: oklch(1 0 0 / 0.05); }
 .ql .ql-nav-dark .ql-nl:hover, .ql .ql-nav-dark .ql-brand:hover { background: rgb(255 255 255 / 0.09); color: #fff; }
 .ql-ghost-dark { color: #fff; background: rgb(255 255 255 / 0.1); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.22), 0 10px 24px -14px rgb(0 0 0 / 0.6); }
@@ -200,6 +196,7 @@ html.ql-night .ql-nav-core, .ql .ql-nav-dark .ql-nav-core { border-color: oklch(
 .ql-meadow-l1 { font-size: min(4.4cqw, 7vw, 8.2svh); line-height: 1; text-shadow: 0 2px 30px rgb(18 60 150 / 0.35); }
 /* The big line is sized by the screen's width and height and never wraps on landscape screens, in any browser or font. */
 .ql-meadow-l2 { font-size: min(9.6cqw, 13vw, 17svh, (100vw - 72px) / 7.6); line-height: 1.02; margin-bottom: -0.14em; white-space: nowrap; }
+.ql-meadow-br { display: none; }
 .ql .ql-hero .ql-meadow-l2 .sky-type { background-size: 100% 100%, 5.5em auto; filter: drop-shadow(0 12px 34px rgb(14 44 120 / 0.38)) drop-shadow(0 1px 1px rgb(14 44 120 / 0.2)); }
 @keyframes ql-rise { from { transform: translateY(42%); opacity: 0; filter: blur(12px); } 60% { opacity: 1; } to { transform: none; opacity: 1; filter: none; } }
 
@@ -233,9 +230,11 @@ html.ql-night .ql-nav-core, .ql .ql-nav-dark .ql-nav-core { border-color: oklch(
 @media (max-aspect-ratio: 4/5) {
   .ql-meadow-stage { width: max(100cqw, 100cqh * 9 / 16); height: max(100cqh, 100cqw * 16 / 9); }
   .ql-meadow { --crest: 55.4%; }
-  .ql-meadow-l1 { font-size: min(8.6cqw, 9.4vw); }
-  .ql-meadow-l2 { font-size: min(14cqw, 15.5vw); line-height: 1; white-space: normal; text-wrap: balance; }
-  .ql-meadow-lee { left: 83%; bottom: calc(100% - 55.2%); width: 8cqw; }
+  /* Phones: "Get paid" / "in full." on two deliberate lines, as big as the width allows (and the height). */
+  .ql-meadow-l1 { font-size: min(8.4vw, 4.6svh); }
+  .ql-meadow-l2 { font-size: min(20vw, 10.5svh); line-height: 0.98; }
+  .ql-meadow-br { display: inline; }
+  .ql-meadow-lee { left: 85%; bottom: calc(100% - 55.2%); width: 8cqw; }
 }
 
 /* Night theme: the same hill at dusk. */
