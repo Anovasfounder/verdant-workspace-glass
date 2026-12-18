@@ -43,6 +43,7 @@
   max-height: min(24dvh, 132px);
   padding: 4px 0;
 }
+.lee-input { --qk-x: 0px; --qk-y: 4px; }
 .lee-input::placeholder {
   color: var(--muted-foreground);
 }
@@ -167,6 +168,7 @@ html:has([data-lee-open])
 }
 .lee-composer .lee-input {
   padding-block: 9px;
+  --qk-y: 9px;
 }
 .lee-composer .lee-control {
   margin-bottom: 2px;

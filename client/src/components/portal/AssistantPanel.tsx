@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ArrowUp, ChartNoAxesCombined, Zap, Check, Copy, History as HistoryIcon, LayoutGrid, Maximize2, Menu, MessageSquare, Minimize2, PanelRightOpen, Plus, Square, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChartNoAxesCombined, Zap, Check, Copy, History as HistoryIcon, LayoutGrid, Maximize2, Menu, MessageSquare, Minimize2, PanelRightOpen, Plus, X } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import {
   aiEntities,
@@ -25,6 +25,7 @@ import type { LeeMood } from "@/components/brand/Brand";
 import { LeeDeep } from "./LeeDeep";
 import { Segmented } from "./Widgets";
 import { LeePet } from "./LeePet";
+import { KeyLight, SendOrb } from "./SendOrb";
 import { LeeHistoryPanel } from "./LeeHistoryPanel";
 import { LeeSpeech, ReadReply } from "./LeeSpeech";
 import "./lee-chat.css";
@@ -221,7 +222,8 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
   const mood: LeeMood = busy ? "thinking" : reaction ?? (napping ? "snoozing" : text ? "searching" : "idle");
   const composer = (compact: boolean) => (
     <form data-lee-composer onSubmit={(e) => { e.preventDefault(); ask(text); }}
-      className={compact ? "lee-bar menu-glass" : "lee-composer"}>
+      className={compact ? "lee-bar menu-glass qk-type" : "lee-composer qk-type"}>
+      <KeyLight />
       {compact && <LeePet compact mood={mood} expanded={open} onToggle={open ? close : onOpen} />}
       {!compact && msgs.length > 0 && <IconBtn label={showShortcuts ? "Back to conversation" : "Quick actions"}
         onClick={() => setView(showShortcuts ? "thread" : "shortcuts")}>{showShortcuts ? <ArrowLeft size={18} /> : <LayoutGrid size={18} />}</IconBtn>}
@@ -235,16 +237,9 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
             ask(text);
           }
         }}
-        className={`lee-input ${!compact && !msgs.length ? "ml-3" : ""}`} />
+        className={`lee-input qk-caret ${!compact && !msgs.length ? "ml-3" : ""}`} />
       {compact && !text && <kbd aria-hidden className="shrink-0 rounded-md bg-foreground/[0.06] px-1.5 py-1 text-[10px] text-muted-foreground">Alt L</kbd>}
-      {busy ? (
-        <button type="button" aria-label="Stop reply" title="Stop reply" onClick={stop} className="ink-ball grid h-10 w-10 shrink-0 place-items-center rounded-full"><Square size={14} fill="currentColor" /></button>
-      ) : (
-        <motion.button type="submit" aria-label="Send" disabled={!text.trim()} whileTap={{ scale: 0.9 }}
-          className="ink-ball grid h-10 w-10 shrink-0 place-items-center rounded-full transition-opacity disabled:opacity-40">
-          <ArrowUp size={19} strokeWidth={2.3} />
-        </motion.button>
-      )}
+      <SendOrb ready={!!text.trim()} onStop={busy ? stop : undefined} />
       {compact && <IconBtn label="Open Lee chat" onClick={openChat}><PanelRightOpen size={17} /></IconBtn>}
     </form>
   );

@@ -240,7 +240,7 @@ The thread is the product. It should read like a professional messenger, not a f
 - **System events** (project updates): centred, `max-w-[560px]`, footnote, `bg-accent/70` pill with an icon. No tail, no avatar.
 - **Encryption notice** (`EncryptionNotice`): the first item of every live conversation (or above the first encrypted message when older plain ones exist). Centred footnote on `bg-muted/70` with a lock; tapping opens a `Pop` with who can read the chat and the security code. Messages this browser can't open yet show as a muted italic bubble with a lock.
 - **Header:** 64–72px tall. Avatar 40, name `type-headline`, status footnote muted, actions M on the right.
-- **Composer:** mode chips S above the field (8px gap). Field L (44+) with `type-subhead`/`type-body` text. Attach and emoji as M icon buttons. Send is an L circle, disabled at 40% until there's text. Footer padding 12/16.
+- **Composer:** mode chips S above the field (8px gap). Field L (44+) with `type-subhead`/`type-body` text. Attach and emoji as M icon buttons. Send is the `SendOrb` (40px), see §9b. Footer padding 12/16.
 - **Scroll:** opens at the newest message. New messages scroll into view smoothly. The page itself never scrolls behind the thread on desktop.
 
 ---
@@ -251,7 +251,9 @@ The thread is the product. It should read like a professional messenger, not a f
 - **Every chat uses `Composer` (`Composer.tsx`)**, modelled on Claude and ChatGPT:
   - A 26px-radius surface with a hairline rim and a soft green focus glow.
   - A text field (`type-body`) that grows from about 56px to 8 lines.
-  - A toolbar row under the field: attach, emoji, optional `ComposerChip`s for the message type, a keyboard hint (xl screens and up) and a 40px round send button, which is ink when there's text and muted when empty.
+  - A toolbar row under the field: attach, emoji, optional `ComposerChip`s for the message type, a keyboard hint (xl screens and up) and the send button.
+  - **Send button = `SendOrb` (`SendOrb.tsx`)**, shared with Lee's bar and chat. Empty: a clear glass orb with a slowly turning iridescent rim and a muted arrow. With text: it fills with the brand liquid (lime → mint → green) and the arrow turns forest ink. On send the arrow lifts off and the liquid drains. While Lee replies it stays full with a square (Stop).
+  - **Typing light:** the field's textarea has `qk-caret` (green caret; in an empty focused field a lit caret with a mint bloom behind the placeholder, placed by `--qk-x`/`--qk-y`), and the form has `qk-type` + `<KeyLight />` (each keystroke lights the rim with the brand gradient, fading when typing pauses). All of it stops under reduced motion.
   - Enter sends; Shift+Enter adds a line. Quick replies go in `above` as S-size capsules.
 - Don't build a one-off chat input.
 

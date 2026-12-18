@@ -1253,8 +1253,6 @@ html.theme-fade :is(*, *::before, *::after) { transition: background-color 0.45s
 .composer:focus-within { box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 45%, transparent), 0 0 0 4px color-mix(in oklab, var(--primary) 12%, transparent), 0 12px 32px -20px oklch(0.2 0 0 / 0.16); }
 .composer-tool { color: var(--muted-foreground); transition: background-color 0.15s, color 0.15s; }
 .composer-tool:hover { background: color-mix(in oklab, var(--foreground) 6%, transparent); color: var(--foreground); }
-.composer-send { background: var(--ink); color: var(--ink-foreground); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.18), 0 4px 10px -6px oklch(0.2 0 0 / 0.4); transition: background-color 0.2s, color 0.2s; }
-.composer-send:disabled { background: color-mix(in oklab, var(--foreground) 9%, transparent); color: var(--muted-foreground); box-shadow: none; }
 .dark .composer { background: var(--surface-2); box-shadow: 0 0 0 1px oklch(1 0 0 / 0.08), 0 14px 34px -20px oklch(0 0 0 / 0.7); }
 .dark .composer:focus-within { box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 55%, transparent), 0 0 0 4px color-mix(in oklab, var(--primary) 16%, transparent), 0 14px 34px -20px oklch(0 0 0 / 0.7); }
 /* Live notification card: the dot pings twice, then rests. */
@@ -1263,6 +1261,86 @@ html.theme-fade :is(*, *::before, *::after) { transition: background-color 0.45s
 @media (prefers-reduced-motion: reduce) { .alert-ping::after { animation: none; } }
 /* iOS zooms the page into any field under 16px: keep chat fields at 16px+ on touch screens. */
 @media (pointer: coarse) { .composer textarea { font-size: max(16px, var(--fs-body)); } }
+
+/* ---------- Send orb + typing light (SendOrb.tsx, Composer, Lee) ----------
+ * Empty: clear glass with a slowly turning iridescent rim. Ready: the brand liquid rises,
+ * its surface rolling just under the gloss. Sent: it drains while the arrow lifts off. */
+.send-orb {
+  position: relative; isolation: isolate; overflow: hidden; cursor: pointer;
+  color: var(--muted-foreground);
+  background: radial-gradient(90% 90% at 50% 15%, oklch(1 0 0 / 0.9), color-mix(in oklab, var(--foreground) 6%, transparent) 70%);
+  box-shadow: inset 0 1px 1px oklch(1 0 0), inset 0 -5px 9px -5px color-mix(in oklab, var(--foreground) 16%, transparent), 0 3px 8px -5px oklch(0.2 0 0 / 0.25);
+  transition: color 0.3s, box-shadow 0.35s;
+}
+.send-orb:disabled { cursor: default; }
+.send-orb::before { /* iridescent rim, like light bending through glass */
+  content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: conic-gradient(from 200deg, #ff9fd8, #9fc8ff, #e2ff7a, #7cf5b0, #ffd08f, #ff9fd8);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: 0.7; animation: orb-turn 9s linear infinite; transition: opacity 0.35s;
+}
+.send-orb::after { /* gloss */
+  content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(58% 34% at 50% 16%, oklch(1 0 0 / 0.85), transparent 72%), radial-gradient(40% 18% at 50% 92%, oklch(1 0 0 / 0.35), transparent);
+}
+.send-orb-liquid {
+  position: absolute; z-index: 1; left: -50%; top: 112%; width: 200%; aspect-ratio: 1; border-radius: 42%;
+  background: linear-gradient(0deg, #3ee08f, #7cf5b0 50%, #e2ff7a);
+  animation: orb-turn 5s linear infinite; transition: top 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.send-orb[data-ready] { color: #0b1a12; box-shadow: inset 0 1px 1px oklch(1 0 0 / 0.9), 0 8px 18px -8px #3ee08f, 0 2px 5px -3px oklch(0.3 0.1 150 / 0.4); }
+.send-orb[data-ready]::before { opacity: 0.35; }
+.send-orb[data-ready] .send-orb-liquid { top: 4%; }
+.send-orb[data-busy] .send-orb-liquid { animation-duration: 1.6s; }
+.send-orb[data-ready]:hover .send-orb-liquid { top: 0; }
+.send-orb:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.dark .send-orb { background: radial-gradient(90% 90% at 50% 15%, oklch(1 0 0 / 0.16), oklch(1 0 0 / 0.04) 70%); box-shadow: inset 0 1px 1px oklch(1 0 0 / 0.3), inset 0 -5px 9px -5px oklch(0 0 0 / 0.5), 0 4px 10px -5px oklch(0 0 0 / 0.6); }
+.dark .send-orb::after { background: radial-gradient(58% 34% at 50% 16%, oklch(1 0 0 / 0.42), transparent 72%), radial-gradient(40% 18% at 50% 92%, oklch(1 0 0 / 0.14), transparent); }
+.dark .send-orb[data-ready] { box-shadow: inset 0 1px 1px oklch(1 0 0 / 0.7), 0 8px 20px -8px #3ee08fbb; }
+@keyframes orb-turn { to { rotate: 1turn; } }
+
+/* Keystroke light: each key lights the field's rim with the brand gradient; it fades when typing pauses. */
+.qk-type { position: relative; }
+.qk-keylight {
+  position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, #e2ff7a, #7cf5b0 50%, #3ee08f);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.qk-type[data-key="a"]:focus-within > .qk-keylight { animation: qk-key-a 1.1s ease-out; }
+.qk-type[data-key="b"]:focus-within > .qk-keylight { animation: qk-key-b 1.1s ease-out; }
+@keyframes qk-key-a { from { opacity: 0.95; } to { opacity: 0; } }
+@keyframes qk-key-b { from { opacity: 0.95; } to { opacity: 0; } }
+
+/* Glowing caret: in an empty, focused field the native caret gives way to a lit one with a
+ * mint bloom spreading behind the placeholder. Once there's text, the native caret is green.
+ * --qk-x / --qk-y: where the first line starts inside the field. */
+@property --qk-blink { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --qk-breath { syntax: "<number>"; inherits: false; initial-value: 1; }
+.qk-caret { caret-color: var(--primary); --qk-core: 11 26 18; }
+.dark .qk-caret { caret-color: #7cf5b0; --qk-core: 255 255 255; }
+.qk-caret:focus:placeholder-shown {
+  caret-color: transparent;
+  background-repeat: no-repeat;
+  background-image:
+    linear-gradient(rgb(var(--qk-core) / var(--qk-blink)) 0 0),
+    radial-gradient(closest-side, rgb(124 245 176 / calc(var(--qk-blink) * 0.75)), transparent),
+    radial-gradient(closest-side, rgb(124 245 176 / calc(var(--qk-breath) * 0.3)), rgb(226 255 122 / calc(var(--qk-breath) * 0.12)) 55%, transparent);
+  background-size: 2px 1.2em, 10px 1.5em, 260px 1lh;
+  background-position:
+    var(--qk-x, 0px) calc(var(--qk-y, 0px) + (1lh - 1.2em) / 2),
+    calc(var(--qk-x, 0px) - 4px) calc(var(--qk-y, 0px) + (1lh - 1.5em) / 2),
+    calc(var(--qk-x, 0px) - 30px) var(--qk-y, 0px);
+  animation: qk-blink 1.1s infinite, qk-breath 3.4s ease-in-out infinite;
+}
+@keyframes qk-blink { 0%, 48% { --qk-blink: 1; } 58%, 92% { --qk-blink: 0; } 100% { --qk-blink: 1; } }
+@keyframes qk-breath { 50% { --qk-breath: 0.55; } }
+.composer .qk-caret { --qk-x: 20px; --qk-y: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .send-orb::before, .send-orb-liquid, .qk-caret:focus:placeholder-shown { animation: none; }
+  .qk-type > .qk-keylight { animation: none !important; }
+}
+@media (forced-colors: active) { .qk-caret:focus:placeholder-shown { background: none; caret-color: auto; } }
 
 /* ---------- AI assistant orb (AssistantPanel) ----------
  * A glowing gradient ring with a soft light core; it spins while an answer is coming. */

@@ -1,7 +1,7 @@
-import { motion } from "framer-motion";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MAX_BYTES, readableSize } from "@/lib/attachments";
-import { ArrowUp, Paperclip, Smile, X } from "lucide-react";
+import { Paperclip, Smile, X } from "lucide-react";
+import { KeyLight, SendOrb } from "./SendOrb";
 
 /**
  * The message box for every chat (freelancer Chats, client Messages), modelled on the
@@ -40,12 +40,14 @@ export function Composer({
   const [queue, setQueue] = useState<File[]>([]);
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const [sent, setSent] = useState(0);
   const busy = progress !== null;
   const ready = !busy && (!!value.trim() || queue.length > 0);
   const submit = async () => {
     if (!ready) return;
     if (!queue.length) {
       onSend();
+      setSent((n) => n + 1);
       return;
     }
     if (!upload) return;
@@ -58,6 +60,7 @@ export function Composer({
         setQueue((q) => q.slice(1));
       }
       if (value.trim()) onSend();
+      setSent((n) => n + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed. Try again.");
     } finally {
@@ -137,8 +140,9 @@ export function Composer({
         onClick={(e) => {
           if (e.target === e.currentTarget) ref.current?.focus();
         }}
-        className="composer rounded-[26px]"
+        className="composer qk-type rounded-[26px]"
       >
+        <KeyLight />
         <textarea
           disabled={busy}
           onPaste={(e) => {
@@ -163,7 +167,7 @@ export function Composer({
               void submit();
             }
           }}
-          className="type-body block max-h-52 min-h-[56px] w-full resize-none bg-transparent px-5 pb-1 pt-4 outline-hidden placeholder:text-muted-foreground/80"
+          className="qk-caret type-body block max-h-52 min-h-[56px] w-full resize-none bg-transparent px-5 pb-1 pt-4 outline-hidden placeholder:text-muted-foreground/80"
         />
         <div className="flex items-center gap-1 px-2.5 pb-2.5 pt-1">
           <input
@@ -240,16 +244,7 @@ export function Composer({
           <span className="type-footnote mr-2 hidden text-muted-foreground/70 xl:inline">
             Enter to send · Shift + Enter for a new line
           </span>
-          <motion.button
-            type="submit"
-            aria-label="Send"
-            disabled={!ready}
-            whileTap={{ scale: 0.9 }}
-            animate={{ scale: ready ? 1 : 0.92 }}
-            className="composer-send grid h-10 w-10 shrink-0 place-items-center rounded-full"
-          >
-            <ArrowUp className="h-5 w-5" strokeWidth={2.4} />
-          </motion.button>
+          <SendOrb ready={ready} sent={sent} />
         </div>
       </form>
     </div>
