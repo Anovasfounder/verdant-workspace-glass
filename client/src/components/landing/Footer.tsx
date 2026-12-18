@@ -18,7 +18,7 @@ const TEAR = (() => {
 })();
 
 const COLS = [
-  { title: "Product", links: [["Features", "/#tabs"], ["Time back", "/#hours"], ["Watch it work", "/#watch"], ["Lee", "/#lee"], ["Pricing", "/pricing"]] },
+  { title: "Product", links: [["Features", "/#anywhere"], ["Time back", "/#hours"], ["Watch it work", "/#watch"], ["Lee", "/#lee"], ["Pricing", "/pricing"]] },
   { title: "Get started", links: [["Start free", "/signup"], ["Sign in", "/login"], ["Live demo", "/demo"]] },
   { title: "Legal", links: [["Privacy", "/privacy"], ["Terms", "/terms"], ["Refunds", "/refunds"], ["Contact", "/contact"], ["Security", "/#security"], ["FAQ", "/#faq"]] },
 ] as const;

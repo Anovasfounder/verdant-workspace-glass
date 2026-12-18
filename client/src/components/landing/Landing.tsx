@@ -3,20 +3,20 @@ import { SITE_URL } from "@/lib/site";
 import { Dock } from "./Dock";
 import { Footer } from "./Footer";
 import { Hero, Nav } from "./Hero";
+import { Anywhere } from "./Anywhere";
 import { Hours } from "./Hours";
 import { LeeSection } from "./LeeSection";
 import { ClientSide } from "./ClientSide";
 import { FAQ } from "./faq";
 import { Faq, Trust } from "./More";
 import { Showcase } from "./Showcase";
-import { Tabs } from "./Tabs";
 import "./landing.css";
 
 /*
  * The marketing page: `/` for anyone signed out. Each section shows one real thing the product does, drawn the way
  * it works, with one short line of words:
- *   Hero (a chromatic beam pouring out of Lee) · Time back (coverflow of weekly chores) ·
- *   Five tabs or one (tool tabs fold into one Quicklee card) · Watch it work (scripted demo) ·
+ *   Hero (a rendered meadow; the headline sinks behind the hill) · Time back (coverflow of weekly chores) ·
+ *   Less desk, more grass (four rendered scenes: what you can do away from the desk) · Watch it work (scripted demo) ·
  *   Client portal (labelled walkthrough) · Lee (scan line + the real panel) · Security (lens over
  *   sealed text) · FAQ. Plans live on their own page (/pricing).
  *
@@ -27,7 +27,8 @@ import "./landing.css";
  * Photos in public/landing are from Unsplash (free under the Unsplash License):
  * hero Vladimir Anikeev · pink-clouds Rodion Kutsaiev · green-hills Spencer DeMera ·
  * cloud-sea Mitsuo Komoriya · dusk-sea Paxson Woelber · lilac-sky Niklas Liniger ·
- * field Taiga Miyamoto.
+ * field Taiga Miyamoto. public/landing/meadow (hero layers and the four scene cards) was rendered in
+ * Three.js for Quicklee; sky-type.webp is cut from cloud-sea.
  */
 
 /** Structured data for search: the product with its real plan prices, and the FAQ. */
@@ -61,7 +62,7 @@ export function Landing() {
         <Hero />
         <section className="ql-sheet relative z-[11] rounded-t-[clamp(36px,4vw,64px)] bg-[var(--l-bg)] shadow-[0_-30px_60px_-30px_rgb(0_0_0/0.35)]"><Hours /></section>
       </div>
-      <section className="ql-sheet ql-under z-[10] bg-[var(--l-sheet)]"><Tabs /></section>
+      <section className="ql-sheet ql-under z-[10] bg-[var(--l-sheet)]"><Anywhere /></section>
       <section className="ql-sheet ql-under ql-dark z-[9] bg-[var(--l-forest)]"><Showcase /></section>
       <section className="ql-sheet ql-under z-[8] bg-[var(--l-bg)]"><ClientSide /></section>
       <section className="ql-sheet ql-under ql-dark z-[7] bg-[var(--l-night)]"><LeeSection /></section>

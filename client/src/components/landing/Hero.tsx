@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useMotionValueEvent, useScroll, useTransform } from "framer-motion";
+import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
 import { Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -8,7 +8,7 @@ import { Lee, type LeeMood } from "@/components/brand/Brand";
 import { Brand, CtaButton, EASE } from "./kit";
 import { toggleNight, useNight } from "./theme";
 
-const LINKS = [["Product", "/#tabs"], ["Watch it work", "/#watch"], ["Lee", "/#lee"], ["Pricing", "/pricing"]] as const;
+const LINKS = [["Product", "/#anywhere"], ["Watch it work", "/#watch"], ["Lee", "/#lee"], ["Pricing", "/pricing"]] as const;
 
 /** Moon in the light, sun in the dark; the new theme grows out of the button. */
 function ThemeButton() {
@@ -26,7 +26,7 @@ function ThemeButton() {
 
 /**
  * Floating glass pill with grain. Links fold away on phones; the button stays.
- * Over the dark hero (`overHero`) the glass turns smoky so it doesn't read as a white bar on black.
+ * Over the meadow hero (`overHero`) the glass turns clear and the words white, like the sky behind it.
  */
 export function Nav({ overHero = false }: { overHero?: boolean }) {
   const { scrollY } = useScroll();
@@ -40,7 +40,7 @@ export function Nav({ overHero = false }: { overHero?: boolean }) {
     <motion.header initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: EASE, delay: overHero ? 1.2 : 0.2 }}
       style={{ top }} className="fixed inset-x-0 z-50 px-3">
       {/* Two concentric rims, like the dashboard's side menu: the dock's glass outside, a hairline pill inside. */}
-      <nav aria-label="Main" className={`ql-nav-shell mx-auto max-w-[1100px] ${dark ? "ql-nav-dark" : ""}`}>
+      <nav aria-label="Main" className={`ql-nav-shell mx-auto max-w-[1100px] ${dark ? "ql-nav-dark ql-nav-sky" : ""}`}>
        <div className="ql-nav-core flex h-[56px] items-center gap-1 px-1.5">
         <Link href="/" aria-label="Quicklee home" className="ql-brand mr-auto"><Brand size={28} tone={dark ? "dark" : "light"} /></Link>
         <ul className="hidden items-center md:flex">
@@ -58,85 +58,84 @@ export function Nav({ overHero = false }: { overHero?: boolean }) {
 }
 
 /*
- * The beam: one tapering shape (drawn on a 1440 × 900 box) whose point is Lee. It is filled with
- * soft colour fields (cheap radial gradients, no blur filters), cut out by a feathered SVG mask,
- * edged with a thin light rim and covered in grain. On tall screens the whole box turns 90°, so
- * the beam pours down into Lee instead of across.
+ * The meadow: a rendered hill (public/landing/meadow, made in Three.js for Quicklee) split into
+ * two layers, sky and grass. The headline stands between them, so its last line sinks behind the
+ * crest. Pointer and scroll move the layers by different amounts (sky least, grass most), and as
+ * the page scrolls the words set behind the hill like a sun. Grain and a soft vignette sit on top.
+ * Crest heights below were measured from the grass layer's alpha (percent of the stage height).
  */
-const BEAM = "M-60 40C240 50 430 120 560 200C700 290 790 345 930 380C1030 395 1110 399 1172 400C1110 401 1030 410 930 430C790 465 700 520 600 600C470 670 250 705 -60 705Z";
-const MASK = `url("data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='none'><filter id='f' x='-5%' y='-5%' width='110%' height='110%'><feGaussianBlur stdDeviation='2.5'/></filter><path d='${BEAM}' fill='#fff' filter='url(#f)'/></svg>`,
-)}")`;
+const ART = {
+  sky: { src: "/landing/meadow/hero-back.webp", set: "/landing/meadow/hero-back-1600.webp 1600w, /landing/meadow/hero-back.webp 2560w", tall: "/landing/meadow/heroP-back.webp" },
+  grass: { src: "/landing/meadow/hero-front.webp", set: "/landing/meadow/hero-front-1600.webp 1600w, /landing/meadow/hero-front.webp 2560w", tall: "/landing/meadow/heroP-front.webp" },
+};
+const TALL = "(max-aspect-ratio: 4/5)";
 
-function Beam() {
+function Layer({ art, priority = false }: { art: (typeof ART)["sky"]; priority?: boolean }) {
   return (
-    <>
-      <div className="ql-beam" style={{ maskImage: MASK, WebkitMaskImage: MASK }}>
-        <i className="ql-beam-a" />
-        <i className="ql-beam-b" />
-        <i className="ql-beam-n" />
-        <i className="ql-beam-w" />
-      </div>
-      <svg className="ql-beam-rim" viewBox="0 0 1440 900" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="ql-rim" x1="0" x2="1">
-            <stop offset="0" stopColor="#fff" stopOpacity="0" />
-            <stop offset="0.55" stopColor="#fff" stopOpacity="0.22" />
-            <stop offset="0.86" stopColor="#fff" stopOpacity="0.75" />
-            <stop offset="1" stopColor="#fff" stopOpacity="1" />
-          </linearGradient>
-        </defs>
-        <path d={BEAM} fill="none" stroke="#5ee8ff" strokeOpacity="0.35" strokeWidth="1" vectorEffect="non-scaling-stroke" transform="translate(0 -2.5)" />
-        <path d={BEAM} fill="none" stroke="#ff6a3d" strokeOpacity="0.3" strokeWidth="1" vectorEffect="non-scaling-stroke" transform="translate(0 2.5)" />
-        <path d={BEAM} fill="none" stroke="url(#ql-rim)" strokeWidth="1.25" vectorEffect="non-scaling-stroke" />
-      </svg>
-    </>
+    <picture>
+      <source media={TALL} srcSet={art.tall} />
+      <img src={art.src} srcSet={art.set} sizes="100vw" alt="" decoding="async" fetchPriority={priority ? "high" : "auto"} draggable={false} />
+    </picture>
   );
 }
 
-/**
- * Black frame, the beam pouring out of Lee and waving gently in place (CSS only; nothing follows
- * the scroll, so the page stays light). The headline sits inside the beam's wide end; the buttons
- * sit below it on the black, on the same left edge. Sticky: the next sheet slides over it.
- */
+/** One layer's drift: `kx`/`ky` px per unit of pointer travel, `ks` px per px scrolled. */
+function useDepth(sx: MotionValue<number>, sy: MotionValue<number>, scrollY: MotionValue<number>, kx: number, ky: number, ks: number) {
+  const x = useTransform(sx, (v) => v * kx);
+  const y = useTransform([sy, scrollY], ([v = 0, s = 0]: number[]) => v * ky + s * ks);
+  return { x, y };
+}
+
 export function Hero() {
-  // Lee waves once the beam has reached full length, then settles.
+  const reduce = useReducedMotion();
+  // Lee waves once the scene has settled, then rests on the hill.
   const [mood, setMood] = useState<LeeMood>("idle");
   useEffect(() => {
-    const a = window.setTimeout(() => setMood("hello"), 1900);
-    const b = window.setTimeout(() => setMood("idle"), 4600);
+    const a = window.setTimeout(() => setMood("hello"), 2100);
+    const b = window.setTimeout(() => setMood("idle"), 4800);
     return () => { window.clearTimeout(a); window.clearTimeout(b); };
   }, []);
 
+  // Pointer parallax (-0.5…0.5 across the frame), eased.
+  const px = useMotionValue(0), py = useMotionValue(0);
+  const sx = useSpring(px, { stiffness: 50, damping: 18, mass: 0.8 }), sy = useSpring(py, { stiffness: 50, damping: 18, mass: 0.8 });
+  const { scrollY } = useScroll();
+  const sky = useDepth(sx, sy, scrollY, -8, -5, 0.1), words = useDepth(sx, sy, scrollY, -16, -9, 0.42), grass = useDepth(sx, sy, scrollY, -30, -12, 0);
+  const fade = useTransform(scrollY, [0, 320], [1, 0]);
+  const move = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (reduce || e.pointerType !== "mouse") return;
+    const r = e.currentTarget.getBoundingClientRect();
+    px.set((e.clientX - r.left) / r.width - 0.5); py.set((e.clientY - r.top) / r.height - 0.5);
+  };
+  const still = reduce ? { x: 0, y: 0 } : null;
+
   return (
-    <section aria-labelledby="hero-title" className="sticky top-0 z-0 h-[100svh] min-h-[640px] p-2.5 sm:p-3">
-      <div className="ql-hero relative h-full overflow-hidden rounded-[30px] sm:rounded-[40px]">
-        <div aria-hidden className="ql-beam-frame">
-          <div className="ql-beam-wave">
-            <div className="ql-beam-in"><Beam /></div>
-          </div>
-        </div>
-        <div aria-hidden className="ql-hero-grain absolute inset-0" />
-        <div aria-hidden className="ql-hero-shade absolute inset-0" />
-        <div className="ql-hero-lee"><Lee mood={mood} size={56} label="Lee, the Quicklee squirrel" /></div>
-
-        <div className="ql-hero-copy">
-          <motion.h1 id="hero-title" initial={{ opacity: 0, y: 14, filter: "blur(8px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 1.1, ease: EASE, delay: 0.9 }}
-            className="text-[clamp(34px,4.3vw,66px)] font-semibold leading-[1] tracking-[-0.045em] text-white [text-shadow:0_2px_30px_rgb(0_0_0/0.22)] [text-wrap:balance]">
-            Run every client. <span className="sky-type">Get paid in full.</span>
+    <section aria-labelledby="hero-title" className="sticky top-0 z-0 h-[100svh] min-h-[600px] p-2.5 sm:p-3">
+      <div className="ql-hero ql-meadow relative h-full overflow-hidden rounded-[30px] sm:rounded-[40px]" onPointerMove={move} onPointerLeave={() => { px.set(0); py.set(0); }}>
+        <div className="ql-meadow-stage">
+          <motion.div aria-hidden style={still ?? sky} className="ql-layer ql-layer-sky"><Layer art={ART.sky} priority /></motion.div>
+          <motion.h1 id="hero-title" style={still ?? words} className="ql-meadow-title">
+            <span className="ql-meadow-l1">Run every client.</span>
+            <span className="ql-meadow-l2"><span className="sky-type">Get paid in full.</span></span>
           </motion.h1>
-          <motion.p initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 1.1 }}
-            className="mt-4 max-w-[34ch] text-[clamp(15px,1.15vw,18px)] leading-[1.5] text-white/85">
-            Leads, projects, a client portal, GST documents and payments. One workspace.
-          </motion.p>
+          <motion.div aria-hidden style={still ?? grass} className="ql-layer ql-layer-grass">
+            <Layer art={ART.grass} priority />
+            <div className="ql-meadow-lee"><Lee mood={mood} size="100%" /></div>
+          </motion.div>
         </div>
+        <div aria-hidden className="ql-meadow-light" />
+        <div aria-hidden className="ql-meadow-grain" />
+        <div aria-hidden className="ql-meadow-shade" />
 
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 1.3 }} className="ql-hero-cta">
-          <div className="flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row">
-            <CtaButton className="w-full max-w-[280px] justify-between sm:w-auto">Start free</CtaButton>
-            <a href="/pricing" className="ql-ghost ql-ghost-dark ql-grain w-full max-w-[280px] sm:w-auto">See pricing</a>
+        <motion.div style={{ opacity: reduce ? 1 : fade }} className="ql-meadow-cta">
+          <div className="ql-meadow-bar">
+            <p className="ql-meadow-lead">Leads, projects, a client portal, GST documents and payments. One workspace.</p>
+            <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+              <CtaButton className="justify-between">Start free</CtaButton>
+              <a href="/pricing" className="ql-ghost ql-ghost-dark ql-grain">See pricing</a>
+            </div>
           </div>
-          <p className="mt-4 text-[13px] font-medium text-white/55">Free for your first 3 clients · No card needed</p>
+          <p className="mt-3 text-center text-[13px] font-medium text-white/80 [text-shadow:0_1px_10px_rgb(0_40_20/0.35)]">Free for your first 3 clients · No card needed</p>
         </motion.div>
       </div>
     </section>

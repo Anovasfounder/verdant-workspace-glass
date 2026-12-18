@@ -156,69 +156,88 @@ html.ql-night .ql-nav-shell, .ql .ql-nav-shell.ql-nav-dark { background: linear-
   box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.08), inset 0 1px 0 oklch(1 0 0 / 0.1), 0 0 0 0.5px oklch(0 0 0 / 0.7), 0 24px 60px -24px oklch(0 0 0 / 0.8); }
 html.ql-night .ql-nav-core, .ql .ql-nav-dark .ql-nav-core { border-color: oklch(1 0 0 / 0.1); background: oklch(1 0 0 / 0.03); }
 .ql .ql-nav-shell.ql-nav-dark { --l-ink: #fff; --l-mute: rgb(255 255 255 / 0.72); color: #fff; }
+/* Over the meadow's sky: clear glass instead of smoke. */
+.ql .ql-nav-shell.ql-nav-sky { --l-mute: rgb(255 255 255 / 0.86); background: linear-gradient(180deg, oklch(1 0 0 / 0.2), oklch(1 0 0 / 0.07));
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.36), inset 0 1px 0 oklch(1 0 0 / 0.6), 0 0 0 0.5px oklch(0.3 0.06 250 / 0.18), 0 24px 60px -24px oklch(0.3 0.08 250 / 0.4); }
+.ql .ql-nav-sky .ql-nav-core { border-color: oklch(1 0 0 / 0.2); background: oklch(1 0 0 / 0.05); }
 .ql .ql-nav-dark .ql-nl:hover, .ql .ql-nav-dark .ql-brand:hover { background: rgb(255 255 255 / 0.09); color: #fff; }
 .ql-ghost-dark { color: #fff; background: rgb(255 255 255 / 0.1); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.22), 0 10px 24px -14px rgb(0 0 0 / 0.6); }
 .ql-ghost-dark:hover { background: rgb(255 255 255 / 0.16); }
 
-/* ---------- Hero: a chromatic beam pouring out of Lee ----------
- * The beam is drawn on a 1440 × 900 box whose point (81.4%, 52%) is where Lee sits. Colour fields are
- * plain radial gradients (no blur filters); two of them drift, the neck and the white-hot tip stay put.
- * On tall screens the box turns 90° so the beam pours down into Lee. */
-.ql-hero { container-type: size; background: #040406; }
-.ql-beam-frame { position: absolute; left: 50%; top: 50%; width: 100cqw; height: 100cqh; transform: translate(-50%, -50%); pointer-events: none; }
-.ql-beam-wave, .ql-beam-in { position: absolute; inset: 0; transform-origin: 81.4% 44.4%; }
-.ql-beam-in { animation: ql-beam-in 2s var(--l-ease) 0.15s both; }
-/* The wave: the wide end flexes slowly about Lee's point, and a band of light runs along the beam. */
-.ql-beam-wave { animation: ql-wave 7s ease-in-out 2.2s infinite alternate; will-change: transform; }
-@keyframes ql-wave { 0% { transform: none; } 50% { transform: scaleY(1.05) skewY(-1.6deg); } 100% { transform: scaleY(0.97) skewY(1.4deg); } }
-.ql-beam { position: absolute; inset: 0; overflow: hidden; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-  background: linear-gradient(90deg, #3fd2e4 0%, #25bbd3 26%, #13a08a 46%, #0a1424 60%, #1b1552 72%, #c9c2ff 80%, #fff 81.5%); }
-.ql-beam > i { position: absolute; display: block; }
-.ql-beam-a { inset: -10%; will-change: transform; animation: ql-flow-a 16s ease-in-out infinite alternate;
-  background:
-    radial-gradient(26% 30% at 24% 22%, rgb(200 250 255 / 0.9), transparent 70%),
-    radial-gradient(14% 20% at 14% 52%, rgb(16 40 190 / 0.95), transparent 72%),
-    radial-gradient(22% 24% at 32% 68%, rgb(40 215 200 / 0.8), transparent 70%),
-    radial-gradient(18% 26% at 45% 44%, rgb(52 212 98 / 0.95), transparent 70%),
-    radial-gradient(16% 16% at 36% 18%, rgb(90 230 245 / 0.7), transparent 70%); }
-.ql-beam-b { inset: -6%; will-change: transform; animation: ql-flow-b 10s ease-in-out infinite alternate;
-  background:
-    radial-gradient(12% 14% at 57% 60%, rgb(255 90 40 / 0.6), transparent 70%),
-    radial-gradient(10% 12% at 66% 30%, rgb(80 60 255 / 0.55), transparent 70%),
-    radial-gradient(14% 18% at 48% 30%, rgb(20 120 255 / 0.35), transparent 70%); }
-.ql-beam-n { inset: 0;
-  background:
-    radial-gradient(5% 4.5% at 81.6% 44.4%, #fff 0%, rgb(255 255 255 / 0.75) 40%, transparent 100%),
-    radial-gradient(10% 7% at 77% 43.5%, rgb(225 215 255 / 0.85), transparent 70%),
-    radial-gradient(12% 9% at 71% 38%, rgb(110 80 255 / 0.95), transparent 70%),
-    radial-gradient(9% 8% at 73% 50%, rgb(60 90 255 / 0.8), transparent 70%),
-    radial-gradient(15% 15% at 61% 56%, rgb(255 60 30 / 0.95), transparent 70%),
-    radial-gradient(11% 11% at 66% 48%, rgb(255 140 40 / 0.85), transparent 72%),
-    radial-gradient(12% 12% at 60% 33%, rgb(4 6 14 / 0.9), transparent 72%); }
-.ql-beam-w { top: 0; bottom: 0; left: 0; width: 34%; will-change: transform; animation: ql-sweep 6.5s cubic-bezier(0.45, 0, 0.55, 1) 2.4s infinite;
-  background: linear-gradient(90deg, transparent 0%, rgb(255 255 255 / 0.16) 45%, rgb(255 255 255 / 0.26) 50%, rgb(255 255 255 / 0.16) 55%, transparent 100%); opacity: 0; }
-@keyframes ql-sweep { 0% { transform: translate3d(-100%, 0, 0); opacity: 0; } 15% { opacity: 1; } 75% { opacity: 1; } 100% { transform: translate3d(260%, 0, 0); opacity: 0; } }
-.ql-beam-rim { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; mix-blend-mode: screen; }
-@keyframes ql-beam-in { from { transform: scale(0.04, 0.3); opacity: 0; } 25% { opacity: 1; } to { transform: none; opacity: 1; } }
-@keyframes ql-flow-a { from { transform: translate3d(-4%, -3%, 0) scale(1.02); } to { transform: translate3d(4%, 3%, 0) scale(1.1); } }
-@keyframes ql-flow-b { from { transform: translate3d(2%, 2%, 0) rotate(-3deg); } to { transform: translate3d(-3%, -2%, 0) rotate(3deg); } }
-.ql-hero-grain { background-image: var(--l-noise); background-size: 150px 150px; opacity: 0.42; mix-blend-mode: overlay; pointer-events: none; }
-.ql-hero-shade { pointer-events: none; background: radial-gradient(30% 26% at 24% 44%, rgb(3 8 16 / 0.3), transparent 72%), radial-gradient(130% 100% at 45% 50%, transparent 58%, rgb(0 0 0 / 0.5) 100%); }
-.ql-hero-lee { position: absolute; z-index: 2; left: calc(81.4% + 12px); top: 44.4%; transform: translateY(-50%); }
-/* Words inside the beam's wide end; buttons below it on the black, on the same left edge. */
-.ql-hero-copy { position: absolute; z-index: 3; left: max(6%, 32px); top: 44.4%; width: min(44%, 600px); transform: translateY(-50%); }
-.ql-hero-cta { position: absolute; z-index: 3; left: max(6%, 32px); bottom: clamp(28px, 6vh, 64px); }
-@media (max-aspect-ratio: 4/5) {
-  /* Tall screens: the beam turns to pour down, is shortened to 74% of the height, and is
-     shifted so its wide end centres on the screen; Lee and the buttons sit below it. */
-  .ql-beam-frame { top: 37cqh; width: 74cqh; height: 100cqw; transform: translateX(-5.6cqw) translate(-50%, -50%) rotate(90deg); }
-  .ql-hero-lee { left: 50%; top: calc(60.2% + 8px); transform: translateX(-50%); }
-  .ql-hero-copy { left: 20px; right: 20px; width: auto; top: 13svh; transform: none; text-align: center; }
-  .ql-hero-copy p { margin-inline: auto; }
-  .ql-hero-cta { left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 104px); display: flex; flex-direction: column; align-items: center; text-align: center; }
-  .ql-hero-shade { background: radial-gradient(70% 26% at 50% 24%, rgb(3 8 16 / 0.32), transparent 72%), radial-gradient(120% 100% at 50% 40%, transparent 58%, rgb(0 0 0 / 0.5) 100%); }
+/* ---------- Hero: the meadow ----------
+ * .ql-meadow-stage is the art's own frame, sized like object-fit: cover (16:9; 9:16 on tall screens) and
+ * centred, so the headline and Lee keep their place on the crest at any window size. Layers, back to
+ * front: sky · headline · grass (cut out, so the last line sinks behind the hill) · light · grain · shade.
+ * --crest is where the hill meets the sky at the centre, measured from the grass layer. */
+.ql-hero { container-type: size; background: #5b8fe2; }
+.ql-meadow { --crest: 50.4%; isolation: isolate; }
+.ql-meadow-stage { position: absolute; left: 50%; top: 50%; width: max(100cqw, 100cqh * 16 / 9); height: max(100cqh, 100cqw * 9 / 16); translate: -50% -50%; container-type: size; }
+.ql-layer { position: absolute; inset: 0; will-change: transform; }
+.ql-layer > picture, .ql-layer-grass > .ql-meadow-lee { position: absolute; }
+.ql-layer picture { inset: 0; display: block; }
+.ql-layer img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+/* Each layer is drawn a little larger than the frame so the parallax never shows an edge. */
+.ql-layer-sky { z-index: 1; scale: 1.08; transform-origin: 50% 40%; }
+.ql-layer-sky img { animation: ql-sky-in 2.6s var(--l-ease) both, ql-sky-drift 46s ease-in-out 2.6s infinite alternate; }
+.ql-layer-grass { z-index: 3; scale: 1.06; transform-origin: 50% var(--crest); }
+.ql-layer-grass picture { animation: ql-grass-in 2.2s var(--l-ease) both; }
+@keyframes ql-sky-in { from { transform: scale(1.12); filter: blur(6px) brightness(1.15); } to { transform: none; filter: none; } }
+@keyframes ql-sky-drift { to { transform: translate3d(-1.6%, 0.4%, 0) scale(1.03); } }
+@keyframes ql-grass-in { from { transform: translateY(7%) scale(1.04); } to { transform: none; } }
+
+/* The headline stands on the crest: its last line's foot goes behind the grass. */
+.ql-meadow-title { position: absolute; z-index: 2; inset-inline: 0; bottom: calc(100% - var(--crest)); width: min(100%, 100vw - 48px); margin: 0 auto; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; text-align: center; color: #fff; font-weight: 600; letter-spacing: -0.05em; }
+.ql-meadow-title > span { display: block; animation: ql-rise 1.7s var(--l-ease) 0.55s both; }
+.ql-meadow-title > .ql-meadow-l2 { animation-delay: 0.8s; }
+.ql-meadow-l1 { font-size: min(4.4cqw, 7vw); line-height: 1; text-shadow: 0 2px 30px rgb(18 60 150 / 0.35); }
+.ql-meadow-l2 { font-size: min(9.6cqw, 13vw); line-height: 1.02; margin-bottom: -0.14em; text-wrap: balance; }
+.ql .ql-hero .ql-meadow-l2 .sky-type { background-size: 100% 100%, 5.5em auto; filter: drop-shadow(0 12px 34px rgb(14 44 120 / 0.38)) drop-shadow(0 1px 1px rgb(14 44 120 / 0.2)); }
+@keyframes ql-rise { from { transform: translateY(42%); opacity: 0; filter: blur(12px); } 60% { opacity: 1; } to { transform: none; opacity: 1; filter: none; } }
+
+/* Lee sits on the hill, right of the words. */
+.ql-meadow-lee { left: 88%; bottom: calc(100% - 47.7%); width: 3cqw; translate: -50% 0; z-index: 1; }
+.ql-meadow-lee svg { display: block; width: 100%; height: auto; }
+
+/* Warm sunlight from the upper left, film grain that never sits still, and a soft vignette. */
+.ql-meadow-light { position: absolute; inset: 0; z-index: 4; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(55% 60% at 6% -6%, rgb(255 238 205 / 0.42), transparent 62%), radial-gradient(40% 30% at 100% 0%, rgb(190 170 255 / 0.18), transparent 70%);
+  animation: ql-breathe 9s ease-in-out infinite alternate; }
+@keyframes ql-breathe { to { opacity: 0.6; } }
+.ql-meadow-grain { position: absolute; inset: -60%; z-index: 5; pointer-events: none; background-image: var(--l-noise); background-size: 170px 170px; opacity: 0.32; mix-blend-mode: overlay;
+  animation: ql-grain 1s steps(7) infinite; }
+@keyframes ql-grain { 0% { transform: translate3d(0, 0, 0); } 15% { transform: translate3d(-3%, 4%, 0); } 30% { transform: translate3d(4%, -2%, 0); } 45% { transform: translate3d(-5%, -4%, 0); }
+  60% { transform: translate3d(2%, 5%, 0); } 75% { transform: translate3d(5%, 1%, 0); } 90% { transform: translate3d(-2%, -5%, 0); } 100% { transform: translate3d(0, 0, 0); } }
+.ql-meadow-shade { position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  background: linear-gradient(180deg, rgb(8 34 92 / 0.26) 0%, transparent 20%, transparent 64%, rgb(6 26 8 / 0.42) 100%),
+    radial-gradient(130% 95% at 50% 42%, transparent 58%, rgb(4 16 36 / 0.42) 100%); }
+
+/* What it is and the way in: one frosted bar over the grass. */
+.ql-meadow-cta { position: absolute; z-index: 6; left: 50%; bottom: clamp(92px, 12vh, 124px); width: min(800px, calc(100% - 28px)); translate: -50% 0; }
+.ql-meadow-cta > * { animation: ql-cta-in 1.2s var(--l-ease) 1.5s both; }
+@keyframes ql-cta-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.ql-meadow-bar { display: flex; align-items: center; gap: 16px; padding: 7px 7px 7px 24px; border-radius: 999px; color: #fff;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0.1));
+  -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.42), inset 0 1px 0 rgb(255 255 255 / 0.7), inset 0 -1px 0 rgb(255 255 255 / 0.15), 0 24px 60px -22px rgb(6 30 10 / 0.6); }
+.ql-meadow-lead { flex: 1; min-width: 0; font-size: 15px; line-height: 1.38; font-weight: 500; letter-spacing: -0.01em; text-shadow: 0 1px 10px rgb(0 30 12 / 0.3); text-wrap: balance; }
+@media (max-width: 720px) {
+  .ql-meadow-bar { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; border-radius: 30px; text-align: center; }
+  .ql-meadow-lead { font-size: 14px; }
 }
+
+@media (max-aspect-ratio: 4/5) {
+  .ql-meadow-stage { width: max(100cqw, 100cqh * 9 / 16); height: max(100cqh, 100cqw * 16 / 9); }
+  .ql-meadow { --crest: 55.4%; }
+  .ql-meadow-l1 { font-size: min(8.6cqw, 9.4vw); }
+  .ql-meadow-l2 { font-size: min(14cqw, 15.5vw); line-height: 1; }
+  .ql-meadow-lee { left: 83%; bottom: calc(100% - 55.2%); width: 8cqw; }
+}
+
+/* Night theme: the same hill at dusk. */
+html.ql-night .ql-meadow .ql-layer picture { filter: brightness(0.6) saturate(1.1) hue-rotate(8deg) contrast(1.05); }
+html.ql-night .ql-meadow-light { opacity: 0.35; }
 
 /* ---------- Time back: a coverflow packed in one dark frame ---------- */
 .ql-reel { position: relative; overflow: hidden; perspective: 1300px; border-radius: clamp(32px, 4vw, 56px);
@@ -235,22 +254,28 @@ html.ql-night .ql-nav-core, .ql .ql-nav-dark .ql-nav-core { border-color: oklch(
 .ql-reel-title { font-size: clamp(17px, 6.4cqw, 26px); font-weight: 600; line-height: 1.15; letter-spacing: -0.022em; text-wrap: balance; }
 .ql-reel-was { margin-top: 0.5em; font-size: clamp(13px, 3.7cqw, 15px); line-height: 1.4; color: rgb(255 255 255 / 0.72); text-wrap: balance; }
 
-/* ---------- Five tabs or one: bezelled gradient cards with a coloured halo ---------- */
-.ql-tab { position: absolute; width: min(340px, 82vw); aspect-ratio: 1.78; padding: 6px; border-radius: 32px; background: #fff; color: #fff;
-  box-shadow: 0 0 0 1px rgb(13 18 16 / 0.05), 0 28px 50px -20px var(--halo), 0 0 70px -12px var(--halo); }
-.ql-tab-big { width: min(420px, 86vw); z-index: 10; }
-.ql-tab-in { position: relative; height: 100%; overflow: hidden; border-radius: 26px; background: var(--tab); }
-.ql-tab-in::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
-  background-image: var(--l-noise); background-size: 150px; opacity: 0.22; mix-blend-mode: overlay; }
-.ql-tab-night { --tab: radial-gradient(60% 50% at 55% 75%, #3a3a3e, transparent 70%), linear-gradient(180deg, #1b1b1e, #050506); --halo: rgb(0 0 0 / 0.4); }
-.ql-tab-dawn { --tab: linear-gradient(140deg, #8e6fd8 0%, #e28aa6 55%, #f6a45c 100%); --halo: rgb(240 150 160 / 0.65); }
-.ql-tab-ember { --tab: linear-gradient(140deg, #e8616f 0%, #f59a55 100%); --halo: rgb(245 140 90 / 0.6); }
-.ql-tab-sea { --tab: linear-gradient(140deg, #2f68dc 0%, #63c1f2 100%); --halo: rgb(80 150 240 / 0.6); }
-.ql-tab-mint { --tab: linear-gradient(140deg, #1f9f8a 0%, #7fd8c8 100%); --halo: rgb(60 190 160 / 0.55); }
-.ql-tab-one { --tab: radial-gradient(70% 60% at 90% 0%, rgb(210 160 255 / 0.9), transparent 65%), linear-gradient(130deg, #3f8dff 0%, #7b86ff 55%, #b78cff 100%); --halo: rgb(110 120 255 / 0.7); }
-.ql-sun { fill: #fff6e6; filter: drop-shadow(0 0 10px rgb(255 190 110 / 0.95)) drop-shadow(0 0 24px rgb(255 150 60 / 0.7)); }
-html.ql-night .ql-tab { background: #e9ece9; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 28px 50px -20px var(--halo), 0 0 70px -12px var(--halo); }
-
+/* ---------- Less desk, more grass: rendered scenes with a cinematic caption ---------- */
+.ql-grass-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(12px, 1.4vw, 20px); }
+.ql-grass-card { position: relative; overflow: hidden; isolation: isolate; container-type: inline-size; min-height: clamp(420px, 42vw, 580px);
+  border-radius: clamp(26px, 2.8vw, 38px); background: #0a0d0b; color: #fff;
+  box-shadow: 0 0 0 1px rgb(13 18 16 / 0.06), 0 40px 80px -46px rgb(10 30 14 / 0.55); }
+.ql-grass-wide { grid-column: span 7; }
+.ql-grass-narrow { grid-column: span 5; }
+.ql-grass-img { position: absolute; left: 0; top: -6%; width: 100%; height: 112%; object-fit: cover; transition: scale 1.6s var(--l-ease); will-change: transform; }
+.ql-grass-card:hover .ql-grass-img { scale: 1.045; }
+.ql-grass-scrim { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.22) 0%, transparent 22%, transparent 48%, rgb(4 10 6 / 0.72) 100%); }
+.ql-grass-grain { position: absolute; inset: 0; pointer-events: none; background-image: var(--l-noise); background-size: 160px 160px; opacity: 0.3; mix-blend-mode: overlay; }
+.ql-grass-no { position: absolute; top: clamp(16px, 4cqw, 26px); left: clamp(16px, 4.6cqw, 30px); padding: 7px 11px; border-radius: 99px; font-size: 11px; font-weight: 600; letter-spacing: 0.16em; line-height: 1;
+  color: rgb(255 255 255 / 0.85); background: rgb(255 255 255 / 0.12); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22); font-variant-numeric: tabular-nums; }
+.ql-grass-cap { position: absolute; inset-inline: 0; bottom: 0; padding: 0 clamp(20px, 6cqw, 44px) clamp(22px, 5.6cqw, 40px); }
+.ql-grass-title { margin: 0; font-size: clamp(30px, 7.6cqw, 60px); font-weight: 600; line-height: 1.02; letter-spacing: -0.05em; text-wrap: balance; }
+.ql .ql-grass-card .sky-type { --sky-ink: linear-gradient(#fff, #fff); filter: drop-shadow(0 8px 26px rgb(0 0 0 / 0.42)); }
+.ql-grass-line { margin-top: 0.75em; max-width: 40ch; font-size: clamp(14px, 2.5cqw, 17px); line-height: 1.45; color: rgb(255 255 255 / 0.82); text-wrap: pretty; text-shadow: 0 1px 12px rgb(0 0 0 / 0.35); }
+@media (max-width: 860px) {
+  .ql-grass-wide, .ql-grass-narrow { grid-column: 1 / -1; }
+  .ql-grass-card { min-height: 0; aspect-ratio: 4 / 5; }
+}
 
 /* ---------- Lee's scan: raw rows on the left of the line, resolved on the right ---------- */
 .ql-scan { position: relative; height: 320px; overflow: hidden; border-radius: 24px; background: #fff; color: #0d1210;
@@ -314,7 +339,7 @@ html.ql-night .ql-cs-lit { box-shadow: 0 0 0 1.5px var(--l-mint), 0 0 0 6px rgb(
 
 @media (prefers-reduced-motion: reduce) {
   .ql-cta, .ql-cta::before { transition: none; }
-  .ql-beam-in, .ql-beam-wave, .ql-beam-w, .ql-beam-a, .ql-beam-b, .ql-scan-row, .ql-lens, .ql-lens-read, .ql-spin { animation: none; }
+  .ql-layer-sky img, .ql-layer-grass picture, .ql-meadow-title > span, .ql-meadow-light, .ql-meadow-grain, .ql-meadow-cta > *, .ql-scan-row, .ql-lens, .ql-lens-read, .ql-spin { animation: none; }
 }
 
 /* GlossLine icons: light rendering on the light page even when the app theme is dark; dark inside .ql-dk. */
