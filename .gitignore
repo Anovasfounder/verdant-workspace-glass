@@ -1,0 +1,5 @@
+# Rendered films and audio are too big for GitHub (100 MB per file); keep them on disk, not in git.
+launch-film/**/*.mp4
+launch-film/**/*.mov
+launch-film/**/*.wav
+.DS_Store
