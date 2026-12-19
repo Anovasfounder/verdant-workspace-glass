@@ -92,7 +92,7 @@ body:has(.ql) .theme-toggle { display: none; }
 
 /* ---------- The signature button: frosted glass, grain, a light Spark → Mint wash ---------- */
 .ql-cta { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 12px; height: 50px; padding: 0 6px 0 22px;
-  border-radius: 999px; color: var(--l-forest); font-size: 15px; font-weight: 600; letter-spacing: -0.012em; white-space: nowrap; overflow: hidden;
+  border-radius: 999px; color: var(--l-forest); font-size: 15px; font-weight: 600; letter-spacing: -0.012em; white-space: nowrap;
   background:
     linear-gradient(180deg, rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.18) 55%, rgb(255 255 255 / 0.05)),
     radial-gradient(90% 160% at 0% 0%, rgb(250 255 225 / 0.9), transparent 60%),
@@ -102,15 +102,33 @@ body:has(.ql) .theme-toggle { display: none; }
   background-position: 0 0, 0% 0%, 100% 100%, 0 0;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.85), inset 0 1.5px 0 #fff, inset 0 -6px 14px -6px rgb(14 159 110 / 0.18),
     0 0 0 1px rgb(14 90 60 / 0.12), 0 10px 22px -12px rgb(14 159 110 / 0.35), 0 2px 4px rgb(13 18 16 / 0.05);
-  transition: background-position 0.7s var(--l-ease), transform 0.2s var(--l-ease), box-shadow 0.3s var(--l-ease); }
-.ql-cta::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
+  transition: background-position 0.7s var(--l-ease), transform 0.2s var(--l-ease), box-shadow 0.3s var(--l-ease);
+  animation: ql-rim-turn 5.5s linear infinite; }
+/* The grain and the hover sheen live in their own clipped layer, so the rim's flare can bloom past the edge. */
+.ql-cta-glass { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 1; }
+.ql-cta-glass::after { content: ""; position: absolute; inset: 0; border-radius: inherit;
   background-image: var(--l-noise); background-size: 140px 140px; opacity: 0.3; mix-blend-mode: soft-light; }
-.ql-cta::before { content: ""; position: absolute; top: -40%; bottom: -40%; left: -30%; width: 26%; z-index: 1; pointer-events: none; transform: skewX(-18deg) translateX(-120%);
+.ql-cta-glass::before { content: ""; position: absolute; top: -40%; bottom: -40%; left: -30%; width: 26%; transform: skewX(-18deg) translateX(-120%);
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.8), transparent); transition: transform 0.9s var(--l-ease); }
-.ql-cta > * { position: relative; z-index: 3; }
+/* Glossy rim: white along the top, green along the bottom, and a Mint → Spark flare that travels round it. */
+@property --ql-rim { syntax: "<angle>"; inherits: true; initial-value: 112deg; }
+@keyframes ql-rim-turn { to { --ql-rim: 472deg; } }
+.ql-cta-rim, .ql-cta-flare::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.ql-cta-rim { z-index: 2; padding: 2px;
+  background:
+    conic-gradient(from var(--ql-rim), transparent 0 62%, rgb(124 245 176 / 0.7) 82%, #fff 93%, #fff 95%, rgb(226 255 122) 97%, transparent 99.5%),
+    conic-gradient(from calc(var(--ql-rim) + 180deg), transparent 0 84%, rgb(255 255 255 / 0.75) 95%, transparent 99%),
+    linear-gradient(180deg, #fff, rgb(255 255 255 / 0.35) 42%, rgb(124 245 176 / 0.5) 72%, rgb(14 159 110 / 0.55)); }
+/* The flare's bloom: the same arc, thicker and blurred, lighting the glass and spilling just past the edge. */
+.ql-cta-flare { position: absolute; inset: -2px; border-radius: inherit; z-index: 1; pointer-events: none; filter: blur(6px); opacity: 0.95; transition: opacity 0.3s var(--l-ease); }
+.ql-cta-flare::before { padding: 7px;
+  background: conic-gradient(from var(--ql-rim), transparent 0 70%, rgb(14 159 110 / 0.6) 84%, rgb(124 245 176) 91%, #f6ffd6 95%, rgb(226 255 122) 97%, transparent 99.5%); }
+.ql-cta:hover .ql-cta-flare { opacity: 1; inset: -4px; filter: blur(8px); }
+.ql-cta > :not(.ql-cta-glass, .ql-cta-flare, .ql-cta-rim) { position: relative; z-index: 3; }
 .ql-cta:hover { background-position: 0 0, 60% 40%, 40% 60%, 0 0; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9), inset 0 1.5px 0 #fff, inset 0 -6px 14px -6px rgb(14 159 110 / 0.22),
     0 0 0 1px rgb(14 90 60 / 0.15), 0 16px 30px -14px rgb(14 159 110 / 0.45), 0 2px 4px rgb(13 18 16 / 0.05); }
-.ql-cta:hover::before { transform: skewX(-18deg) translateX(620%); }
+.ql-cta:hover .ql-cta-glass::before { transform: skewX(-18deg) translateX(620%); }
 .ql-cta:active { transform: scale(0.97); }
 .ql-cta-dot { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 99px; color: var(--l-forest);
   background: rgb(255 255 255 / 0.62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
@@ -312,16 +330,17 @@ html.ql-night .ql-meadow-light { opacity: 0.35; }
 @keyframes ql-lens { 0%, 22% { transform: translateY(0); } 34%, 56% { transform: translateY(var(--lh)); } 68%, 90% { transform: translateY(calc(var(--lh) * 2)); } 100% { transform: translateY(0); } }
 @keyframes ql-lens-read { 0%, 22% { transform: translateY(0); } 34%, 56% { transform: translateY(calc(var(--lh) * -1)); } 68%, 90% { transform: translateY(calc(var(--lh) * -2)); } 100% { transform: translateY(0); } }
 
-/* ---------- Client portal, labelled: a soft frame holding the portal's parts ---------- */
-.ql-cs-frame { display: grid; gap: 10px; padding: 12px; border-radius: 30px;
-  background: linear-gradient(160deg, #e4f3e9, #d7ecf0 60%, #eef0e6);
+/* ---------- Client portal: a phone holding the real portal screens, on a soft stage ---------- */
+.ql-cs-stage { display: grid; place-items: center; padding: clamp(22px, 3vw, 40px) 16px; border-radius: 30px;
+  background: radial-gradient(70% 55% at 50% 45%, rgb(255 255 255 / 0.7), transparent 70%), linear-gradient(160deg, #e4f3e9, #d7ecf0 60%, #eef0e6);
   box-shadow: inset 0 0 0 1px rgb(13 18 16 / 0.05), inset 0 1px 0 #fff, 0 30px 60px -36px rgb(13 60 40 / 0.35); }
-.ql-cs-part { padding: 14px; border-radius: 20px; background: var(--l-paper);
-  box-shadow: 0 0 0 1px rgb(13 18 16 / 0.05), 0 6px 14px -10px rgb(13 18 16 / 0.18); transition: box-shadow 0.4s; }
-.ql-cs-lit { box-shadow: 0 0 0 1.5px var(--l-green), 0 0 0 6px rgb(14 159 110 / 0.12), 0 14px 30px -16px rgb(14 120 80 / 0.45); }
-html.ql-night .ql-cs-frame { background: linear-gradient(160deg, #102019, #0f1c1e 60%, #151a14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07); }
-html.ql-night .ql-cs-part { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.07); }
-html.ql-night .ql-cs-lit { box-shadow: 0 0 0 1.5px var(--l-mint), 0 0 0 6px rgb(124 245 176 / 0.12); }
+.ql-cs-phone { width: clamp(244px, 24vw, 300px); padding: 7px; border-radius: 44px; background: #0d1210;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.14), 0 0 0 1px rgb(0 0 0 / 0.5), 0 40px 70px -30px rgb(13 40 28 / 0.55); }
+.ql-cs-screen { position: relative; aspect-ratio: 390 / 844; overflow: hidden; border-radius: 37px; background: #f5f5f4; }
+html.ql-night .ql-cs-stage { background: radial-gradient(70% 55% at 50% 45%, rgb(124 245 176 / 0.08), transparent 70%), linear-gradient(160deg, #102019, #0f1c1e 60%, #151a14);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07); }
+html.ql-night .ql-cs-phone { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.16), 0 0 0 1px rgb(0 0 0 / 0.6), 0 40px 80px -30px rgb(0 0 0 / 0.85); }
+html.ql-night .ql-cs-screen { background: #0b0b0d; }
 
 /* ---------- Pricing ---------- */
 /* The recommended plan in green: the blue card's depth (dark top, lit bottom), re-toned from
@@ -340,7 +359,7 @@ html.ql-night .ql-cs-lit { box-shadow: 0 0 0 1.5px var(--l-mint), 0 0 0 6px rgb(
 .ql-tag-glass { background: rgb(255 255 255 / 0.16); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.4); }
 
 @media (prefers-reduced-motion: reduce) {
-  .ql-cta, .ql-cta::before { transition: none; }
+  .ql-cta, .ql-cta-glass::before { transition: none; animation: none; }
   .ql-layer-sky img, .ql-layer-grass picture, .ql-meadow-title > span, .ql-meadow-light, .ql-meadow-grain, .ql-watch-grain, .ql-meadow-cta > *, .ql-scan-row, .ql-lens, .ql-lens-read, .ql-spin { animation: none; }
 }
 

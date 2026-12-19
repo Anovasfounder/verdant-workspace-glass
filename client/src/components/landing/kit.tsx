@@ -8,10 +8,13 @@ import { Lee, Wordmark } from "@/components/brand/Brand";
 
 export const EASE = [0.22, 1, 0.36, 1] as const;
 
-/** The signature button: frosted glass, grain and a light Spark → Mint wash, with a glass arrow chip. */
+/** The signature button: frosted glass, grain and a light Spark → Mint wash, a glossy rim with a flare that travels round it, and a glass arrow chip. */
 export function CtaButton({ href = "/signup", children = "Start free", small = false, className = "" }: { href?: string; children?: ReactNode; small?: boolean; className?: string }) {
   return (
     <Link href={href} className={`ql-cta ${small ? "ql-cta-sm" : ""} ${className}`}>
+      <span className="ql-cta-glass" aria-hidden />
+      <span className="ql-cta-flare" aria-hidden />
+      <span className="ql-cta-rim" aria-hidden />
       <span>{children}</span>
       <span className="ql-cta-dot" aria-hidden><ArrowUpRight className={small ? "h-4 w-4" : "h-[18px] w-[18px]"} /></span>
     </Link>
