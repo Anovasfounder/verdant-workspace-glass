@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Quicklee · X cut</title>
+<style>
+@font-face{font-family:Geist;src:url(../../client/node_modules/next/dist/next-devtools/server/font/geist-latin.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:GeistMono;src:url(../../client/node_modules/next/dist/next-devtools/server/font/geist-mono-latin.woff2) format("woff2");font-weight:100 900}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#000}
+body{font-family:Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+#stage{position:absolute;inset:0;overflow:hidden}
+.scene{position:absolute;inset:0;display:none;overflow:hidden}
+.abs{position:absolute}
+img{display:block}
+.shot{border-radius:22px;box-shadow:0 40px 120px rgba(0,0,0,.45)}
+
+/* Lee anchor: flat pixels, no glow */
+#anchor{position:absolute;left:960px;top:540px;width:0;height:0;z-index:50}
+#disc{position:absolute;left:-80px;top:-80px;width:160px;height:160px;border-radius:50%;display:none}
+#disc.ring{display:block;background:#EFF6EE;border:6px solid #0b0b0b}
+#disc.avatar{display:block;background:#EFF6EE;left:-86px;top:-86px;width:172px;height:172px}
+#disc.hole{display:block;background:#0f1110;left:-92px;top:-92px;width:184px;height:184px}
+#lee{position:absolute;left:-51px;top:-45px;width:102px;height:90px;image-rendering:pixelated}
+
+/* scene styles */
+#x{background:#fff}
+#x.dark{background:#060606}
+#dash{background:radial-gradient(ellipse 80% 70% at 50% 35%,#1c2420 0%,#070908 70%)}
+#check{background:#f3f4f2}
+.checks{position:absolute;left:1000px;top:168px;font-size:34px;line-height:58px;color:#6b706d;font-weight:450}
+.checks div:last-child{color:#141615;font-weight:550}
+.checks b{color:#2f9a5f;font-weight:600;margin-right:16px}
+.seg{position:absolute;top:538px;height:4px;background:#2f9a5f;border-radius:2px}
+#nav{background:#141515}
+.navrow{position:absolute;top:0;height:1080px;display:flex;align-items:center;gap:64px;font-size:36px;font-weight:500;color:#fff}
+.navrow .dim{color:#727674}
+#split{background:#fff}
+#split img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#list{background:#0f3d2a}
+.words{position:absolute;left:909px;font-size:46px;line-height:62px;font-weight:500;color:#fff}
+.words .dim{color:rgba(255,255,255,.42)}
+#acts{background:#fff}
+#pattern{position:absolute;inset:-40px;-webkit-mask-image:radial-gradient(ellipse 46% 52% at 50% 52%,#000 25%,transparent 75%);opacity:.075}
+.pill{position:absolute;left:896px;top:494px;height:92px;padding:0 34px 0 136px;border-radius:46px;background:#fff;border:1.5px solid #e4e7e4;box-shadow:0 18px 50px rgba(0,0,0,.08);display:flex;align-items:center;font-size:36px;font-weight:600;color:#151716;gap:18px}
+.pill i{font-style:normal;color:#8b908d;font-size:28px}
+#dock,#dither{background:linear-gradient(180deg,#0f3d2a 0%,#0f3d2a 38%,#f6f8f5 88%)}
+.dots{position:absolute;inset:0;background-image:radial-gradient(circle,#0f3d2a 1.6px,transparent 2.1px);background-size:7px 7px;-webkit-mask-image:linear-gradient(180deg,transparent 30%,#000 52%,#000 64%,transparent 92%)}
+.dockbar{position:absolute;left:50%;top:540px;transform:translate(-50%,-50%);height:124px;padding:0 34px;border-radius:32px;background:#111312;display:flex;align-items:center;gap:30px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.dockbar img{width:74px;height:74px}
+.dockbar .gap{width:102px}
+#chat,#doc,#chart{background:#09090a}
+#bento{background:#0f1110}
+.card{position:absolute;width:520px;height:340px;border-radius:26px;overflow:hidden;background:#222}
+.card img.ph{width:100%;height:100%;object-fit:cover}
+.card .lab{position:absolute;left:30px;bottom:24px;font-size:46px;font-weight:600;color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.card .ic{position:absolute;left:24px;top:22px;width:58px;height:58px}
+.card .go{position:absolute;right:26px;bottom:30px;width:30px;height:30px}
+#marq{background:#0f3d2a}
+.mrow{position:absolute;left:0;white-space:nowrap;font-weight:900;font-size:400px;line-height:1;letter-spacing:-.02em;color:#E2FF7A}
+#gloss{background:radial-gradient(ellipse 70% 55% at 50% 115%,#1d4a33 0%,#07100b 70%)}
+#gloss img{position:absolute}
+#lock{background:#f3f4f2}
+#end{background:#141414}
+#type{position:absolute;top:540px;transform:translateY(-50%);font-size:58px;font-weight:500;color:#fff;white-space:nowrap;letter-spacing:-.015em}
+#caret{display:inline-block;width:4px;height:64px;background:#7CF5B0;vertical-align:-10px;margin-left:4px}
+#measure{position:absolute;visibility:hidden;font-size:58px;font-weight:500;white-space:pre;letter-spacing:-.015em}
+</style>
+<body>
+<div id="stage">
+
+<div class="scene" id="x"><img id="ximg" class="abs" src="assets/xprofile.png" style="border-radius:26px;box-shadow:0 36px 110px rgba(0,0,0,.20)"></div>
+
+<div class="scene" id="dash"><img id="dashimg" class="abs shot" src="../hero/dash.png" style="width:1560px;left:180px;top:120px"></div>
+
+<div class="scene" id="check">
+ <div class="checks"><div><b>✓</b>Send the proposal</div><div><b>✓</b>Get it signed</div><div><b>✓</b>Get paid</div></div>
+ <div class="seg" id="segL"></div><div class="seg" id="segR"></div>
+</div>
+
+<div class="scene" id="nav"><div class="navrow" id="navL"></div><div class="navrow" id="navR"></div></div>
+
+<div class="scene" id="split"><img id="spA"><img id="spB"></div>
+
+<div class="scene" id="list">
+ <div class="words" id="wUp" style="bottom:620px"><div>Leads</div><div>Clients</div><div>Projects</div><div class="dim">Chats</div></div>
+ <div class="words" id="wDn" style="top:622px"><div class="dim">Documents</div><div>Money</div><div>Marketing</div><div>Team</div></div>
+</div>
+
+<div class="scene" id="acts">
+ <div id="pattern"></div>
+ <img id="follow" class="abs" src="../paper/follow.png" style="width:900px;left:520px;top:626px;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.10);border:1.5px solid #eceeec">
+ <div class="pill">6 follow-ups <i>⌄</i></div>
+</div>
+
+<div class="scene" id="dock"><div class="dots"></div>
+ <div class="dockbar">
+  <img src="../../client/public/glossline/home-glass-dark.svg"><img src="../../client/public/glossline/folder-glass-dark.svg">
+  <div class="gap"></div>
+  <img src="../../client/public/glossline/chat-glass-dark.svg"><img src="../../client/public/glossline/wallet-glass-dark.svg">
+ </div>
+</div>
+
+<div class="scene" id="chat"><img id="chatimg" class="abs shot" src="../paper/thread.png" style="width:1080px;left:420px;top:-60px"></div>
+
+<div class="scene" id="doc"><img id="docimg" class="abs shot" src="../paper/docs.png" style="width:2000px;left:-40px;top:250px"></div>
+
+<div class="scene" id="bento"></div>
+
+<div class="scene" id="marq">
+ <div class="mrow" id="m1" style="top:-170px">QUICKLEE.PRO QUICKLEE.PRO QUICKLEE.PRO</div>
+ <div class="mrow" id="m2" style="top:850px;transform:rotate(180deg)">QUICKLEE.PRO QUICKLEE.PRO QUICKLEE.PRO</div>
+</div>
+
+<div class="scene" id="gloss"></div>
+
+<div class="scene" id="chart">
+ <img id="revimg" class="abs shot" src="../paper/revenue.png" style="width:2100px;left:-120px;top:140px">
+ <img id="oneimg" class="abs" src="../paper/one.png" style="width:900px;left:380px;top:610px;border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.5)">
+ <svg id="cursor" class="abs" width="44" height="56" viewBox="0 0 22 28" style="left:560px;top:660px"><path d="M2 2v20l5.2-4.6 3.6 8 3.4-1.5-3.6-7.8H17z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg>
+</div>
+
+<div class="scene" id="dither"><div class="dots"></div></div>
+
+<div class="scene" id="lock"><div id="lockg" class="abs" style="left:0;top:0;width:1920px;height:1080px">
+ <div class="abs" style="right:1061px;top:540px;transform:translateY(-50%);font-size:42px;font-weight:600;color:#141615">Quicklee</div>
+ <img class="abs" src="../../client/public/brand/quicklee-icon-app.svg" style="width:144px;height:144px;left:888px;top:468px;border-radius:32px">
+ <div class="abs" style="left:1064px;top:540px;transform:translateY(-50%);font-family:GeistMono;font-size:21px;line-height:30px;color:#4a4f4c;letter-spacing:0">Clients<br>Documents<br>Payments<br>Lee</div>
+</div></div>
+
+<div class="scene" id="end"><div id="type"><span id="typed"></span><span id="caret"></span></div><span id="measure"></span></div>
+
+</div>
+<div id="anchor"><div id="disc"></div><img id="lee" src="assets/lee.svg"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const ease=u=>1-Math.pow(1-clamp(u),3);
+const spring=u=>{u=clamp(u);return 1-Math.pow(1-u,4)*Math.cos(9*u)};
+const R='../../client/public/';
+const FPS=60, DURATION=8.7;
+const TEXT='Get paid with quicklee.pro';
+const TYPE_AT=6.72, CHAR=0.03;
+
+// cut times measured from the reference, snapped to 60 fps
+const CUTS=[0,.067,.133,.2,.333,.4,.467,.55,.633,.717,.817,.917,1.033,1.15,1.283,1.433,1.583,1.75,1.933,2.133,2.35,2.583,2.833,3.1,3.383,3.7,4.033,4.4,4.8,5.233,5.7,6.2];
+const PLAN=['x','nav','list','dash','split','acts','check','dock','doc','nav2','bento','split2','gloss','list','chart','acts','marq','dock','chat','xdark','check2','bento','marq','marq','doc','gloss','chart','dither','x','lock','list','end'];
+const SHOTS=CUTS.map((t,i)=>({start:Math.round(t*FPS)/FPS,end:i+1<CUTS.length?Math.round(CUTS[i+1]*FPS)/FPS:DURATION,name:PLAN[i]}));
+
+// --- one-time builds ---
+// X profile: Lee in the screenshot is 141px wide, centred at (163,588.5)
+const XK=102/141;
+Object.assign($('ximg').style,{width:1192*XK+'px',left:960-163*XK+'px',top:540-588.5*XK+'px',transformOrigin:163*XK+'px '+588.5*XK+'px'});
+// pattern of small Lees
+{let h='';for(let y=0;y<1160;y+=74)for(let x=(y/74%2)*40;x<2000;x+=80)h+=`<img src="assets/lee.svg" style="position:absolute;left:${x}px;top:${y}px;width:34px;height:30px">`;$('pattern').innerHTML=h}
+// bento
+{const cards=[['card-door','Leads','users'],['card-glass','Sign','documents'],['card-keyboard','Deliver','folder'],['card-plane','Get paid','wallet']];
+ $('bento').innerHTML=cards.map(([ph,lab,ic],i)=>`<div class="card" id="bc${i}" style="left:${i%2?974:426}px;top:${i<2?186:554}px"><img class="ph" src="${R}landing/meadow/${ph}-800.webp"><img class="ic" src="${R}glossline/${ic}-glass-light.svg"><div class="lab">${lab}</div><svg class="go" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M7 17 17 7M8 7h9v9"/></svg></div>`).join('')}
+// glossline orbit
+const ORBIT=[['wallet',-520,-250,190,-14],['chat',-60,-380,150,10],['documents',440,-300,200,12],['calendar',560,180,160,-10],['folder',40,330,190,8],['wand',-470,230,150,16],['analytics',-760,20,120,-6],['briefcase',800,-60,120,9]];
+$('gloss').innerHTML=ORBIT.map(([n],i)=>`<img id="g${i}" src="${R}glossline/${n}-glass-dark.svg">`).join('');
+function navRow(l,r){
+ $('navL').innerHTML=l.map((w,i)=>`<span class="${i?'dim':''}">${w}</span>`).join('');
+ $('navR').innerHTML=r.map((w,i)=>`<span class="${i?'':'dim'}">${w}</span>`).join('');
+ $('navL').style.right=1920-960+94+'px';$('navR').style.left=960+94+'px';
+}
+
+// --- per-frame ---
+function setAnchor({disc='',scale=1,x=0,show=true}={}){
+ $('disc').className=disc;$('lee').style.display=show?'block':'none';
+ $('anchor').style.transform=`translate(${x}px,0) scale(${scale})`;
+}
+function scene(id){document.querySelectorAll('.scene').forEach(s=>s.style.display=s.id===id?'block':'none');return $(id)}
+
+function draw(t){
+ const s=SHOTS.find(s=>t>=s.start-1e-6&&t<s.end-1e-6)||SHOTS[SHOTS.length-1];
+ const u=t-s.start,d=s.end-s.start,p=clamp(u/d);
+ const name=s.name;
+ setAnchor();
+ if(name==='x'||name==='xdark'){
+  scene('x').classList.toggle('dark',name==='xdark');
+  $('ximg').style.transform=`scale(${1+.03*p})`;
+  setAnchor({disc:'avatar'});
+ }
+ else if(name==='dash'){scene('dash');$('dashimg').style.transform=`perspective(2400px) rotateX(16deg) translateY(${30-40*p}px)`;setAnchor({disc:'ring'})}
+ else if(name==='check'||name==='check2'){
+  scene('check');
+  const len=name==='check'?160+650*ease(p*1.6):810-420*ease(p*1.4);
+  Object.assign($('segL').style,{left:888-len+'px',width:len+'px'});Object.assign($('segR').style,{left:1032+'px',width:len+'px'});
+ }
+ else if(name==='nav'||name==='nav2'){
+  scene('nav');
+  if(name==='nav')navRow(['Clients','Leads'],['Projects','Money']);else navRow(['Chats','Documents'],['Meetings','Team']);
+  const k=1+.02*p;$('navL').style.transform=$('navR').style.transform=`scale(${k})`;
+ }
+ else if(name==='split'||name==='split2'){
+  scene('split');
+  const [a,b]=name==='split'?['cloud-sea','green-hills']:['meadow-clouds','golden-wing'];
+  if(!$('spA').src.includes(a)){$('spA').src=R+'landing/'+a+'.webp';$('spB').src=R+'landing/'+b+'.webp'}
+  $('spA').style.clipPath='polygon(0 0,1322px 0,598px 1080px,0 1080px)';
+  $('spB').style.clipPath='polygon(1346px 0,1920px 0,1920px 1080px,622px 1080px)';
+  $('spA').style.transform=`scale(1.06) translateX(${-14+20*p}px)`;$('spB').style.transform=`scale(1.06) translateX(${14-20*p}px)`;
+  setAnchor({disc:'ring'});
+ }
+ else if(name==='list'){scene('list');$('wUp').style.transform=$('wDn').style.transform=`translateY(${-10*p}px)`}
+ else if(name==='acts'){
+  scene('acts');$('follow').style.transform=`translateY(${24*(1-ease(p*1.5))}px)`;$('follow').style.opacity=.4+.6*ease(p*2);
+  setAnchor({scale:4/6,x:-0});
+  $('anchor').style.transform=`translate(${-4}px,0) scale(${4/6})`;
+ }
+ else if(name==='dock'){scene('dock');document.querySelector('.dockbar').style.transform=`translate(-50%,-50%) scale(${1.04-.04*ease(p)})`}
+ else if(name==='doc'){scene('doc');$('docimg').style.transform=`perspective(2000px) rotateX(26deg) rotateY(-16deg) rotateZ(-9deg) translateX(${40-90*p}px)`;setAnchor({disc:'ring'})}
+ else if(name==='chat'){scene('chat');$('chatimg').style.transform=`perspective(1800px) rotateX(30deg) rotateZ(-15deg) translateY(${40-70*p}px)`;setAnchor({disc:'ring'})}
+ else if(name==='bento'){scene('bento');for(let i=0;i<4;i++){const k=ease((u-.025*i)/.16);$('bc'+i).style.transform=`scale(${.94+.06*k})`;$('bc'+i).style.opacity=.35+.65*k}setAnchor({disc:'hole'})}
+ else if(name==='marq'){scene('marq');const tt=t-2.833;$('m1').style.transform=`translateX(${-260-700*tt}px)`;$('m2').style.transform=`rotate(180deg) translateX(${-520-700*tt}px)`}
+ else if(name==='gloss'){scene('gloss');ORBIT.forEach(([n,x,y,w0,r],i)=>{const w=w0*1.25;const f=Math.sin(t*2.2+i)*10;Object.assign($('g'+i).style,{width:w+'px',height:w+'px',left:960+x-w/2+'px',top:540+y-w/2+f+'px',transform:`rotate(${r+6*p*(i%2?1:-1)}deg) scale(${.96+.04*p})`})})}
+ else if(name==='chart'){
+  scene('chart');$('revimg').style.transform=`perspective(2200px) rotateX(32deg) rotateZ(-11deg) translateY(${-30*p}px)`;
+  const k=spring((u-.18)/.3),c=ease((u-.12)/.25);
+  $('oneimg').style.opacity=clamp((u-.18)/.06);$('oneimg').style.transform=`scale(${.85+.15*k}) rotate(-4deg)`;
+  $('cursor').style.transform=`translate(${-120*(1-c)}px,${80*(1-c)}px)`;$('cursor').style.opacity=u<.04?0:1;
+  setAnchor({disc:'ring'});
+ }
+ else if(name==='dither'){scene('dither')}
+ else if(name==='lock'){scene('lock');$('lockg').style.transform=`scale(${1+.3*ease(p)})`;$('lockg').style.transformOrigin='960px 540px';setAnchor({show:false})}
+ else if(name==='end'){
+  scene('end');
+  const n=clamp(Math.floor((t-TYPE_AT)/CHAR)+1,0,TEXT.length);
+  $('typed').textContent=TEXT.slice(0,n);
+  const caretOn=t>=TYPE_AT-.02&&t<7.68;
+  $('caret').style.visibility=caretOn?'visible':'hidden';
+  const tw=n?width(TEXT.slice(0,n))+(caretOn?8:0):0;
+  const group=n?102+30+tw:102;
+  const leeX=960-group/2+51-960;
+  setAnchor({x:leeX});
+  $('type').style.left=960-group/2+102+30+'px';
+  $('type').style.display=n?'block':'none';
+ }
+}
+const wcache={};
+function width(s){if(!(s in wcache)){$('measure').textContent=s;wcache[s]=$('measure').getBoundingClientRect().width}return wcache[s]}
+
+window.ready=(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>{})));
+ // preload split photos
+ for(const n of ['cloud-sea','green-hills','meadow-clouds','golden-wing']){const i=new Image();i.src=R+'landing/'+n+'.webp';await i.decode().catch(()=>{})}
+ return SHOTS.length})();
+window.seek=async t=>{draw(t);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));return true};
+window.SHOTS=SHOTS;window.DURATION=DURATION;window.TYPE_AT=TYPE_AT;window.CHAR=CHAR;window.TEXT=TEXT;
+// live preview when opened directly
+if(!navigator.webdriver&&location.hash==='#play'){const t0=performance.now();(function loop(){draw(((performance.now()-t0)/1000)%DURATION);requestAnimationFrame(loop)})()}
+</script>
+</body>
+</html>

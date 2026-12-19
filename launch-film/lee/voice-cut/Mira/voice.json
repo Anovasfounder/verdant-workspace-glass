@@ -1,0 +1,9 @@
+{
+  "name":"Mira",
+  "brand":"Quicklee",
+  "language":"en-us",
+  "model":"onnx-community/Kokoro-82M-v1.0-ONNX",
+  "weights":{"af_heart":0.57,"af_bella":0.28,"af_sarah":0.15},
+  "speed":0.99,
+  "pause_seconds":0.34
+}

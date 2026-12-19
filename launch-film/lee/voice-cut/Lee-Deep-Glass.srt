@@ -1,0 +1,39 @@
+1
+00:00:00,100 --> 00:00:01,730
+Who needs a follow-up?
+
+2
+00:00:01,985 --> 00:00:04,270
+A new lead? An unpaid invoice?
+
+3
+00:00:04,690 --> 00:00:06,240
+Meet Lee Deep.
+
+4
+00:00:06,710 --> 00:00:08,330
+Open Lee in Quicklee.
+
+5
+00:00:09,260 --> 00:00:10,690
+Choose Follow-ups.
+
+6
+00:00:10,940 --> 00:00:13,380
+Lee checks seven parts of your workspace
+
+7
+00:00:13,480 --> 00:00:15,530
+and puts your follow-ups in one list.
+
+8
+00:00:15,860 --> 00:00:18,210
+Kite Labs? Six days overdue.
+
+9
+00:00:18,570 --> 00:00:20,260
+Now you know who to nudge.
+
+10
+00:00:21,010 --> 00:00:22,860
+Lee Deep. In Quicklee.
