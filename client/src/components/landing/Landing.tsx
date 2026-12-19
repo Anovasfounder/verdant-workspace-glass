@@ -10,6 +10,7 @@ import { ClientSide } from "./ClientSide";
 import { FAQ } from "./faq";
 import { Faq, Trust } from "./More";
 import { Showcase } from "./Showcase";
+import { LoopPause } from "./LoopPause";
 import "./landing.css";
 
 /*
@@ -71,6 +72,7 @@ export function Landing() {
       <section className="ql-sheet ql-under z-[5] bg-[var(--l-bg)]"><Faq /></section>
       <Footer />
       <LandingJsonLd />
+      <LoopPause />
     </main>
   );
 }

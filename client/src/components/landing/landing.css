@@ -102,29 +102,31 @@ body:has(.ql) .theme-toggle { display: none; }
   background-position: 0 0, 0% 0%, 100% 100%, 0 0;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.85), inset 0 1.5px 0 #fff, inset 0 -6px 14px -6px rgb(14 159 110 / 0.18),
     0 0 0 1px rgb(14 90 60 / 0.12), 0 10px 22px -12px rgb(14 159 110 / 0.35), 0 2px 4px rgb(13 18 16 / 0.05);
-  transition: background-position 0.7s var(--l-ease), transform 0.2s var(--l-ease), box-shadow 0.3s var(--l-ease);
-  animation: ql-rim-turn 5.5s linear infinite; }
+  transition: background-position 0.7s var(--l-ease), transform 0.2s var(--l-ease), box-shadow 0.3s var(--l-ease); }
 /* The grain and the hover sheen live in their own clipped layer, so the rim's flare can bloom past the edge. */
 .ql-cta-glass { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; z-index: 1; }
 .ql-cta-glass::after { content: ""; position: absolute; inset: 0; border-radius: inherit;
   background-image: var(--l-noise); background-size: 140px 140px; opacity: 0.3; mix-blend-mode: soft-light; }
 .ql-cta-glass::before { content: ""; position: absolute; top: -40%; bottom: -40%; left: -30%; width: 26%; transform: skewX(-18deg) translateX(-120%);
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.8), transparent); transition: transform 0.9s var(--l-ease); }
-/* Glossy rim: white along the top, green along the bottom, and a Mint → Spark flare that travels round it. */
-@property --ql-rim { syntax: "<angle>"; inherits: true; initial-value: 112deg; }
-@keyframes ql-rim-turn { to { --ql-rim: 472deg; } }
-.ql-cta-rim, .ql-cta-flare::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+/* Glossy rim: white along the top, green along the bottom, and a Mint → Spark flare that travels round it.
+ * The flare is a square of conic light (<i>) turning behind a ring-shaped mask: only `transform` moves,
+ * so the compositor runs it without repainting the button (or the blurred nav around it). */
+.ql-cta-rim, .ql-cta-flare > b { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; overflow: hidden;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .ql-cta-rim { z-index: 2; padding: 2px;
-  background:
-    conic-gradient(from var(--ql-rim), transparent 0 62%, rgb(124 245 176 / 0.7) 82%, #fff 93%, #fff 95%, rgb(226 255 122) 97%, transparent 99.5%),
-    conic-gradient(from calc(var(--ql-rim) + 180deg), transparent 0 84%, rgb(255 255 255 / 0.75) 95%, transparent 99%),
-    linear-gradient(180deg, #fff, rgb(255 255 255 / 0.35) 42%, rgb(124 245 176 / 0.5) 72%, rgb(14 159 110 / 0.55)); }
+  background: linear-gradient(180deg, #fff, rgb(255 255 255 / 0.35) 42%, rgb(124 245 176 / 0.5) 72%, rgb(14 159 110 / 0.55)); }
+.ql-cta-rim i, .ql-cta-flare i { position: absolute; left: 0; top: 50%; width: 100%; aspect-ratio: 1; margin-top: -50%;
+  transform: rotate(112deg); animation: ql-rim-turn 5.5s linear infinite; will-change: transform; }
+@keyframes ql-rim-turn { from { transform: rotate(112deg); } to { transform: rotate(472deg); } }
+.ql-cta-rim i { background:
+    conic-gradient(transparent 0 62%, rgb(124 245 176 / 0.7) 82%, #fff 93%, #fff 95%, rgb(226 255 122) 97%, transparent 99.5%),
+    conic-gradient(from 180deg, transparent 0 84%, rgb(255 255 255 / 0.75) 95%, transparent 99%); }
 /* The flare's bloom: the same arc, thicker and blurred, lighting the glass and spilling just past the edge. */
 .ql-cta-flare { position: absolute; inset: -2px; border-radius: inherit; z-index: 1; pointer-events: none; filter: blur(6px); opacity: 0.95; transition: opacity 0.3s var(--l-ease); }
-.ql-cta-flare::before { padding: 7px;
-  background: conic-gradient(from var(--ql-rim), transparent 0 70%, rgb(14 159 110 / 0.6) 84%, rgb(124 245 176) 91%, #f6ffd6 95%, rgb(226 255 122) 97%, transparent 99.5%); }
-.ql-cta:hover .ql-cta-flare { opacity: 1; inset: -4px; filter: blur(8px); }
+.ql-cta-flare > b { padding: 7px; }
+.ql-cta-flare i { background: conic-gradient(transparent 0 70%, rgb(14 159 110 / 0.6) 84%, rgb(124 245 176) 91%, #f6ffd6 95%, rgb(226 255 122) 97%, transparent 99.5%); }
+.ql-cta:hover .ql-cta-flare { opacity: 1; }
 .ql-cta > :not(.ql-cta-glass, .ql-cta-flare, .ql-cta-rim) { position: relative; z-index: 3; }
 .ql-cta:hover { background-position: 0 0, 60% 40%, 40% 60%, 0 0; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9), inset 0 1.5px 0 #fff, inset 0 -6px 14px -6px rgb(14 159 110 / 0.22),
     0 0 0 1px rgb(14 90 60 / 0.15), 0 16px 30px -14px rgb(14 159 110 / 0.45), 0 2px 4px rgb(13 18 16 / 0.05); }
@@ -169,7 +171,9 @@ body:has(.ql) .theme-toggle { display: none; }
   -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%);
   box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.55), inset 0 1px 0 oklch(1 0 0 / 0.85), inset 0 -1px 0 oklch(1 0 0 / 0.25),
     0 0 0 0.5px oklch(0.2 0 0 / 0.12), 0 24px 60px -24px oklch(0.2 0.01 260 / 0.228);
-  transition: background 0.5s var(--l-ease), box-shadow 0.5s var(--l-ease); }
+  transition: background 0.5s var(--l-ease), box-shadow 0.5s var(--l-ease);
+  /* Its own compositor layer: the blur is redrawn by the GPU as the page scrolls under it, never repainted. */
+  transform: translateZ(0); will-change: transform; }
 /* Compact, like Apple's bar: 46px inside, everything 36–38px tall. */
 .ql-nav-core .ql-brand { height: 38px; padding: 0 10px 0 7px; }
 .ql-nav-core .ql-cta-sm { height: 38px; font-size: 13.5px; padding: 0 4px 0 15px; gap: 9px; }
@@ -358,8 +362,15 @@ html.ql-night .ql-cs-screen { background: #0b0b0d; }
   background: linear-gradient(180deg, #2fc48b, #0e9f6e); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 4px 10px -4px rgb(14 159 110 / 0.6); }
 .ql-tag-glass { background: rgb(255 255 255 / 0.16); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.4); }
 
+/* Loops pause while their section is off screen (LoopPause.tsx; the hero once the page covers it). */
+.ql .ql-off .lee-eye, .ql .ql-off .lee-tail, .ql .ql-off .lee-ear, .ql .ql-off .lee-figure, .ql .ql-off .lee-body, .ql .ql-off .lee-pupil, .ql .ql-off .lee-zz, .ql .ql-off .lee-drop,
+.ql .ql-off .lee-think rect, .ql .ql-off .lee-speed rect, .ql .ql-off .lee-confetti rect, .ql .ql-off .lee-spark path,
+.ql .ql-off .ql-scan-row, .ql .ql-off .ql-spin, .ql .ql-off .ql-lens, .ql .ql-off .ql-lens-read, .ql .ql-off .anim-pulse,
+.ql .ql-off .ql-cta-rim i, .ql .ql-off .ql-cta-flare i { animation-play-state: paused; }
+
 @media (prefers-reduced-motion: reduce) {
-  .ql-cta, .ql-cta-glass::before { transition: none; animation: none; }
+  .ql-cta, .ql-cta-glass::before { transition: none; }
+  .ql-cta-rim i, .ql-cta-flare i { animation: none; }
   .ql-layer-sky img, .ql-layer-grass picture, .ql-meadow-title > span, .ql-meadow-light, .ql-meadow-grain, .ql-watch-grain, .ql-meadow-cta > *, .ql-scan-row, .ql-lens, .ql-lens-read, .ql-spin { animation: none; }
 }
 

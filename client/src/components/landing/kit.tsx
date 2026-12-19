@@ -13,8 +13,8 @@ export function CtaButton({ href = "/signup", children = "Start free", small = f
   return (
     <Link href={href} className={`ql-cta ${small ? "ql-cta-sm" : ""} ${className}`}>
       <span className="ql-cta-glass" aria-hidden />
-      <span className="ql-cta-flare" aria-hidden />
-      <span className="ql-cta-rim" aria-hidden />
+      <span className="ql-cta-flare" aria-hidden><b><i /></b></span>
+      <span className="ql-cta-rim" aria-hidden><i /></span>
       <span>{children}</span>
       <span className="ql-cta-dot" aria-hidden><ArrowUpRight className={small ? "h-4 w-4" : "h-[18px] w-[18px]"} /></span>
     </Link>

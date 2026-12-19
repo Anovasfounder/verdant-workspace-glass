@@ -28,6 +28,7 @@ function ThemeButton() {
  * Floating glass pill with grain. Links fold away on phones; the button stays.
  * It has its own strip at the top of the page: the hero starts below it (Hero's top padding), so it never
  * sits on the art. One look everywhere (smoked at night); nothing changes while scrolling.
+ * Nothing inside it loops either (Lee is still here): a repaint under backdrop-filter is what makes glass flicker.
  */
 export function Nav() {
   return (
@@ -36,7 +37,7 @@ export function Nav() {
       {/* Two concentric rims, like the dashboard's side menu: the dock's glass outside, a hairline pill inside. */}
       <nav aria-label="Main" className="ql-nav-shell mx-auto max-w-[980px]">
        <div className="ql-nav-core flex h-[46px] items-center gap-0.5 px-1">
-        <Link href="/" aria-label="Quicklee home" className="ql-brand mr-auto"><Brand size={23} tone="light" /></Link>
+        <Link href="/" aria-label="Quicklee home" className="ql-brand mr-auto"><Brand size={23} tone="light" still /></Link>
         <ul className="hidden items-center md:flex">
           {LINKS.map(([label, href]) => (
             <li key={href}><a href={href} className="ql-nl flex h-9 items-center rounded-full px-3 text-[13.5px] font-medium text-[var(--l-mute)] transition-colors hover:bg-black/[0.04] hover:text-[var(--l-ink)] night:hover:bg-white/[0.06]">{label}</a></li>
@@ -93,7 +94,9 @@ export function Hero() {
   // Pointer parallax (-0.5…0.5 across the frame), eased.
   const px = useMotionValue(0), py = useMotionValue(0);
   const sx = useSpring(px, { stiffness: 50, damping: 18, mass: 0.8 }), sy = useSpring(py, { stiffness: 50, damping: 18, mass: 0.8 });
-  const { scrollY } = useScroll();
+  const { scrollY: pageY } = useScroll();
+  // Scroll only moves the hero while it can be seen: past that the value stops changing, so nothing is restyled per frame.
+  const scrollY = useTransform(pageY, (v) => Math.min(v, typeof window === "undefined" ? v : window.innerHeight * 1.4));
   const sky = useDepth(sx, sy, scrollY, -8, -5, 0.1), words = useDepth(sx, sy, scrollY, -16, -9, 0.42), grass = useDepth(sx, sy, scrollY, -30, -12, 0);
   const fade = useTransform(scrollY, [0, 320], [1, 0]);
   // Once the page has slid over the pinned hero, stop drawing it (its layers, grain and blur cost frames).
@@ -107,7 +110,7 @@ export function Hero() {
   const still = reduce ? { x: 0, y: 0 } : null;
 
   return (
-    <section aria-labelledby="hero-title" className={`sticky top-0 z-0 h-[100svh] min-h-[600px] p-2.5 pt-[72px] sm:p-3 sm:pt-[80px] ${covered ? "invisible" : ""}`}>
+    <section aria-labelledby="hero-title" className={`sticky top-0 z-0 h-[100svh] min-h-[600px] p-2.5 pt-[72px] sm:p-3 sm:pt-[80px] ${covered ? "invisible ql-off" : ""}`}>
       <div className="ql-hero ql-meadow relative h-full overflow-hidden rounded-[30px] sm:rounded-[40px]" onPointerMove={move} onPointerLeave={() => { px.set(0); py.set(0); }}>
         <div className="ql-meadow-stage">
           <motion.div aria-hidden style={still ?? sky} className="ql-layer ql-layer-sky"><Layer art={ART.sky} priority /></motion.div>

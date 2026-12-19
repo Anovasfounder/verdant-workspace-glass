@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EASE } from "./kit";
 
 /* Three shortcuts, drawn to match the dock's reference: home, ask (Lee), the bill (the pricing page). */
@@ -26,18 +26,27 @@ const ITEMS = [
  */
 export function Dock() {
   const { scrollY } = useScroll();
-  const [active, setActive] = useState<string>("top");
+  const [top, setTop] = useState(true);
+  const [onLee, setOnLee] = useState(false);
   const [atEnd, setAtEnd] = useState(false);
+  const pageH = useRef(0);
+
+  // Nothing here reads layout while scrolling: Lee's section is watched by an observer, the page height by a resize observer.
+  useEffect(() => {
+    const lee = document.getElementById("lee");
+    const io = lee ? new IntersectionObserver(([e]) => setOnLee(!!e?.isIntersecting), { rootMargin: "-50% 0px -50% 0px" }) : null;
+    if (lee) io!.observe(lee);
+    const ro = new ResizeObserver(() => { pageH.current = document.documentElement.scrollHeight; });
+    ro.observe(document.body);
+    return () => { io?.disconnect(); ro.disconnect(); };
+  }, []);
 
   useMotionValueEvent(scrollY, "change", (y) => {
-    const middle = window.innerHeight / 2;
-    const on = (id: string) => {
-      const box = document.getElementById(id)?.getBoundingClientRect();
-      return !!box && box.top < middle && box.bottom > middle;
-    };
-    setActive(y < middle ? "top" : on("lee") ? "lee" : "");
-    setAtEnd(y + window.innerHeight > document.documentElement.scrollHeight - 220);
+    const h = window.innerHeight;
+    setTop(y < h / 2);
+    setAtEnd(pageH.current > 0 && y + h > pageH.current - 220);
   });
+  const active = top ? "top" : onLee ? "lee" : "";
 
   return (
     <AnimatePresence>
