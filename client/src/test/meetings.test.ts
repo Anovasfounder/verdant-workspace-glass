@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { meetLink, countdown, dayGrid, dayLabel, hourLabel, effectiveStatus, groupBy, seedMeetings, splitMeetings, validateDraft, isoDay, type Meeting } from "@/data/meetings";
+import { meetLink, countdown, clockParts, timeLeft, monthWeeks, bookedDays, zoneForCity, zoneOffset, zoneGap, oddHour, zoneDay, dayGrid, dayLabel, hourLabel, effectiveStatus, groupBy, seedMeetings, splitMeetings, validateDraft, isoDay, type Meeting } from "@/data/meetings";
 import { automationLive, automations } from "@/data/settings";
 
 test("manual Meet rooms accept a code or Google link and remove host parameters", () => {
@@ -103,5 +103,49 @@ describe("meetings · today grid", () => {
   });
   test("hour labels", () => {
     expect([0, 9, 12, 15].map(hourLabel)).toEqual(["12 AM", "9 AM", "12 PM", "3 PM"]);
+  });
+});
+
+describe("clock faces, time left, month grid, time zones", () => {
+  test("clockParts splits the meridiem off, in any zone", () => {
+    const iso = "2026-12-19T10:00:00Z";
+    expect(clockParts(iso, "Asia/Kolkata")).toEqual({ clock: "3:30", half: "PM" });
+    expect(clockParts(iso, "America/New_York")).toEqual({ clock: "5:00", half: "AM" });
+  });
+
+  test("timeLeft counts to the minute and stops once it has passed", () => {
+    const base = new Date(2026, 11, 19, 9, 0);
+    const at = (min: number) => new Date(base.getTime() + min * 60_000).toISOString();
+    expect(timeLeft(at(39), base)).toBe("39 min");
+    expect(timeLeft(at(5 * 60 + 39), base)).toBe("5h 39m");
+    expect(timeLeft(at(120), base)).toBe("2h");
+    expect(timeLeft(at(52 * 60), base)).toBe("2d 4h");
+    expect(timeLeft(at(0), base)).toBe("");
+  });
+
+  test("monthWeeks pads to whole Sunday-first weeks", () => {
+    const weeks = monthWeeks(2026, 11); // December 2026 starts on a Tuesday
+    expect(weeks.every((w) => w.length === 7)).toBe(true);
+    expect(weeks[0]!.slice(0, 2)).toEqual([null, null]);
+    expect(weeks[0]![2]!.getDate()).toBe(1);
+    expect(weeks.flat().filter(Boolean)).toHaveLength(31);
+  });
+
+  test("bookedDays has only days with a meeting still to happen", () => {
+    const days = bookedDays([m("a", 1, 10), m("b", 2, 10, { status: "cancelled" }), m("c", -1, 10)], now);
+    expect([...days]).toEqual([isoDay(new Date(2026, 11, 7))]);
+  });
+
+  test("zones: known cities only, gaps follow daylight saving, odd hours flagged", () => {
+    expect(zoneForCity(" New York ")).toBe("America/New_York");
+    expect(zoneForCity("Pune")).toBeUndefined();
+    expect(zoneOffset("Asia/Kolkata", new Date("2026-12-19T10:00:00Z"))).toBe(330);
+    expect(zoneGap("Asia/Kolkata", "America/New_York", new Date("2026-12-19T10:00:00Z"))).toBe("−10H 30M");
+    expect(zoneGap("Asia/Kolkata", "America/New_York", new Date("2026-07-01T10:00:00Z"))).toBe("−9H 30M");
+    expect(zoneGap("Asia/Kolkata", "Asia/Kolkata", new Date())).toBe("");
+    expect(zoneGap("Europe/London", "Asia/Dubai", new Date("2026-12-19T10:00:00Z"))).toBe("+4H");
+    expect(oddHour("2026-12-19T06:00:00Z", "America/New_York")).toBe(true); // 1 AM
+    expect(oddHour("2026-12-19T15:00:00Z", "America/New_York")).toBe(false); // 10 AM
+    expect(zoneDay("2026-12-19T02:00:00Z", "America/Los_Angeles")).not.toBe(zoneDay("2026-12-19T02:00:00Z", "Asia/Kolkata"));
   });
 });

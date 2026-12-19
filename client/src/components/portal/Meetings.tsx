@@ -1,13 +1,15 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, CalendarPlus, Check, Clock, Copy, Loader2, Mail, MapPin, Phone, Plug, Video, X } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Check, ChevronLeft, ChevronRight, Clock, Copy, Globe2, Loader2, Mail, MapPin, Moon, Phone, Plug, Video, X } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import {
-  countdown, dayGrid, dayLabel, draftStart, durations, hourLabel, effectiveStatus, groupBy, isLive, isoDay, meetLink, meetingModes, modeLabel, monthLabel, splitMeetings,
-  statusLabel, timeLabel, timePicks, titlePicks, validateDraft, type Meeting, type MeetingDraft, type MeetingMode, type MeetingStatus,
+  bookedDays, canonicalZone, clockParts, countdown, dayGrid, dayLabel, draftStart, durations, hourLabel, effectiveStatus, groupBy, isLive, isoDay, meetLink, meetingModes, meetingZones, modeLabel,
+  monthLabel, monthWeeks, oddHour, splitMeetings, statusLabel, timeLabel, timePicks, titlePicks, validateDraft, zoneDay, zoneForCity, zoneGap,
+  type Meeting, type MeetingDraft, type MeetingMode, type MeetingStatus,
 } from "@/data/meetings";
+import type { ClientProfile } from "@/data/clients";
 import { integrationName } from "@/data/settings";
-import { automationsStore, clientsStore, meetingsStore } from "@/lib/session";
+import { automationsStore, clientsStore, meetingZonesStore, meetingsStore } from "@/lib/session";
 import { useConnections, useOAuthState, refreshConnections } from "@/lib/connections";
 import { cancelMeetingAction } from "@/app/actions/meetings";
 import { makeMeeting } from "@/lib/book-meeting";
@@ -335,11 +337,13 @@ function Scheduler({ now, list, onBack, onBooked }: { now: Date; list: Meeting[]
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
   const { open: openSheet } = useSheet();
-  const days = useMemo(() => Array.from({ length: 6 }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + i)), [now]);
-  const [d, setD] = useState<MeetingDraft>({ clientId: "", date: isoDay(days[1]!), time: "11:30", minutes: 30, mode: conns["google-meet"] ? "meet" : "call", title: "", notes: "" });
+  const [d, setD] = useState<MeetingDraft>({ clientId: "", date: isoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)), time: "11:30", minutes: 30, mode: conns["google-meet"] ? "meet" : "call", title: "", notes: "" });
   const [tried, setTried] = useState(false);
   const patch = (p: Partial<MeetingDraft>) => setD((x) => ({ ...x, ...p }));
   const error = validateDraft(d, list, now);
+  const booked = useMemo(() => bookedDays(list, now), [list, now]);
+  const picked = clients.find((x) => x.id === d.clientId);
+  const start = draftStart(d);
   const mode = meetingModes.find((m) => m.id === d.mode)!;
   const missing = mode.needs && !conns[mode.needs] ? mode.needs : null;
   const manual = real && missing === "google-meet";
@@ -380,9 +384,8 @@ function Scheduler({ now, list, onBack, onBooked }: { now: Date; list: Meeting[]
         <QuickPicks items={titlePicks} value={d.title as (typeof titlePicks)[number]} onPick={(t) => patch({ title: t })} />
       </Label>
 
-      <Label label="Date">
-        <input type="date" value={d.date} min={isoDay(now)} onChange={(e) => patch({ date: e.target.value })} className={fieldCls} />
-        <QuickPicks items={days.map(isoDay)} value={d.date} onPick={(v) => patch({ date: v })} format={(v) => dayLabel(`${v}T12:00:00`, now).replace(/,.*$/, "")} />
+      <Label label="Date" group hint={dayLabel(`${d.date}T12:00:00`, now)}>
+        <MiniMonth value={d.date} now={now} booked={booked} onChange={(v) => patch({ date: v })} />
       </Label>
 
       <div className="grid grid-cols-2 gap-3">
@@ -396,6 +399,7 @@ function Scheduler({ now, list, onBack, onBooked }: { now: Date; list: Meeting[]
         </Label>
       </div>
       <QuickPicks items={timePicks} value={d.time as (typeof timePicks)[number]} onPick={(t) => patch({ time: t })} format={(t) => timeLabel(`2026-01-01T${t}:00`)} />
+      {picked && start && <ZonePair start={start} client={picked} />}
 
       <Label label="Where" group>
         <Chips items={meetingModes.map((m) => ({ id: m.id, label: m.label }))} value={d.mode} onChange={(v) => patch({ mode: v })} />
@@ -437,5 +441,99 @@ function Scheduler({ now, list, onBack, onBooked }: { now: Date; list: Meeting[]
         <InkBtn type="submit" full disabled={busy || (tried && (!!error || blocked))}>{busy ? (d.mode === "zoom" ? "Creating Zoom meeting…" : d.mode === "meet" ? "Creating Google Meet…" : "Booking…") : "Book meeting"}</InkBtn>
       </div>
     </form>
+  );
+}
+
+/* ---------- Date: a small month with today ringed and booked days dotted ---------- */
+
+const weekdays = ["S", "M", "T", "W", "T", "F", "S"];
+
+function MiniMonth({ value, now, booked, onChange }: { value: string; now: Date; booked: Set<string>; onChange: (day: string) => void }) {
+  const [shown, setShown] = useState(() => { const [y, m] = value.split("-").map(Number); return { y: y!, m: m! - 1 }; });
+  const today = isoDay(now);
+  const atStart = shown.y === now.getFullYear() && shown.m === now.getMonth();
+  const step = (n: number) => setShown((v) => { const x = new Date(v.y, v.m + n, 1); return { y: x.getFullYear(), m: x.getMonth() }; });
+  const nav = "grid h-10 w-10 place-items-center rounded-full text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground disabled:pointer-events-none disabled:opacity-40";
+  return (
+    <div className="rounded-[16px] bg-foreground/[0.035] px-2 pb-2 pt-1">
+      <div className="flex items-center justify-between pl-2.5">
+        <p className="type-callout font-semibold" aria-live="polite">{new Date(shown.y, shown.m).toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</p>
+        <span className="flex">
+          <button type="button" aria-label="Previous month" disabled={atStart} onClick={() => step(-1)} className={nav}><ChevronLeft className="h-4 w-4" /></button>
+          <button type="button" aria-label="Next month" onClick={() => step(1)} className={nav}><ChevronRight className="h-4 w-4" /></button>
+        </span>
+      </div>
+      <div className="grid grid-cols-7 justify-items-center">
+        {weekdays.map((w, i) => <span key={i} aria-hidden className="py-1 text-[11px] font-medium text-muted-foreground">{w}</span>)}
+        {monthWeeks(shown.y, shown.m).flat().map((day, i) => {
+          if (!day) return <span key={i} />;
+          const id = isoDay(day);
+          const past = id < today, on = id === value, isToday = id === today, has = booked.has(id);
+          const tone = on ? "bg-ink font-semibold text-ink-foreground"
+            : past ? "text-muted-foreground/45"
+            : `${isToday ? "font-semibold ring-1 ring-inset ring-foreground/35" : "font-medium"} ${day.getDay() % 6 === 0 && !isToday ? "text-muted-foreground" : ""} hover:bg-foreground/[0.06]`;
+          return (
+            <button key={id} type="button" disabled={past} onClick={() => { haptic(8); onChange(id); }} aria-pressed={on}
+              aria-label={`${day.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}${isToday ? ", today" : ""}${has ? ", has a meeting" : ""}`}
+              className={`relative grid h-10 w-10 place-items-center rounded-full text-[13px] tabular-nums transition-colors ${tone}`}>
+              {day.getDate()}
+              {has && <span aria-hidden className="absolute bottom-1.5 h-1 w-1 rounded-full bg-current opacity-60" />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Time zones: your time and the client's, side by side ---------- */
+
+/** "3:30 PM" with the meridiem lighter than the digits. */
+function Face({ iso, zone, day }: { iso: string; zone: string; day?: string | undefined }) {
+  const { clock, half } = clockParts(iso, zone);
+  return (
+    <p className="shrink-0 text-right leading-none">
+      {day && <span className="mr-1.5 text-[12px] font-medium text-muted-foreground">{day}</span>}
+      <span className="display-num text-[22px] tabular-nums tracking-[-0.02em]">{clock}</span>
+      <span className="ml-1 text-[13px] font-medium text-muted-foreground">{half}</span>
+    </p>
+  );
+}
+
+const zoneName = (id: string) => meetingZones.find((z) => z.id === id)?.label ?? id.split("/").pop()!.replace(/_/g, " ");
+const chip = "rounded-full border border-foreground/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-muted-foreground";
+
+function ZonePair({ start, client }: { start: Date; client: ClientProfile }) {
+  const mine = useMemo(() => canonicalZone(Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata"), []);
+  const saved = meetingZonesStore.use()[client.id];
+  const zone = saved ?? zoneForCity(client.city) ?? mine;
+  const iso = start.toISOString();
+  const first = client.name.split(" ")[0] || "Client";
+  const gap = zoneGap(mine, zone, start);
+  const theirDay = zoneDay(iso, zone);
+  const options = [...new Set([...meetingZones.map((z) => z.id), mine, zone])];
+  const { clock, half } = clockParts(iso, zone);
+  return (
+    <div className="rounded-[16px] bg-foreground/[0.035] p-3.5">
+      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground"><Globe2 className="h-3.5 w-3.5" />Time zones</p>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <p className="type-subhead flex min-w-0 items-center gap-2"><span className="truncate">You · {zoneName(mine)}</span><span className={chip}>Local</span></p>
+        <Face iso={iso} zone={mine} />
+      </div>
+      <div className="my-3 h-px bg-[var(--hairline)]" />
+      <div className="flex items-center justify-between gap-3">
+        <span className="type-subhead flex min-w-0 flex-col items-start gap-1.5">
+          <span className="flex items-center gap-2"><span className="truncate">{first}</span><span className={`${chip} shrink-0`}>{gap || "Same"}</span></span>
+          <select value={zone} aria-label={`${first}'s time zone`} onChange={(e) => meetingZonesStore.set((z) => ({ ...z, [client.id]: e.target.value }))}
+            className="-ml-0.5 h-10 min-w-0 max-w-full cursor-pointer truncate rounded-full border border-foreground/15 bg-surface px-3 font-medium hover:border-foreground/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 dark:bg-foreground/[0.04]">
+            {options.map((id) => <option key={id} value={id}>{zoneName(id)}</option>)}
+          </select>
+        </span>
+        <Face iso={iso} zone={zone} day={theirDay !== zoneDay(iso, mine) ? theirDay : undefined} />
+      </div>
+      {zone !== mine && oddHour(iso, zone) && (
+        <p className="type-footnote mt-3 flex items-start gap-1.5 text-muted-foreground"><Moon className="mt-0.5 h-3.5 w-3.5 shrink-0" />That&rsquo;s {clock} {half} for {first}. Between 8 AM and 9 PM their time is easier to make.</p>
+      )}
+    </div>
   );
 }

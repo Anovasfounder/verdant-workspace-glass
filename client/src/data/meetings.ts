@@ -196,3 +196,92 @@ export function dayGrid<T extends Pick<Meeting, "start" | "minutes" | "status">>
 
 /** "9 AM", "12 PM": the grid's hour labels. */
 export const hourLabel = (h: number) => `${h % 12 || 12} ${h % 24 < 12 ? "AM" : "PM"}`;
+
+/* ---------- Clock faces, time left, month grid, time zones ---------- */
+
+/** "3:30" and "PM" apart, so the meridiem can sit lighter than the digits. */
+export function clockParts(iso: string, timeZone?: string) {
+  const d = new Date(iso);
+  const clock = d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", ...(timeZone && { timeZone }) }).replace(/\s?[ap]\.?m\.?$/i, "");
+  const hour = Number(d.toLocaleString("en-GB", { hour: "2-digit", hourCycle: "h23", ...(timeZone && { timeZone }) }));
+  return { clock, half: hour < 12 ? "AM" : "PM" };
+}
+
+/** Exact time to a moment, to the minute: "39 min", "5h 39m", "2d 4h". "" once it has passed. */
+export function timeLeft(iso: string | number, now: Date = new Date()) {
+  const min = Math.ceil((new Date(iso).getTime() - now.getTime()) / 60_000);
+  if (min <= 0) return "";
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h}h${min % 60 ? ` ${min % 60}m` : ""}`;
+  const d = Math.floor(h / 24);
+  return `${d}d${h % 24 ? ` ${h % 24}h` : ""}`;
+}
+
+/** A month as weeks of 7 (Sunday first); days outside the month are null. */
+export function monthWeeks(year: number, month: number): (Date | null)[][] {
+  const first = new Date(year, month, 1);
+  const days = new Date(year, month + 1, 0).getDate();
+  const cells: (Date | null)[] = [...Array<null>(first.getDay()).fill(null), ...Array.from({ length: days }, (_, i) => new Date(year, month, i + 1))];
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
+}
+
+/** Days (yyyy-mm-dd) that already have a scheduled meeting, for the date picker's dots. */
+export const bookedDays = (list: Meeting[], now: Date = new Date()) =>
+  new Set(list.filter((m) => effectiveStatus(m, now) === "scheduled").map((m) => isoDay(new Date(m.start))));
+
+/** Time zones a studio's clients are most often in. The label is the city people say. */
+export const meetingZones = [
+  { id: "Asia/Kolkata", label: "India" },
+  { id: "Asia/Dubai", label: "Dubai" },
+  { id: "Asia/Singapore", label: "Singapore" },
+  { id: "Asia/Tokyo", label: "Tokyo" },
+  { id: "Australia/Sydney", label: "Sydney" },
+  { id: "Europe/London", label: "London" },
+  { id: "Europe/Berlin", label: "Berlin · Paris" },
+  { id: "America/New_York", label: "New York" },
+  { id: "America/Toronto", label: "Toronto" },
+  { id: "America/Chicago", label: "Chicago" },
+  { id: "America/Los_Angeles", label: "Los Angeles" },
+] as const;
+
+const cityZones: Record<string, string> = {
+  dubai: "Asia/Dubai", "abu dhabi": "Asia/Dubai", singapore: "Asia/Singapore", tokyo: "Asia/Tokyo", sydney: "Australia/Sydney", melbourne: "Australia/Sydney",
+  london: "Europe/London", manchester: "Europe/London", berlin: "Europe/Berlin", paris: "Europe/Berlin", amsterdam: "Europe/Berlin", munich: "Europe/Berlin",
+  "new york": "America/New_York", nyc: "America/New_York", boston: "America/New_York", miami: "America/New_York", toronto: "America/Toronto",
+  chicago: "America/Chicago", austin: "America/Chicago", dallas: "America/Chicago", "los angeles": "America/Los_Angeles", "san francisco": "America/Los_Angeles", seattle: "America/Los_Angeles",
+};
+
+/** Old IANA names some systems still report, mapped to the ones in the list above. */
+const zoneAliases: Record<string, string> = { "Asia/Calcutta": "Asia/Kolkata", "US/Eastern": "America/New_York", "US/Pacific": "America/Los_Angeles", "US/Central": "America/Chicago", "Europe/Paris": "Europe/Berlin" };
+export const canonicalZone = (id: string) => zoneAliases[id] ?? id;
+
+/** The zone for a city the client typed, when it's one we know (else undefined: no guessing). */
+export const zoneForCity = (city: string) => cityZones[city.trim().toLowerCase()];
+
+/** Minutes a zone is ahead of UTC at a moment (DST included). */
+export function zoneOffset(timeZone: string, at: Date) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })
+    .formatToParts(at).map((x) => [x.type, x.value]));
+  const n = (k: string) => Number(p[k]);
+  const asUtc = Date.UTC(n("year"), n("month") - 1, n("day"), n("hour") % 24, n("minute"));
+  return Math.round((asUtc - Math.floor(at.getTime() / 60_000) * 60_000) / 60_000);
+}
+
+/** How far `other` is from `mine` at a moment: "−5H 30M", "+3H", or "" when they match. */
+export function zoneGap(mine: string, other: string, at: Date) {
+  const diff = zoneOffset(other, at) - zoneOffset(mine, at);
+  if (!diff) return "";
+  const a = Math.abs(diff);
+  return `${diff < 0 ? "−" : "+"}${Math.floor(a / 60)}H${a % 60 ? ` ${a % 60}M` : ""}`;
+}
+
+/** True when a moment falls outside 8 AM–9 PM in a zone: worth a heads-up before booking. */
+export function oddHour(iso: string, timeZone: string) {
+  const h = Number(new Date(iso).toLocaleString("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone }));
+  return h < 8 || h >= 21;
+}
+
+/** Day name in a zone, to say "Tue" when the client's date differs from yours. */
+export const zoneDay = (iso: string, timeZone: string) => new Date(iso).toLocaleDateString("en-IN", { weekday: "short", timeZone });

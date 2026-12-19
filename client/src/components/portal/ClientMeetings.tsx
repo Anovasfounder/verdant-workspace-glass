@@ -1,10 +1,10 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, Clock, Copy, MapPin, Phone, Video } from "lucide-react";
+import { CalendarClock, Clock, Copy, MapPin, Phone, Timer, Video } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import { useWorkspaceData } from "@/data/workspace";
 import {
-  countdown, dayLabel, effectiveStatus, groupBy, isLive, modeLabel, monthLabel, splitMeetings, statusLabel, timeLabel,
+  clockParts, countdown, dayLabel, effectiveStatus, endOf, groupBy, isLive, modeLabel, monthLabel, splitMeetings, statusLabel, timeLabel, timeLeft,
   type ClientMeeting, type MeetingMode, type MeetingStatus,
 } from "@/data/meetings";
 import { SecLabel } from "./HomeSections";
@@ -53,7 +53,13 @@ function where(m: ClientMeeting) {
   return m.mode === "call" ? "Phone call · your studio calls you" : m.mode === "office" ? "In person" : safeLink(m) ? modeLabel[m.mode] : `${modeLabel[m.mode]} · link coming`;
 }
 
-/** Overview: the next meeting, with a countdown and Join. Hidden when nothing is booked. */
+/** "3:30 PM" with the meridiem lighter than the digits. */
+function Clock2({ iso }: { iso: string }) {
+  const { clock, half } = clockParts(iso);
+  return <span className="whitespace-nowrap"><span className="display-num tabular-nums tracking-[-0.02em]">{clock}</span> <span className="font-medium text-muted-foreground">{half}</span></span>;
+}
+
+/** Overview: the next meeting, its start and end, the exact time left, and Join. Hidden when nothing is booked. */
 export function NextMeeting({ no }: { no: string }) {
   const { upcoming, now, studio } = useClientMeetings();
   const { open } = useSheet();
@@ -61,17 +67,26 @@ export function NextMeeting({ no }: { no: string }) {
   if (!m) return null;
   const Icon = modeIcon[m.mode];
   const live = isLive(m, now);
+  const end = new Date(endOf(m)).toISOString();
+  const left = live ? timeLeft(end, now) : timeLeft(m.start, now);
   return (
     <section>
       <SecLabel no={no} title="Next meeting" {...(upcoming.length > 1 ? { count: upcoming.length } : {})} action="All meetings" onAction={() => open("meetings")} />
-      <Widget innerClassName="flex flex-wrap items-center gap-4 p-5">
-        <span className={`grid h-14 w-14 shrink-0 place-items-center rounded-[16px] text-center leading-none ${live ? "bg-success text-primary-foreground" : "bg-ink text-ink-foreground"}`}>
-          <span><span className="block text-[11px] uppercase opacity-70">{new Date(m.start).toLocaleDateString("en-IN", { month: "short" })}</span><span className="mt-0.5 block text-[20px] font-semibold tabular-nums">{new Date(m.start).getDate()}</span></span>
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="type-headline truncate">{m.title}</p>
-          <p className="type-footnote flex items-center gap-1.5 text-muted-foreground"><Icon className="h-3.5 w-3.5 shrink-0" />{dayLabel(m.start, now)}, {timeLabel(m.start)} · {m.minutes} min · with {studio}</p>
-          <p className={`type-footnote mt-1 font-medium ${live ? "text-primary" : "text-muted-foreground"}`}>{live ? "Happening now" : countdown(m.start, now)} · {where(m)}</p>
+      <Widget innerClassName="flex flex-wrap items-center gap-x-6 gap-y-4 p-5">
+        <div className="min-w-0 flex-1 basis-56">
+          <p className={`text-[11px] font-semibold uppercase tracking-[0.08em] ${live ? "text-primary" : "text-muted-foreground"}`}>{live ? "Happening now" : dayLabel(m.start, now)}</p>
+          <p className="type-headline mt-1 truncate">{m.title}</p>
+          <p className="type-footnote flex items-center gap-1.5 text-muted-foreground"><Icon className="h-3.5 w-3.5 shrink-0" />{where(m)} · with {studio}</p>
+        </div>
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-[24px] leading-none" aria-label={`${timeLabel(m.start)} to ${timeLabel(end)}`}>
+            <Clock2 iso={m.start} /><span aria-hidden className="mx-2 text-muted-foreground/60">–</span><Clock2 iso={end} />
+          </p>
+          {left && (
+            <span className="capsule type-footnote inline-flex h-7 items-center gap-1.5 px-2.5 font-medium">
+              <Timer className="h-3.5 w-3.5 text-muted-foreground" />{live ? `Ends in ${left}` : `Starts in ${left}`}
+            </span>
+          )}
         </div>
         <JoinButton m={m} now={now} big />
       </Widget>

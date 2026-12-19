@@ -29,6 +29,8 @@ export const membersStore = persisted<Member[]>(storeKeys.members, [ownerMember]
 export const projectsStore = persisted<ProjectFull[]>(storeKeys.projects, []);
 export const clientsStore = persisted<ClientProfile[]>(storeKeys.clients, []);
 export const meetingsStore = persisted<Meeting[]>(storeKeys.meetings, []);
+/** The time zone picked for each client in the meeting scheduler (client id → IANA zone), kept in this browser. */
+export const meetingZonesStore = persisted<Record<string, string>>("verdant-meeting-zones:v1", {});
 export const connectionsStore = persisted<Partial<Record<IntegrationId, Connection>>>(storeKeys.connections, {});
 export const automationsStore = persisted<Partial<Record<AutomationId, boolean>>>(storeKeys.automations, {});
 export const subscriptionStore = persisted<Subscription>(storeKeys.subscription, emptySubscription);
