@@ -1,6 +1,6 @@
 import subprocess as sp
 from pathlib import Path
-p=Path('/private/tmp/qfr');dst=p/'rush';dst.mkdir(exist_ok=True)
+p=Path('/private/tmp/qfr');dst=p/'rush';dst.mkdir(parents=True,exist_ok=True)
 # timeline start, stop, source, source second, playback rate
 cuts=[
 (0,5,5534694,8,2),(5,10,5058320,6,2),(10,14,5601789,3,3),(14,22,6183190,1,1.5),(22,27,5601789,8,4),(27,36,5534694,1,3),(36,47,5058320,14,3),
@@ -14,5 +14,5 @@ cuts=[
 (1100,1147,5534694,6,1.55),(1200,1247,7791927,.1,1)]
 for a,b,n,t,v in cuts:
  if (dst/('%04d.jpg'%(b-1))).exists(): continue
- sp.run(['ffmpeg','-loglevel','error','-ss',str(t),'-i',str(p/(str(n)+'.mp4')),'-an','-vf','fps='+str(24/v)+',scale=1920:1080','-frames:v',str(b-a),'-q:v','2','-start_number',str(a),'-y',str(dst/'%04d.jpg')],check=True)
+ sp.run(['ffmpeg','-loglevel','error','-ss',str(t),'-i',str(Path("stock")/(str(n)+'.mp4')),'-an','-vf','fps='+str(24/v)+',scale=1920:1080','-frames:v',str(b-a),'-q:v','2','-start_number',str(a),'-y',str(dst/'%04d.jpg')],check=True)
 print('missing:',[i for a,b,*_ in cuts for i in range(a,b) if not (dst/('%04d.jpg'%i)).exists()])

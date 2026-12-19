@@ -1,5 +1,5 @@
 set -eo pipefail
-for spec in 0:675 675:357; do
+for spec in 0:144 144:96 240:435 675:357; do
  file=/private/tmp/shift${spec%:*}.mp4
  n=$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "$file")
  test "$n" = "${spec#*:}" || { echo "Frame count $n for $file"; exit 1; }

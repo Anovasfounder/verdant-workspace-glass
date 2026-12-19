@@ -2,8 +2,8 @@ void payoff(){
  if(F<705){
  D z=pop(675/24.,.65),p=e(28.79,29.14);
  for(int i=5;i>=0;i--){
- D w=192+700*(1-z)-77*p+i*57*(1-o(28.125,28.47));
- push(-198*p,0,1,0,i?.13:1);
+ D w=192+700*(1-o(28.125,28.55))+65*(1-z)-77*p+i*57*(1-o(28.125,28.47));
+ push(-210*p,0,1,0,i?.13:1);
  img("../icon",0,0,w);end();}
  if(p){push();path(42,0,364*p,160,0);CGContextClip(c);img("../wordmark-dark",42,65*(1-p),338);end();}
  return;}
@@ -14,14 +14,14 @@ void payoff(){
  D k=pop(a/24.,.5),g=pop(b/24.,.51),y=1-e((b-4)/24.,(b+2)/24.);
  D x=i==1?-169:i==0?-196:-216;
  push(0,0,1+.215*(1-k));
- push();path(x-110*g,0,260,118,0);CGContextClip(c);
- txt(verbs[i],x-110*g,90*(1-k),79);end();
+ push();path(x-135*g,0,260,118,0);CGContextClip(c);
+ txt(verbs[i],x-135*g,90*(1-k),79);end();
  if(y>0){push();path(113,0,450,120,0);CGContextClip(c);txt(nouns[i],113,98*(1-pop((a+2)/24.,.48))-113*(1-y),79);end();}
  end();
  if(F<b)return;
  int j=F-b;
  // keep the verb at the edge of the sample
- push(153,95*(1-g),.8+.2*g,0,sat(g));
+ push(i==2?269:210,95*(1-g),.8+.2*g,0,sat(g));
  if(i==0&&j<15){
  D s=pop((b+(j<7?0:7))/24.,.42);
  push(0,0,.85+.15*s,-.12*(1-s));
@@ -30,7 +30,7 @@ void payoff(){
  end();
  }else {
  string title=i==0?(j<23?"friday/payto":"friday/cash"):i==1?(j<9?"paper/revision":"paper/approved"):(j<10?"friday/files":"paper/docs");
- D w=title=="friday/files"?404:title=="paper/docs"?794:624;
+ D w=title=="friday/files"?404:title=="paper/docs"?740:624;
  D h=w*CGImageGetHeight(load("../"+title))/CGImageGetWidth(load("../"+title));
  D r=pop((b+(i==0?(j<23?15:23):i==1?(j<9?0:9):(j<10?0:10)))/24.,.5);
  push(0,32*(1-r),.93+.07*r+.002*j);

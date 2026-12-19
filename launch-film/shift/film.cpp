@@ -172,7 +172,22 @@ void rush(){
  box(0,0,1920,1080,0,0x000000,.23);
  string s=F<69?"You started":F<91?"an agency":F<115?"to make":F<164?"great work.":"";
  txt(s,0,0,66,white,2,1370);
- if(F>166&&F<188)txt("FRI   17 : 58",0,0,36,white,3);
+ }
+ if(F>=164&&F<220){
+ int n=min(24,1+(F-164)/2);
+ box(0,-464,1950,160,0,0xdadddf);
+ string names[]={"Inbox","Drive","Brief","Draft","Invoice","Review"};
+ for(int i=0;i<n;i++){
+ D d=min(342.,1880./n),x=-940+(i+.5)*d;
+ if(i==n-1)box(x,-448,d,121,20,white);
+ else line(x+d/2,-475,x+d/2,-414,3,0xa7a7a9);
+ circle(x-d/2+39,-448,19,i%3==0?0xd15b3e:i%3==1?0x3779cf:green);
+ if(d>200)txt(names[i%6],x+10,-448,40,ink,2,118);
+ if(d>118)txt("×",x+d/2-30,-448,40,grey);
+ }
+ box(0,-386,1930,20,0,white);
+ box(0,0,1920,740,0,0,.23);
+ txt(to_string(n)+(n==1?" tab":" tabs"),0,0,99,white);
  }
  if(F>=220&&F<394){
  string s=F<275?"work":F<293?"paperwork.":F<343?"contracts in one drive":"invoices in another";
