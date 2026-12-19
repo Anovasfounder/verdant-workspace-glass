@@ -3,6 +3,7 @@ import { SITE_URL } from "@/lib/site";
 import { Dock } from "./Dock";
 import { Footer } from "./Footer";
 import { Hero, Nav } from "./Hero";
+import { HeroFilm } from "./HeroFilm";
 import { Anywhere } from "./Anywhere";
 import { Hours } from "./Hours";
 import { LeeSection } from "./LeeSection";
@@ -16,7 +17,7 @@ import "./landing.css";
 /*
  * The marketing page: `/` for anyone signed out. Each section shows one real thing the product does, drawn the way
  * it works, with one short line of words:
- *   Hero (a rendered meadow; the headline sinks behind the hill) · Time back (coverflow of weekly chores) ·
+ *   Hero (a rendered meadow; the headline sinks behind the hill) · The film (HeroFilm, first on the sheet that slides over the hero) · Time back (coverflow of weekly chores) ·
  *   Less desk, more grass (four rendered scenes: what you can do away from the desk) · Watch it work (scripted demo of
  *   the real invoice flow over a rendered dusk meadow) ·
  *   Client portal (labelled walkthrough) · Lee (scan line + the real panel) · Security (lens over
@@ -62,7 +63,7 @@ export function Landing() {
       <Dock />
       <div id="top" className="relative">
         <Hero />
-        <section className="ql-sheet relative z-[11] rounded-t-[clamp(36px,4vw,64px)] bg-[var(--l-bg)] shadow-[0_-30px_60px_-30px_rgb(0_0_0/0.35)]"><Hours /></section>
+        <section className="ql-sheet relative z-[11] rounded-t-[clamp(36px,4vw,64px)] bg-[var(--l-bg)] shadow-[0_-30px_60px_-30px_rgb(0_0_0/0.35)]"><HeroFilm /><Hours /></section>
       </div>
       <section className="ql-sheet ql-under z-[10] bg-[var(--l-sheet)]"><Anywhere /></section>
       <section className="ql-sheet ql-under ql-dark z-[9] bg-[var(--l-dusk)]"><Showcase /></section>

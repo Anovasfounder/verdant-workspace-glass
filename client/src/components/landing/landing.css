@@ -511,3 +511,80 @@ html.ql-night .ql.ql .gloss-icon > img.gl-dark { display: block; }
 html.ql-night .ql-legal-art { background: #1a1d1b; }
 html.ql-night .ql-legal-art img { filter: saturate(0.7) contrast(0.95) brightness(0.62) sepia(0.12); }
 html.ql-night .ql-legal-art::before { opacity: 0.4; }
+
+/* ---------- The film: first thing on the sheet that slides over the hero ----------
+ * Frame = the nav's glass (two concentric rims) around a 16:9 video; the controls are the dock's smoked glass. */
+.ql-film-wrap { padding-top: clamp(40px, 5vw, 72px); }
+.ql-film-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 0 6px clamp(18px, 2vw, 26px); }
+.ql-film-kicker { font-size: 13px; font-weight: 500; color: var(--l-green); letter-spacing: -0.005em; margin-bottom: 8px; }
+.ql-film-title { font-size: clamp(28px, min(3.2vw, 5.4svh), 46px); line-height: 1.04; font-weight: 600; letter-spacing: -0.04em; color: var(--l-ink); text-wrap: balance; }
+.ql-film-note { max-width: 320px; font-size: 15px; line-height: 1.45; color: var(--l-mute); text-align: right; text-wrap: balance; }
+@media (max-width: 700px) { .ql-film-head { flex-direction: column; align-items: flex-start; gap: 8px; } .ql-film-note { text-align: left; } }
+
+.ql-film-shell { padding: 6px; border-radius: clamp(24px, 2.6vw, 34px);
+  background: linear-gradient(180deg, oklch(1 0 0 / 0.9), oklch(0.97 0.004 150 / 0.7));
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.9), inset 0 1px 0 #fff, 0 0 0 0.5px oklch(0.2 0 0 / 0.14),
+    0 40px 90px -40px oklch(0.2 0.02 160 / 0.45), 0 12px 30px -18px oklch(0.2 0.02 160 / 0.25); }
+html.ql-night .ql-film-shell { background: linear-gradient(180deg, oklch(0.3 0.004 286 / 0.6), oklch(0.2 0.004 286 / 0.5));
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.1), inset 0 1px 0 oklch(1 0 0 / 0.14), 0 0 0 0.5px oklch(0 0 0 / 0.7), 0 40px 90px -40px #000; }
+.ql-film { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: calc(clamp(24px, 2.6vw, 34px) - 6px); background: #0b0d0c;
+  box-shadow: inset 0 0 0 1px oklch(0.2 0 0 / 0.1); outline: none; isolation: isolate; }
+.ql-film:focus-visible { box-shadow: 0 0 0 2px var(--l-green); }
+.ql-film:fullscreen { border-radius: 0; aspect-ratio: auto; }
+.ql-film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; cursor: pointer; }
+.ql-film video::cue { font-family: inherit; font-size: clamp(14px, 1.6vw, 22px); color: #fff; background: rgb(13 18 16 / 0.72); }
+.ql-film-idle, .ql-film-idle video { cursor: none; }
+
+/* Glass pieces over the picture */
+.ql-film-big, .ql-film-sound, .ql-film-bar, .ql-film-tip { color: #fff; background: linear-gradient(180deg, oklch(0.24 0.006 160 / 0.78), oklch(0.15 0.006 160 / 0.72));
+  -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.12), inset 0 1px 0 oklch(1 0 0 / 0.22), 0 0 0 0.5px oklch(0 0 0 / 0.5), 0 18px 40px -18px oklch(0 0 0 / 0.6); }
+.ql-film-big { position: absolute; left: 50%; top: 50%; z-index: 3; width: clamp(64px, 7vw, 92px); aspect-ratio: 1; margin: calc(clamp(64px, 7vw, 92px) / -2) 0 0 calc(clamp(64px, 7vw, 92px) / -2);
+  display: grid; place-items: center; border-radius: 999px; transition: transform 0.25s var(--l-ease); }
+.ql-film-big:hover { transform: scale(1.06); }
+.ql-film-big:active { transform: scale(0.95); }
+.ql-film-sound { position: absolute; top: clamp(10px, 1.4vw, 18px); right: clamp(10px, 1.4vw, 18px); z-index: 3; display: inline-flex; align-items: center; gap: 8px;
+  height: 38px; padding: 0 15px 0 13px; border-radius: 999px; font-size: 13.5px; font-weight: 500; transition: transform 0.2s var(--l-ease); }
+.ql-film-sound:active { transform: scale(0.96); }
+
+.ql-film-bar { position: absolute; z-index: 3; left: clamp(8px, 1.2vw, 16px); right: clamp(8px, 1.2vw, 16px); bottom: clamp(8px, 1.2vw, 16px);
+  display: flex; align-items: center; gap: 4px; height: 52px; padding: 0 8px; border-radius: 999px;
+  transition: opacity 0.4s var(--l-ease), transform 0.5s var(--l-ease), filter 0.4s var(--l-ease); }
+.ql-film-idle .ql-film-bar { opacity: 0; transform: translateY(10px); filter: blur(4px); pointer-events: none; }
+.ql-film-btn { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 999px; color: rgb(255 255 255 / 0.86);
+  transition: background-color 0.2s, color 0.2s, transform 0.18s var(--l-ease); }
+.ql-film-btn:hover { background: rgb(255 255 255 / 0.12); color: #fff; }
+.ql-film-btn:active { transform: scale(0.9); }
+.ql-film-btn.is-on { color: var(--l-mint); }
+.ql-film-btn:focus-visible, .ql-film-q:focus-visible, .ql-film-big:focus-visible, .ql-film-sound:focus-visible { outline: 2px solid var(--l-mint); outline-offset: 2px; }
+.ql-film-time { flex: none; min-width: 84px; padding: 0 6px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.ql-film-time i { font-style: normal; color: rgb(255 255 255 / 0.55); }
+.ql-film-chapter { flex: none; max-width: 130px; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; color: rgb(255 255 255 / 0.72); }
+.ql-film-q { flex: none; height: 28px; padding: 0 9px; margin: 0 2px; border-radius: 8px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em; font-variant-numeric: tabular-nums;
+  color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28); transition: background-color 0.2s; }
+.ql-film-q:hover { background: rgb(255 255 255 / 0.12); }
+
+/* Timeline: one segment per chapter, buffered behind, played in front */
+.ql-film-track { position: relative; flex: 1; height: 38px; margin: 0 6px; cursor: pointer; touch-action: none; }
+.ql-film-rail { position: absolute; inset: 50% 0 auto; height: 4px; translate: 0 -50%; transition: height 0.2s var(--l-ease); }
+.ql-film-track:hover .ql-film-rail { height: 7px; }
+.ql-film-seg { position: absolute; top: 0; bottom: 0; overflow: hidden; border-radius: 99px; background: rgb(255 255 255 / 0.2); transition: transform 0.2s var(--l-ease); }
+.ql-film-seg.is-hover { transform: scaleY(1.3); }
+.ql-film-seg b, .ql-film-seg em { position: absolute; inset: 0; transform-origin: left; }
+.ql-film-seg b { background: rgb(255 255 255 / 0.28); }
+.ql-film-seg em { background: #fff; }
+.ql-film-knob { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 99px; background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.4); scale: 0; transition: scale 0.2s var(--l-ease); pointer-events: none; }
+.ql-film-track:hover .ql-film-knob, .ql-film-track:active .ql-film-knob { scale: 1; }
+.ql-film-tip { position: absolute; bottom: 44px; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 7px 12px; border-radius: 12px; white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; color: rgb(255 255 255 / 0.7); pointer-events: none; }
+.ql-film-tip b { font-size: 13px; font-weight: 600; color: #fff; }
+
+@media (max-width: 760px) {
+  .ql-film-bar { height: 46px; padding: 0 4px; gap: 0; }
+  .ql-film-chapter, .ql-film-q, .ql-film-time i { display: none; }
+  .ql-film-time { min-width: 0; }
+  .ql-film-btn { width: 34px; height: 34px; }
+  .ql-film-sound { height: 32px; padding: 0 12px 0 10px; font-size: 12.5px; gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .ql-film-bar, .ql-film-big, .ql-film-rail { transition: none; } }
