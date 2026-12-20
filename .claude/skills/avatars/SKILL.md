@@ -20,7 +20,7 @@ expression has one meaning.
 | `src/components/avatar/engine.ts` | The mood engine (activity, typing, tab hidden, contexts, pulses), the gaze loop (eyes follow the pointer) and key hops |
 | `src/components/avatar/MyAvatar.tsx` | `MyAvatar`: the signed-in user's avatar from the profile store, live |
 | `src/lib/profile.ts` | `profileStore` (localStorage, per account), `useProfile`, `updateProfile` |
-| `src/components/portal/Profile.tsx` | The **My profile** sheet, kept minimal on purpose (Quicklee is a SaaS, not a social app): a summary row, a character picker (Creatures, then the 15 People; no part-by-part customization), name, headline and an "Animated avatar" toggle. Don't add customization, streaks or badges back |
+| `src/components/portal/Profile.tsx` | The **My profile** sheet, kept minimal on purpose (Quicklee is a SaaS, not a social app): a summary row, a character picker (creatures only; the people presets are no longer offered, though a profile that already has one keeps it; no part-by-part customization), name, headline and an "Animated avatar" toggle. Don't add customization, streaks or badges back |
 | `src/styles.css` → "Avatars" block | Parallax, breathing, blinks, mood motion, FX keyframes, reduced motion |
 
 ## Who gets an avatar

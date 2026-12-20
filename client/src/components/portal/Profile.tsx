@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
-import { avatarLibrary, creatureLibrary, everyAvatar, matchPreset, type AvatarPreset } from "@/data/avatars";
+import { creatureLibrary, everyAvatar, matchPreset, type AvatarPreset } from "@/data/avatars";
 import { Avatar } from "@/components/avatar/Avatar";
 import { MyAvatar } from "@/components/avatar/MyAvatar";
 import { avatarEngine } from "@/components/avatar/engine";
@@ -46,8 +46,7 @@ export function ProfilePage() {
 
         <Widget i={1}>
           <CardHead title="Avatar" sub="Pick the one that feels like you." />
-          <PresetGrid title="Creatures" list={creatureLibrary} current={current?.id} onPick={pick} />
-          <PresetGrid title="People" list={avatarLibrary} current={current?.id} onPick={pick} />
+          <PresetGrid list={creatureLibrary} current={current?.id} onPick={pick} />
         </Widget>
 
         <Widget i={2}>
@@ -78,11 +77,10 @@ function CardHead({ title, sub }: { title: string; sub: ReactNode }) {
   );
 }
 
-function PresetGrid({ title, list, current, onPick }: { title: string; list: AvatarPreset[]; current: string | undefined; onPick: (id: string) => void }) {
+function PresetGrid({ list, current, onPick }: { list: AvatarPreset[]; current: string | undefined; onPick: (id: string) => void }) {
   return (
     <section className="mt-4">
-      <p className="type-caption text-muted-foreground">{title}</p>
-      <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-2">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-2">
         {list.map((pr) => {
           const on = current === pr.id;
           return (
