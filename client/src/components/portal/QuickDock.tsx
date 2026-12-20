@@ -5,7 +5,7 @@ import { AssistantPanel } from "./AssistantPanel";
 import { useIsPhone } from "./FullScreenChat";
 import type { Audience } from "@/data/assistant";
 import { ArrowDownUp, Check, ChevronRight, CircleCheck, Copy, Plus, } from "lucide-react";
-import { Lee } from "@/components/brand/Brand";
+import { LeeBot } from "./LeeBot";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { DockPanel as Panel } from "./DockPanel";
 import { foldSideForLee } from "./SideNav";
@@ -125,7 +125,7 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
         {phone && (
           <button ref={mobileLauncher} data-tour="lee" type="button" onClick={showLee} aria-expanded={open === "ai" || open === "chat"} aria-keyshortcuts="Alt+L"
             className="pop-glass fixed bottom-20 left-1/2 z-[72] flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full px-3.5 text-sm font-semibold">
-            <Lee size={25} still={open === "ai" || open === "chat"} />
+            {open === "ai" || open === "chat" ? <span className="size-9" /> : <LeeBot mood="idle" size={36} />}
             Ask Lee
           </button>
         )}

@@ -115,9 +115,6 @@ html:has([data-lee-open])
     transparent
   );
 }
-.lee-pet .lee-idle .lee-pupil {
-  transform: translate(var(--lee-x, 0), var(--lee-y, 0));
-}
 .lee-column {
   width: min(100%, 720px);
   margin-inline: auto;

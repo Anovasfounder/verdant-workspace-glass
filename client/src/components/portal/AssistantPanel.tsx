@@ -268,7 +268,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
     <>
       <div inert={showHistory} className="flex min-h-0 flex-1 flex-col">
         <header className={deep ? "lee-chat-head ld-head" : "lee-chat-head"}>
-          {deep ? <LeePet mood="idle" /> : <div className="lee-controls">
+          {deep ? <LeePet deep mood="idle" /> : <div className="lee-controls">
             <IconBtn label="Chat history" onClick={() => setView("history")}><Menu size={18} /></IconBtn>
             <IconBtn label="New chat" onClick={() => selectThread(null)}><Plus size={18} /></IconBtn>
           </div>}
