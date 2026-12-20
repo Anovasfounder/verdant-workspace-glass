@@ -611,3 +611,13 @@ html.ql-night .ql-film-shell { background: linear-gradient(180deg, oklch(0.3 0.0
   clip-path: polygon(0 2%, 13% 0, 27% 3%, 43% 1%, 63% 3%, 81% 0, 100% 2%, 100% 100%, 0 100%);
 }
 .ql-night .ql-ocean-water { filter: brightness(.68) hue-rotate(12deg); }
+
+/* Leave space for the pull tab between the two hero actions. */
+@media (max-width: 639px) {
+  .ql-meadow-bar .ql-cta { padding-inline: 12px 6px; gap: 4px; }
+  .ql-meadow-bar .ql-cta-dot { width: 30px; height: 30px; flex-shrink: 0; }
+}
+@media (max-width: 379px) {
+  .ql-meadow-bar .ql-cta { justify-content: center; padding-inline: 6px; }
+  .ql-meadow-bar .ql-cta-dot { display: none; }
+}

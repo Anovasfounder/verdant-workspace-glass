@@ -1,3 +1,4 @@
+import { PeelFilm } from "./PeelFilm";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronRight, FolderKanban, KeyRound, Lightbulb, Mail, MessageCircle, Plus } from "lucide-react";
@@ -107,7 +108,10 @@ export function ClientsPage({ top }: { top: ReactNode }) {
     <>
       {top}
       <SectionHead eyebrow="People" title="Clients" sub={(() => { const n = list.filter((c) => c.status === "lead").length; const k = list.length - n; return list.length ? `${k} client${k === 1 ? "" : "s"} · ${n} lead${n === 1 ? "" : "s"}` : "No clients yet. Add your first one to share a portal with them."; })()}
-        right={<button onClick={() => setAdding(true)} className="flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 text-[13px] font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><Plus className="h-4 w-4" /> Add client</button>} />
+        right={<div className="relative mr-4 shrink-0 rounded-full">
+          <button onClick={() => setAdding(true)} className="flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 text-[13px] font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><Plus className="h-4 w-4" /> Add client</button>
+          <PeelFilm />
+        </div>} />
       <Insight clients={list} />
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <Segmented id="clients" value={filter} onChange={setFilter} items={(["all", "active", "lead", "past"] as const).map((x) => ({ id: x, label: x === "all" ? "All" : statusLabel[x] }))} />

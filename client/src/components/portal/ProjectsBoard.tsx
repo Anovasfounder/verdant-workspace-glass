@@ -1,3 +1,4 @@
+import { PeelFilm } from "./PeelFilm";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, ChevronRight, Crown, FileText, Link2, Paperclip, Plus, Search, Sparkles, UploadCloud, UserPlus, Users, X } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
@@ -72,7 +73,10 @@ export function ProjectsPage() {
     <>
       <SectionHead eyebrow={actor && !roles[actor.role].allProjects ? "Assigned to you" : "Work"} title="Projects"
         sub={`${list.length} project${list.length === 1 ? "" : "s"} · ${live} in progress`}
-        right={canCreate ? <button data-tour="projects-new" onClick={() => { haptic(); setWizard(true); }} className="type-subhead flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><Plus className="h-4 w-4" /> New project</button> : undefined} />
+        right={canCreate ? <div className="relative mr-4 shrink-0 rounded-full">
+          <button data-tour="projects-new" onClick={() => { haptic(); setWizard(true); }} className="type-subhead flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><Plus className="h-4 w-4" /> New project</button>
+          <PeelFilm />
+        </div> : undefined} />
 
       {/* summary strip */}
       <div data-tour="projects-summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">

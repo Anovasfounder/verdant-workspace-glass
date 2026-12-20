@@ -5,6 +5,7 @@ import { Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Lee, type LeeMood } from "@/components/brand/Brand";
+import { PeelFilm } from "../portal/PeelFilm";
 import { Brand, CtaButton, EASE } from "./kit";
 import { toggleNight, useNight } from "./theme";
 
@@ -131,7 +132,10 @@ export function Hero() {
           <div className="ql-meadow-bar">
             <p className="ql-meadow-lead">Leads, projects, a client portal, GST documents and payments. One workspace.</p>
             <div className="grid w-full shrink-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
-              <CtaButton className="justify-between">Start free</CtaButton>
+              <div className="relative mr-4 rounded-full">
+                <CtaButton className="w-full justify-between">Start free</CtaButton>
+                <PeelFilm />
+              </div>
               <a href="/pricing" className="ql-ghost ql-ghost-dark ql-grain">See pricing</a>
             </div>
           </div>

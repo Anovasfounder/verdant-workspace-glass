@@ -1,3 +1,4 @@
+import { PeelFilm } from "./PeelFilm";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -296,11 +297,12 @@ export function NewMenu() {
     { Icon: Sparkles, label: "Schedule a post", hint: "Plan this week's marketing", sheet: "marketing", want: "new-post", show: can("marketing") },
   ].filter((r) => r.show);
   return (
-    <div className="relative">
+    <div className="relative mr-4 rounded-full">
       <motion.button whileTap={{ scale: 0.92 }} onClick={() => { haptic(); setOpen((v) => !v); }} aria-expanded={open}
         className="flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 text-sm font-medium text-ink-foreground">
         <motion.span animate={{ rotate: open ? 45 : 0 }} className="grid"><Plus className="h-4 w-4" /></motion.span> <span className="hidden min-[380px]:inline">New</span>
       </motion.button>
+      <PeelFilm />
       <Pop open={open} onClose={() => setOpen(false)} width={300} label="Create new">
         <ul className="menu-rows flex flex-col gap-0.5">
           {rows.map(({ Icon, label, hint, sheet, want }) => (
