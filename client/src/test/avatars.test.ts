@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  avatarLibrary, backdrops, browStyles, defaultProfile, eyeShapes, jaws, lipStyles, noses, eyeColors, eyewears, extrasList, facials, hairColors, hairStyles, headwears, matchPreset, normalizeAvatar,
+  avatarLibrary, backdrops, creatureLibrary, creatures, everyAvatar, browStyles, defaultProfile, eyeShapes, jaws, lipStyles, noses, eyeColors, eyewears, extrasList, facials, hairColors, hairStyles, headwears, matchPreset, normalizeAvatar,
   normalizeProfile, outfits, paints, palettes, pickMood, presetFor, shuffleAvatar, skins, tone, type MoodSignals,
 } from "@/data/avatars";
 
@@ -65,11 +65,34 @@ describe("avatar library", () => {
   });
 });
 
+describe("creatures", () => {
+  test("every creature appears once, ids and names unique across the picker", () => {
+    expect(creatureLibrary.map((p) => p.config.creature).sort()).toEqual([...creatures].sort());
+    expect(new Set(everyAvatar.map((p) => p.id)).size).toBe(everyAvatar.length);
+    expect(new Set(everyAvatar.map((p) => p.name)).size).toBe(everyAvatar.length);
+    for (const { config: c } of creatureLibrary) {
+      expect(c.palette in palettes).toBe(true);
+      expect(c.backdrop in backdrops).toBe(true);
+    }
+  });
+
+  test("a creature stays a creature and a person stays a person through normalize", () => {
+    for (const p of creatureLibrary) {
+      expect(normalizeAvatar(p.config)).toEqual(p.config);
+      expect(matchPreset(p.config)?.id).toBe(p.id);
+    }
+    expect(normalizeAvatar(avatarLibrary[2]!.config, creatureLibrary[0]!.config).creature).toBeUndefined();
+    expect(normalizeAvatar({ ...creatureLibrary[0]!.config, creature: "dragon" as never }).creature).toBeUndefined();
+    expect(normalizeAvatar(undefined, creatureLibrary[3]!.config).creature).toBe(creatureLibrary[3]!.config.creature);
+  });
+});
+
 describe("profile", () => {
   test("the same name always starts with the same character", () => {
     expect(presetFor("Rupam Das").id).toBe(presetFor("  rupam das ").id);
     expect(defaultProfile("Rupam Das").avatarName).toBe(presetFor("Rupam Das").name);
-    expect(defaultProfile("").avatar).toEqual(avatarLibrary[0]!.config);
+    expect(defaultProfile("").avatar).toEqual(creatureLibrary[0]!.config);
+    expect(defaultProfile("Rupam Das").avatar.creature).toBeDefined();
   });
 
   test("normalize repairs unknown or missing values", () => {

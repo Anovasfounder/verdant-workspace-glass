@@ -1699,3 +1699,20 @@ html:not(.dark) .sky-type, .ql .sky-type { --sky-ink: linear-gradient(115deg, #4
 html.dark:not(:has(.ql)) .sky-type, .ql .ql-hero .sky-type, .ql .ql-dark .sky-type, html.ql-night .ql .sky-type {
   --sky-ink: linear-gradient(#fff, #fff); filter: drop-shadow(0 2px 18px rgb(150 170 255 / 0.18));
 }
+
+/* Creatures (creatures.tsx): their own idle motion. Moods still drive tilt, hop and jump. */
+.av .av-float { animation: av-float 3.6s ease-in-out infinite; }
+.av .av-wiggle { transform-box: fill-box; transform-origin: 50% 0; animation: av-wiggle 2.6s ease-in-out infinite; }
+.av[data-mood="typing"] .av-wiggle, .av[data-mood="celebrate"] .av-wiggle { animation-duration: 0.7s; }
+.av .av-tail { transform-origin: 150px 196px; animation: av-tail 2.8s ease-in-out infinite; }
+.av[data-mood="hello"] .av-tail, .av[data-mood="celebrate"] .av-tail { animation-duration: 0.6s; }
+.av .av-antenna { transform-origin: 100px 64px; animation: av-antenna 2.2s ease-in-out infinite; }
+.av[data-mood="typing"] .av-antenna { animation-duration: 0.5s; }
+.av .av-leaf { transform-origin: 100px 66px; animation: av-antenna 3.4s ease-in-out infinite; }
+.av[data-mood="sleepy"] .av-leaf { animation: none; transform: rotate(14deg); }
+.av .av-spin { transform-origin: 148px 64px; animation: av-spin 18s linear infinite; }
+@keyframes av-float { 50% { transform: translateY(-4px); } }
+@keyframes av-wiggle { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes av-tail { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(10deg); } }
+@keyframes av-antenna { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes av-spin { to { transform: rotate(360deg); } }

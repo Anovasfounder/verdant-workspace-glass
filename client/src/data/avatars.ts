@@ -143,7 +143,14 @@ export const lipStyles = ["classic", "full", "smirk", "firm"] as const;
 export type LipId = (typeof lipStyles)[number];
 export const lipLabels: Record<LipId, string> = { classic: "Half-smile", full: "Full", smirk: "Smirk", firm: "Firm" };
 
+/** Non-human characters (creatures.tsx). A config with `creature` draws the creature; the person fields stay as a fallback. */
+export const creatures = ["mochi", "bot", "puff", "sprout", "kit", "boo", "octo", "fuzz"] as const;
+export type CreatureId = (typeof creatures)[number];
+export const creatureLabels: Record<CreatureId, string> = { mochi: "Jelly blob", bot: "Robot", puff: "Cloud", sprout: "Sprout", kit: "Cat", boo: "Ghost", octo: "Octopus", fuzz: "Yeti" };
+
 export interface AvatarConfig {
+  /** Set for a creature; its body takes the palette's main colour. */
+  creature?: CreatureId | undefined;
   skin: SkinId;
   eyes: EyeId;
   hair: HairId;
@@ -190,6 +197,23 @@ export const avatarLibrary: AvatarPreset[] = [
   { id: "pip", name: "Pip", vibe: "Soft clay, violet cap, star tee", config: a({ skin: "clay", hair: "bald", outfit: "tee", palette: "cloud", headwear: "cap", headwearColor: "violet", eyes: "violet", backdrop: "lavender" }) },
 ];
 
+/** Creatures: original non-human characters, alive in every mood. New accounts start with one. */
+const cr = (creature: CreatureId, palette: PaletteId, backdrop: BackdropId): AvatarConfig => ({ ...a({ skin: "clay", hair: "bald", outfit: "tee", palette, backdrop }), creature });
+
+export const creatureLibrary: AvatarPreset[] = [
+  { id: "mochi", name: "Mochi", vibe: "Squishy jelly bean, wobbles when poked", config: cr("mochi", "bubblegum", "mint") },
+  { id: "bolt", name: "Bolt", vibe: "Tiny robot with a screen for a face", config: cr("bot", "sky", "sunset") },
+  { id: "puff", name: "Puff", vibe: "Fluffy cloud, the sun peeking out", config: cr("puff", "cloud", "sky") },
+  { id: "sprig", name: "Sprig", vibe: "Seed bean with a fresh sprout", config: cr("sprout", "mint", "peach") },
+  { id: "nori", name: "Nori", vibe: "Round cat with a swishy tail", config: cr("kit", "tangerine", "lavender") },
+  { id: "boo", name: "Boo", vibe: "Friendly ghost, floats about", config: cr("boo", "grape", "midnight") },
+  { id: "ollie", name: "Ollie", vibe: "Octopus with wiggly arms", config: cr("octo", "coral", "ocean") },
+  { id: "yeti", name: "Fuzz", vibe: "Fuzzy little yeti with horns", config: cr("fuzz", "teal", "candy") },
+];
+
+/** Every character the picker offers: creatures first, then people. */
+export const everyAvatar: AvatarPreset[] = [...creatureLibrary, ...avatarLibrary];
+
 /* ---------- Profile ---------- */
 
 export const napChoices = [30, 60, 120, 300] as const;
@@ -212,11 +236,11 @@ export interface Profile {
 export function presetFor(name: string): AvatarPreset {
   let h = 7;
   for (const ch of name.trim().toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return avatarLibrary[h % avatarLibrary.length]!;
+  return creatureLibrary[h % creatureLibrary.length]!;
 }
 
 export function defaultProfile(name: string): Profile {
-  const p = name.trim() ? presetFor(name) : avatarLibrary[0]!;
+  const p = name.trim() ? presetFor(name) : creatureLibrary[0]!;
   return { displayName: "", headline: "", avatarName: p.name, avatar: { ...p.config, extras: [...p.config.extras] }, living: true, napAfter: 60 };
 }
 
@@ -235,7 +259,10 @@ export function normalizeAvatar(v: Partial<AvatarConfig> | undefined, fallback: 
   const c = v ?? {};
   const was = faceKeys.some((k) => c[k] === undefined) ? avatarLibrary.find((p) => lookKeys.every((k) => p.config[k] === c[k])) : undefined;
   const face = was?.config ?? fallback;
+  // A creature stays a creature; a saved person stays a person. Nothing saved → the fallback.
+  const creature = v === undefined ? fallback.creature : creatures.includes(c.creature as CreatureId) ? c.creature : undefined;
   return {
+    ...(creature ? { creature } : {}),
     skin: keyOf(skins, c.skin, fallback.skin) as SkinId,
     eyes: keyOf(eyeColors, c.eyes, fallback.eyes) as EyeId,
     hair: pick(hairStyles, c.hair, fallback.hair),
@@ -270,7 +297,7 @@ export function normalizeProfile(p: Partial<Profile>, name: string): Profile {
 
 /** The library character this config matches exactly, if any. */
 export function matchPreset(c: AvatarConfig): AvatarPreset | null {
-  return avatarLibrary.find((p) => JSON.stringify(normalizeAvatar(p.config)) === JSON.stringify(normalizeAvatar(c))) ?? null;
+  return everyAvatar.find((p) => JSON.stringify(normalizeAvatar(p.config)) === JSON.stringify(normalizeAvatar(c))) ?? null;
 }
 
 /** A random but tasteful mix (any skin, any hair, a palette and a backdrop that differ). */

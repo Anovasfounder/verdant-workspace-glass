@@ -20,7 +20,7 @@ expression has one meaning.
 | `src/components/avatar/engine.ts` | The mood engine (activity, typing, tab hidden, contexts, pulses), the gaze loop (eyes follow the pointer) and key hops |
 | `src/components/avatar/MyAvatar.tsx` | `MyAvatar`: the signed-in user's avatar from the profile store, live |
 | `src/lib/profile.ts` | `profileStore` (localStorage, per account), `useProfile`, `updateProfile` |
-| `src/components/portal/Profile.tsx` | The **My profile** sheet, kept minimal on purpose (Quicklee is a SaaS, not a social app): a summary row, a character picker (the 15 presets, no part-by-part customization), name, headline and an "Animated avatar" toggle. Don't add customization, streaks or badges back |
+| `src/components/portal/Profile.tsx` | The **My profile** sheet, kept minimal on purpose (Quicklee is a SaaS, not a social app): a summary row, a character picker (Creatures, then the 15 People; no part-by-part customization), name, headline and an "Animated avatar" toggle. Don't add customization, streaks or badges back |
 | `src/styles.css` → "Avatars" block | Parallax, breathing, blinks, mood motion, FX keyframes, reduced motion |
 
 ## Who gets an avatar
@@ -94,6 +94,25 @@ Each character has its own face, not one template in different clothes. Five opt
 Facial hair is clipped to the jaw (stubble to the head, a beard to the head grown 5% / 9%).
 No two library characters share a face (tested). A profile saved before faces existed takes the
 face of the character whose hair, clothes and colours it matches (`normalizeAvatar`).
+
+## Creatures (non-human, the default for new accounts)
+
+`src/components/avatar/creatures.tsx` draws original non-human characters: Mochi (jelly blob), Bolt
+(robot, screen face), Puff (cloud + sun), Sprig (sprout bean), Nori (cat), Boo (ghost), Ollie (octopus),
+Fuzz (yeti). A config with `creature` set draws the creature instead of a person; the person fields stay
+as a fallback. `creatureLibrary` holds them, `everyAvatar` is creatures then people (the picker,
+`matchPreset`), and `presetFor` / `defaultProfile` start new accounts on a creature. Saved people stay people.
+
+- Body = `Clay` in the palette's main colour; `back` parts (ears, horns, tail, tentacles, antenna) sit in
+  `.av-p-ears`, surface marks in `.av-p-hair`, the face in `.av-p-face`, so parallax still turns them.
+- One shared face (`CreatureFace`): big round eyes with a pupil in `.av-look` (gaze), a lid in the body colour
+  that rests open and blinks, blush, and a mouth per mood. `screen: true` (Bolt) draws glowing eyes and mouth.
+  Cute is right here (big eyes, blush); the "handsome, not cute" rule is for people only.
+- Own idle motion in the CSS: `av-float` (cloud, ghost), `av-wiggle` (tentacles), `av-tail`, `av-antenna`,
+  `av-leaf`, `av-spin` (sun). Typing and cheer speed some of them up.
+- At sizes under 56 px the creature is framed on its `focus` (the face) at 1.2×.
+- To add one: the id in `creatures` + `creatureLabels`, the drawing in `CREATURES`, a preset in
+  `creatureLibrary` (unique id and name across `everyAvatar`; tested).
 
 ## Colour rules (vibrant on purpose)
 

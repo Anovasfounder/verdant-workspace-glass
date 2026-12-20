@@ -5,6 +5,7 @@ import {
   Clay, ClayDefs, Eyewear, FacialHair, HairBack, HairFront, HairShadow, Headwear, HeadwearBack, HijabDrape, HijabFrame,
   INK, JAWS, OUTFITS, UidCtx, coversHair, ell, hidesEars, hidesHair, sparkle, useUid,
 } from "./parts";
+import { Creature } from "./creatures";
 
 /*
  * A living profile avatar (spec: .claude/skills/avatars/SKILL.md).
@@ -132,6 +133,7 @@ const AvatarSvg = memo(function AvatarSvg({ config: c, mood, phase, uid, still, 
           {/* the character's soft shadow on the backdrop */}
           <g className="av-p-body"><ellipse cx="110" cy="104" rx="44" ry="50" fill="#1a0b2e" opacity=".16" filter={`url(#${uid}-soft)`} /></g>
 
+          {c.creature ? <Creature id={c.creature} pal={pal} mood={mood} phase={phase} small={small} /> : (
           <g transform={bust ? "translate(100 26) scale(0.84) translate(-100 -26)" : closeup ? "translate(100 96) scale(1.42) translate(-100 -96)" : undefined}>
           <g className="av-bob"><g className="av-hop">
             <g className="av-p-head"><g className="av-tilt"><g transform={HEAD_SCALE}>
@@ -179,6 +181,7 @@ const AvatarSvg = memo(function AvatarSvg({ config: c, mood, phase, uid, still, 
             </g></g></g>
           </g></g>
           </g>
+          )}
         </g>
 
         {/* glassy rim, like a lens */}
