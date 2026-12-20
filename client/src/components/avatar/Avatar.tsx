@@ -110,7 +110,7 @@ const AvatarSvg = memo(function AvatarSvg({ config: c, mood, phase, uid, still, 
   return (
     <UidCtx.Provider value={uid}>
       <svg viewBox="0 0 200 200" width="100%" height="100%" overflow="visible" data-mood={mood}
-        className={`av ${still ? "av-still" : ""}`} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+        className={`av ${still ? "av-still" : ""} ${c.creature ? "av-flat" : ""}`} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
         <defs>
           <ClayDefs uid={uid} />
           <radialGradient id={`${uid}-bg`} cx=".3" cy=".22" r=".95">
@@ -121,7 +121,8 @@ const AvatarSvg = memo(function AvatarSvg({ config: c, mood, phase, uid, still, 
           <clipPath id={`${uid}-head`}><path d={head} /></clipPath>
         </defs>
 
-        <g clipPath={`url(#${uid}-disc)`}>
+        <g clipPath={c.creature ? undefined : `url(#${uid}-disc)`}>
+          {!c.creature && <>
           <circle cx="100" cy="100" r="100" fill={`url(#${uid}-bg)`} />
           <g className="av-deco">
             <circle cx="36" cy="54" r="16" fill="#fff" opacity=".16" />
@@ -132,8 +133,9 @@ const AvatarSvg = memo(function AvatarSvg({ config: c, mood, phase, uid, still, 
           </g>
           {/* the character's soft shadow on the backdrop */}
           <g className="av-p-body"><ellipse cx="110" cy="104" rx="44" ry="50" fill="#1a0b2e" opacity=".16" filter={`url(#${uid}-soft)`} /></g>
+          </>}
 
-          {c.creature ? <Creature id={c.creature} pal={pal} mood={mood} phase={phase} small={small} /> : (
+          {c.creature ? <Creature id={c.creature} pal={pal} mood={mood} phase={phase} /> : (
           <g transform={bust ? "translate(100 26) scale(0.84) translate(-100 -26)" : closeup ? "translate(100 96) scale(1.42) translate(-100 -96)" : undefined}>
           <g className="av-bob"><g className="av-hop">
             <g className="av-p-head"><g className="av-tilt"><g transform={HEAD_SCALE}>
@@ -184,9 +186,11 @@ const AvatarSvg = memo(function AvatarSvg({ config: c, mood, phase, uid, still, 
           )}
         </g>
 
-        {/* glassy rim, like a lens */}
+        {/* glassy rim, like a lens (people only: creatures stand on the page itself) */}
+        {!c.creature && <>
         <circle cx="100" cy="100" r="98.5" fill="none" stroke="#fff" strokeOpacity=".35" strokeWidth="3" />
         <path d="M30 52 A86 86 0 0 1 82 16" fill="none" stroke="#fff" strokeOpacity=".4" strokeWidth="4" strokeLinecap="round" />
+        </>}
 
         <g className="av-fx" transform={small ? "translate(200 0) scale(1.55) translate(-200 0)" : undefined}>
           <Fx mood={mood} phase={phase} uid={uid} small={small} />

@@ -1,361 +1,257 @@
 import type { CSSProperties, ReactNode } from "react";
 import { tone, type AvatarMood, type CreatureId } from "@/data/avatars";
-import { Clay, INK, circ, ell, sparkle, useUid } from "./parts";
+import { INK, sparkle, useUid } from "./parts";
 
 /*
- * Creatures: original, non-human characters (spec: .claude/skills/avatars/SKILL.md → Creatures).
- * Each one is a body (clay-shaded in its palette's main colour) plus the shared creature face, so
- * every mood the people have (nap, typing, money mode, cheer, sneeze) works the same way.
+ * Creatures: original, flat, graphic characters on a transparent background
+ * (spec: .claude/skills/avatars/SKILL.md → Creatures). Two families:
  *
- *   back   behind the body (ears, horns, tail, tentacles, antenna): moves with .av-p-ears
- *   body   the solid shape
- *   skin   marks on the body (spots, stripes): moves with .av-p-hair
- *   deco   front-of-face details (muzzle, whiskers): moves with .av-p-face
+ *   shapes  a bold flat shape (bolt, drop, moon, burst, noodle, jelly bean, leaf, cloud) with a
+ *           darker outline and offset edge, and googly eyes that follow the pointer
+ *   blocks  a rounded square with block eyes and a mouth, each with its own resting attitude
+ *
+ * Both share the mood engine with the people: they blink, look at the pointer, grin while you type,
+ * get ₹ eyes in money mode, cheer, nap and sneeze.
  */
 
 type Phase = "ah" | "choo";
 type Pal = readonly [string, string, string];
-type Art = {
-  back?: ReactNode;
-  body: ReactNode;
-  skin?: ReactNode;
-  deco?: ReactNode;
-  /** eye centres and radius */
-  eyes: { lx: number; rx: number; y: number; r: number };
-  mouthY: number;
-  mouth?: "smile" | "cat" | "fang";
-  /** the colour of the eyelid (the body, or the bot's screen) */
-  lid: string;
-  /** a robot screen face: glowing eyes and mouth */
-  screen?: boolean;
-  /** the face centre, framed in the middle at small sizes */
-  focus: [number, number];
-  float?: boolean;
+type Pt = readonly [number, number];
+
+type ShapeArt = {
+  kind: "shape";
+  /** the filled outline */
+  d?: string;
+  /** or a thick stroked line (the noodle) */
+  line?: { d: string; w: number };
+  eyes: readonly [Pt, Pt];
+  r: number;
+  mouth: Pt;
+  /** a few lines on the body (the leaf's vein) */
+  marks?: (dark: string) => ReactNode;
 };
 
-const GLOW = "#7DF9FF";
-const SCREEN = "#16123A";
-const BLUSH = "#FF6F91";
+type BlockArt = {
+  kind: "block";
+  /** eye boxes: x, y, w, h (left eye; the right one is given too, so they can differ) */
+  eyes: readonly [readonly [number, number, number, number], readonly [number, number, number, number]];
+  brows?: "flat" | "angry" | "lazy";
+  rest: "smile" | "flat" | "smirk" | "o" | "grin" | "meh";
+};
 
-/** A rounded rectangle as a path, so Clay can shade it. */
+type Art = ShapeArt | BlockArt;
+
 const rr = (x: number, y: number, w: number, h: number, r: number) =>
   `M${x + r} ${y} H${x + w - r} A${r} ${r} 0 0 1 ${x + w} ${y + r} V${y + h - r} A${r} ${r} 0 0 1 ${x + w - r} ${y + h} H${x + r} A${r} ${r} 0 0 1 ${x} ${y + h - r} V${y + r} A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
 
-/** A fluffy outline: n soft bumps around a circle. */
-function fuzz(cx: number, cy: number, r: number, n: number, bump: number) {
-  const p = (a: number, rad: number) => `${(cx + Math.cos(a) * rad).toFixed(1)} ${(cy + Math.sin(a) * rad).toFixed(1)}`;
+/** A star with soft points (the burst). */
+function burst(cx: number, cy: number, inner: number, outer: number, n: number) {
+  const p = (a: number, r: number) => `${(cx + Math.cos(a) * r).toFixed(1)} ${(cy + Math.sin(a) * r).toFixed(1)}`;
   let d = "";
   for (let i = 0; i < n; i++) {
-    const a0 = (i / n) * Math.PI * 2 - Math.PI / 2;
-    const a1 = ((i + 0.5) / n) * Math.PI * 2 - Math.PI / 2;
-    const a2 = ((i + 1) / n) * Math.PI * 2 - Math.PI / 2;
-    d += (i ? "" : `M${p(a0, r)}`) + ` Q${p(a1, r + bump * 1.8)} ${p(a2, r)}`;
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+    const b = ((i + 0.5) / n) * Math.PI * 2 - Math.PI / 2;
+    d += (i ? " L" : "M") + p(a, outer) + " L" + p(b, inner);
   }
   return d + "Z";
 }
-const FUZZ = fuzz(100, 130, 68, 30, 5);
-const FUZZ_BELLY = fuzz(100, 182, 34, 16, 3.5);
 
-const TENTACLES = [
-  "M58 136 C44 156 40 176 54 190",
-  "M76 142 C70 164 70 186 82 200",
-  "M92 144 C90 170 96 190 90 208",
-  "M108 144 C110 170 104 190 110 208",
-  "M124 142 C130 164 130 186 118 200",
-  "M142 136 C156 156 160 176 146 190",
-];
+export const CREATURES: Record<CreatureId, Art> = {
+  zap: { kind: "shape", d: "M122 16 L46 114 L92 114 L76 184 L156 80 L108 80 L130 16Z", eyes: [[84, 98], [115, 90]], r: 14, mouth: [100, 118] },
+  drop: { kind: "shape", d: "M100 20 C124 60 158 92 158 128 C158 162 132 184 100 184 C68 184 42 162 42 128 C42 92 76 60 100 20Z", eyes: [[78, 120], [122, 120]], r: 18, mouth: [100, 152] },
+  moon: { kind: "shape", d: "M118 24 C70 22 30 58 30 108 C30 152 66 182 110 182 C140 182 162 168 174 146 C120 160 82 124 86 82 C88 56 100 36 118 24Z", eyes: [[58, 100], [85, 130]], r: 15, mouth: [96, 158] },
+  burst: { kind: "shape", d: burst(100, 102, 56, 84, 13), eyes: [[80, 96], [120, 96]], r: 18, mouth: [100, 128] },
+  noodle: { kind: "shape", line: { d: "M34 128 C46 66 88 62 96 108 C104 152 140 154 150 104 C156 76 170 66 180 70", w: 38 }, eyes: [[50, 92], [80, 84]], r: 14, mouth: [66, 112] },
+  bean: { kind: "shape", d: "M58 46 C100 16 172 34 172 98 C172 160 124 180 98 152 C82 134 64 156 44 136 C22 112 26 70 58 46Z", eyes: [[88, 84], [128, 80]], r: 18, mouth: [110, 118] },
+  leaf: {
+    kind: "shape", d: "M34 172 C30 92 86 30 172 26 C176 110 118 172 34 172Z", eyes: [[94, 98], [126, 76]], r: 15, mouth: [118, 112],
+    marks: (dark) => <path d="M42 164 C76 130 112 96 150 50" fill="none" stroke={dark} strokeWidth={4} strokeLinecap="round" opacity=".55" />,
+  },
+  cloud: { kind: "shape", d: "M48 160 C22 160 18 126 42 116 C36 84 70 66 92 82 C100 54 144 54 150 86 C176 80 192 110 172 128 C192 140 182 162 160 160Z", eyes: [[82, 114], [120, 114]], r: 16, mouth: [102, 140] },
 
-export const CREATURES: Record<CreatureId, (p: Pal) => Art> = {
-  // a squishy jelly bean with a single curl on top
-  mochi: ([m, , a]) => ({
-    body: <Clay d="M24 214 C20 132 50 60 100 60 C150 60 180 132 176 214Z" fill={m} />,
-    back: <path d="M100 62 C95 46 108 38 114 47" fill="none" stroke={tone(m, -0.08)} strokeWidth={6} strokeLinecap="round" />,
-    skin: (
-      <>
-        <ellipse cx="64" cy="96" rx="15" ry="8" transform="rotate(-38 64 96)" fill="#fff" opacity=".55" />
-        <circle cx="84" cy="76" r="3.6" fill="#fff" opacity=".6" />
-        <circle cx="140" cy="168" r="2.4" fill={a} opacity=".35" />
-        <circle cx="150" cy="156" r="1.6" fill={a} opacity=".3" />
-      </>
-    ),
-    eyes: { lx: 79, rx: 121, y: 114, r: 12.5 }, mouthY: 136, lid: m, focus: [100, 120],
-  }),
-
-  // a small robot with a screen for a face
-  bot: ([m, s, a]) => ({
-    back: (
-      <>
-        <g className="av-antenna">
-          <path d="M100 64 L100 36" stroke={tone(m, -0.35)} strokeWidth={4} strokeLinecap="round" />
-          <Clay d={circ(100, 32, 7.5)} fill={a} />
-        </g>
-        {[42, 158].map((x) => (
-          <g key={x}>
-            <Clay d={circ(x, 108, 11)} fill={tone(m, -0.22)} />
-            <circle cx={x} cy={108} r={4} fill={a} />
-          </g>
-        ))}
-      </>
-    ),
-    body: (
-      <>
-        <Clay d="M58 216 L62 172 C64 158 78 150 100 150 C122 150 136 158 138 172 L142 216Z" fill={tone(m, -0.12)} />
-        <path d={rr(84, 168, 32, 20, 6)} fill={s} opacity=".9" />
-        <circle cx="93" cy="178" r="3" fill={a} />
-        <circle cx="107" cy="178" r="3" fill={GLOW} />
-        <Clay d={rr(42, 62, 116, 94, 32)} fill={m} />
-        <path d={rr(56, 76, 88, 64, 22)} fill={SCREEN} stroke={tone(m, -0.3)} strokeWidth={2.5} />
-        <path d="M66 86 C80 80 118 80 134 86" fill="none" stroke="#fff" strokeOpacity=".14" strokeWidth={5} strokeLinecap="round" />
-      </>
-    ),
-    eyes: { lx: 82, rx: 118, y: 104, r: 9 }, mouthY: 124, lid: SCREEN, screen: true, focus: [100, 110],
-  }),
-
-  // a fluffy cloud with the sun peeking out behind
-  puff: ([m]) => ({
-    back: (
-      <g className="av-spin">
-        {Array.from({ length: 8 }, (_, i) => (
-          <path key={i} d="M148 36 L148 28" stroke="#FFB627" strokeWidth={4} strokeLinecap="round" transform={`rotate(${i * 45} 148 64)`} />
-        ))}
-        <Clay d={circ(148, 64, 20)} fill="#FFD23F" />
-      </g>
-    ),
-    body: <Clay d="M50 168 C26 168 20 136 44 126 C38 96 70 80 90 94 C98 70 138 68 146 96 C170 90 186 118 166 134 C186 146 178 168 156 168Z" fill={m} />,
-    skin: <ellipse cx="70" cy="108" rx="12" ry="6" transform="rotate(-24 70 108)" fill="#fff" opacity=".7" />,
-    eyes: { lx: 83, rx: 117, y: 124, r: 10.5 }, mouthY: 143, lid: m, focus: [100, 128], float: true,
-  }),
-
-  // a seed bean with a sprout on top
-  sprout: ([m]) => ({
-    back: (
-      <g className="av-leaf">
-        <path d="M100 68 C100 56 98 48 102 40" fill="none" stroke={tone(m, -0.35)} strokeWidth={4} strokeLinecap="round" />
-        <Clay d="M100 52 C88 36 70 38 62 46 C72 56 90 58 100 52Z" fill={tone(m, -0.18)} />
-        <Clay d="M102 44 C112 26 132 26 140 34 C132 46 114 50 102 44Z" fill={tone(m, 0.12)} />
-      </g>
-    ),
-    body: <Clay d="M100 64 C146 64 168 102 166 140 C164 182 136 210 100 210 C64 210 36 182 34 140 C32 102 54 64 100 64Z" fill={m} />,
-    skin: (
-      <>
-        <ellipse cx="100" cy="180" rx="34" ry="22" fill={tone(m, 0.4)} opacity=".55" />
-        <ellipse cx="66" cy="96" rx="11" ry="6" transform="rotate(-40 66 96)" fill="#fff" opacity=".45" />
-      </>
-    ),
-    eyes: { lx: 81, rx: 119, y: 116, r: 11.5 }, mouthY: 136, lid: m, focus: [100, 122],
-  }),
-
-  // a round cat with a swishy tail
-  kit: ([m, s]) => ({
-    back: (
-      <>
-        <path className="av-tail" d="M150 196 C184 186 192 150 172 134" fill="none" stroke={tone(m, -0.1)} strokeWidth={14} strokeLinecap="round" />
-        <Clay d="M38 104 L44 40 L92 70Z" fill={m} />
-        <path d="M49 91 L52 56 L80 73Z" fill="#FFB3C7" />
-        <Clay d="M162 104 L156 40 L108 70Z" fill={m} />
-        <path d="M151 91 L148 56 L120 73Z" fill="#FFB3C7" />
-      </>
-    ),
-    body: <Clay d="M100 60 C150 60 174 96 174 136 C174 182 142 210 100 210 C58 210 26 182 26 136 C26 96 50 60 100 60Z" fill={m} />,
-    skin: (
-      <g stroke={s} strokeWidth={4} strokeLinecap="round" opacity=".35">
-        <path d="M91 64 L93 78" /><path d="M100 62 L100 80" /><path d="M109 64 L107 78" />
-      </g>
-    ),
-    deco: (
-      <>
-        <ellipse cx="100" cy="132" rx="22" ry="13" fill={tone(m, 0.6)} opacity=".9" />
-        <path d="M95.5 123 L104.5 123 L100 128.5Z" fill="#FF7FA3" stroke={tone("#FF7FA3", -0.25)} strokeWidth={1} strokeLinejoin="round" />
-        <g stroke={INK} strokeWidth={1.8} strokeLinecap="round" opacity=".45">
-          <path d="M72 128 L50 123" /><path d="M72 134 L50 137" /><path d="M128 128 L150 123" /><path d="M128 134 L150 137" />
-        </g>
-      </>
-    ),
-    eyes: { lx: 78, rx: 122, y: 110, r: 11.5 }, mouthY: 132, mouth: "cat", lid: m, focus: [100, 118],
-  }),
-
-  // a friendly ghost that floats about
-  boo: ([m, s]) => ({
-    back: (
-      <>
-        <Clay d={ell(42, 130, 9, 13)} fill={tone(m, -0.06)} />
-        <Clay d={ell(158, 130, 9, 13)} fill={tone(m, -0.06)} />
-      </>
-    ),
-    body: <Clay d="M46 118 C46 78 70 50 100 50 C130 50 154 78 154 118 L154 172 C146 164 138 164 130 172 C122 180 114 180 106 172 C100 166 92 166 86 172 C78 180 70 180 62 172 C56 166 50 166 46 172Z" fill={m} />,
-    skin: (
-      <>
-        <ellipse cx="70" cy="80" rx="12" ry="6" transform="rotate(-40 70 80)" fill="#fff" opacity=".4" />
-        <path d={sparkle(152, 56, 8)} fill={s} stroke="#fff" strokeWidth={1.4} className="av-twinkle" />
-      </>
-    ),
-    eyes: { lx: 83, rx: 117, y: 106, r: 11.5 }, mouthY: 126, lid: m, focus: [100, 112], float: true,
-  }),
-
-  // an octopus with six wiggly arms showing
-  octo: ([m, s]) => ({
-    back: (
-      <>
-        {TENTACLES.map((d, i) => (
-          <g key={i} className="av-wiggle" style={{ animationDelay: `${-i * 0.37}s` } as CSSProperties}>
-            <path d={d} fill="none" stroke={tone(m, -0.12)} strokeWidth={15} strokeLinecap="round" />
-            <path d={d} fill="none" stroke={s} strokeWidth={3} strokeLinecap="round" strokeDasharray="0.1 9" opacity=".8" />
-          </g>
-        ))}
-      </>
-    ),
-    body: <Clay d="M42 124 C38 76 66 48 100 48 C134 48 162 76 158 124 C156 142 140 150 100 150 C60 150 44 142 42 124Z" fill={m} />,
-    skin: (
-      <g fill={tone(m, -0.14)}>
-        <circle cx="132" cy="74" r="5" /><circle cx="120" cy="60" r="3.2" /><circle cx="144" cy="92" r="2.6" />
-        <ellipse cx="68" cy="76" rx="12" ry="6" transform="rotate(-36 68 76)" fill="#fff" opacity=".45" />
-      </g>
-    ),
-    eyes: { lx: 81, rx: 119, y: 104, r: 12 }, mouthY: 126, lid: m, focus: [100, 112],
-  }),
-
-  // a fuzzy little yeti with two horns
-  fuzz: ([m, s]) => ({
-    back: (
-      <>
-        <Clay d="M64 84 C52 66 56 46 70 38 C70 54 76 68 86 76Z" fill={s} />
-        <Clay d="M136 84 C148 66 144 46 130 38 C130 54 124 68 114 76Z" fill={s} />
-      </>
-    ),
-    body: <Clay d={FUZZ} fill={m} />,
-    skin: (
-      <>
-        <path d={FUZZ_BELLY} fill={tone(m, 0.35)} opacity=".7" />
-        <ellipse cx="68" cy="96" rx="11" ry="6" transform="rotate(-40 68 96)" fill="#fff" opacity=".4" />
-      </>
-    ),
-    eyes: { lx: 81, rx: 119, y: 118, r: 11.5 }, mouthY: 140, mouth: "fang", lid: m, focus: [100, 124],
-  }),
+  beam: { kind: "block", eyes: [[50, 56, 40, 40], [110, 56, 40, 40]], rest: "smile" },
+  stack: { kind: "block", eyes: [[52, 44, 34, 60], [114, 44, 34, 60]], rest: "flat" },
+  wonk: { kind: "block", eyes: [[46, 50, 50, 50], [118, 64, 30, 30]], rest: "smirk" },
+  meh: { kind: "block", eyes: [[46, 66, 48, 26], [106, 66, 48, 26]], brows: "lazy", rest: "meh" },
+  grit: { kind: "block", eyes: [[50, 62, 40, 36], [110, 62, 40, 36]], brows: "angry", rest: "flat" },
+  chomp: { kind: "block", eyes: [[50, 50, 38, 38], [112, 50, 38, 38]], brows: "flat", rest: "grin" },
 };
 
-/** A creature, posed for the mood. Drawn inside the avatar's 200×200 disc. */
-export function Creature({ id, pal, mood, phase, small }: { id: CreatureId; pal: Pal; mood: AvatarMood; phase: Phase; small: boolean }) {
-  const art = CREATURES[id](pal);
-  const [fx, fy] = art.focus;
+/** Moods whose eyes are drawn as lines instead of open eyes. */
+const lineEyes = (mood: AvatarMood, phase: Phase) => mood === "sleepy" || mood === "celebrate" || (mood === "sneeze" && phase === "choo");
+
+/** A creature, posed for the mood. No backdrop: the page shows through. */
+export function Creature({ id, pal, mood, phase }: { id: CreatureId; pal: Pal; mood: AvatarMood; phase: Phase }) {
+  const art = CREATURES[id];
+  const m = pal[0];
+  const dark = tone(m, -0.32);
   return (
-    <g transform={small ? `translate(100 100) scale(1.2) translate(${-fx} ${-fy})` : undefined}>
-      <g className={art.float ? "av-float" : undefined}>
-        <g className="av-bob"><g className="av-hop"><g className="av-tilt">
-          <g className="av-p-head"><g className="av-breathe">
-            <g className="av-p-ears">{art.back}</g>
-            {art.body}
-            <g className="av-p-hair">{art.skin}</g>
-            <g className="av-p-face">
-              {art.deco}
-              <CreatureFace art={art} mood={mood} phase={phase} />
+    <g className="av-bob"><g className="av-hop"><g className="av-tilt">
+      <g className="av-p-head"><g className="av-breathe">
+        {art.kind === "shape" ? <Shape art={art} m={m} dark={dark} mood={mood} phase={phase} /> : <Block art={art} m={m} mood={mood} phase={phase} />}
+      </g></g>
+    </g></g></g>
+  );
+}
+
+/* ================= Shapes ================= */
+
+function Shape({ art, m, dark, mood, phase }: { art: ShapeArt; m: string; dark: string; mood: AvatarMood; phase: Phase }) {
+  const body = art.line ? (
+    <>
+      <path d={art.line.d} fill="none" stroke={dark} strokeWidth={art.line.w} strokeLinecap="round" transform="translate(3 4)" />
+      <path d={art.line.d} fill="none" stroke={dark} strokeWidth={art.line.w + 6} strokeLinecap="round" />
+      <path d={art.line.d} fill="none" stroke={m} strokeWidth={art.line.w} strokeLinecap="round" />
+    </>
+  ) : (
+    <>
+      <path d={art.d} fill={dark} stroke={dark} strokeWidth={6} strokeLinejoin="round" transform="translate(3 4)" />
+      <path d={art.d} fill={m} stroke={dark} strokeWidth={5} strokeLinejoin="round" />
+    </>
+  );
+  const talk = mood !== "idle";
+  return (
+    <>
+      {body}
+      <g className="av-p-hair">{art.marks?.(dark)}</g>
+      <g className="av-p-face">
+        {art.eyes.map(([x, y], i) => <GooglyEye key={i} x={x} y={y} r={art.r} side={i ? 1 : -1} lid={m} mood={mood} phase={phase} />)}
+        {talk && <Mouth x={art.mouth[0]} y={art.mouth[1]} s={art.r / 9} mood={mood} phase={phase} />}
+        {mood === "sleepy" && <circle cx={art.mouth[0] + art.r} cy={art.mouth[1]} r={art.r * 0.5} className="av-bubble" fill="#E8F6FF" fillOpacity=".7" stroke="#9CD3FF" strokeWidth="1" />}
+      </g>
+    </>
+  );
+}
+
+function GooglyEye({ x, y, r, side, lid, mood, phase }: { x: number; y: number; r: number; side: -1 | 1; lid: string; mood: AvatarMood; phase: Phase }) {
+  const uid = useUid();
+  const k = r * 0.8;
+  const line = (d: string) => <path d={d} fill="none" stroke={INK} strokeWidth={r * 0.32} strokeLinecap="round" strokeLinejoin="round" />;
+  if (lineEyes(mood, phase)) {
+    return (
+      <g transform={`translate(${x} ${y})`}>
+        {mood === "sleepy" ? line(`M${-k} 0 C${-k / 2} ${k * 0.5} ${k / 2} ${k * 0.5} ${k} 0`)
+          : mood === "celebrate" ? line(`M${-k} ${k * 0.35} C${-k / 2} ${-k * 0.6} ${k / 2} ${-k * 0.6} ${k} ${k * 0.35}`)
+          : line(side < 0 ? `M${-k * 0.7} ${-k * 0.6} L${k * 0.6} 0 L${-k * 0.7} ${k * 0.6}` : `M${k * 0.7} ${-k * 0.6} L${-k * 0.6} 0 L${k * 0.7} ${k * 0.6}`)}
+      </g>
+    );
+  }
+  const wide = mood === "wake";
+  const pupil = wide ? r * 0.38 : r * 0.56;
+  const ry = r * 1.08;
+  return (
+    <g transform={`translate(${x} ${y}) ${wide ? "scale(1.15)" : ""}`}>
+      <ellipse rx={r} ry={ry} fill="#fff" />
+      <clipPath id={`${uid}-g${side}${x}`}><ellipse rx={r} ry={ry} /></clipPath>
+      <g clipPath={`url(#${uid}-g${side}${x})`}>
+        <g className="av-look">
+          {mood === "paying" ? (
+            <g className="av-coin-eye">
+              <circle r={r * 0.78} fill={`url(#${uid}-coin)`} stroke="#C98A00" strokeWidth="1" />
+              <text y={r * 0.38} textAnchor="middle" fontSize={r * 1.1} fontWeight="900" fill="#8A5A00" fontFamily="system-ui, sans-serif">₹</text>
             </g>
-          </g></g>
-        </g></g></g>
+          ) : (
+            <>
+              <circle cx={r * 0.12} cy={r * 0.1} r={pupil} fill={INK} />
+              <circle cx={r * 0.12 - pupil * 0.35} cy={r * 0.1 - pupil * 0.38} r={pupil * 0.3} fill="#fff" />
+              {mood === "typing" && <path d={sparkle(r * 0.12, r * 0.1, pupil * 0.7)} fill="#fff" className="av-twinkle" />}
+            </>
+          )}
+        </g>
+        <rect x={-r - 1} y={-ry - 1} width={r * 2 + 2} height={ry * 2 + 2} fill={lid}
+          className={mood === "sneeze" ? "av-lid-half" : "av-lid"} style={{ "--lid": 0 } as CSSProperties} />
       </g>
     </g>
   );
 }
 
-function CreatureFace({ art, mood, phase }: { art: Art; mood: AvatarMood; phase: Phase }) {
-  const { lx, rx, y, r } = art.eyes;
-  const blush = mood === "celebrate" || mood === "paying" ? 0.62 : mood === "hello" || mood === "typing" || mood === "wake" ? 0.5 : 0.32;
+/* ================= Blocks ================= */
+
+const BLOCK = rr(26, 26, 148, 148, 26);
+
+function Block({ art, m, mood, phase }: { art: BlockArt; m: string; mood: AvatarMood; phase: Phase }) {
+  const raise = mood === "hello" || mood === "wake" || mood === "typing" ? -6 : mood === "sleepy" ? 3 : 0;
   return (
     <>
-      {[lx - r * 0.55, rx + r * 0.55].map((x) => (
-        <ellipse key={x} cx={x} cy={y + r * 1.25} rx={r * 0.78} ry={r * 0.44} fill={BLUSH} opacity={blush} className="av-blush" />
-      ))}
-      <CEye x={lx} y={y} r={r} side={-1} art={art} mood={mood} phase={phase} />
-      <CEye x={rx} y={y} r={r} side={1} art={art} mood={mood} phase={phase} />
-      <CMouth art={art} mood={mood} phase={phase} />
-      {mood === "sleepy" && <circle cx={100 + r * 0.8} cy={art.mouthY - 1} r={r * 0.45} className="av-bubble" fill="#E8F6FF" fillOpacity=".6" stroke="#9CD3FF" strokeWidth="1" />}
+      <path d={BLOCK} fill={m} />
+      <g className="av-p-face">
+        {art.eyes.map((e, i) => <BlockEye key={i} box={e} side={i ? 1 : -1} lid={m} mood={mood} phase={phase} />)}
+        {art.brows && !lineEyes(mood, phase) && art.eyes.map(([x, y, w], i) => {
+          const tilt = art.brows === "angry" ? (i ? -14 : 14) : art.brows === "lazy" ? (i ? 6 : -4) : 0;
+          const t = mood === "thinking" && i ? -20 : mood === "paying" ? (i ? -10 : 10) : tilt;
+          return <rect key={i} x={x - 2} y={y - 16 + raise} width={w + 4} height={8} rx={2} fill={INK} transform={`rotate(${t} ${x + w / 2} ${y - 12})`} />;
+        })}
+        {mood === "idle" ? <RestMouth kind={art.rest} /> : <Mouth x={100} y={136} s={2.3} mood={mood} phase={phase} />}
+        {mood === "sleepy" && <circle cx={128} cy={134} r={8} className="av-bubble" fill="#E8F6FF" fillOpacity=".75" stroke="#9CD3FF" strokeWidth="1.4" />}
+      </g>
     </>
   );
 }
 
-function CEye({ x, y, r, side, art, mood, phase }: { x: number; y: number; r: number; side: -1 | 1; art: Art; mood: AvatarMood; phase: Phase }) {
+function BlockEye({ box: [x, y, w, h], side, lid, mood, phase }: { box: readonly [number, number, number, number]; side: -1 | 1; lid: string; mood: AvatarMood; phase: Phase }) {
   const uid = useUid();
-  const ink = art.screen ? GLOW : INK;
-  const w = art.screen ? 3.2 : 2.8;
-  const line = (d: string) => <path d={d} fill="none" stroke={ink} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />;
-  const k = r * 0.75;
-  const at = (child: ReactNode) => <g transform={`translate(${x} ${y})`}>{child}</g>;
-
-  if (mood === "sleepy") return at(line(`M${-k} 0 C${-k / 2} ${k * 0.55} ${k / 2} ${k * 0.55} ${k} 0`));
-  if (mood === "celebrate") return at(line(`M${-k} ${k * 0.35} C${-k / 2} ${-k * 0.6} ${k / 2} ${-k * 0.6} ${k} ${k * 0.35}`));
-  if (mood === "sneeze" && phase === "choo") return at(line(side < 0 ? `M${-k * 0.7} ${-k * 0.6} L${k * 0.6} 0 L${-k * 0.7} ${k * 0.6}` : `M${k * 0.7} ${-k * 0.6} L${-k * 0.6} 0 L${k * 0.7} ${k * 0.6}`));
-
-  const money = mood === "paying";
-  const wide = mood === "wake";
-  const half = mood === "sneeze" && phase === "ah";
-  const lid = (
-    <rect x={-r - 2} y={-r - 2} width={r * 2 + 4} height={r * 2 + 4} fill={art.lid}
-      className={half ? "av-lid-half" : "av-lid"} style={{ "--lid": 0 } as CSSProperties} />
-  );
-
-  if (art.screen) {
-    return at(
-      <g transform={wide ? "scale(1.15)" : undefined}>
-        <g className="av-look">
-          {money ? (
-            <text x="0" y={r * 0.7} textAnchor="middle" fontSize={r * 2} fontWeight="900" fill={GLOW} fontFamily="system-ui, sans-serif">₹</text>
-          ) : wide ? (
-            <circle r={r * 0.75} fill="none" stroke={GLOW} strokeWidth={3} />
-          ) : (
-            <>
-              <rect x={-r * 0.75} y={-r * 1.2} width={r * 1.5} height={r * 2.4} rx={r * 0.75} fill={GLOW} opacity=".22" />
-              <rect x={-r * 0.5} y={-r * 0.95} width={r} height={r * 1.9} rx={r * 0.5} fill={GLOW} />
-              {mood === "typing" && <path d={sparkle(0, -r * 0.2, 2.6)} fill="#fff" className="av-twinkle" />}
-            </>
-          )}
-        </g>
-        {lid}
-      </g>,
+  const cx = x + w / 2, cy = y + h / 2;
+  const k = Math.min(w, 34) / 2;
+  const line = (d: string) => <path d={d} fill="none" stroke={INK} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" />;
+  if (lineEyes(mood, phase)) {
+    return (
+      <g transform={`translate(${cx} ${cy})`}>
+        {mood === "sleepy" ? line(`M${-k} 2 L${k} 2`)
+          : mood === "celebrate" ? line(`M${-k} 6 C${-k / 2} ${-10} ${k / 2} ${-10} ${k} 6`)
+          : line(side < 0 ? `M${-k * 0.8} -12 L${k * 0.7} 0 L${-k * 0.8} 12` : `M${k * 0.8} -12 L${-k * 0.7} 0 L${k * 0.8} 12`)}
+      </g>
     );
   }
-
-  const pupil = wide ? r * 0.46 : mood === "typing" ? r * 0.7 : r * 0.64;
-  return at(
-    <g transform={wide ? "scale(1.12)" : undefined}>
-      <circle r={r} fill="#fff" />
-      <clipPath id={`${uid}-ce${side}`}><circle r={r} /></clipPath>
-      <g clipPath={`url(#${uid}-ce${side})`}>
-        <circle r={r} cy={-r * 0.3} fill="#1a0b2e" opacity=".07" />
+  const r = Math.min(8, w / 4);
+  const pw = Math.max(12, w * 0.48), ph = Math.max(12, Math.min(h * 0.56, pw * 1.3));
+  const small = mood === "wake" ? 0.65 : 1;
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} rx={r} fill="#fff" />
+      <clipPath id={`${uid}-b${side}`}><rect x={x} y={y} width={w} height={h} rx={r} /></clipPath>
+      <g clipPath={`url(#${uid}-b${side})`}>
         <g className="av-look">
-          {money ? (
-            <g className="av-coin-eye">
-              <circle r={r * 0.8} fill={`url(#${uid}-coin)`} stroke="#C98A00" strokeWidth="1" />
-              <text x="0" y={r * 0.38} textAnchor="middle" fontSize={r * 1.1} fontWeight="900" fill="#8A5A00" fontFamily="system-ui, sans-serif">₹</text>
-            </g>
+          {mood === "paying" ? (
+            <text x={cx} y={cy + h * 0.22} textAnchor="middle" fontSize={Math.min(w, h) * 0.8} fontWeight="900" fill={INK} fontFamily="system-ui, sans-serif" className="av-coin-eye">₹</text>
           ) : (
             <>
-              <circle r={pupil} fill={INK} />
-              <circle cx={-pupil * 0.36} cy={-pupil * 0.38} r={pupil * 0.36} fill="#fff" />
-              <circle cx={pupil * 0.32} cy={pupil * 0.34} r={pupil * 0.15} fill="#fff" opacity=".85" />
-              {mood === "typing" && <path d={sparkle(pupil * 0.2, 0, 2.6)} fill="#fff" className="av-twinkle" />}
+              <rect x={cx - (pw * small) / 2 + w * 0.08} y={cy - (ph * small) / 2 + h * 0.08} width={pw * small} height={ph * small} rx={4} fill={INK} />
+              {mood === "typing" && <path d={sparkle(cx + w * 0.08, cy + h * 0.08, pw * 0.32)} fill="#fff" className="av-twinkle" />}
             </>
           )}
         </g>
-        {lid}
+        <rect x={x - 1} y={y - 1} width={w + 2} height={h + 2} fill={lid}
+          className={mood === "sneeze" ? "av-lid-half" : "av-lid"} style={{ "--lid": 0 } as CSSProperties} />
       </g>
-      <circle r={r} fill="none" stroke={INK} strokeWidth="1.7" opacity=".85" />
-    </g>,
+    </g>
   );
 }
 
-function CMouth({ art, mood, phase }: { art: Art; mood: AvatarMood; phase: Phase }) {
+function RestMouth({ kind }: { kind: BlockArt["rest"] }) {
+  const s = (d: string) => <path d={d} fill="none" stroke={INK} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" />;
+  switch (kind) {
+    case "smile": return s("M82 132 C92 146 108 146 118 132");
+    case "flat": return s("M84 138 L116 138");
+    case "smirk": return s("M84 140 C98 142 110 138 120 128");
+    case "o": return <ellipse cx="100" cy="138" rx="8" ry="9" fill={INK} />;
+    case "meh": return s("M88 140 L114 136");
+    case "grin": return <path d="M74 126 C90 130 110 130 126 126 C124 150 76 150 74 126Z" fill={INK} stroke={INK} strokeWidth={4} strokeLinejoin="round" />;
+  }
+}
+
+/* ================= Mouths (any mood but idle) ================= */
+
+function Mouth({ x, y, s, mood, phase }: { x: number; y: number; s: number; mood: AvatarMood; phase: Phase }) {
   const uid = useUid();
-  const screen = !!art.screen;
-  const ink = screen ? GLOW : INK;
-  const inside = screen ? GLOW : "#4A1A26";
-  const s = art.eyes.r / 10;
-  const stroke = (d: string, w = 2.4) => <path d={d} fill="none" stroke={ink} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />;
+  const inside = INK;
+  const stroke = (d: string, w = 2.6) => <path d={d} fill="none" stroke={INK} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" />;
   const open = (d: string, tongue: boolean) => (
     <g>
-      <path d={d} fill={inside} fillOpacity={screen ? 0.25 : 1} stroke={ink} strokeWidth="1.6" strokeLinejoin="round" />
-      {tongue && !screen && (
+      <path d={d} fill={inside} stroke={INK} strokeWidth="1.4" strokeLinejoin="round" />
+      {tongue && (
         <>
-          <clipPath id={`${uid}-cm`}><path d={d} /></clipPath>
-          <ellipse cx="0" cy="6" rx="4.4" ry="3" fill="#FF7FA3" clipPath={`url(#${uid}-cm)`} />
+          <clipPath id={`${uid}-m${x}`}><path d={d} /></clipPath>
+          <ellipse cx="0" cy="6" rx="4.4" ry="3" fill="#FF7FA3" clipPath={`url(#${uid}-m${x})`} />
         </>
       )}
     </g>
@@ -367,23 +263,16 @@ function CMouth({ art, mood, phase }: { art: Art; mood: AvatarMood; phase: Phase
     case "celebrate": body = open("M-10 -3 C-4 0 4 0 10 -3 C9 11 -9 11 -10 -3Z", true); break;
     case "paying": body = (
       <g>
-        <path d="M-9 -2 C-3 0.5 3 0.5 9 -2 C7 5.5 -7 5.5 -9 -2Z" fill={screen ? "none" : "#fff"} stroke={ink} strokeWidth="1.6" strokeLinejoin="round" />
-        <path d="M-7 0.9 L7 0.9" stroke={ink} strokeWidth=".9" opacity=".6" />
+        <path d="M-9 -2 C-3 0.5 3 0.5 9 -2 C7 5.5 -7 5.5 -9 -2Z" fill="#fff" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+        <path d="M-7 0.9 L7 0.9" stroke={INK} strokeWidth="1" opacity=".6" />
       </g>
     ); break;
     case "thinking": body = stroke("M-6 1 C-3.5 -1.5 -1 2.5 2 0.5 C4 -1 5 -0.5 7 -1.5"); break;
-    case "sleepy": body = <ellipse cx="0" cy="1" rx="2.4" ry="2" fill={inside} fillOpacity={screen ? 0.6 : 1} />; break;
-    case "wake": body = <ellipse cx="0" cy="1" rx="3.6" ry="4.6" fill={inside} fillOpacity={screen ? 0.3 : 1} stroke={ink} strokeWidth="1.2" />; break;
-    case "ah": body = open("M-4.4 2 A4.4 5.6 0 1 0 4.4 2 A4.4 5.6 0 1 0 -4.4 2Z", true); break;
+    case "sleepy": body = <ellipse cx="0" cy="1" rx="2.4" ry="2" fill={inside} />; break;
+    case "wake": body = <ellipse cx="0" cy="1" rx="3.6" ry="4.6" fill={inside} />; break;
+    case "ah": body = <ellipse cx="0" cy="2" rx="4.2" ry="5.4" fill={inside} />; break;
     case "choo": body = stroke("M-7 1 L-3.5 -1.5 L0 1 L3.5 -1.5 L7 1"); break;
-    default:
-      body = art.mouth === "cat" ? stroke("M-8 -1 C-6 3 -2 3 0 0 C2 3 6 3 8 -1")
-        : art.mouth === "fang" ? (
-          <>
-            <path d="M-5 0.6 L-3.4 4.4 L-1.8 1.2Z M5 0.6 L3.4 4.4 L1.8 1.2Z" fill="#fff" stroke={INK} strokeWidth=".8" strokeLinejoin="round" />
-            {stroke("M-7 -1 C-3 3 3 3 7 -1")}
-          </>
-        ) : stroke("M-6 -1 C-3 3.5 3 3.5 6 -1");
+    default: body = null;
   }
-  return <g transform={`translate(100 ${art.mouthY}) scale(${s})`}>{body}</g>;
+  return <g transform={`translate(${x} ${y}) scale(${s})`}>{body}</g>;
 }

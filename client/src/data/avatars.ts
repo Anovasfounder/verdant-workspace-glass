@@ -143,10 +143,10 @@ export const lipStyles = ["classic", "full", "smirk", "firm"] as const;
 export type LipId = (typeof lipStyles)[number];
 export const lipLabels: Record<LipId, string> = { classic: "Half-smile", full: "Full", smirk: "Smirk", firm: "Firm" };
 
-/** Non-human characters (creatures.tsx). A config with `creature` draws the creature; the person fields stay as a fallback. */
-export const creatures = ["mochi", "bot", "puff", "sprout", "kit", "boo", "octo", "fuzz"] as const;
+/** Non-human characters (creatures.tsx): flat shapes with googly eyes, and block faces. No backdrop. */
+export const creatures = ["zap", "drop", "moon", "burst", "noodle", "bean", "leaf", "cloud", "beam", "stack", "wonk", "meh", "grit", "chomp"] as const;
 export type CreatureId = (typeof creatures)[number];
-export const creatureLabels: Record<CreatureId, string> = { mochi: "Jelly blob", bot: "Robot", puff: "Cloud", sprout: "Sprout", kit: "Cat", boo: "Ghost", octo: "Octopus", fuzz: "Yeti" };
+export const creatureLabels: Record<CreatureId, string> = { zap: "Bolt", drop: "Drop", moon: "Moon", burst: "Burst", noodle: "Noodle", bean: "Bean", leaf: "Leaf", cloud: "Cloud", beam: "Smiley block", stack: "Deadpan block", wonk: "Odd-eyed block", meh: "Unbothered block", grit: "Fierce block", chomp: "Grinning block" };
 
 export interface AvatarConfig {
   /** Set for a creature; its body takes the palette's main colour. */
@@ -201,14 +201,20 @@ export const avatarLibrary: AvatarPreset[] = [
 const cr = (creature: CreatureId, palette: PaletteId, backdrop: BackdropId): AvatarConfig => ({ ...a({ skin: "clay", hair: "bald", outfit: "tee", palette, backdrop }), creature });
 
 export const creatureLibrary: AvatarPreset[] = [
-  { id: "mochi", name: "Mochi", vibe: "Squishy jelly bean, wobbles when poked", config: cr("mochi", "bubblegum", "mint") },
-  { id: "bolt", name: "Bolt", vibe: "Tiny robot with a screen for a face", config: cr("bot", "sky", "sunset") },
-  { id: "puff", name: "Puff", vibe: "Fluffy cloud, the sun peeking out", config: cr("puff", "cloud", "sky") },
-  { id: "sprig", name: "Sprig", vibe: "Seed bean with a fresh sprout", config: cr("sprout", "mint", "peach") },
-  { id: "nori", name: "Nori", vibe: "Round cat with a swishy tail", config: cr("kit", "tangerine", "lavender") },
-  { id: "boo", name: "Boo", vibe: "Friendly ghost, floats about", config: cr("boo", "grape", "midnight") },
-  { id: "ollie", name: "Ollie", vibe: "Octopus with wiggly arms", config: cr("octo", "coral", "ocean") },
-  { id: "yeti", name: "Fuzz", vibe: "Fuzzy little yeti with horns", config: cr("fuzz", "teal", "candy") },
+  { id: "volt", name: "Volt", vibe: "A bolt of energy", config: cr("zap", "sunshine", "clay") },
+  { id: "dew", name: "Dew", vibe: "Cool, calm drop", config: cr("drop", "sky", "clay") },
+  { id: "luna", name: "Luna", vibe: "Night-owl crescent", config: cr("moon", "grape", "clay") },
+  { id: "blaze", name: "Blaze", vibe: "All fired up", config: cr("burst", "tangerine", "clay") },
+  { id: "noodle", name: "Noodle", vibe: "Goes with the flow", config: cr("noodle", "lemon", "clay") },
+  { id: "jelly", name: "Jelly", vibe: "Wobbly and sweet", config: cr("bean", "bubblegum", "clay") },
+  { id: "fern", name: "Fern", vibe: "Grows on you", config: cr("leaf", "forest", "clay") },
+  { id: "nimbus", name: "Nimbus", vibe: "Head in the clouds", config: cr("cloud", "teal", "clay") },
+  { id: "beam", name: "Beam", vibe: "Always glad to see you", config: cr("beam", "cobalt", "clay") },
+  { id: "stack", name: "Stack", vibe: "Says little, ships a lot", config: cr("stack", "mint", "clay") },
+  { id: "wonk", name: "Wonk", vibe: "Sees things differently", config: cr("wonk", "coral", "clay") },
+  { id: "meh", name: "Meh", vibe: "Unbothered, on time", config: cr("meh", "grape", "lavender") },
+  { id: "grit", name: "Grit", vibe: "Here to get it done", config: cr("grit", "cherry", "clay") },
+  { id: "chomp", name: "Chomp", vibe: "Big grin, bigger plans", config: cr("chomp", "sunshine", "lavender") },
 ];
 
 /** Every character the picker offers: creatures first, then people. */
