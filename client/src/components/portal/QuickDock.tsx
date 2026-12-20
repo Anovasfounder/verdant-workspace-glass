@@ -5,7 +5,7 @@ import { AssistantPanel } from "./AssistantPanel";
 import { useIsPhone } from "./FullScreenChat";
 import type { Audience } from "@/data/assistant";
 import { ArrowDownUp, Check, ChevronRight, CircleCheck, Copy, Plus, } from "lucide-react";
-import { LeeBot } from "./LeeBot";
+import { LeeBot, LeeBotProvider } from "./LeeBot";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { DockPanel as Panel } from "./DockPanel";
 import { foldSideForLee } from "./SideNav";
@@ -125,15 +125,17 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
     <>
       <div ref={launcher} className="contents" data-lee-open={open === "ai" || open === "chat" ? "" : undefined}
         data-lee-split={!phone && open === "chat" ? "" : undefined}>
-        {phone && (
-          <button ref={mobileLauncher} data-tour="lee" type="button" onClick={showLee} aria-expanded={open === "ai" || open === "chat"} aria-keyshortcuts="Alt+L"
-            className="pop-glass fixed bottom-20 left-1/2 z-[72] flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full px-3.5 text-sm font-semibold">
-            {open === "ai" || open === "chat" ? <span className="size-9" /> : <LeeBot mood="idle" size={36} />}
-            Ask Lee
-          </button>
-        )}
-        <AssistantPanel key={historyKey} who={audience} todoKey={accountKey} historyKey={historyKey} full={phone} open={open === "ai" || open === "chat"}
-          chatting={open === "chat"} onChat={() => setOpen("chat")} onOpen={showLee} onClose={collapseLee} />
+        <LeeBotProvider>
+          {phone && (
+            <button ref={mobileLauncher} data-tour="lee" type="button" onClick={showLee} aria-expanded={open === "ai" || open === "chat"} aria-keyshortcuts="Alt+L"
+              className="pop-glass fixed bottom-20 left-1/2 z-[72] flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full px-3.5 text-sm font-semibold">
+              {open === "ai" || open === "chat" ? <span className="size-9" /> : <LeeBot mood="idle" size={36} />}
+              Ask Lee
+            </button>
+          )}
+          <AssistantPanel key={historyKey} who={audience} todoKey={accountKey} historyKey={historyKey} full={phone} open={open === "ai" || open === "chat"}
+            chatting={open === "chat"} onChat={() => setOpen("chat")} onOpen={showLee} onClose={collapseLee} />
+        </LeeBotProvider>
       </div>
       <div ref={root} className="quick-dock fixed bottom-[8.5rem] right-3 z-40 flex flex-col items-end gap-3 sm:right-6 md:bottom-8 md:flex-row md:items-end">
         {/* Slide only, no scale: scaling a parent of the blurred glass makes the browser draw the

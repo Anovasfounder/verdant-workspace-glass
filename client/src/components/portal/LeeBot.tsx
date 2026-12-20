@@ -1,52 +1,45 @@
 "use client";
 
 import type { Rive } from "@rive-app/webgl2";
-import { useReducedMotion } from "framer-motion";
+import { useIsPresent, useReducedMotion } from "framer-motion";
 import {
+  createContext,
+  useContext,
+  useCallback,
+  useLayoutEffect,
+  type ReactNode,
   useEffect,
   useImperativeHandle,
   useRef,
   useState,
   type Ref,
 } from "react";
-import { Lee, type LeeMood } from "@/components/brand/Brand";
+import type { LeeMood } from "@/components/brand/Brand";
 
 export type LeeBotHandle = { spin: () => void };
 
-export function LeeBot({
-  mood,
-  deep = false,
-  size,
-  ref,
-}: {
-  mood: LeeMood;
-  deep?: boolean;
-  size: number;
-  ref?: Ref<LeeBotHandle>;
-}) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const reduce = useReducedMotion();
-  const [bot, setBot] = useState<Rive | null>(null);
+type Player = { bot: Rive; surface: HTMLCanvasElement };
+const PlayerContext = createContext<Player | null>(null);
 
+// Keep one GPU canvas alive across launcher, chat, Deep and phone transitions.
+export function LeeBotProvider({ children }: { children: ReactNode }) {
+  const reduce = useReducedMotion();
+  const [active, setActive] = useState<Player | null>(null);
   useEffect(() => {
-    const surface = canvas.current;
-    if (!surface || reduce || !window.WebGL2RenderingContext) return;
+    if (reduce || !window.WebGL2RenderingContext) return;
+    const surface = document.createElement("canvas");
+    // The largest face is 44 CSS pixels. Keep the backing buffer stable as it moves.
+    surface.width = surface.height = 144;
+    surface.className = "absolute size-[135%] max-w-none";
     let disposed = false;
     let player: Rive | undefined;
-    // Supersample the small face so its eyes stay clear on standard displays.
-    const fit = () =>
-      player?.resizeDrawingSurfaceToCanvas(
-        Math.max(2, window.devicePixelRatio),
-      );
-    const resize = new ResizeObserver(fit);
     function dispose() {
       if (disposed) return;
       disposed = true;
-      resize.disconnect();
-      surface?.removeEventListener("webglcontextlost", dispose);
+      surface.removeEventListener("webglcontextlost", dispose);
       player?.cleanup();
       player = undefined;
-      setBot(null);
+      setActive(null);
     }
 
     surface.addEventListener("webglcontextlost", dispose);
@@ -71,9 +64,7 @@ export function LeeBot({
           shouldDisableRiveListeners: true,
           onLoad() {
             if (disposed || !player?.viewModelInstance) return;
-            fit();
-            resize.observe(surface);
-            setBot(player);
+            setActive({ bot: player, surface });
           },
           onLoadError: dispose,
         });
@@ -82,18 +73,63 @@ export function LeeBot({
     return dispose;
   }, [reduce]);
 
-  useImperativeHandle(
-    ref,
-    () => ({
-      spin: () => bot?.viewModelInstance?.trigger("isSpin")?.trigger(),
-    }),
-    [bot],
+  return (
+    <PlayerContext.Provider value={active}>{children}</PlayerContext.Provider>
   );
+}
+
+export function LeeBot({
+  mood,
+  deep = false,
+  size,
+  ref,
+}: {
+  mood: LeeMood;
+  deep?: boolean;
+  size: number;
+  ref?: Ref<LeeBotHandle>;
+}) {
+  const host = useRef<HTMLSpanElement>(null);
+  const active = useContext(PlayerContext);
+  const present = useIsPresent();
+  const bot = present ? active?.bot : undefined;
+  const timer = useRef<number | undefined>(undefined);
+  const working = mood === "searching" || mood === "thinking";
+
+  useLayoutEffect(() => {
+    if (!active || !present || !host.current) return;
+    const { surface, bot } = active;
+    host.current.appendChild(surface);
+    return () => {
+      window.clearTimeout(timer.current);
+      surface.remove();
+      bot.stopRendering();
+    };
+  }, [active, present]);
+
+  // Allow the entrance, blends and spins to finish, then retain the last frame.
+  const wake = useCallback(
+    (player: Rive) => {
+      window.clearTimeout(timer.current);
+      player.startRendering();
+      if (!working)
+        timer.current = window.setTimeout(() => player.stopRendering(), 2800);
+    },
+    [working],
+  );
+
+  useImperativeHandle(ref, () => ({
+    spin() {
+      if (!bot) return;
+      wake(bot);
+      bot.viewModelInstance?.trigger("isSpin")?.trigger();
+    },
+  }));
 
   useEffect(() => {
     const vm = bot?.viewModelInstance;
-    if (!vm) return;
-    const working = mood === "searching" || mood === "thinking";
+    if (!bot || !vm) return;
+    wake(bot);
     const state = vm.enum("isState");
     const shape = vm.enum("headShape");
     const color = vm.enum("botColor");
@@ -106,7 +142,7 @@ export function LeeBot({
     if (glow) glow.value = mood !== "snoozing";
     if (mood === "celebrate" || mood === "done")
       vm.trigger("isSpin")?.trigger();
-  }, [bot, mood, deep]);
+  }, [bot, mood, deep, wake, working]);
 
   return (
     <span
@@ -114,12 +150,23 @@ export function LeeBot({
       className="pointer-events-none relative grid shrink-0 place-items-center"
       style={{ width: size, height: size }}
     >
-      {!bot && <Lee mood={mood} size={size * 0.78} still={!!reduce} />}
-      <canvas
-        ref={canvas}
-        className="absolute size-[135%] max-w-none"
-        style={{ opacity: bot ? 1 : 0 }}
-      />
+      <span ref={host} className="absolute inset-0 grid place-items-center" />
+      {!bot && (
+        <span
+          className="relative flex size-[62%] items-center justify-center gap-[19%]"
+          style={{
+            borderRadius: deep ? "29%" : "50%",
+            background:
+              deep || working
+                ? "radial-gradient(#8855ff, #682bfa 55%, #c591ff)"
+                : "radial-gradient(#008aff, #0066f7 55%, #00dfff)",
+          }}
+        >
+          <span className="h-[19%] w-[12%] rounded-full bg-white" />
+          <span className="h-[19%] w-[12%] rounded-full bg-white" />
+          <span className="absolute bottom-[31%] h-[7%] w-[16%] rounded-b-full border-b border-white" />
+        </span>
+      )}
     </span>
   );
 }
