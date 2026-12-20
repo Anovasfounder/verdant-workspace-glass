@@ -2,7 +2,8 @@
 /**
  * Lee's voice: Mira, the same Kokoro blend as the launch films
  * (launch-film/lee/voice-cut/Mira/voice.json). Runs entirely in this browser:
- * the model and voices are downloaded once from Hugging Face and cached;
+ * on the GPU (WebGPU, fp16: ~1s per line, 3x faster than speech). The model
+ * (~160 MB) and voices are downloaded once from Hugging Face and cached;
  * the reply text never leaves the device.
  */
 import { KokoroTTS } from "kokoro-js";
@@ -19,7 +20,15 @@ const MIRA_SPEED = 0.99;
 type Ask =
   | { type: "warm" }
   | { type: "speak"; id: string; lines: string[] }
+  | { type: "prepare"; lines: string[] }
   | { type: "stop" };
+
+/** Every line made this visit, so replays and prepared replies play at once. */
+const made = new Map<string, { audio: Float32Array; rate: number }>();
+/** Lines to make in the background while nothing is being read. */
+const backlog: string[] = [];
+let speaking = false;
+let busy: Promise<unknown> = Promise.resolve();
 
 let ready: Promise<KokoroTTS> | null = null;
 let job = 0;
@@ -36,8 +45,15 @@ async function voiceFile(name: string) {
 }
 
 async function load() {
+  // On the CPU (WASM, one thread) Kokoro runs ~2x slower than speech, so a
+  // reply would stall. Without a GPU the page uses the device voice instead.
+  const gpu = (
+    navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }
+  ).gpu;
+  if (!(await gpu?.requestAdapter().catch(() => null)))
+    throw new Error("no-gpu");
   const [tts, ...parts] = await Promise.all([
-    KokoroTTS.from_pretrained(MODEL, { dtype: "q8", device: "wasm" }),
+    KokoroTTS.from_pretrained(MODEL, { dtype: "fp16", device: "webgpu" }),
     ...Object.keys(MIRA).map(voiceFile),
   ]);
   const weights = Object.values(MIRA);
@@ -60,31 +76,70 @@ async function load() {
 const post = (msg: unknown, transfer: Transferable[] = []) =>
   (self as unknown as DedicatedWorkerGlobalScope).postMessage(msg, transfer);
 
+/** One line at a time through the model (it can't run two at once). */
+function make(tts: KokoroTTS, line: string) {
+  const hit = made.get(line);
+  if (hit) return Promise.resolve(hit);
+  const run = busy.then(async () => {
+    const again = made.get(line);
+    if (again) return again;
+    const out = await tts.generate(line, {
+      voice: "af_heart",
+      speed: MIRA_SPEED,
+    });
+    const clip = {
+      audio: new Float32Array(out.audio),
+      rate: out.sampling_rate,
+    };
+    if (made.size > 400) made.delete(made.keys().next().value!);
+    made.set(line, clip);
+    return clip;
+  });
+  busy = run.catch(() => {});
+  return run;
+}
+
+async function drain(tts: KokoroTTS) {
+  while (backlog.length && !speaking) await make(tts, backlog.shift()!);
+}
+
 self.onmessage = async ({ data }: MessageEvent<Ask>) => {
   if (data.type === "stop") {
     job++;
+    speaking = false;
     return;
   }
   try {
     ready ??= load();
     const tts = await ready;
-    if (data.type === "warm") return post({ type: "ready" });
+    if (data.type === "warm") {
+      // Run the model once so the first real line doesn't pay the start-up cost.
+      await make(tts, "Hi.");
+      return post({ type: "ready" });
+    }
+    if (data.type === "prepare") {
+      backlog.push(...data.lines.filter((l) => !made.has(l)));
+      return void drain(tts);
+    }
     const mine = ++job;
+    speaking = true;
     for (const line of data.lines) {
       if (mine !== job) return;
-      const out = await tts.generate(line, {
-        voice: "af_heart",
-        speed: MIRA_SPEED,
-      });
+      const clip = await make(tts, line);
       if (mine !== job) return;
-      const audio = new Float32Array(out.audio);
-      post({ type: "chunk", id: data.id, audio, rate: out.sampling_rate }, [
+      const audio = clip.audio.slice();
+      post({ type: "chunk", id: data.id, audio, rate: clip.rate }, [
         audio.buffer,
       ]);
     }
-    if (mine === job) post({ type: "done", id: data.id });
+    if (mine === job) {
+      speaking = false;
+      post({ type: "done", id: data.id });
+      void drain(tts);
+    }
   } catch (err) {
     ready = null;
+    speaking = false;
     post({
       type: "error",
       id: data.type === "speak" ? data.id : null,

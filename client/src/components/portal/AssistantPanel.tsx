@@ -429,7 +429,7 @@ function Answer({ msg, onPick, run, who, onLeave, onDone, onActionChange }: {
             <button type="button" onClick={() => void copy()} className="lee-control" title="Copy reply" aria-label={copied ? "Copied" : "Copy reply"}>
               {copied ? <Check size={15} /> : <Copy size={14} />}
             </button>
-            <ReadReply id={msg.id} text={content} />
+            <ReadReply id={msg.id} text={content} fresh={wasPending} />
             {msg.at && <time className="ml-2" dateTime={msg.at}>{new Date(msg.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>}
           </div>
         </div>

@@ -48,10 +48,38 @@ function spoken(text: string) {
     .trim();
 }
 
+/**
+ * Lines for the voice. Long sentences are cut at commas, and the first piece
+ * is kept short, so speech starts within about a second.
+ */
 function sentences(text: string) {
-  return (text.match(/[^.!?]+[.!?]*/g) ?? [])
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const out: string[] = [];
+  for (const s of text.match(/[^.!?]+[.!?]*/g) ?? []) {
+    let rest = s.trim();
+    while (rest) {
+      const limit = out.length ? 140 : 48;
+      if (rest.length <= limit) {
+        out.push(rest);
+        break;
+      }
+      const cut = rest.lastIndexOf(", ", limit);
+      const at = cut > 12 ? cut + 1 : rest.indexOf(" ", limit);
+      if (at < 0) {
+        out.push(rest);
+        break;
+      }
+      out.push(rest.slice(0, at).trim());
+      rest = rest.slice(at).trim();
+    }
+  }
+  return out.filter(Boolean);
+}
+
+/** Get a fresh reply ready in the background, so Read aloud plays at once. */
+export function prepareLeeVoice(text: string) {
+  if (!miraPossible()) return;
+  const lines = sentences(spoken(text));
+  if (lines.length) getEngine().postMessage({ type: "prepare", lines });
 }
 
 type Playback = {
@@ -71,8 +99,6 @@ type Heard =
 let engine: Worker | null = null;
 let listener: ((e: MessageEvent<Heard>) => void) | null = null;
 let warmed = false;
-/** Replies already spoken this visit, so a second play starts at once. */
-const heard = new Map<string, { audio: Float32Array; rate: number }[]>();
 
 const miraPossible = () =>
   typeof window !== "undefined" &&
@@ -126,10 +152,6 @@ export function LeeSpeech({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState<string | null>(null);
   const current = useRef<SpeechSynthesisUtterance | null>(null);
   const voiceRef = useRef<SpeechSynthesisVoice>(undefined);
-  const collected = useRef<{
-    key: string;
-    chunks: { audio: Float32Array; rate: number }[];
-  } | null>(null);
   const mira = useRef<"unknown" | "broken">("unknown");
   const audio = useRef<{
     ctx: AudioContext;
@@ -174,7 +196,6 @@ export function LeeSpeech({ children }: { children: ReactNode }) {
   function stopAll() {
     playing.current = null;
     engine?.postMessage({ type: "stop" });
-    collected.current = null;
     audio.current?.sources.forEach((s) => {
       s.onended = null;
       s.stop();
@@ -224,9 +245,6 @@ export function LeeSpeech({ children }: { children: ReactNode }) {
     if (data.id !== playing.current || !audio.current) return;
     const a = audio.current;
     if (data.type === "done") {
-      if (collected.current)
-        heard.set(collected.current.key, collected.current.chunks);
-      collected.current = null;
       const last = a.sources[a.sources.length - 1];
       if (!last) return stopAll();
       last.onended = () => {
@@ -234,10 +252,6 @@ export function LeeSpeech({ children }: { children: ReactNode }) {
       };
       return;
     }
-    collected.current?.chunks.push({
-      audio: data.audio.slice(),
-      rate: data.rate,
-    });
     schedule(data.id, data.audio, data.rate);
   }
 
@@ -275,18 +289,6 @@ export function LeeSpeech({ children }: { children: ReactNode }) {
     pending.current = parts;
     listener = onHeard;
 
-    const key = parts.join(" ");
-    const saved = heard.get(key);
-    if (saved) {
-      saved.forEach((c) => schedule(id, c.audio, c.rate));
-      const last = audio.current.sources[audio.current.sources.length - 1];
-      if (last)
-        last.onended = () => {
-          if (playing.current === id) stopAll();
-        };
-      return;
-    }
-    collected.current = { key, chunks: [] };
     setLoading(id);
     getEngine().postMessage({ type: "speak", id, lines: parts });
   }
@@ -300,8 +302,20 @@ export function LeeSpeech({ children }: { children: ReactNode }) {
   );
 }
 
-export function ReadReply({ id, text }: { id: string; text: string }) {
+export function ReadReply({
+  id,
+  text,
+  fresh = false,
+}: {
+  id: string;
+  text: string;
+  /** A reply that just arrived: get its voice ready before anyone clicks. */
+  fresh?: boolean;
+}) {
   const speech = useContext(Speech);
+  useEffect(() => {
+    if (fresh && text) prepareLeeVoice(text);
+  }, [fresh, text]);
   if (!speech) return null;
   const playing = speech.active === id;
   const loading = speech.loading === id;
