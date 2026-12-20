@@ -19,6 +19,7 @@ import { sendPaymentProof } from "@/lib/portal-proof";
 import { respondToDocument, portalTopic, type ClaimInput, type DocOp } from "@/app/actions/documents";
 import { Paper, printDoc } from "./DocPaper";
 import { usePortalLive } from "./useMessages";
+import { SlideToAct } from "./SlideToAct";
 import { useSheet } from "./Sheet";
 
 const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
@@ -206,17 +207,20 @@ function Sign({ d, signer, respond, onBack }: { d: PDoc; signer: string; respond
     if (!(await respond("sign", name.trim()))) { setBusy(false); setError("Couldn't save your signature. Check your connection and try again."); }
   };
   return (
-    <form onSubmit={(e) => { e.preventDefault(); void sign(); }}>
+    <div>
       <Title sub="Type your full name. It's recorded with the date as your signature.">Sign the {kindLabel(d).toLowerCase()}</Title>
       <input value={name} onChange={(e) => setName(e.target.value)} maxLength={150} autoComplete="name" aria-label="Full name" placeholder="Full name" className={`${field} doc-script h-14 text-[24px]`} />
       <label className="type-subhead mt-3 flex cursor-pointer items-start gap-3">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-foreground" />
         <span>I've read this {kindLabel(d).toLowerCase()} and agree to it.</span>
       </label>
-      <div className="mt-4"><Primary type="submit" disabled={!ok}>{busy ? "Signing…" : "Sign"}</Primary></div>
+      <div className="mt-4">
+        <SlideToAct label="Slide to sign" doneLabel="Signed" busyLabel="Signing…"
+          disabled={!ok} state={busy ? "busy" : "idle"} onComplete={sign} />
+      </div>
       <div className="mt-2 flex justify-center"><Quiet onClick={onBack}>Back to the document</Quiet></div>
       <ErrorLine text={error} />
-    </form>
+    </div>
   );
 }
 

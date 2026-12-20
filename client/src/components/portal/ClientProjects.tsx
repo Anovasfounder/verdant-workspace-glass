@@ -15,7 +15,8 @@ import { daysUntil } from "@/lib/dates";
 import { haptic, useSheet } from "./Sheet";
 import { Chips, GhostBtn, InkBtn, Label, areaCls } from "./Forms";
 import { ProjectFlow } from "./ProjectFlow";
-import { EventRow, HoldButton, SectionHead, Toast, Widget, ease, springy } from "./Widgets";
+import { SlideToAct } from "./SlideToAct";
+import { EventRow, SectionHead, Toast, Widget, ease, springy } from "./Widgets";
 import { Celebrate, WaxSeal, type Celebration } from "./Gifts";
 
 function Ring({ value, size = 56, stroke = 6, tone = "oklch(0.68 0.15 150)" }: { value: number; size?: number; stroke?: number; tone?: string }) {
@@ -171,7 +172,8 @@ async function download(d: Deliverable) {
   window.location.assign(r.data);
 }
 
-function Lightbox({ d, onClose, onApprove, onChanges, onSendChanges }: { d: Deliverable; onClose: () => void; onApprove: () => void; onChanges: () => void; onSendChanges?: (note: string) => Promise<boolean> }) {
+function Lightbox({ d, onClose, onApprove, onChanges, onSendChanges }: { d: Deliverable; onClose: () => void; onApprove: () => Promise<void>; onChanges: () => void; onSendChanges?: (note: string) => Promise<boolean> }) {
+  const [approving, setApproving] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const send = async () => {
@@ -190,10 +192,21 @@ function Lightbox({ d, onClose, onApprove, onChanges, onSendChanges }: { d: Deli
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 p-3">
           <div className="min-w-0"><p className="truncate text-[16px] font-semibold">{d.name}</p><p className="text-[12.5px] text-muted-foreground">{d.phase} · delivered {d.date}</p></div>
-          <div className="flex gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2">
             {d.file && <button onClick={() => void download(d)} aria-label={`Download ${d.name}`} className="gloss-btn flex h-12 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium"><Download className="h-4 w-4" />Download</button>}
-            {d.status === "review" && <button onClick={d.file ? () => setNote((n) => (n === null ? "" : null)) : onChanges} aria-expanded={d.file ? note !== null : undefined} className="gloss-btn flex h-12 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium"><PenLine className="h-4 w-4" />Changes</button>}
-            {(d.status === "review" || d.status === "approved") && <HoldButton label="Hold to approve" doneLabel="Approved" done={d.status === "approved"} onDone={onApprove} />}
+            {d.status === "review" && <button disabled={approving} onClick={d.file ? () => setNote((n) => (n === null ? "" : null)) : onChanges} aria-expanded={d.file ? note !== null : undefined} className="gloss-btn flex h-12 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium"><PenLine className="h-4 w-4" />Changes</button>}
+            {note === null && (d.status === "review" || d.status === "approved") && (
+              <div className="flex-[1_1_210px]">
+                <SlideToAct label="Slide to approve" doneLabel="Approved" busyLabel="Approving…"
+                  state={d.status === "approved" ? "done" : approving ? "busy" : "idle"}
+                  onComplete={async () => {
+                    setApproving(true);
+                    try { await onApprove(); }
+                    catch { notify.error("Couldn't approve the delivery. Please try again."); }
+                    finally { setApproving(false); }
+                  }} />
+              </div>
+            )}
           </div>
         </div>
         {d.status === "changes" && d.file?.note && <p className="type-footnote mx-3 mb-3 rounded-[16px] bg-foreground/[0.04] px-3 py-2"><span className="font-medium">You asked for changes:</span> “{d.file.note}”</p>}
@@ -257,7 +270,6 @@ function Revisions({ asking, setAsking, onSent }: { asking: boolean; setAsking: 
   const [error, setError] = useState("");
   const send = async () => {
     if (text.trim().length < 3 || !rev.send || busy) return;
-    haptic(16);
     setBusy(true); setError("");
     const ok = await rev.send(`${kind}: ${text.trim()}`);
     setBusy(false);
@@ -299,7 +311,13 @@ function Revisions({ asking, setAsking, onSent }: { asking: boolean; setAsking: 
             <div className="mt-4 space-y-4 px-px pb-px">
               <Label group label="What kind of change?"><Chips items={["Design", "Text", "Feature", "Bug"]} value={kind} onChange={setKind} /></Label>
               <Label label="Describe it"><textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder={`What ${kind.toLowerCase()} change do you need?`} className={areaCls} /></Label>
-              <div className="flex gap-2"><GhostBtn onClick={() => setAsking(false)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn onClick={() => void send()} disabled={text.trim().length < 3 || busy}><Send className="h-4 w-4" /> {busy ? "Sending…" : "Send request"}</InkBtn></div>
+              <div className="flex flex-wrap items-center gap-2">
+                <GhostBtn onClick={() => setAsking(false)}>Cancel</GhostBtn>
+                <div className="flex-[1_1_200px]">
+                  <SlideToAct label="Slide to send" doneLabel="Sent" busyLabel="Sending…"
+                    disabled={text.trim().length < 3} state={busy ? "busy" : "idle"} onComplete={send} />
+                </div>
+              </div>
               {error && <p role="alert" className="type-footnote text-destructive">{error}</p>}
             </div>
           </motion.div>
@@ -375,7 +393,7 @@ function ProjectView() {
           <Deliverables items={items} onOpen={setOpen} />
         </div>
       </div>
-      <AnimatePresence>{open && <Lightbox d={items.find((x) => x.id === open.id) ?? open} onClose={() => setOpen(null)} onApprove={() => void approve(open.id)} onChanges={() => { setOpen(null); setAsking(true); }}
+      <AnimatePresence>{open && <Lightbox d={items.find((x) => x.id === open.id) ?? open} onClose={() => setOpen(null)} onApprove={() => approve(open.id)} onChanges={() => { setOpen(null); setAsking(true); }}
         {...(live ? { onSendChanges: async (note: string) => {
           const r = await portalFileAnswerAction(open.id, "changes", note);
           if (!r.ok) { notify.error(r.message); return false; }

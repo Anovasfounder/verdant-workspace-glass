@@ -44,16 +44,38 @@ export function LandingJsonLd({ faq = true }: { faq?: boolean }) {
       url: `${SITE_URL}/`,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
-      description: "Leads, projects, a client portal, GST documents and payments in one workspace for freelancers and studios.",
-      offers: [...SITE_PLANS.freelancer, ...SITE_PLANS.agency].map((p) => ({ "@type": "Offer", name: p.name, price: p.monthly, priceCurrency: "INR", description: p.tag })),
+      description:
+        "Leads, projects, a client portal, GST documents and payments in one workspace for freelancers and studios.",
+      offers: [...SITE_PLANS.freelancer, ...SITE_PLANS.agency].map((p) => ({
+        "@type": "Offer",
+        name: p.name,
+        price: p.monthly,
+        priceCurrency: "INR",
+        description: p.tag,
+      })),
     },
-    ...(faq ? [{
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: FAQ.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
-    }] : []),
+    ...(faq
+      ? [
+          {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: FAQ.map(([q, a]) => ({
+              "@type": "Question",
+              name: q,
+              acceptedAnswer: { "@type": "Answer", text: a },
+            })),
+          },
+        ]
+      : []),
   ];
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(data).replace(/</g, "\\u003c"),
+      }}
+    />
+  );
 }
 
 export function Landing() {
@@ -63,15 +85,30 @@ export function Landing() {
       <Dock />
       <div id="top" className="relative">
         <Hero />
-        <section className="ql-sheet relative z-[11] rounded-t-[clamp(36px,4vw,64px)] bg-[var(--l-bg)] shadow-[0_-30px_60px_-30px_rgb(0_0_0/0.35)]"><HeroFilm /><Hours /></section>
+        <section className="ql-sheet relative z-[11] rounded-t-[clamp(36px,4vw,64px)] bg-[var(--l-bg)] shadow-[0_-30px_60px_-30px_rgb(0_0_0/0.35)]">
+          <HeroFilm />
+          <Hours />
+        </section>
       </div>
-      <section className="ql-sheet ql-under z-[10] bg-[var(--l-sheet)]"><Anywhere /></section>
-      <section className="ql-sheet ql-under ql-dark z-[9] bg-[var(--l-dusk)]"><Showcase /></section>
-      <section className="ql-sheet ql-under z-[8] bg-[var(--l-bg)]"><ClientSide /></section>
-      <section className="ql-sheet ql-under ql-dark z-[7] bg-[var(--l-night)]"><LeeSection /></section>
-      <section className="ql-sheet ql-under z-[6] bg-[var(--l-sheet)]"><Trust /></section>
-      <section className="ql-sheet ql-under z-[5] bg-[var(--l-bg)]"><Faq /></section>
-      <Footer />
+      <section className="ql-sheet ql-under z-[10] bg-[var(--l-sheet)]">
+        <Anywhere />
+      </section>
+      <section className="ql-sheet ql-under ql-dark z-[9] bg-[var(--l-dusk)]">
+        <Showcase />
+      </section>
+      <section className="ql-sheet ql-under z-[8] bg-[var(--l-bg)]">
+        <ClientSide />
+      </section>
+      <section className="ql-sheet ql-under ql-dark z-[7] bg-[var(--l-night)]">
+        <LeeSection />
+      </section>
+      <section className="ql-sheet ql-under z-[6] bg-[var(--l-sheet)]">
+        <Trust />
+      </section>
+      <section className="ql-sheet ql-under z-[5] bg-[var(--l-bg)]">
+        <Faq />
+      </section>
+      <Footer ocean />
       <LandingJsonLd />
       <LoopPause />
     </main>

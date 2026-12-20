@@ -462,11 +462,6 @@ select.form-field {
   -webkit-mask: conic-gradient(from -45deg at bottom, transparent 90deg, #000 0) bottom / 14px 7px repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat;
   mask: conic-gradient(from -45deg at bottom, transparent 90deg, #000 0) bottom / 14px 7px repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat;
 }
-/* Slide-to-act track */
-@utility slide-track {
-  background: linear-gradient(180deg, oklch(0.9 0.003 260), oklch(0.93 0.002 260));
-  box-shadow: inset 0 2px 6px oklch(0.2 0 0 / 0.04), inset 0 0 0 1px oklch(0.2 0 0 / 0.04);
-}
 /* Shine sweeping across text. Transform-only: a window slides right while the bright copy
    inside it slides left by the same amount, so the highlight moves without any repaint. */
 .shimmer-text { position: relative; display: inline-block; white-space: nowrap; color: oklch(0.55 0.005 260); }
@@ -1141,7 +1136,6 @@ svg.lucide:is([stroke-width="2.5"], [stroke-width="2.6"], [stroke-width="3"], [s
 .dark .notch { box-shadow: inset 0 -1px 0 oklch(1 0 0 / 0.14), 0 14px 30px -14px oklch(0 0 0 / 0.8); }
 .dark .widget { background: linear-gradient(180deg, oklch(0.2 0.004 286), oklch(0.178 0.004 286)); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.06), inset 0 1px 0 oklch(1 0 0 / 0.08), 0 18px 40px -26px oklch(0 0 0 / 0.85); }
 .dark .widget-inner { background: var(--surface); box-shadow: 0 0 0 1px oklch(1 0 0 / 0.06), inset 0 1px 0 oklch(1 0 0 / 0.05), 0 8px 18px -14px oklch(0 0 0 / 0.7); }
-.dark .slide-track { background: linear-gradient(180deg, oklch(0.2 0.004 286), oklch(0.24 0.004 286)); box-shadow: inset 0 2px 6px oklch(0 0 0 / 0.45), inset 0 0 0 1px oklch(1 0 0 / 0.06); }
 .dark .shimmer-text { color: oklch(0.62 0.008 286); }
 .dark .skeleton-sweep { background: linear-gradient(100deg, transparent 20%, oklch(1 0 0 / 0.07) 50%, transparent 80%); }
 .dark .boot-loader .boot-track { background: oklch(1 0 0 / 0.08); box-shadow: inset 0 1px 1.5px oklch(0 0 0 / 0.5), 0 1px 0 oklch(1 0 0 / 0.06); }

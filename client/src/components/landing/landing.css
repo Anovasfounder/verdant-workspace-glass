@@ -588,3 +588,26 @@ html.ql-night .ql-film-shell { background: linear-gradient(180deg, oklch(0.3 0.0
   .ql-film-sound { height: 32px; padding: 0 12px 0 10px; font-size: 12.5px; gap: 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .ql-film-bar, .ql-film-big, .ql-film-rail { transition: none; } }
+
+/* Landing page shoreline */
+.ql-shore :is(p, a) { color: var(--l-mute); text-shadow: none; filter: none; }
+.ql-shore :is(.ql-foot-tile p, a:hover) { color: var(--l-ink); }
+.ql-shore .border-t { border-color: var(--l-hair); }
+.ql-shore .ql-foot-tile { box-shadow: none; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; }
+.ql-shore nav { row-gap: 28px; }
+.ql-ocean { position: relative; margin-top: 4vw; overflow: hidden; user-select: none; }
+.ql-ocean-title {
+  font-size: 24vw; line-height: 1; letter-spacing: -.072em; padding-right: .072em;
+  text-align: center; font-weight: 300; color: #109ab1;
+}
+.ql-ocean-water { position: relative; margin-top: calc(-6vw - clamp(26.4px, 3.28vw, 6.4svh)); height: clamp(330px, 41vw, 80svh); }
+.ql-ocean canvas { width: 100%; height: 100%; display: block; position: absolute; inset: 0; }
+.ql-ocean-ready .ql-ocean-title {
+  background: linear-gradient(110deg, #09806988, #fff6, #07847966), url(/landing/reef.webp) center 22% / cover;
+  background-clip: text; color: transparent; -webkit-text-stroke: 1px #228c98;
+}
+.ql-ocean-water img {
+  position: absolute; bottom: 0; width: 100%; height: 92%;
+  clip-path: polygon(0 2%, 13% 0, 27% 3%, 43% 1%, 63% 3%, 81% 0, 100% 2%, 100% 100%, 0 100%);
+}
+.ql-night .ql-ocean-water { filter: brightness(.68) hue-rotate(12deg); }

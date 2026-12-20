@@ -5,6 +5,7 @@ import { AssistantPanel } from "./AssistantPanel";
 import { useIsPhone } from "./FullScreenChat";
 import type { Audience } from "@/data/assistant";
 import { ArrowDownUp, Check, ChevronRight, CircleCheck, Copy, Plus, } from "lucide-react";
+import { PaperStack } from "./PaperStack";
 import { LeeBot, LeeBotProvider } from "./LeeBot";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { DockPanel as Panel } from "./DockPanel";
@@ -180,6 +181,7 @@ function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () =>
   const [list, setList] = useState<Todo[]>(() => { try { const v = localStorage.getItem(storageKey); if (v) return JSON.parse(v) as Todo[]; } catch { /* ignore */ } return fallback; });
   const [text, setText] = useState("");
   useEffect(() => { localStorage.setItem(storageKey, JSON.stringify(list)); }, [list, storageKey]);
+  const [folded, setFolded] = useState(false);
   const done = list.filter((t) => t.done).length;
   const pct = list.length ? Math.round((done / list.length) * 100) : 0;
   const time = useMemo(() => new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }), []);
@@ -188,7 +190,13 @@ function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () =>
   return (
     <Panel title="Today's tasks" sub={`Reminders · ${time}`} onClose={onClose}>
       <div className="shrink-0 px-5 pt-4">
-        <div className="flex justify-between text-[12px]"><span className="text-muted-foreground">{done} of {list.length} done</span><span className="font-semibold text-primary">{pct}%</span></div>
+        <div className="flex min-h-10 items-center justify-between text-[12px]">
+          <span role="status" className="text-muted-foreground">{done} of {list.length} done · <b className="font-semibold text-primary">{pct}%</b></span>
+          {done > 0 && <button type="button" aria-expanded={!folded} onClick={() => { haptic(); setFolded(!folded); }}
+            className="capsule flex min-h-10 items-center gap-1 pl-1.5 pr-3 font-medium">
+            <PaperStack bound={folded} />{folded ? `Show ${done} done` : "Fold done"}
+          </button>}
+        </div>
         <div className="mt-2 flex h-6 gap-[3px] rounded-full p-1 capsule">
           {Array.from({ length: bars }).map((_, i) => (
             <motion.span key={i} className="flex-1 rounded-full" animate={{ backgroundColor: i < Math.round((pct / 100) * bars) ? "var(--primary)" : "var(--muted)", opacity: i < Math.round((pct / 100) * bars) ? 1 - (i / bars) * 0.3 : 1 }} transition={{ delay: i * 0.012 }} />
@@ -197,19 +205,23 @@ function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () =>
       </div>
       <ul className="mt-4 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pb-1 [scrollbar-width:none]">
         <AnimatePresence initial={false}>
-          {list.map((t) => (
-            <motion.li key={t.id} layout="position" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30, transition: { duration: 0.15 } }} transition={spring}
+          {list.filter((t) => !folded || !t.done).map((t) => (
+            <motion.li key={t.id} layout="position" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={folded && t.done ? { opacity: 0, y: -18, scale: 0.9, rotate: -3, transition: { duration: 0.18 } } : { opacity: 0, x: 30, transition: { duration: 0.15 } }} transition={spring}
               className="capsule group flex items-center gap-3 py-2 pl-2.5 pr-2">
-              <button onClick={() => setList((l) => l.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)))} aria-label={t.done ? "Mark not done" : "Mark done"}
-                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors ${t.done ? "bg-success text-primary-foreground" : "gloss-btn"}`}>
-                {t.done && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+              <button aria-pressed={t.done} onClick={() => setList((l) => l.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)))} aria-label={t.done ? "Mark not done" : "Mark done"}
+                className={`task-tick grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors ${t.done ? "bg-success text-primary-foreground" : "gloss-btn"}`}>
+                <Check className="h-3.5 w-3.5" strokeWidth={3} />
               </button>
-              <span className={`min-w-0 flex-1 truncate text-[13px] transition-colors ${t.done ? "text-muted-foreground line-through decoration-muted-foreground/40" : ""}`}>{t.text}</span>
+              <span className={`min-w-0 flex-1 truncate text-[13px] transition-colors ${t.done ? "text-muted-foreground" : ""}`}><span className="task-ink">{t.text}</span></span>
               {t.done && <span className="capsule-done flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium"><CircleCheck className="h-3 w-3" /> Done</span>}
               <DeleteButton iconOnly size="xs" aria-label="Delete task" onClick={() => setList((l) => l.filter((x) => x.id !== t.id))} className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100" />
             </motion.li>
           ))}
         </AnimatePresence>
+        {folded && done > 0 && done === list.length && <li className="flex flex-col items-center py-4 text-center">
+          <PaperStack bound label="DONE" count={done} />
+          <p className="text-sm font-medium">All tasks complete</p>
+        </li>}
         {list.length === 0 && <li className="py-6 text-center text-[13px] text-muted-foreground">All clear. Add your first task.</li>}
       </ul>
       <form onSubmit={(e) => { e.preventDefault(); add(); }} className="m-4 mt-3 flex shrink-0 items-center gap-2">
@@ -277,14 +289,14 @@ function GstCard({ initial }: { initial: string }) {
   const [rate, setRate] = useState(0.18);
   const [supply, setSupply] = useState<GstSupply>("intra");
   const [picking, setPicking] = useState(false);
-  const [copied, setCopied] = useState(false);
+
   const r = gstCalc(Number(amount), rate, direction);
   const out = direction === "add" ? r.total : r.base;
   const label = { before: "Before GST", after: "With GST" };
   const [topLabel, bottomLabel] = direction === "add" ? [label.before, label.after] : [label.after, label.before];
   const pct = `${rate * 100}%`;
   const swap = () => { haptic(); setDirection((d) => (d === "add" ? "remove" : "add")); if (out) setAmount(String(out)); };
-  const copy = () => { if (!out) return; void navigator.clipboard?.writeText(String(out)).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); };
+
   return (
     <div className="flex flex-1 flex-col px-4 pb-4 pt-3">
       <div className="rounded-[24px] bg-pane p-1.5 shadow-[inset_0_0_0_1px_var(--hairline)]">
@@ -336,10 +348,51 @@ function GstCard({ initial }: { initial: string }) {
       </AnimatePresence>
       <p className="mt-2 px-3 text-[11.5px] tabular-nums text-muted-foreground">{gstLines(r.gst, rate, supply).map((l) => `${l.label} ${rupees(l.amount)}`).join(" · ")}</p>
 
-      <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={copy} disabled={!out}
-        className="mt-auto flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-ink text-[13.5px] font-semibold text-ink-foreground disabled:opacity-40">
-        {copied ? <><Check className="h-4 w-4" />Copied</> : <><Copy className="h-4 w-4" />Copy {rupees(out)}</>}
-      </motion.button>
+      <CopyAmount value={out} />
     </div>
+  );
+}
+
+function CopyAmount({ value }: { value: number }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const request = useRef(0);
+  useEffect(() => {
+    request.current++;
+    setState("idle");
+  }, [value]);
+  useEffect(() => {
+    if (state === "idle") return;
+    const timer = window.setTimeout(() => setState("idle"), state === "copied" ? 1900 : 3200);
+    return () => window.clearTimeout(timer);
+  }, [state]);
+
+  const copy = async () => {
+    const id = ++request.current;
+    try {
+      await navigator.clipboard.writeText(String(value));
+      if (id === request.current) {
+        haptic();
+        setState("copied");
+      }
+    } catch {
+      if (id === request.current) setState("failed");
+    }
+  };
+
+  return (
+    <motion.button type="button" whileTap={{ scale: 0.97 }} onClick={copy} disabled={!value}
+      aria-label={`Copy ${rupees(value)}`}
+      className="relative mt-auto flex h-11 w-full shrink-0 items-center justify-center overflow-hidden rounded-full bg-ink text-[13.5px] font-semibold text-ink-foreground disabled:opacity-40">
+      <span role="status" className="flex min-w-0 items-center justify-center gap-2 px-4">
+        {state === "copied" ? (
+          <span className="copy-slip">
+            <span className="truncate">{rupees(value)}</span>
+            <span className="copy-stamp"><Check size={12} strokeWidth={3} />Copied</span>
+          </span>
+        ) : state === "failed" ? "Couldn't copy · Try again" : (
+          <><Copy className="size-4 shrink-0" /><span className="truncate">Copy {rupees(value)}</span></>
+        )}
+      </span>
+    </motion.button>
   );
 }

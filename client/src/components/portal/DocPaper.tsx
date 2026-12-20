@@ -19,7 +19,8 @@ import { usePortalBase } from "@/lib/portal-base";
 import { navigateSheet } from "@/lib/navigate-sheet";
 import { clientsStore, methodsStore } from "@/lib/session";
 import { useDocBrand } from "@/lib/doc-brand";
-import { Layer, SlideToAct } from "./Widgets";
+import { SlideToAct } from "./SlideToAct";
+import { Layer } from "./Widgets";
 import { haptic } from "./Sheet";
 
 const claimVia = { upi: "UPI", bank: "bank transfer", netbanking: "net banking", cash: "cash" } as const;

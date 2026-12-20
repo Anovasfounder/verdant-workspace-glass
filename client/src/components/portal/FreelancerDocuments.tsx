@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, type PanInfo } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { Bell, Building2, ChevronRight, QrCode, Smartphone, FilePlus2, FileSignature, FileText, Handshake, Plus, Receipt, Send, ShieldCheck, Sparkles, Wallet, Wand2 } from "lucide-react";
 import { ago, docLabel, draftLines, kindName, kindPlural, money, isOverdue, paginate, signedKind, totals, type PDoc, type PKind } from "@/data/pipeline";
@@ -16,6 +16,7 @@ import { Chips, GhostBtn, InkBtn, Label, Modal, fieldCls, intent } from "./Forms
 import { DocSteps } from "./DocPaper";
 import { reveal } from "./reveal";
 import { Pop } from "./Pop";
+import { PaperStack } from "./PaperStack";
 import { SearchBox } from "./SearchBox";
 
 type Status = "all" | "action" | "waiting" | "overdue" | "done";
@@ -193,6 +194,35 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
 }
 
 /* ---------- page ---------- */
+function ClientStack({ docs, now }: { docs: PDoc[]; now: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const reduce = useReducedMotion();
+  const first = docs[0]!;
+  const late = docs.filter((d) => isOverdue(d, now)).length;
+  const action = docs.filter((d) => statusOf(d, now) === "action").length;
+  const labels = [...new Set(docs.map(docLabel))].join(" · ");
+  return (
+    <li className="border-b border-border/60 last:border-0">
+      <button type="button" aria-expanded={expanded} onClick={() => { haptic(); setExpanded(!expanded); }}
+        className="flex w-full items-center gap-2 rounded-2xl py-2 pr-2 text-left transition-colors hover:bg-muted/40 sm:gap-4">
+        <PaperStack bound={!expanded} label={first.number} count={docs.length} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold">{first.client || first.contact}</span>
+          <span className="mt-0.5 block truncate text-xs text-muted-foreground">{docs.length} {docs.length === 1 ? "file" : "files"} · {labels}</span>
+          {(late > 0 || action > 0) && <span className="block text-xs font-medium">{[late && `${late} overdue`, action && `${action} ${action === 1 ? "needs" : "need"} you`].filter(Boolean).join(" · ")}</span>}
+        </span>
+        <ChevronRight size={16} className={`shrink-0 motion-safe:transition-transform ${expanded ? "rotate-90" : ""}`} />
+      </button>
+      <AnimatePresence initial={false}>
+        {expanded && <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+          transition={{ duration: reduce ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
+          <ul className="pl-1 sm:pl-12">{docs.map((d, i) => <DocRow key={d.id} d={d} i={Math.min(i, 3)} now={now} />)}</ul>
+        </motion.div>}
+      </AnimatePresence>
+    </li>
+  );
+}
+
 export function FreelancerDocumentsPage() {
   const p = usePipeline();
   const now = useNow();
@@ -215,7 +245,21 @@ export function FreelancerDocumentsPage() {
   const awaitingSig = docs.filter((d) => d.needsSignature && (d.stage === "sent" || d.stage === "viewed")).length;
   const list = useMemo(() => docs.filter((d) => (kind === "all" || d.kind === kind) && (status === "all" || statusOf(d, now) === status) && d.stage !== "void"
     && `${d.title} ${d.number} ${d.client} ${d.contact}`.toLowerCase().includes(q.toLowerCase())), [docs, kind, status, q, now]);
-  const { items, page: at, pages } = paginate(list, page, PAGE);
+  const [grouped, setGrouped] = useState(false);
+  const groups = useMemo(() => {
+    const byClient = new Map<string, PDoc[]>();
+    if (grouped) for (const d of list) {
+      const key = d.clientId ? `id:${d.clientId}` : `name:${d.client || d.contact}`;
+      const group = byClient.get(key);
+      if (group) group.push(d);
+      else byClient.set(key, [d]);
+    }
+    // Put multi-file clients first, retaining document order within each stack.
+    return Array.from(byClient).sort((a, b) => b[1].length - a[1].length);
+  }, [grouped, list]);
+  const rows = paginate(list, page, PAGE);
+  const stacks = paginate(groups, page, PAGE);
+  const { page: at, pages } = grouped ? stacks : rows;
   const late = docs.filter((d) => isOverdue(d, now));
   const latest = useMemo(() => docs.flatMap((d) => d.history.map((h) => ({ ...h, d }))).filter((h) => h.who === "client").sort((a, b) => b.at.localeCompare(a.at)).slice(0, 3), [docs]);
   const count = (s: Status) => docs.filter((d) => d.stage !== "void" && (s === "all" || statusOf(d, now) === s)).length;
@@ -283,12 +327,19 @@ export function FreelancerDocumentsPage() {
         </div>
 
         <Widget i={2} className="p-2" innerClassName="px-4 pb-1">
-          <div className="flex items-center justify-between border-b border-border/70 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/70 py-2">
             <p className="text-[13px] text-muted-foreground">{status === "all" ? (kind === "all" ? "All documents" : kindPlural[kind]) : tiles.find((t) => t.id === status)?.label} · {list.length}</p>
-            {(status !== "all" || kind !== "all" || q) && <button type="button" onClick={() => { setStatus("all"); setKind("all"); setQ(""); }} className="text-[12.5px] font-medium text-primary">Show all</button>}
+            <div className="ml-auto flex items-center gap-3">
+              {(status !== "all" || kind !== "all" || q) && <button type="button" onClick={() => { setStatus("all"); setKind("all"); setQ(""); }} className="text-[12.5px] font-medium text-primary">Show all</button>}
+            <button type="button" aria-pressed={grouped} onClick={() => { haptic(); setPage(1); setGrouped(!grouped); }}
+              className="capsule flex min-h-10 items-center gap-1 pl-2 pr-4 text-[12.5px] font-medium">
+              <PaperStack bound={grouped} />{grouped ? "Show list" : "Stack by client"}
+            </button>
+            </div>
           </div>
-          <ul key={`${kind}-${status}-${at}`}>
-            <AnimatePresence>{items.map((d, i) => <DocRow key={d.id} d={d} i={i} now={now} />)}</AnimatePresence>
+          <ul key={`${kind}-${status}-${at}-${grouped}`}>
+            {grouped ? stacks.items.map(([id, group]) => <ClientStack key={id} docs={group} now={now} />)
+              : <AnimatePresence>{rows.items.map((d, i) => <DocRow key={d.id} d={d} i={i} now={now} />)}</AnimatePresence>}
           </ul>
           {!list.length && (
             <div className="flex flex-col items-center gap-3 py-12 text-center">

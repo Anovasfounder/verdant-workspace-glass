@@ -1,7 +1,7 @@
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion";
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "framer-motion";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight, Check } from "lucide-react";
 import { haptic } from "./Sheet";
 import { reveal } from "./reveal";
 
@@ -176,70 +176,6 @@ export function SectionHead({ eyebrow, title, sub, right }: { eyebrow: string; t
       </div>
       {right && <div className="flex shrink-0 flex-wrap items-center gap-2">{right}</div>}
     </header>
-  );
-}
-
-/**
- * Slide-to-act track. Drag the thumb to the end to confirm; let go early and it springs back.
- * `state` drives the look: idle → busy (spinner) → done (filled, check).
- */
-export function SlideToAct({ label, doneLabel, busyLabel = "Working…", state, onComplete, disabled }: {
-  label: string; doneLabel: string; busyLabel?: string; state: "idle" | "busy" | "done"; onComplete: () => void; disabled?: boolean;
-}) {
-  const track = useRef<HTMLDivElement>(null);
-  const [max, setMax] = useState(240);
-  const x = useMotionValue(0);
-  const fill = useTransform(x, (v) => v + 76);
-  const fade = useTransform(x, [0, max * 0.6], [1, 0]);
-  useEffect(() => {
-    const measure = () => track.current && setMax(track.current.offsetWidth - 84);
-    measure(); window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
-  useEffect(() => { if (state === "idle") animate(x, 0, springy); if (state !== "idle") animate(x, max, springy); }, [state, max, x]);
-  const end = () => {
-    if (x.get() > max * 0.82) { haptic(18); animate(x, max, springy); onComplete(); }
-    else animate(x, 0, springy);
-  };
-  const done = state === "done";
-  return (
-    <div ref={track} className={`slide-track relative h-[76px] overflow-hidden rounded-[26px] select-none ${disabled ? "opacity-50" : ""}`}>
-      <motion.div style={{ width: fill }} className={`absolute inset-y-0 left-0 rounded-[26px] ${done ? "bg-success" : "bg-[oklch(0.62_0.13_150/0.18)]"}`} />
-      <motion.span style={{ opacity: state === "idle" ? fade : 1 }} className={`pointer-events-none absolute inset-0 grid place-items-center pl-16 text-[15px] font-medium ${done ? "text-primary-foreground" : ""}`}>
-        {state === "idle" ? <span className="shimmer-text">{label}<span aria-hidden className="shimmer-win"><span>{label}</span></span></span> : state === "busy" ? <span className="text-muted-foreground">{busyLabel}</span> : doneLabel}
-      </motion.span>
-      <motion.button type="button" aria-label={label} disabled={disabled || state !== "idle"}
-        drag={state === "idle" && !disabled ? "x" : false} dragConstraints={{ left: 0, right: max }} dragElastic={0.02} dragMomentum={false}
-        onDragEnd={end} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && state === "idle") { e.preventDefault(); animate(x, max, springy); onComplete(); } }}
-        style={{ x }} whileTap={{ scale: 0.96 }}
-        className="absolute left-1.5 top-1.5 grid h-16 w-[76px] cursor-grab touch-none place-items-center rounded-[22px] bg-surface-2 shadow-[0_6px_16px_-6px_oklch(0.2_0_0/0.14),0_0_0_1px_var(--hairline)] active:cursor-grabbing">
-        <AnimatePresence mode="wait" initial={false}>
-          {state === "busy" ? <motion.span key="b" initial={{ scale: 0 }} animate={{ scale: 1 }} className="grid"><span className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" /></motion.span>
-            : done ? <motion.span key="d" initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={springy}><Check className="h-6 w-6 text-primary" strokeWidth={3} /></motion.span>
-            : <motion.span key="i" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="anim-nudge grid"><ArrowRight className="h-6 w-6" strokeWidth={1.8} /></motion.span>}
-        </AnimatePresence>
-      </motion.button>
-    </div>
-  );
-}
-
-/** Press and hold to confirm; a ring fills while held. Releasing early cancels. */
-export function HoldButton({ label, doneLabel, onDone, done, ms = 900, className = "" }: { label: string; doneLabel: string; onDone: () => void; done: boolean; ms?: number; className?: string }) {
-  const p = useMotionValue(0);
-  const ctl = useRef<ReturnType<typeof animate> | null>(null);
-  const dash = useTransform(p, (v) => `${v * 62.8} 62.8`);
-  const start = () => { if (done) return; haptic(); ctl.current = animate(p, 1, { duration: ms / 1000, ease: "linear", onComplete: () => { haptic(20); onDone(); } }); };
-  const stop = () => { if (done) return; ctl.current?.stop(); animate(p, 0, { duration: 0.25 }); };
-  return (
-    <motion.button type="button" onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onKeyDown={(e) => { if (e.key === "Enter" && !done) onDone(); }}
-      whileTap={{ scale: done ? 1 : 0.95 }} className={`relative flex h-12 items-center gap-2.5 overflow-hidden rounded-full px-5 text-[13.5px] font-semibold select-none touch-none ${done ? "bg-success text-primary-foreground" : "bg-ink text-ink-foreground"} ${className}`}>
-      <span className="relative grid h-6 w-6 place-items-center">
-        {done ? <Check className="h-4 w-4" strokeWidth={3} /> : (
-          <svg viewBox="0 0 24 24" className="absolute inset-0 -rotate-90"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" /><motion.circle cx="12" cy="12" r="10" fill="none" stroke="oklch(0.8 0.17 150)" strokeWidth="2.5" strokeLinecap="round" style={{ strokeDasharray: dash }} /></svg>
-        )}
-      </span>
-      {done ? doneLabel : label}
-    </motion.button>
   );
 }
 
