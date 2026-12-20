@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import type { ActivityIcon } from "@/data/activity";
 import type { Happening } from "@/data/live-activity";
 import { useNotifications } from "@/lib/activity-feed";
-import { chime, unlockChime } from "@/lib/chime";
+import { chime, messageReceived } from "@/lib/chime";
 import { navigateSheet } from "@/lib/navigate-sheet";
 import { haptic } from "./Sheet";
 
@@ -22,14 +22,15 @@ export function NotificationAlerts() {
   const { list } = useNotifications();
   const known = useRef<Set<string> | null>(null);
   const opened = useRef(Date.now());
-  useEffect(() => { unlockChime(); }, []);
   useEffect(() => {
     if (!known.current) { known.current = new Set(list.map((h) => h.id)); return; }
     // New to this visit and recent (an old unread chat loading late isn't news).
     const fresh = list.filter((h) => !known.current!.has(h.id) && Date.parse(h.at) > opened.current - 60_000);
     list.forEach((h) => known.current!.add(h.id));
     if (!fresh.length) return;
-    chime();
+    const chats = fresh.filter((h) => h.thumb === "chat" && Date.parse(h.at) >= opened.current);
+    for (const chat of chats) messageReceived(chat.id);
+    if (!chats.length && fresh.some((h) => h.thumb !== "chat")) chime();
     haptic(12);
     const top = fresh[0]!;
     toast.custom((t) => <AlertCard h={top} more={fresh.length - 1} onOpen={() => { toast.dismiss(t); navigateSheet(top.sheet, { replace: false }); }} />, { id: "live-alert", duration: 4500 });

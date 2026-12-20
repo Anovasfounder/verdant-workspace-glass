@@ -1,3 +1,4 @@
+import { playSound } from "@/lib/chime";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useState } from "react";
@@ -199,7 +200,7 @@ export function Notifications({ items, title = "Recent notifications", no = "02"
         {list.length === 0 ? <div className="grid h-[300px] place-items-center text-center"><div><CircleCheck className="mx-auto h-7 w-7 text-primary" /><p className="mt-2 text-sm text-wall-muted">No new notifications</p></div></div> : (
           <div className="relative flex h-[clamp(300px,9vw+130px,420px)] flex-col overflow-y-auto overscroll-contain rounded-[38px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <AnimatePresence initial={false}>
-              {list.map((n, i) => <NoticeCard key={n.id} n={n} i={i} open gap={10} total={list.length} onRemove={() => setList((l) => l.filter((x) => x.id !== n.id))} />)}
+              {list.map((n, i) => <NoticeCard key={n.id} n={n} i={i} open gap={10} total={list.length} onRemove={() => { setList((l) => l.filter((x) => x.id !== n.id)); playSound("delete"); }} />)}
             </AnimatePresence>
             <div className="h-6 shrink-0" />
           </div>

@@ -2,6 +2,7 @@
 
 // A project's Files tab on a real workspace: files in storage (Supabase), who sees each one, the
 // client's answers, and whether the project shows in the client portal at all.
+import { playSound } from "@/lib/chime";
 import { BlockSkeleton } from "./Skeleton";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import { Check, Download, FileText, Loader2, MessageSquareText, UploadCloud } from "lucide-react";
@@ -91,7 +92,10 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
                     </div>
                     <button type="button" aria-label={`Download ${f.name}`} onClick={() => void open(f)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"><Download className="h-4 w-4" /></button>
                     {mayRemove && (confirm === f.id
-                      ? <DeleteButton onClick={() => { setConfirm(null); void run({ op: "remove", id: f.id }); }} />
+                      ? <DeleteButton onClick={async () => {
+                          setConfirm(null);
+                          if (await run({ op: "remove", id: f.id })) playSound("delete");
+                        }} />
                       : <DeleteButton iconOnly aria-label={`Delete ${f.name}`} onClick={() => setConfirm(f.id)} />)}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2 pl-12">

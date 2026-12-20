@@ -1,3 +1,4 @@
+import { PeelFilm } from "./PeelFilm";
 import { BlockSkeleton } from "./Skeleton";
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
@@ -93,14 +94,14 @@ export function Branding({ onToast }: { onToast: (m: string) => void }) {
                     <ImagePlus className="h-4 w-4" />{logo ? "Replace logo" : "Upload logo"}
                   </button>
                   {logo && (
-                    <DeleteButton disabled={!canEdit} onClick={() => setLogo(null)}>Remove</DeleteButton>
+                    <DeleteButton immediate disabled={!canEdit} onClick={() => setLogo(null)}>Remove</DeleteButton>
                   )}
                 </div>
                 <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
               </div>
             </Label>
             {error && <p role="alert" className="type-footnote text-destructive">{error}</p>}
-            {canEdit ? <InkBtn type="submit" disabled={!dirty || busy}>{busy ? "Saving…" : "Save branding"}</InkBtn>
+            {canEdit ? <div className="relative w-fit shrink-0 rounded-[10px]"><InkBtn type="submit" disabled={!dirty || busy}>{busy ? "Saving…" : "Save branding"}</InkBtn>{dirty && !busy && <PeelFilm />}</div>
               : <p className="type-footnote text-muted-foreground">Only the owner or an admin can change the branding.</p>}
           </form>
         )}

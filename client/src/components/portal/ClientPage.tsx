@@ -4,6 +4,7 @@
 // the left (Overview, Projects, Payments, Documents, Chat, Activity, Portal) with a "Request a
 // payment" card under it, the section in the middle, and the money at a glance on the right.
 // Phones get the same sections as a strip under the header.
+import { playSound } from "@/lib/chime";
 import { SideBrand, SideCard, SideNav } from "./SideNav";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { AnimatePresence, motion } from "framer-motion";
@@ -105,7 +106,7 @@ function Chat({ c, onSend }: { c: ClientProfile; onSend: (t: string) => void }) 
   const messages: (ClientProfile["chat"][number] & {attachment?:import("@/lib/attachments").DisplayAttachment;locked?:"waiting"|"broken"})[]=live?chat.messages.map(m=>asChat(m,false,c.id)):c.chat;
   const lastId=messages.at(-1)?.id;
   useEffect(()=>{end.current?.scrollIntoView({block:"end"});},[lastId]);
-  const send = () => { if (!v.trim()) return; if(live) void chat.send(v.trim()); else onSend(v.trim()); setV(""); setTimeout(() => end.current?.scrollIntoView({ behavior: "smooth" }), 40); };
+  const send = () => { if (!v.trim()) return; if(live) void chat.send(v.trim()); else { onSend(v.trim()); playSound("message-sent"); } setV(""); setTimeout(() => end.current?.scrollIntoView({ behavior: "smooth" }), 40); };
   return (
     <div className="flex h-full flex-col">
       <div className="flex-1 space-y-2.5 overflow-y-auto pb-3">

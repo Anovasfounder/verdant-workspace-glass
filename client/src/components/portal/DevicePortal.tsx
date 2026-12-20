@@ -8,7 +8,8 @@ import { storeKeys } from "@/lib/session";
 import { pipelineStore, usePipeline } from "@/lib/pipeline-store";
 import { currentGeneration } from "@/lib/store";
 import { portalDocs } from "@/app/actions/documents";
-import { portalMeetingsAction } from "@/app/actions/device";
+import { messageReceived, soundOn } from "@/lib/chime";
+import { portalDeliveryAction, portalMeetingsAction } from "@/app/actions/device";
 import type { ClientMeeting } from "@/data/meetings";
 import { PortalLive } from "./useMessages";
 import { Gate } from "./Gate";
@@ -50,6 +51,32 @@ function ChatKeys({ clientId }: { clientId: string }) {
     sync();
     const timer = setInterval(sync, 60_000);
     return () => clearInterval(timer);
+  }, [clientId]);
+  useEffect(() => {
+    let stopped = false;
+    let checking = false;
+    let latest: string | undefined;
+    const check = async () => {
+      if (document.hidden || checking || !soundOn()) return;
+      checking = true;
+      const result = await portalDeliveryAction().catch(() => null);
+      checking = false;
+      if (stopped || !result?.ok) return;
+      const delivery = result.data;
+      if (delivery && latest !== undefined && delivery.at > latest) {
+        messageReceived(`portal-${clientId}-${delivery.id}`);
+      }
+      // A deletion can expose an older message. Keep the latest timestamp seen.
+      if (latest === undefined || (delivery && delivery.at > latest)) latest = delivery?.at ?? "";
+    };
+    void check();
+    const timer = setInterval(check, 10000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
   }, [clientId]);
   return null;
 }

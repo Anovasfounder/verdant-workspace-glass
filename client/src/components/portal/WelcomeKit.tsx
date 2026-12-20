@@ -1,3 +1,4 @@
+import { PeelFilm } from "./PeelFilm";
 import { AnimatePresence, motion, useReducedMotion, type MotionStyle } from "framer-motion";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, CalendarCheck, Check, Clock, Eye, FileSignature, FileText, FolderKanban, Image as ImageIcon, LifeBuoy, MessageCircle, RefreshCcw, RotateCcw, ShieldCheck, Wallet, X } from "lucide-react";
@@ -384,10 +385,13 @@ export function WelcomeKitView({ kit, who, preview, onClose, onGo }: { kit: Welc
           <div className="mt-4 flex items-center justify-between gap-3">
             <button type="button" onClick={() => go(page - 1)} disabled={page === 0} aria-label="Previous page" className="kit-btn grid h-12 w-12 shrink-0 place-items-center rounded-full disabled:opacity-30"><ArrowLeft className="h-5 w-5" /></button>
             <span className="kit-muted text-[13px] font-medium tabular-nums" aria-live="polite">{page + 1} / {kitPages.length}</span>
-            <motion.button type="button" whileTap={{ scale: 0.96 }} onClick={next} disabled={page === 0 && unwrapped}
-              className="kit-cta flex h-12 shrink-0 items-center gap-2 rounded-full px-6 text-[14px] font-semibold disabled:opacity-50">
-              {page === 0 ? (unwrapped ? "Opening…" : "Unwrap") : page === last ? "Enter your portal" : "Continue"}<ArrowRight className="h-4 w-4" />
-            </motion.button>
+            <div className="relative shrink-0 rounded-full">
+              <motion.button type="button" whileTap={{ scale: 0.96 }} onClick={next} disabled={page === 0 && unwrapped}
+                className="kit-cta flex h-12 shrink-0 items-center gap-2 rounded-full px-6 text-[14px] font-semibold disabled:opacity-50">
+                {page === 0 ? (unwrapped ? "Opening…" : "Unwrap") : page === last ? "Enter your portal" : "Continue"}<ArrowRight className="h-4 w-4" />
+              </motion.button>
+              {page === 0 && <PeelFilm onPeel={unwrap} />}
+            </div>
           </div>
         </footer>
       </motion.div>

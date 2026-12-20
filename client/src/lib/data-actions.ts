@@ -2,6 +2,7 @@
 // The screen updates at once (optimistic). On a signed-in account the change is then saved
 // by a server action; if that fails, the stores roll back and a toast explains why.
 // On /demo (and before the database is connected) the change stays in the browser.
+import { playSound } from "@/lib/chime";
 import { toast } from "sonner";
 import {
   deleteClientAction, createClientAction, createMemberAction, createProjectAction, deleteMemberAction, deleteProjectAction,
@@ -93,17 +94,22 @@ export function setProjectTeam(projectId: string, team: string[], lead: string |
     () => setProjectTeamAction(projectId, { team, lead: l }), putProject);
 }
 
+function deletionResult(ok: boolean) {
+  if (ok) playSound("delete");
+  return ok;
+}
+
 export function deleteProject(id: string) {
   return commit(() => {
     projectsStore.set((l) => l.filter((p) => p.id !== id));
     syncMemberProjects(id, []);
-  }, () => deleteProjectAction(id));
+  }, () => deleteProjectAction(id)).then(deletionResult);
 }
 
 /* ---------------- clients ---------------- */
 
 export function deleteClient(id:string) {
-  return commit(()=>clientsStore.set(list=>list.filter(c=>c.id!==id)),()=>deleteClientAction(id));
+  return commit(()=>clientsStore.set(list=>list.filter(c=>c.id!==id)),()=>deleteClientAction(id)).then(deletionResult);
 }
 
 export function addClient(c: ClientProfile) {
@@ -154,5 +160,5 @@ export function removeMember(id: string) {
   return commit(() => {
     membersStore.set((ms) => ms.filter((x) => x.id !== id));
     projectsStore.set((ps) => ps.map((p) => ({ ...p, team: p.team.filter((t) => t !== id), lead: p.lead === id ? null : p.lead })));
-  }, () => deleteMemberAction(id));
+  }, () => deleteMemberAction(id)).then(deletionResult);
 }

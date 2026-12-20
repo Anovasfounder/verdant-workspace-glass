@@ -1,3 +1,4 @@
+import { playSound } from "@/lib/chime";
 import { Attachment } from "./Attachment";
 import { ChatProblem, MessageEditor, MessageMenu } from "./MessageActions";
 import { bubbleIn, threadReveal, useArrivals, useStickToBottom } from "./chatMotion";
@@ -126,13 +127,14 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
     haptic();
     setFilter("all");
     if(cid){void chat.send(t.trim(),canRevise&&revision?"revision":"normal");setRevision(false);setText("");return;}
+    playSound("message-sent");
     setMsgs((l) => [...l, { id: `x${Date.now()}`, from: "me", kind: "text", text: t.trim(), time: "Now", day: "Today" }]);
     setText("");
     // Sample replies (demo only) until messages come from the backend.
     const reply = autoReplies[t] ?? fallbackReply;
     if (!reply) return;
     setTimeout(() => setTyping(true), 600);
-    setTimeout(() => { setTyping(false); setMsgs((l) => [...l, { id: `y${Date.now()}`, from: "them", kind: "text", text: reply, time: "Now", day: "Today" }]); }, 2000);
+    setTimeout(() => { playSound("message-received"); setTyping(false); setMsgs((l) => [...l, { id: `y${Date.now()}`, from: "them", kind: "text", text: reply, time: "Now", day: "Today" }]); }, 2000);
   };
 
   let lastDay = "";

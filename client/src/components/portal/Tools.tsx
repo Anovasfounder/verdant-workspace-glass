@@ -176,7 +176,7 @@ function LinesEditor({ lines, onChange, title }: { lines: { label: string; amoun
             <input aria-label={`Item ${i + 1}`} value={l.label} onChange={(e) => set(i, { label: e.target.value })} placeholder="What it's for" className={`${fieldCls} min-w-0 flex-1`} />
             <label className="form-field flex h-12 w-[132px] shrink-0 items-center gap-1 px-3"><span className="text-muted-foreground">₹</span>
               <input aria-label={`Amount ${i + 1}`} inputMode="numeric" value={l.amount || ""} placeholder="0" onChange={(e) => set(i, { amount: Number(e.target.value.replace(/\D/g, "")) || 0 })} className="type-body w-full min-w-0 bg-transparent text-right tabular-nums outline-none" /></label>
-            <DeleteButton iconOnly aria-label="Remove line" onClick={() => onChange(lines.filter((_, j) => j !== i))} />
+            <DeleteButton immediate iconOnly aria-label="Remove line" onClick={() => onChange(lines.filter((_, j) => j !== i))} />
           </div>
         ))}
         {!lines.length && <Empty>No lines yet. Add one, or split a total into phases.</Empty>}
@@ -204,7 +204,7 @@ function SectionsEditor({ value, onChange }: { value: PSection[]; onChange: (s: 
             <input aria-label="Section heading" value={s.heading} onChange={(e) => set(i, { heading: e.target.value })} placeholder="Heading" className="type-callout min-w-0 flex-1 bg-transparent px-1 font-semibold outline-none" />
             <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)} className={iconBtn}><ArrowUp className="h-4 w-4" /></button>
             <button type="button" aria-label="Move down" disabled={i === value.length - 1} onClick={() => move(i, 1)} className={iconBtn}><ArrowDown className="h-4 w-4" /></button>
-            <DeleteButton iconOnly aria-label="Remove section" onClick={() => onChange(value.filter((_, j) => j !== i))} />
+            <DeleteButton immediate iconOnly aria-label="Remove section" onClick={() => onChange(value.filter((_, j) => j !== i))} />
           </div>
           <textarea aria-label={`${s.heading || "Section"} items`} rows={Math.min(8, Math.max(2, s.items.length + 1))} value={s.items.join("\n")} placeholder="One point per line"
             onChange={(e) => set(i, { items: e.target.value.split("\n") })} className={`${areaCls} mt-2 resize-y`} />
@@ -403,7 +403,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
         {status.tone === "busy" && <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[oklch(0.7_0.15_80)]" />}
         <span className="min-w-0 truncate">{status.text}</span>
       </p>
-      {saved && editable && <DeleteButton iconOnly size="md" aria-label="Discard draft" onClick={discard} />}
+      {saved && editable && <DeleteButton immediate iconOnly size="md" aria-label="Discard draft" onClick={discard} />}
       <GhostBtn onClick={printDoc}><Download className="h-4 w-4" /> <span className="hidden sm:inline">Export </span>PDF</GhostBtn>
       <InkBtn onClick={review}>Review & send <ChevronRight className="h-4 w-4" /></InkBtn>
     </div>

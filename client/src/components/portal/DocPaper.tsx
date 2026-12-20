@@ -103,7 +103,7 @@ function Sections({ d, editing, look }: { d: PDoc; editing: boolean; look: PTemp
         <div key={i} className="space-y-1.5">
           <span className="flex items-center gap-1">
             <input aria-label="Section heading" value={x.heading} onChange={(e) => set(list.map((y, j) => (j === i ? { ...y, heading: e.target.value } : y)))} className="doc-input text-[12px] font-semibold uppercase tracking-wider" />
-            <DeleteButton iconOnly size="xs" aria-label="Remove section" onClick={() => set(list.filter((_, j) => j !== i))} className="doc-noprint" />
+            <DeleteButton immediate iconOnly size="xs" aria-label="Remove section" onClick={() => set(list.filter((_, j) => j !== i))} className="doc-noprint" />
           </span>
           <textarea aria-label={`${x.heading} items`} rows={Math.max(2, x.items.length + 1)} value={x.items.join("\n")} onChange={(e) => set(list.map((y, j) => (j === i ? { ...y, items: e.target.value.split("\n") } : y)))} className="doc-input resize-y text-[12.5px] leading-relaxed" />
         </div>
@@ -205,7 +205,7 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
                 <td className="py-2.5 text-right tabular-nums">{editing ? (
                   <span className="flex items-center justify-end gap-1">
                     <input aria-label="Amount" inputMode="numeric" value={l.amount} onChange={(e) => setLine(l.id, { amount: Number(e.target.value.replace(/\D/g, "")) || 0 })} className="doc-input w-24 text-right" />
-                    <DeleteButton iconOnly size="xs" aria-label="Remove line" onClick={() => pipe.edit(d.id, { lines: d.lines.filter((x) => x.id !== l.id) })} className="doc-noprint" />
+                    <DeleteButton immediate iconOnly size="xs" aria-label="Remove line" onClick={() => pipe.edit(d.id, { lines: d.lines.filter((x) => x.id !== l.id) })} className="doc-noprint" />
                   </span>) : inr(l.amount)}</td>
               </tr>
             ))}

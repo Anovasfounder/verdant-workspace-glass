@@ -1,3 +1,4 @@
+import { messageReceived, playSound } from "@/lib/chime";
 import { dayLabel, MAX_MESSAGE } from "./messages";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
@@ -134,6 +135,7 @@ export function useLiveChat(id: string | null, portal = false) {
     if (!id) return;
     const client = (socket ??= transport());
     let channel: ReturnType<NonNullable<typeof client>["channel"]> | undefined;
+    let newest: number | undefined;
     let pending = false;
     let version = -1,
       closed = false,
@@ -179,6 +181,8 @@ export function useLiveChat(id: string | null, portal = false) {
           refresh();
         }
       }
+      if (page && cmd.op === "send") playSound("message-sent");
+      if (page && cmd.op === "delete") playSound("delete");
       if (!page && cmd.op === "send" && cmd.upload)
         throw Error(
           "File uploaded, but the message was not saved. Retry send.",
@@ -219,6 +223,18 @@ export function useLiveChat(id: string | null, portal = false) {
       }
       version = page.version;
       const rows = page.messages;
+      // The first page establishes the baseline. Edits, retries and older pages stay quiet.
+      if (!older) {
+        const previous = newest;
+        newest = Math.max(previous ?? 0, ...rows.map((m) => m.seq));
+        if (previous !== undefined) {
+          for (const m of rows) {
+            if (m.seq > previous && !m.mine && m.client !== portal) {
+              messageReceived(portal ? `portal-${id}-${m.id}` : `chat-${id}-${m.sent}`);
+            }
+          }
+        }
+      }
       set((prev) => ({
         id: id!,
         messages: older ? [...rows, ...prev.messages] : rows,

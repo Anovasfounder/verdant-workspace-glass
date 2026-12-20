@@ -1,50 +1,99 @@
 "use client";
 
-/*
- * The notification sound: a soft, glassy rising fifth (A5 → E6), each note a sine with a faint
- * overtone, quick attack and a ~0.5s tail through a gentle low-pass. Made with Web Audio, so
- * there is no file to load. Browsers only allow sound after the person has interacted with the
- * page, so the audio is unlocked on the first tap or key press. Can be turned off in the bell.
- */
+import { playCue } from "./sounds.js";
+
 const KEY = "quicklee-sound";
-let ctx: AudioContext | null = null;
+let ctx: AudioContext | undefined;
 let last = 0;
+let enabled = true;
 
-const audio = () => {
-  if (typeof window === "undefined") return null;
-  const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!AC) return null;
-  return (ctx ??= new AC());
-};
-
-export const soundOn = () => typeof localStorage !== "undefined" && localStorage.getItem(KEY) !== "off";
-export function setSound(on: boolean) {
-  localStorage.setItem(KEY, on ? "on" : "off");
-  if (on) chime();
+export function soundOn() {
+  try {
+    return (
+      typeof window !== "undefined" &&
+      window.localStorage.getItem(KEY) !== "off"
+    );
+  } catch {
+    return enabled;
+  }
 }
 
-/** Call once: unlocks audio on the first interaction. */
+export function setSound(on: boolean) {
+  enabled = on;
+  try {
+    window.localStorage.setItem(KEY, on ? "on" : "off");
+  } catch {
+    /* Private browsing */
+  }
+  if (on) playSound("message-received");
+}
+
+// Resume inside the gesture, before network requests can consume user activation.
+// Retry after interruptions. A blocked context must never hold up a user action.
+async function play(draw?: (context: AudioContext) => void) {
+  if (!soundOn() || typeof window === "undefined") return;
+  try {
+    const AC =
+      window.AudioContext ??
+      (window as Window & { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AC) return;
+    if (!ctx || ctx.state === "closed") ctx = new AC();
+    const audio = ctx;
+    if (audio.state !== "running") {
+      const started = Date.now();
+      await audio.resume();
+      if (Date.now() - started > 1000 || !soundOn()) return;
+    }
+    if (audio.state === "running") draw?.(audio);
+  } catch {
+    // Audio is optional on devices with restricted playback.
+  }
+}
+
 export function unlockChime() {
-  const once = () => { void audio()?.resume(); window.removeEventListener("pointerdown", once); window.removeEventListener("keydown", once); };
-  window.addEventListener("pointerdown", once, { once: true });
-  window.addEventListener("keydown", once, { once: true });
+  const unlock = () => {
+    if (ctx?.state !== "running") void play();
+  };
+  const events = ["pointerdown", "touchend", "keydown", "click"];
+  for (const event of events) window.addEventListener(event, unlock, true);
+  return () => {
+    for (const event of events) window.removeEventListener(event, unlock, true);
+  };
+}
+
+export function playSound(name: Parameters<typeof playCue>[1]) {
+  void play((context) => playCue(context, name));
+}
+
+// Both the inbox and an open thread can report the same delivery.
+const received = new Set<string>();
+export function messageReceived(key: string) {
+  if (received.has(key)) return;
+  received.add(key);
+  if (received.size > 256) received.delete(received.values().next().value!);
+  playSound("message-received");
 }
 
 export function chime() {
-  if (!soundOn()) return;
   const now = Date.now();
-  if (now - last < 1200) return; // a burst of events makes one sound
+  if (now - last < 1200) return;
   last = now;
-  const a = audio();
-  if (!a) return;
-  if (a.state !== "running") void a.resume().catch(() => {});
+  void play(notification);
+}
+
+function notification(a: AudioContext) {
   const t = a.currentTime + 0.02;
   const lp = a.createBiquadFilter();
   lp.type = "lowpass";
   lp.frequency.value = 5000;
   lp.connect(a.destination);
   const note = (freq: number, start: number, peak: number) => {
-    for (const [mult, amp, type] of [[1, 1, "sine"], [2, 0.16, "sine"], [3.01, 0.05, "triangle"]] as const) {
+    for (const [mult, amp, type] of [
+      [1, 1, "sine"],
+      [2, 0.16, "sine"],
+      [3.01, 0.05, "triangle"],
+    ] as const) {
       const o = a.createOscillator();
       o.type = type;
       o.frequency.value = freq * mult;

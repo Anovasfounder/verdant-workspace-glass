@@ -82,6 +82,14 @@ export async function portalMessagesAction(): Promise<PortalResult<Message[]>> {
   return portal((s) => deviceMessages(s));
 }
 
+/** Check for a studio delivery without opening the thread or marking it read. */
+export async function portalDeliveryAction() {
+  return portal(async (secret) => {
+    const last = (await deviceMessages(secret)).reverse().find((m) => m.sender === "studio");
+    return last ? { id: last.id, at: last.createdAt } : null;
+  });
+}
+
 export async function portalSendAction(input: unknown): Promise<PortalResult<Message>> {
   const m = input as { id?: unknown; kind?: unknown; body?: unknown } | null;
   const body = typeof m?.body === "string" ? m.body.trim() : "";

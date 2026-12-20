@@ -1,3 +1,4 @@
+import { playSound } from "@/lib/chime";
 import { menuMotion } from "./menuMotion";
 import { Attachment } from "./Attachment";
 import { ChatProblem, MessageEditor, MessageMenu } from "./MessageActions";
@@ -156,11 +157,11 @@ function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat, live = 
   const editFor = (m: ChatMsg): Edit | undefined => {
     const run = chat.run;
     if (run) return mine.has(m.id) ? { canEdit: true, onEdit: (text) => void run({ op: "edit", id: m.id, text }), onDelete: () => void run({ op: "delete", id: m.id }) } : undefined;
-    if (onLocal && m.from === "me") return { canEdit: true, onEdit: (text) => onLocal({ op: "edit", id: m.id, text }), onDelete: () => onLocal({ op: "delete", id: m.id }) };
+    if (onLocal && m.from === "me") return { canEdit: true, onEdit: (text) => onLocal({ op: "edit", id: m.id, text }), onDelete: () => { onLocal({ op: "delete", id: m.id }); playSound("delete"); } };
     return undefined;
   };
   const openRev = t.messages.filter((m) => m.kind === "revision" && m.status === "open").length;
-  const send = () => { if (!text.trim()) return; onSend(kind, text.trim()); setText(""); };
+  const send = () => { if (!text.trim()) return; onSend(kind, text.trim()); if (!live) playSound("message-sent"); setText(""); };
   // A run ends when the sender changes or a project update breaks the flow.
   const sameRun = (a?: ChatMsg, b?: ChatMsg) => !!a && !!b && a.from === b.from && a.kind !== "update" && b.kind !== "update";
 

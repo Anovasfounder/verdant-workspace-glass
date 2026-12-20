@@ -1,5 +1,6 @@
 "use client";
 
+import { playSound } from "@/lib/chime";
 import { chatAction, prepareUpload } from "@/app/actions/chat";
 import { MAX_BYTES } from "@/lib/attachments";
 import { encryptFile } from "@/lib/e2e/crypto";
@@ -28,6 +29,7 @@ export async function sendPaymentProof(clientId: string, file: File, caption: st
   if (!sealed) return { error: "Couldn't encrypt the message. Check your connection and try again." };
   const page = await chatAction(clientId, true, { op: "send", id: grant.id, text: sealed, kind: "normal", upload }).catch(() => null);
   if (!page) return { error: "Couldn't attach the file. Try again." };
+  playSound("message-sent");
   pingChat(page.topic);
   return { id: grant.id };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { unlockChime } from "@/lib/chime";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { AccessRequestPrompts } from "./ClientAccess";
@@ -22,6 +23,7 @@ export function Gate({ session, seeds, data, device, children }: { session: Sess
   const { accountId, kind, name, email } = session;
   const [readyAccount, setReadyAccount] = useState("");
   const [actingAs, setActingAs] = useState<string | null>(null);
+  useEffect(unlockChime, []);
   const fromServer = !!data;
   const cloud = useMemo(()=>data?cloudStore(data.workspaceId,data.records):null,[data]);
   const start = useMemo(

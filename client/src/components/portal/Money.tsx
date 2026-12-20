@@ -1,3 +1,4 @@
+import { playSound } from "@/lib/chime";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowDownToLine, ArrowUpRight, Bell, Building2, Check, CreditCard, Eye, EyeOff, Plus, QrCode, Smartphone, Sparkles, Zap, Hand } from "lucide-react";
@@ -145,7 +146,7 @@ function Methods() {
       <Head title="Where you get paid" sub={list.length ? "Clients see your UPI, bank and QR details on their invoices." : "Add UPI or bank details so clients can pay your invoices."} right={<button onClick={() => setAdding(true)} className="flex h-9 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-medium text-ink-foreground transition-transform active:scale-95"><Plus className="h-4 w-4" /> Add</button>} />
       <div className="grid grid-cols-1 gap-4 pt-2 min-[520px]:grid-cols-2 xl:grid-cols-3 min-[1700px]:grid-cols-5">
         {list.map((m) => <MethodCard key={m.id} m={m} onDefault={() => setList((l) => l.map((x) => ({ ...x, isDefault: x.id === m.id })))}
-          onRemove={() => { const n = openUsing(m.id); if (n) toast.show(`${n} open invoice${n === 1 ? "" : "s"} listed ${m.label}; clients will see your other methods`); setList((l) => { const rest = l.filter((x) => x.id !== m.id); return m.isDefault && rest[0] ? [{ ...rest[0], isDefault: true }, ...rest.slice(1)] : rest; }); }} />)}
+          onRemove={() => { playSound("delete"); const n = openUsing(m.id); if (n) toast.show(`${n} open invoice${n === 1 ? "" : "s"} listed ${m.label}; clients will see your other methods`); setList((l) => { const rest = l.filter((x) => x.id !== m.id); return m.isDefault && rest[0] ? [{ ...rest[0], isDefault: true }, ...rest.slice(1)] : rest; }); }} />)}
         <button onClick={() => setAdding(true)} className="grid h-[200px] w-full place-items-center rounded-[26px] border border-dashed border-foreground/10 bg-wall text-muted-foreground transition-colors hover:text-foreground">
           <span className="flex flex-col items-center gap-2 text-[12.5px]"><span className="grid h-11 w-11 place-items-center rounded-full gloss-btn"><Plus className="h-5 w-5" /></span>New method</span>
         </button>

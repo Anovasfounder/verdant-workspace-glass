@@ -1,3 +1,4 @@
+import { playSound } from "@/lib/chime";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CalendarPlus, Check, ChevronLeft, ChevronRight, Clock, Copy, Globe2, Loader2, Mail, MapPin, Moon, Phone, Plug, Video, X } from "lucide-react";
@@ -259,7 +260,7 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [deleting, setDeleting] = useState<string | null>(null);
-  const remove = (id: string) => { haptic(14); meetingsStore.set((l) => l.filter((x) => x.id !== id)); setDeleting(null); };
+  const remove = (id: string) => { playSound("delete"); haptic(14); meetingsStore.set((l) => l.filter((x) => x.id !== id)); setDeleting(null); };
   const people = useMemo(() => [...new Map(list.map((m) => [m.clientId, m.clientName.split(" ")[0]!])).entries()], [list]);
   const shown = who === "all" || !people.some(([id]) => id === who) ? list : list.filter((m) => m.clientId === who);
   const [page, setPage] = useState(1);

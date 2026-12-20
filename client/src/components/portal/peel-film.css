@@ -1,0 +1,77 @@
+.peel-film {
+  --fold: 100%;
+  --loose: 0%;
+  --lift: 0;
+  --tilt: 0deg;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  filter: drop-shadow(0 1px 1px #14243818);
+}
+.peel-cover, .peel-flap, .peel-tab {
+  position: absolute;
+  inset: 0;
+}
+.peel-cover {
+  border-radius: inherit;
+  clip-path: inset(0 calc(100% - var(--fold)) 0 0);
+  background: linear-gradient(114deg, #fff1 18%, #fff3 31%, transparent 35% 62%, #fff2 64%, transparent 71%), #adc8ed12;
+  box-shadow: inset 0 1px 1px #fff6, inset 0 -1px 1px #23354f26;
+}
+.peel-flap {
+  inset: 0 auto 0 calc(var(--fold) - var(--loose));
+  width: var(--loose);
+  border-radius: 30px 2px 2px 30px;
+  transform-origin: right center;
+  transform: skewY(var(--tilt));
+  opacity: var(--lift);
+  background: linear-gradient(100deg, #ffffff80, #c7d5df52 30%, #9aaaba42 65%, #ffffffae 82%, #8496aa6b 97%, #fffd);
+  box-shadow: inset 0 0 0 1px #fff6, 4px 6px 6px #08192c33;
+  backdrop-filter: blur(1.3px);
+}
+.peel-tab {
+  inset: 50% auto auto calc(var(--fold) - var(--loose));
+  transform: translate(-7px, -50%) skewY(var(--tilt));
+  width: 24px;
+  height: 34px;
+  touch-action: none;
+  pointer-events: auto;
+  cursor: grab;
+  display: grid;
+  place-items: center;
+}
+.peel-tab::before {
+  content: "";
+  width: 15px;
+  height: 16px;
+  border-radius: 2px 7px 7px 2px;
+  background: repeating-linear-gradient(90deg, #57667a66 0 1px, transparent 1px 3px) center / 7px 8px no-repeat,
+    linear-gradient(#ffffffad, #b7c6d881);
+  box-shadow: inset 0 0 0 1px #8291a543, 0 1px 2px #0002;
+}
+.peel-tab:hover::before { filter: brightness(1.12); transform: rotate(-6deg); }
+.peel-film[data-phase="pull"] .peel-tab { cursor: grabbing; }
+.peel-film:is([data-phase="return"], [data-phase="fall"]) > span {
+  transition: all 260ms cubic-bezier(.2,.8,.25,1);
+}
+.peel-film[data-phase="fall"] {
+  --fold: 0%;
+  --loose: 55%;
+  --lift: 1;
+  --tilt: -8deg;
+  transform-origin: left center;
+  animation: peel-away 540ms ease-in forwards;
+}
+.peel-film[data-phase="fall"] .peel-tab { pointer-events: none; }
+@keyframes peel-away {
+  30% { transform: translate(-2%, -3%) rotate(4deg); }
+  65% { opacity: 1; }
+  to { opacity: 0; transform: translate(-17%, 140%) rotate(-44deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peel-film { display: none; }
+}
+button:disabled + .peel-film:not([data-phase="fall"]) { display: none; }

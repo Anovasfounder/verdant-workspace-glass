@@ -1,3 +1,4 @@
+import { playSound } from "@/lib/chime";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ChartNoAxesCombined, Zap, Check, Copy, History as HistoryIcon, LayoutGrid, Maximize2, Menu, MessageSquare, Minimize2, PanelRightOpen, Plus, X } from "lucide-react";
@@ -164,6 +165,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
 
   const ask = (q: string) => {
     const t = q.trim(); if (!t || busy) return;
+    playSound("thinking");
     setView("thread");
     onChat();
     const id = crypto.randomUUID();
@@ -183,6 +185,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
     askLee({ question: t, who, snapshot: leeSnapshot(who, ctx), history: turns }, ctrl.signal, () => aiReply(t, who, ctx), prepare).then((reply) => {
       requests.current.delete(id);
       if (ctrl.signal.aborted) return;
+      playSound("victory");
       const ms = performance.now() - start;
       updateMessage(threadId, id, (message) => ({ ...message, pending: false, ms, at: new Date().toISOString(), reply }));
     });

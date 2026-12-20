@@ -8,6 +8,7 @@
 //   meeting  → booked like the Meetings scheduler (calendar invite / Meet / Zoom when connected)
 //   document → a draft in Documents, written by Lee, opened for you to finish and send
 //   lead     → added to Leads
+import { playSound } from "@/lib/chime";
 import { chatAction } from "@/app/actions/chat";
 import type { ClientProfile } from "@/data/clients";
 import {
@@ -221,6 +222,7 @@ export async function runAction(a: LeeAction, env: RunEnv): Promise<RunResult> {
             ok: false,
             message: "Couldn't send it. Check your connection and try again.",
           };
+        playSound("message-sent");
         if (page.topic) pingChat(page.topic);
         return {
           ok: true,

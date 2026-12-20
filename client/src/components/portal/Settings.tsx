@@ -1,3 +1,4 @@
+import { playSound } from "@/lib/chime";
 import { AnimatePresence, motion } from "framer-motion";
 import { tabSwap } from "./reveal";
 import { useEffect, useMemo, useState } from "react";
@@ -330,7 +331,7 @@ function Support({ onToast }: { onToast: (m: string) => void }) {
                     if (ok) setThreads(await mySupport()); else onToast("Your reply wasn't sent. Try again.");
                     return ok;
                   }} /> : null}
-                  {t.status==="closed" ? <DeleteButton size="xs" className="mt-1.5" onClick={()=>{if(confirm("Delete this ticket?"))ticketsStore.set(list=>list.filter(item=>item.id!==t.id));}}>Delete ticket</DeleteButton> :
+                  {t.status==="closed" ? <DeleteButton size="xs" className="mt-1.5" onClick={()=>{if(confirm("Delete this ticket?")){ ticketsStore.set(list=>list.filter(item=>item.id!==t.id)); playSound("delete"); }}}>Delete ticket</DeleteButton> :
                     <button className="type-footnote text-primary" onClick={()=>ticketsStore.set(list=>list.map(item=>item.id===t.id?{...item,status:"closed"}:item))}>Close ticket</button>}
                 </motion.li>
               ))}

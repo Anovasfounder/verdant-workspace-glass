@@ -1,3 +1,4 @@
+import { PeelFilm } from "./PeelFilm";
 import { motion } from "framer-motion";
 import { WelcomeKitPanel } from "./WelcomeKit";
 import { ArrowLeft, ArrowRight, Briefcase, Check, KeyRound, Plus, Sparkles, UserPlus, X } from "lucide-react";
@@ -72,7 +73,7 @@ export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c:
         <GhostBtn onClick={() => (at ? setAt(at - 1) : onClose())}><ArrowLeft className="h-4 w-4" />{at ? "Back" : "Cancel"}</GhostBtn>
         <span className="type-footnote ml-2 mr-auto hidden truncate text-muted-foreground sm:block">{!valid[at] && hint}</span>
         {valid[at] && !last && <EnterHint />}
-        {last ? <InkBtn onClick={save}><Check className="h-4 w-4" />Save client</InkBtn> : <InkBtn disabled={!valid[at]} onClick={next}>{at === 5 && !f.notes && !f.contacts.length ? "Skip" : "Next"}<ArrowRight className="h-4 w-4" /></InkBtn>}
+        {last ? <div className="relative w-fit shrink-0 rounded-[10px]"><InkBtn onClick={save}><Check className="h-4 w-4" />Save client</InkBtn><PeelFilm /></div> : <InkBtn disabled={!valid[at]} onClick={next}>{at === 5 && !f.notes && !f.contacts.length ? "Skip" : "Next"}<ArrowRight className="h-4 w-4" /></InkBtn>}
       </>}>
       <StepRail steps={steps} at={at} onPick={setAt} />
       <div onKeyDown={onKey}>

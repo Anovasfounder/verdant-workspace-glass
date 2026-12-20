@@ -1,3 +1,4 @@
+import { playSound } from "@/lib/chime";
 import type { ButtonHTMLAttributes } from "react";
 
 /**
@@ -5,13 +6,18 @@ import type { ButtonHTMLAttributes } from "react";
  * lifts on hover or focus (`.del-btn` in styles.css). Use it for every delete / remove of a
  * saved thing, both the trigger and the confirm. Chip "×" dismissals stay as they are.
  */
-export function DeleteButton({ size = "sm", iconOnly, className = "", children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & {
+export function DeleteButton({ size = "sm", immediate, iconOnly, onClick, className = "", children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: "xs" | "sm" | "md";
+  /** Only for immediate local removals. Confirmed and async actions play on success. */
+  immediate?: boolean;
   /** Bin only; needs an aria-label. */
   iconOnly?: boolean;
 }) {
   return (
-    <button type="button" {...props} className={`del-btn del-${size} ${iconOnly ? "del-icon" : ""} ${className}`}>
+    <button type="button" {...props} onClick={(event) => {
+      onClick?.(event);
+      if (immediate && onClick && !event.defaultPrevented) playSound("delete");
+    }} className={`del-btn del-${size} ${iconOnly ? "del-icon" : ""} ${className}`}>
       <Bin />
       {!iconOnly && <span className="truncate">{children ?? "Delete"}</span>}
     </button>

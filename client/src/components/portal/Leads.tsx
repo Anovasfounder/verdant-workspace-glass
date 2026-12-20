@@ -1,3 +1,4 @@
+import { playSound } from "@/lib/chime";
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, FileText, Flame, FolderPlus, Globe, Hand, Instagram, Linkedin, MessageCircle, Plus, Snowflake, Sun, UserPlus, Users, X, Briefcase } from "lucide-react";
@@ -191,7 +192,7 @@ function LeadDetail({ lead, onClose, onChange }: { lead: Lead; onClose: () => vo
       <NextStep lead={lead} onChange={onChange} />
       <div className="mt-4 flex justify-center">
         <DeleteButton onClick={()=>{
-          if(confirm("Delete this lead? Existing documents will be kept.")){pipe.deleteLead(lead.id);onClose();}
+          if(confirm("Delete this lead? Existing documents will be kept.")){pipe.deleteLead(lead.id);playSound("delete");onClose();}
         }}>Delete lead</DeleteButton>
       </div>
       <p className="mt-5 text-[12px] font-medium">Progress {lead.stage === "lost" && <span className="tag tag-peach ml-1 rounded-full px-2 py-0.5 text-[10.5px]">Archived</span>}</p>

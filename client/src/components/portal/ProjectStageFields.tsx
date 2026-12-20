@@ -1,3 +1,4 @@
+import { playSound } from "@/lib/chime";
 import { useState, type CSSProperties, type KeyboardEvent } from "react";
 import { AnimatePresence, Reorder, motion, useDragControls } from "framer-motion";
 import { ArrowRight, Check, ChevronDown, GripVertical, Plus, X } from "lucide-react";
@@ -83,6 +84,7 @@ export function ProjectStageFields({ draft, onChange, disabled }: {
     // Removing the current stage hands "current" to the stage after it (or before, at the end).
     const cur = key === current ? (next[i] ?? next[i - 1])?.key ?? "" : current;
     setRows(next, cur);
+    playSound("delete");
     if (open === key) setOpen(null);
   };
 
@@ -240,7 +242,7 @@ function StageTasks({ r, onEdit }: { r: StageRow; onEdit: (patch: Partial<StageR
               aria-label={`Task ${k + 1} progress percent`}
               onChange={(e) => editTask(task.id, { progress: Math.round(Math.min(100, Math.max(0, Number(e.target.value)))) })}
               className={cn(fieldCls, "w-16 shrink-0 px-2 text-center")} />
-            <DeleteButton iconOnly aria-label={`Remove task ${k + 1}`} onClick={() => setTasks(tasks.filter((t) => t.id !== task.id))} />
+            <DeleteButton immediate iconOnly aria-label={`Remove task ${k + 1}`} onClick={() => setTasks(tasks.filter((t) => t.id !== task.id))} />
           </li>
         ))}
       </ul>

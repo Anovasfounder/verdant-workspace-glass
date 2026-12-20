@@ -428,7 +428,7 @@ function StepQuote({ d, set }: StepProps) {
               <input type="number" min={1} value={i.qty} onChange={(e) => item(i.id, { qty: Math.max(0, +e.target.value) })} aria-label="Quantity" className={`${fieldCls} !px-3 text-center`} />
               <input type="number" min={0} step={500} value={i.rate} onChange={(e) => item(i.id, { rate: Math.max(0, +e.target.value) })} aria-label="Rate" className={`${fieldCls} col-span-2 sm:col-span-1`} />
               <span className="type-subhead hidden text-right font-medium sm:block">{inr(i.qty * i.rate)}</span>
-              <DeleteButton iconOnly aria-label="Remove line" disabled={d.items.length < 2} onClick={() => set("items", d.items.filter((x) => x.id !== i.id))} className="row-start-1 col-start-3 sm:col-start-auto sm:row-start-auto" />
+              <DeleteButton immediate iconOnly aria-label="Remove line" disabled={d.items.length < 2} onClick={() => set("items", d.items.filter((x) => x.id !== i.id))} className="row-start-1 col-start-3 sm:col-start-auto sm:row-start-auto" />
             </div>
           ))}
         </div>
@@ -452,7 +452,7 @@ function StepQuote({ d, set }: StepProps) {
               <span className="relative"><input type="number" min={0} max={100} value={m.share} onChange={(e) => ms(m.id, { share: Math.min(100, Math.max(0, +e.target.value)) })} aria-label="Share %" className={`${fieldCls} !pl-3 !pr-6 text-center`} /><span className="type-footnote pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">%</span></span>
               <input type="date" value={m.due} onChange={(e) => ms(m.id, { due: e.target.value })} aria-label="Due" className={`${fieldCls} col-span-2 sm:col-span-1`} />
               <span className="type-subhead hidden text-right font-medium sm:block">{inr(amounts[k] ?? 0)}</span>
-              <DeleteButton iconOnly aria-label="Remove milestone" disabled={d.milestones.length < 2} onClick={() => set("milestones", d.milestones.filter((x) => x.id !== m.id))} className="row-start-1 col-start-3 sm:col-start-auto sm:row-start-auto" />
+              <DeleteButton immediate iconOnly aria-label="Remove milestone" disabled={d.milestones.length < 2} onClick={() => set("milestones", d.milestones.filter((x) => x.id !== m.id))} className="row-start-1 col-start-3 sm:col-start-auto sm:row-start-auto" />
             </div>
           ))}
           <button type="button" onClick={() => set("milestones", [...d.milestones, { id: uid("ms"), label: "Milestone", share: Math.max(0, 100 - sum), due: "", status: "upcoming" }])} className="type-footnote flex items-center gap-1 px-1 pt-1 font-medium"><Plus className="h-3.5 w-3.5" />Add milestone</button>
