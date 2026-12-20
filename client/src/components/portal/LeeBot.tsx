@@ -65,6 +65,8 @@ export function LeeBot({
           autoplay: true,
           autoBind: true,
           enableGPUCanvas: true,
+          // Request depth and stencil up front, including on Metal without pixel local storage.
+          enableInkbleed: true,
           // The parent button handles mouse, touch and keyboard activation once.
           shouldDisableRiveListeners: true,
           onLoad() {

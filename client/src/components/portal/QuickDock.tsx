@@ -35,6 +35,9 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
   const launcher = useRef<HTMLDivElement>(null);
   const mobileLauncher = useRef<HTMLButtonElement>(null);
   const showLee = useCallback(() => setOpen((tool) => tool === "chat" ? tool : "ai"), []);
+  useEffect(() => {
+    if (window.location.pathname === "/demo" && window.location.hash === "#lee") setOpen("chat");
+  }, []);
   const { current, open: openSheet } = useSheet();
   // Phones: Lee takes the whole screen (FullScreenChat) instead of a floating panel.
   const phone = useIsPhone();
