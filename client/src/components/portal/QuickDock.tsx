@@ -19,6 +19,7 @@ import { useWorkspaceData } from "@/data/workspace";
 import { DeleteButton } from "./DeleteButton";
 import { QuickPayHost, quickPay } from "./QuickPayRequest";
 import { useAccess } from "./Workspace";
+import { warmLeeVoice } from "./LeeSpeech";
 
 type Tool = "meet" | "todo" | "calc" | "pay";
 interface Todo { id: string; text: string; done: boolean }
@@ -39,6 +40,8 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
   const phone = useIsPhone();
   // The launcher stays visible across sheets. Auxiliary dock panels still reset on navigation.
   useEffect(() => { setOpen((tool) => tool === "chat" || tool === "ai" ? tool : null); }, [current]);
+  // Have Lee's voice ready before the first Read aloud.
+  useEffect(() => warmLeeVoice(), []);
   const collapseLee = useCallback(() => {
     setOpen(null);
     if (phone) mobileLauncher.current?.focus({ preventScroll: true });

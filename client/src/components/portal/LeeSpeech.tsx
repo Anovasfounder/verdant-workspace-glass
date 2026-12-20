@@ -67,6 +67,51 @@ type Heard =
   | { type: "done"; id: string }
   | { type: "error"; id: string | null; message: string };
 
+/** One Mira engine for the whole visit: switching chats must not reload the model. */
+let engine: Worker | null = null;
+let listener: ((e: MessageEvent<Heard>) => void) | null = null;
+let warmed = false;
+/** Replies already spoken this visit, so a second play starts at once. */
+const heard = new Map<string, { audio: Float32Array; rate: number }[]>();
+
+const miraPossible = () =>
+  typeof window !== "undefined" &&
+  "Worker" in window &&
+  "AudioContext" in window;
+
+function getEngine() {
+  if (!engine) {
+    engine = new Worker(new URL("./lee-voice.worker.ts", import.meta.url), {
+      type: "module",
+    });
+    engine.onmessage = (e: MessageEvent<Heard>) => listener?.(e);
+    engine.onerror = () =>
+      listener?.({
+        data: { type: "error", id: null, message: "worker" },
+      } as MessageEvent<Heard>);
+  }
+  return engine;
+}
+
+/**
+ * Load Mira in the background once the page is idle, so the first Read aloud
+ * doesn't wait for the download. Skipped on Data Saver or very slow networks.
+ */
+export function warmLeeVoice() {
+  if (warmed || !miraPossible()) return;
+  const net = (
+    navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string };
+    }
+  ).connection;
+  if (net?.saveData || /(^|-)2g$/.test(net?.effectiveType ?? "")) return;
+  warmed = true;
+  const go = () => getEngine().postMessage({ type: "warm" });
+  if ("requestIdleCallback" in window)
+    requestIdleCallback(go, { timeout: 4000 });
+  else setTimeout(go, 1500);
+}
+
 /** Gap between sentences, like the films' Mira cut. */
 const PAUSE = 0.22;
 
@@ -81,7 +126,10 @@ export function LeeSpeech({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState<string | null>(null);
   const current = useRef<SpeechSynthesisUtterance | null>(null);
   const voiceRef = useRef<SpeechSynthesisVoice>(undefined);
-  const worker = useRef<Worker | null>(null);
+  const collected = useRef<{
+    key: string;
+    chunks: { audio: Float32Array; rate: number }[];
+  } | null>(null);
   const mira = useRef<"unknown" | "broken">("unknown");
   const audio = useRef<{
     ctx: AudioContext;
@@ -112,22 +160,21 @@ export function LeeSpeech({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  useEffect(
-    () => () => {
-      worker.current?.terminate();
+  useEffect(() => {
+    warmLeeVoice();
+    return () => {
+      if (playing.current) engine?.postMessage({ type: "stop" });
+      listener = null;
       void audio.current?.ctx.close();
-    },
-    [],
-  );
+    };
+  }, []);
 
-  const canMira =
-    typeof window !== "undefined" &&
-    "Worker" in window &&
-    "AudioContext" in window;
+  const canMira = miraPossible();
 
   function stopAll() {
     playing.current = null;
-    worker.current?.postMessage({ type: "stop" });
+    engine?.postMessage({ type: "stop" });
+    collected.current = null;
     audio.current?.sources.forEach((s) => {
       s.onended = null;
       s.stop();
@@ -170,13 +217,16 @@ export function LeeSpeech({ children }: { children: ReactNode }) {
     if (data.type === "error") {
       mira.current = "broken";
       const id = playing.current;
-      if (id && data.id === id && pending.current)
+      if (id && (data.id === id || data.id === null) && pending.current)
         speakDevice(id, pending.current);
       return;
     }
     if (data.id !== playing.current || !audio.current) return;
     const a = audio.current;
     if (data.type === "done") {
+      if (collected.current)
+        heard.set(collected.current.key, collected.current.chunks);
+      collected.current = null;
       const last = a.sources[a.sources.length - 1];
       if (!last) return stopAll();
       last.onended = () => {
@@ -184,8 +234,18 @@ export function LeeSpeech({ children }: { children: ReactNode }) {
       };
       return;
     }
-    const buf = a.ctx.createBuffer(1, data.audio.length, data.rate);
-    buf.copyToChannel(data.audio as Float32Array<ArrayBuffer>, 0);
+    collected.current?.chunks.push({
+      audio: data.audio.slice(),
+      rate: data.rate,
+    });
+    schedule(data.id, data.audio, data.rate);
+  }
+
+  function schedule(id: string, samples: Float32Array, rate: number) {
+    const a = audio.current;
+    if (!a) return;
+    const buf = a.ctx.createBuffer(1, samples.length, rate);
+    buf.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
     const src = a.ctx.createBufferSource();
     src.buffer = buf;
     src.connect(a.ctx.destination);
@@ -194,7 +254,7 @@ export function LeeSpeech({ children }: { children: ReactNode }) {
     a.at = start + buf.duration + PAUSE;
     a.sources.push(src);
     setLoading(null);
-    setActive(data.id);
+    setActive(id);
   }
 
   const pending = useRef<string[] | null>(null);
@@ -207,25 +267,28 @@ export function LeeSpeech({ children }: { children: ReactNode }) {
     if (!parts.length) return;
     if (!canMira || mira.current === "broken") return speakDevice(id, parts);
 
-    if (!worker.current) {
-      worker.current = new Worker(
-        new URL("./lee-voice.worker.ts", import.meta.url),
-        { type: "module" },
-      );
-      worker.current.onmessage = onHeard;
-      worker.current.onerror = () =>
-        onHeard({
-          data: { type: "error", id: playing.current, message: "worker" },
-        } as MessageEvent<Heard>);
-    }
     // Created inside the click, so the browser lets it play.
     audio.current ??= { ctx: new AudioContext(), at: 0, sources: [] };
     void audio.current.ctx.resume();
     audio.current.at = 0;
     playing.current = id;
     pending.current = parts;
+    listener = onHeard;
+
+    const key = parts.join(" ");
+    const saved = heard.get(key);
+    if (saved) {
+      saved.forEach((c) => schedule(id, c.audio, c.rate));
+      const last = audio.current.sources[audio.current.sources.length - 1];
+      if (last)
+        last.onended = () => {
+          if (playing.current === id) stopAll();
+        };
+      return;
+    }
+    collected.current = { key, chunks: [] };
     setLoading(id);
-    worker.current.postMessage({ type: "speak", id, lines: parts });
+    getEngine().postMessage({ type: "speak", id, lines: parts });
   }
 
   return (
