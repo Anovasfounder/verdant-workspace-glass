@@ -1,7 +1,7 @@
 import "server-only";
-import { headers } from "next/headers";
 import { verifiedUser } from "@/lib/auth-server";
-import { hitAll } from "@/lib/rate-limit";
+import { limitAll } from "@/server/rate-limit-shared";
+import { clientIp, fromOwnSite } from "@/server/request-guard";
 import { planEnded } from "@/server/plan-access";
 import { leeConfigured } from "@/server/lee";
 
@@ -18,13 +18,14 @@ export const writerJson = (status: number, body: object) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 export async function writerGate(valid: boolean): Promise<Response | null> {
+  if (!(await fromOwnSite())) return writerJson(403, { error: "forbidden" });
   if (!leeConfigured()) return writerJson(503, { error: "not_configured" });
   const user = await verifiedUser().catch(() => null);
   if (!user) return writerJson(401, { error: "unauthorized" });
   if (await planEnded(user.id)) return writerJson(403, { error: "plan_ended" });
   if (!valid) return writerJson(400, { error: "bad_request" });
-  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const ok = hitAll([
+  const ip = await clientIp();
+  const ok = await limitAll([
     { key: `lee:user:${user.id}:min`, rule: { limit: 10, windowMs: MIN } },
     { key: `lee:user:${user.id}:day`, rule: { limit: 150, windowMs: DAY } },
     { key: `lee:ip:${ip}`, rule: { limit: 30, windowMs: MIN } },

@@ -1,7 +1,8 @@
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { dbConfigured } from "@/db/client";
 import { verifiedUser } from "@/lib/auth-server";
-import { hitAll } from "@/lib/rate-limit";
+import { limitAll } from "@/server/rate-limit-shared";
+import { clientIp, fromOwnSite } from "@/server/request-guard";
 import { DEVICE_COOKIE, deviceState } from "@/server/client-access";
 import { planEnded } from "@/server/plan-access";
 import { askLee, isQuotaError, leeConfigured, leeRequest } from "@/server/lee";
@@ -30,6 +31,7 @@ const json = (status: number, body: object) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 export async function POST(request: Request) {
+  if (!(await fromOwnSite())) return json(403, { error: "forbidden" });
   if (!leeConfigured()) return json(503, { error: "not_configured" });
   const who = await caller();
   if (!who) return json(401, { error: "unauthorized" });
@@ -38,10 +40,8 @@ export async function POST(request: Request) {
   const parsed = leeRequest.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return json(400, { error: "bad_request" });
 
-  const ip =
-    (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "unknown";
-  const ok = hitAll([
+  const ip = await clientIp();
+  const ok = await limitAll([
     { key: `lee:${who}:min`, rule: { limit: 10, windowMs: MIN } },
     { key: `lee:${who}:day`, rule: { limit: 150, windowMs: DAY } },
     { key: `lee:ip:${ip}`, rule: { limit: 30, windowMs: MIN } },
