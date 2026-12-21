@@ -92,3 +92,12 @@ describe("documents keep what the tool wrote", () => {
     expect("intro" in next || "billTo" in next || "sections" in next).toBe(false);
   });
 });
+
+test("invoice generator never rebills a project when no milestone is due", () => {
+  for (const status of ["paid", "upcoming"] as const) {
+    const scheduled = { ...project, milestones: project.milestones.map((m) => ({ ...m, status })) };
+    expect(invoiceLines(scheduled)).toEqual([]);
+    expect(seedDraft(tool("invoice"), { party, project: scheduled, lead: null, studio: "Studio" }).lines).toEqual([]);
+  }
+  expect(invoiceLines({ ...project, milestones: [] })).toEqual(projectLines(project));
+});

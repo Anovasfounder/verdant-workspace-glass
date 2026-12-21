@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { Check, Download, Eye, Paperclip, PenLine, Sparkles, Wallet } from "lucide-react";
 import { useRevisionRequest } from "@/lib/portal-revision";
-import { usePortalLive } from "./useMessages";
 import { Hero, SecLabel, rise } from "./HomeSections";
 import { useSheet } from "./Sheet";
 import { GhostBtn, InkBtn, Label, areaCls } from "./Forms";
@@ -153,25 +152,20 @@ export function CurrentProject({ p, steps }: { p: ClientProjectSummary; steps: M
 }
 
 export function AmountDue({ amount, invoice, due, paid }: { amount: number; invoice: string; due: string; paid: number }) {
-  const [state, setState] = useState<"due" | "paying" | "paid">("due");
-  const [cele, setCele] = useState<Celebration | null>(null);
   const { client, clientPayments: { plan } } = useWorkspaceData();
   const total = amount + paid;
   const days = due ? daysUntil(due, client.today) : null;
-  // A real portal: the button opens the invoice to pay (the studio's UPI / bank details and
-  // "I've paid"), or Payments when no invoice is waiting. /demo keeps the sample payment.
-  const live = !!usePortalLive();
   const { open } = useSheet();
   const trail = usePipeline();
-  const toPay = docsForClient(trail, client.user.company).find((d) => clientAction(d) === "pay");
+  const toPay = docsForClient(trail, client.user.company).find((d) => clientAction(d) === "pay" && d.number === invoice);
   const studio = client.user.freelancer || "your studio";
   return (
     <motion.section {...rise(5)} className="nest-card glass glass-thin tint-lime h-full">
       <div className="flex items-center gap-[clamp(14px,1vw+4px,22px)] p-pad">
-        {state === "paid" ? <span className="bg-success grid h-[70px] w-16 shrink-0 place-items-center rounded-[18px] text-primary-foreground"><Check className="h-7 w-7" strokeWidth={3} /></span> : days !== null ? <CountTile days={Math.max(0, days)} size={64} /> : <span className="metal grid h-[70px] w-16 shrink-0 place-items-center rounded-[18px]"><Wallet className="h-6 w-6" /></span>}
+        {days !== null ? <CountTile days={Math.max(0, days)} size={64} /> : <span className="metal grid h-[70px] w-16 shrink-0 place-items-center rounded-[18px]"><Wallet className="h-6 w-6" /></span>}
         <div className="min-w-0">
           <p className="t-xs font-medium uppercase tracking-[0.1em] text-muted-foreground">Amount due</p>
-          <p className="display-num mt-1 text-[clamp(30px,1.6vw+10px,54px)] leading-none"><span className="align-top text-[0.45em] text-foreground/50">₹</span>{state === "paid" ? "0" : <CountUp to={amount} />}</p>
+          <p className="display-num mt-1 text-[clamp(30px,1.6vw+10px,54px)] leading-none"><span className="align-top text-[0.45em] text-foreground/50">₹</span><CountUp to={amount} /></p>
           <p className="t-sm mt-1.5 truncate text-muted-foreground">{invoice}{due ? ` · due ${due}` : ""}{days !== null && days < 0 ? " · overdue" : ""}</p>
         </div>
       </div>
@@ -179,20 +173,20 @@ export function AmountDue({ amount, invoice, due, paid }: { amount: number; invo
       <NestSlot className="flex flex-col justify-between gap-5">
         <div>
           <div className="flex items-baseline justify-between gap-3">
-            <p className="type-headline text-sheen">₹{inr(state === "paid" ? total : paid)} paid</p>
+            <p className="type-headline text-sheen">₹{inr(paid)} paid</p>
             <p className="type-footnote text-muted-foreground">of ₹{inr(total)}</p>
           </div>
           {/* One segment per instalment of the plan, sized by its share. */}
           <div className="mt-3 flex gap-1">
             {plan.map((it, k) => {
-              const done = it.status === "paid" || state === "paid";
+              const done = it.status === "paid";
               return <motion.span key={it.id} initial={{ opacity: 0, scaleX: 0.4 }} animate={{ opacity: 1, scaleX: 1 }} transition={{ delay: 0.2 + k * 0.08, duration: 0.5, ease }}
                 className={`h-2 origin-left rounded-full ${done ? "bg-progress" : "bg-foreground/[0.08]"}`} style={{ flexGrow: it.share }} />;
             })}
           </div>
           <ul className="mt-4 flex flex-col gap-2.5">
             {plan.map((it) => {
-              const done = it.status === "paid" || state === "paid";
+              const done = it.status === "paid";
               return (
                 <li key={it.id} className="type-footnote flex items-center gap-2.5">
                   <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${done ? "bg-success text-primary-foreground" : "ring-1 ring-inset ring-foreground/20"}`}>{done && <Check className="h-3 w-3" strokeWidth={3.2} />}</span>
@@ -204,18 +198,10 @@ export function AmountDue({ amount, invoice, due, paid }: { amount: number; invo
             })}
           </ul>
         </div>
-        {live ? (
-          <motion.button whileTap={{ scale: 0.97 }} onClick={() => (toPay ? docOpener.open(toPay.id) : open("payments"))}
+        <motion.button whileTap={{ scale: 0.97 }} onClick={() => (toPay ? docOpener.open(toPay.id) : open("payments"))}
             className="t-sm flex h-[clamp(48px,1vw+36px,58px)] items-center justify-center gap-2 rounded-full bg-ink font-semibold text-ink-foreground">
             {toPay ? `Pay ${toPay.number}` : `How to pay ${studio}`}
           </motion.button>
-        ) : <motion.button whileTap={{ scale: 0.97 }} disabled={state !== "due"} onClick={() => { setState("paying"); setTimeout(() => { setState("paid"); setCele({ kind: "paid", title: `All paid up · ₹${inr(total)}`, body: client.project ? `Thank you, ${client.user.name}. Launch is locked in for ${client.project.due}.` : `Thank you, ${client.user.name}.` }); }, 1100); }}
-          className="bg-success t-sm flex h-[clamp(48px,1vw+36px,58px)] items-center justify-center gap-2 rounded-full font-semibold text-primary-foreground">
-          {state === "due" && <>Pay ₹{inr(amount)}</>}
-          {state === "paying" && <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />}
-          {state === "paid" && <><Check className="h-4 w-4" strokeWidth={3} /> Paid · Receipt sent</>}
-        </motion.button>}
-        <Celebrate c={cele} onDone={() => setCele(null)} />
       </NestSlot>
     </motion.section>
   );

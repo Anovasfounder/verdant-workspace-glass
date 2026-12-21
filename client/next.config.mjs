@@ -1,4 +1,4 @@
-const sheetRoutes = ["leads", "chats", "clients", "money", "tools", "client/documents", "client/payments"];
+const sheetRoutes = ["projects", "leads", "chats", "marketing", "clients", "documents", "money", "tools", "team", "settings", "profile", "client/projects", "client/documents", "client/payments", "client/messages", "client/meetings"];
 
 export default {
   async redirects() {

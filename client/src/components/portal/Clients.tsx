@@ -127,7 +127,7 @@ export function ClientsPage({ top }: { top: ReactNode }) {
       {!shown.length && <p className="mt-6 text-center text-[13px] text-muted-foreground">No clients match. Try another filter.</p>}
       <AnimatePresence>
         {current && open && <ClientPage key="p" c={current} tab={open.tab} setTab={(tab) => setOpen({ id: current.id, tab })} onClose={() => setOpen(null)} onSend={send} />}
-        {adding && <ClientForm key="a" onClose={() => setAdding(false)} onAdd={async (c) => { setAdding(false); if (await addClient(c)) { setToast(`${c.company} added`); setOpen({ id: c.id, tab: "overview" }); } }} />}
+        {adding && <ClientForm key="a" onClose={() => setAdding(false)} onAdd={async (c) => { if (await addClient(c)) { setAdding(false); setToast(`${c.company} added`); setOpen({ id: c.id, tab: "overview" }); } }} />}
       </AnimatePresence>
       <Toast msg={toast} onDone={() => setToast(null)} />
     </>

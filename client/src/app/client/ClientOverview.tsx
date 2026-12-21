@@ -82,22 +82,24 @@ const ClientWelcome = lazy(() => import("@/components/portal/WelcomeKit").then((
 
 /** Opens the welcome kit by itself on a client's first visit; later from the hero pill or profile menu. */
 function WelcomeMount() {
+  const sheet = useSearchParams().get("sheet");
   const s = useSession();
   const showing = kitUi.use();
   const id = s?.kind === "client" ? s.clientId ?? "" : "";
   useEffect(() => {
-    if (s?.kind !== "client" || !id) return;
+    if (sheet || s?.kind !== "client" || !id) return;
     const t = setTimeout(() => { if (!welcomeOf(welcomeStore.get(), id).opened) kitUi.open(); }, 900);
     return () => clearTimeout(t);
-  }, [s?.kind, id]);
+  }, [s?.kind, id, sheet]);
   return <AnimatePresence>{showing && <Suspense key="kit" fallback={null}><ClientWelcome clientId={id} /></Suspense>}</AnimatePresence>;
 }
 
 /** The portal tour waits for the welcome kit: a client's first visit opens the kit, and the tour asks after it. */
 function ClientTour() {
+  const sheet = useSearchParams().get("sheet");
   const s = useSession();
   const showing = kitUi.use();
   const isClient = s?.kind === "client" && !!s.clientId;
   const kitSeen = useWelcome(isClient ? s.clientId ?? "" : "").opened;
-  return <Tour page="client" blocked={showing || (isClient && !kitSeen)} />;
+  return <Tour page="client" blocked={!!sheet || showing || (isClient && !kitSeen)} />;
 }

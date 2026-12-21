@@ -50,3 +50,8 @@ export async function revokeDeviceAction(deviceId: unknown) {
 export async function pendingRequestsAction() {
   return run((u) => access.pendingRequests(u));
 }
+
+export async function documentLinkAction(docId: unknown, clientId: unknown) {
+  if (!valid(docId) || !valid(clientId)) return bad;
+  return run((u) => access.documentLink(u, docId, clientId));
+}

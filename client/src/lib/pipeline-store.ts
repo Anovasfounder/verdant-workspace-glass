@@ -4,11 +4,11 @@
 import { useSyncExternalStore } from "react";
 import {
   afterClientSigned, claimPaid, confirmClaim, declineDoc, dismissClaim, duplicateDoc, shareDoc, editDoc, emptyPipeline, markSigned, nudgeDoc, payDoc, proposalFromLead, requestChanges, sendDoc, signDoc, updateLead, viewDoc, voidDoc, createDoc,
-  type DocDraft, type NextAction, type PDoc, type PayVia, type Pipeline,
+  totals, type DocDraft, type NextAction, type PDoc, type PayVia, type Pipeline,
 } from "@/data/pipeline";
 import type { Lead } from "@/data/leads";
 import { persisted, usesServerData } from "./store";
-import { clientsStore, storeKeys } from "./session";
+import { clientsStore, methodsStore, storeKeys } from "./session";
 
 export const pipelineStore = persisted<Pipeline>(storeKeys.pipeline, emptyPipeline, { shared: true });
 export const usePipeline = () => pipelineStore.use();
@@ -20,6 +20,37 @@ let clock = new Date().toISOString();
 const clockSubs = new Set<() => void>();
 if (typeof window !== "undefined") setInterval(() => { clock = new Date().toISOString(); clockSubs.forEach((f) => f()); }, 60_000);
 export const useNow = () => useSyncExternalStore((f) => { clockSubs.add(f); return () => clockSubs.delete(f); }, () => clock, () => clock);
+
+function deliveryProblem(d: PDoc) {
+  if (d.kind === "invoice" && totals(d).total <= 0) return "Add a positive invoice amount first";
+  if (!usesServerData()) return "";
+  if (!d.clientId) return "Choose a portal recipient first";
+  const client = clientsStore.get().find((c) => c.id === d.clientId);
+  const permission = d.kind === "invoice" || d.kind === "receipt" ? "payments" : "documents";
+  if (!client?.portal?.enabled || !client.portal.permissions.includes(permission))
+    return `Enable ${permission} in Clients → Portal for ${d.client}`;
+  return "";
+}
+
+/** Check the entire pack first and save its documents in one revision-checked batch. */
+export function publishDocuments(ids: string[]) {
+  const p = pipelineStore.get();
+  for (const id of ids) {
+    const d = p.docs.find((x) => x.id === id);
+    if (!d || (d.stage !== "draft" && d.stage !== "changes")) return;
+    if (d.kind === "invoice" && !methodsStore.get().some((m) => m.kind !== "card" && (!d.payTo?.length || d.payTo.includes(m.id)))) {
+      docOpener.open(id);
+      toast.show("Choose how the client can pay first");
+      return;
+    }
+    const problem = deliveryProblem(d);
+    if (problem) { docOpener.open(id); toast.show(problem); return; }
+  }
+  if (!ids.length) return;
+  const at = now();
+  apply((trail) => ids.reduce((next, id) => sendDoc(next, id, at), trail));
+  toast.show(usesServerData() ? "Saving to the client portal…" : "Published in the demo");
+}
 
 export const pipe = {
   deleteLead: (id:string) => apply(p=>({...p,leads:p.leads.filter(l=>l.id!==id)})),
@@ -36,32 +67,15 @@ export const pipe = {
     return made!;
   },
   edit: (id: string, patch: Parameters<typeof editDoc>[2]) => apply((p) => editDoc(p, id, patch)),
-  send: (id: string, channel?: string) => apply((p) => sendDoc(p, id, now(), channel)),
   view: (id: string) => apply((p) => viewDoc(p, id, now())),
-  /**
-   * Reminds clients inside their portals. A document that isn't in a portal yet is shared with the
-   * matching client first. Returns what to tell the person.
-   */
   remind(ids: string[], note?: string): string {
-    const clients = clientsStore.get();
-    const sent: PDoc[] = [];
-    let missed = "";
-    for (const id of ids) {
-      const d = pipelineStore.get().docs.find((x) => x.id === id);
-      if (!d || (d.stage !== "sent" && d.stage !== "viewed") || d.claim) continue;
-      if (!d.clientId) {
-        const match = clients.find((c) => c.company.trim().toLowerCase() === d.client.trim().toLowerCase());
-        if (match) apply((p) => shareDoc(p, id, match.id, now()));
-        // Without a client record there is no portal to reach (/demo shares one trail, so it still shows).
-        else if (usesServerData()) { missed = d.client; continue; }
-      }
-      apply((p) => nudgeDoc(p, id, now(), note));
-      sent.push(d);
-    }
-    if (missed && !sent.length) return `Add ${missed} in Clients first, so they have a portal to remind them in`;
-    if (!sent.length) return "Nothing to remind them about";
-    const where = sent.length === 1 ? `Reminder is now in the portal for ${sent[0]!.client}` : `${sent.length} reminders are now in your clients' portals`;
-    return missed ? `${where}. ${missed} has no portal yet` : where;
+    const docs = pipelineStore.get().docs.filter((d) => ids.includes(d.id) && (d.stage === "sent" || d.stage === "viewed") && !d.claim);
+    const ready = docs.filter((d) => !deliveryProblem(d));
+    if (!ready.length) return docs.length ? deliveryProblem(docs[0]!) : "Nothing to remind them about";
+    const at = now();
+    apply((p) => ready.reduce((next, d) => nudgeDoc(next, d.id, at, note), p));
+    const skipped = docs.length - ready.length;
+    return `${ready.length} portal reminder${ready.length === 1 ? "" : "s"}${skipped ? ` · ${skipped} skipped, check portal access` : ""}`;
   },
   sign: (id: string, name: string) => apply((p) => signDoc(p, id, name, now())),
   markSigned: (id: string) => apply((p) => markSigned(p, id, now())),
@@ -91,10 +105,10 @@ export const docOpener = {
 };
 
 /* ---------- a toast any screen (or the notch) can raise ---------- */
-let toastMsg: { text: string; undo?: () => void; key: number } | null = null;
+let toastMsg: { amount?: number; text: string; undo?: () => void; key: number } | null = null;
 const toastSubs = new Set<() => void>();
 export const toast = {
-  show(text: string, undo?: () => void) { toastMsg = { text, key: Date.now(), ...(undo ? { undo } : {}) }; toastSubs.forEach((f) => f()); },
+  show(text: string, undo?: () => void, amount?: number) { toastMsg = { text, ...(amount !== undefined && { amount }), key: Date.now(), ...(undo ? { undo } : {}) }; toastSubs.forEach((f) => f()); },
   clear() { toastMsg = null; toastSubs.forEach((f) => f()); },
   use: () => useSyncExternalStore((f) => { toastSubs.add(f); return () => toastSubs.delete(f); }, () => toastMsg, () => null),
 };
@@ -105,8 +119,8 @@ export function runAction(a: NextAction, go: (sheet: string) => void) {
   const undo = () => pipelineStore.set(before);
   const r = a.run;
   switch (r.type) {
-    case "send": pipe.send(r.id); toast.show("Sent. Lee will tell you when it's opened", undo); return;
-    case "sendPack": r.ids.forEach((id) => pipe.send(id)); toast.show(`Onboarding pack sent (${r.ids.length} documents)`, undo); return;
+    case "send": go("documents"); docOpener.open(r.id); return;
+    case "sendPack": publishDocuments(r.ids); return;
     case "nudge": toast.show(pipe.remind([r.id]), undo); return;
     case "nudgeAll": toast.show(pipe.remind(r.ids), undo); return;
     case "open": go("documents"); docOpener.open(r.id); return;

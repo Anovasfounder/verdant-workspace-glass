@@ -46,7 +46,7 @@ const stageDone = (details: ProjectStageDetails) => details.status === "complete
 
 /**
  * Folds the studio's live documents into the portal: what's waiting on the client, the invoice
- * that's due (when there's no payment plan saying so) and what Lee can answer about.
+ * they can pay and what Lee can answer about.
  */
 export function withDocs(w: WorkspaceData, docs: PDoc[]): WorkspaceData {
   const open = docs.filter((d) => d.stage !== "draft" && d.stage !== "void");
@@ -57,7 +57,9 @@ export function withDocs(w: WorkspaceData, docs: PDoc[]): WorkspaceData {
     client: {
       ...w.client,
       actions: waitingOnClient(open, w.client.user.freelancer),
-      amountDue: w.client.amountDue ?? (invoice ? { amount: totalOf(invoice), invoice: invoice.number, due: invoice.due ? shortDate(invoice.due) : "", paid } : null),
+      amountDue: invoice
+        ? { amount: totalOf(invoice), invoice: invoice.number, due: invoice.due ? shortDate(invoice.due) : "", paid }
+        : open.some((d) => d.kind === "invoice") ? null : w.client.amountDue,
     },
     clientDocs: open.map((d) => ({
       id: d.id, name: d.title,

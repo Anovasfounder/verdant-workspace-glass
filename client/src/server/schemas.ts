@@ -53,6 +53,7 @@ const link = z.strictObject({ label: str(80), url: required(600).refine((u) => !
 export const newClientInput = z.strictObject({ id, name: required(120), company: required(160), email, phone: str(40), type: str(40) });
 
 export const projectCreate = z.strictObject({
+  portalShared: z.boolean().optional(),
   id,
   clientId: id,
   name: required(120),

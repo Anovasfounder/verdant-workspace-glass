@@ -9,13 +9,13 @@ import type { MethodKind, PayMethod, Withdrawal } from "@/data/money";
 import { useWorkspaceData } from "@/data/workspace";
 import { methodsStore, useSession } from "@/lib/session";
 import { isOverdue, overdueDays, paginate, payVia as payViaList, shortDate, totalOf, type PayVia } from "@/data/pipeline";
-import { docOpener, pipe, pipelineStore, toast, useNow, usePipeline } from "@/lib/pipeline-store";
+import { docOpener, pipe, toast, useNow, usePipeline } from "@/lib/pipeline-store";
 import { downloadCsv } from "@/lib/download";
 import { intent } from "./Forms";
 import { useSheet } from "./Sheet";
 import { reveal, tabSwap } from "./reveal";
 import { avatarEngine } from "@/components/avatar/engine";
-import { useInvoiceMethods } from "./FreelancerDocuments";
+import { useInvoiceMethods } from "./PayOptions";
 import { DeleteButton } from "./DeleteButton";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -131,13 +131,8 @@ function AddMethodSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (m: Pa
 }
 
 function Methods() {
-  // /demo keeps its sample wallet on screen; a real account saves its methods with the workspace.
-  const sample = useWorkspaceData().money.methods;
-  const [demoList, setDemoList] = useState(sample);
-  const stored = methodsStore.use();
-  const demo = sample.length > 0;
-  const list = demo ? demoList : stored;
-  const setList = (fn: (l: PayMethod[]) => PayMethod[]) => (demo ? setDemoList(fn) : methodsStore.set(fn));
+  const list = methodsStore.use();
+  const setList = methodsStore.set;
   const [adding, setAdding] = useState(false);
   const p = usePipeline();
   const openUsing = (id: string) => p.docs.filter((d) => d.kind === "invoice" && (d.stage === "sent" || d.stage === "viewed" || d.stage === "draft") && d.payTo?.includes(id)).length;
@@ -159,9 +154,7 @@ function Methods() {
 /* ---------- Hero panels ---------- */
 /** Revenue from invoices paid (the paper trail), by month for the last 6 months. */
 function useRevenue() {
-  const sample = useWorkspaceData().money.revenue;
   const p = usePipeline();
-  if (sample.series.length) return { ...sample, range: "Jun – Nov", label: "Total revenue · 2026" };
   const now = new Date();
   const keys = Array.from({ length: 6 }, (_, i) => { const d = new Date(now.getFullYear(), now.getMonth() - 5 + i, 1); return { key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, label: d.toLocaleString("en-IN", { month: "short" }) }; });
   const byMonth = (k: string) => p.payments.filter((x) => x.at.slice(0, 7) === k).reduce((a, x) => a + x.amount, 0);
@@ -217,13 +210,13 @@ function FundsHero({ available, onWithdraw }: { available: number; onWithdraw: (
 
 function WithdrawSheet({ max, onClose, onDone }: { max: number; onClose: () => void; onDone: (w: Withdrawal) => void }) {
   const [amt, setAmt] = useState(String(Math.min(25000, max)));
-  const seedMethods = useWorkspaceData().money.methods;
+  const seedMethods = methodsStore.use();
   const [to, setTo] = useState(seedMethods.find((m) => m.kind === "bank")?.id ?? "");
   const [stage, setStage] = useState<"form" | "sending" | "done">("form");
   const n = Number(amt) || 0;
   const target = seedMethods.find((m) => m.id === to);
   const go = () => { setStage("sending"); setTimeout(() => { setStage("done"); avatarEngine.pulse("celebrate", 3400); onDone({ id: `w${Date.now()}`, amount: n, to: target ? `${target.label} ${target.detail.slice(0, 9)}` : "Bank", date: "Today", status: "processing" }); }, 1100); };
-  const ok = n > 0 && n <= max && stage === "form";
+  const ok = n > 0 && n <= max && !!target && stage === "form";
   const dests = seedMethods.filter((m) => m.kind === "bank" || m.kind === "upi");
   return (
     <Modal label="Request withdrawal" title="Request withdrawal" sub={`Available ₹${inr(max)}`} icon={<ArrowDownToLine />} onClose={onClose}
@@ -233,8 +226,8 @@ function WithdrawSheet({ max, onClose, onDone }: { max: number; onClose: () => v
       {stage === "done" ? (
         <div className="py-6 text-center">
           <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 300, damping: 16 }} className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-success"><Check className="h-8 w-8 text-primary-foreground" strokeWidth={3} /></motion.div>
-          <h3 className="type-title-2 mt-4">₹{inr(n)} is on its way</h3>
-          <p className="type-subhead mt-1.5 text-muted-foreground">Usually reaches {target?.label ?? "your bank"} within a few hours.</p>
+          <h3 className="type-title-2 mt-4">Demo withdrawal recorded</h3>
+          <p className="type-subhead mt-1.5 text-muted-foreground">No money was transferred.</p>
         </div>
       ) : (
         <div className="space-y-6">
@@ -313,7 +306,11 @@ function PendingRequests() {
     set.add("cash");
     return payViaList.map((v) => v.id).filter((v) => set.has(v));
   };
-  const record = (id: string, via: PayVia) => { const before = pipelineStore.get(); pipe.pay(id, via, "you"); setPaying(null); toast.show("Payment recorded · receipt sent", () => pipelineStore.set(before)); };
+  const record = (invoice: (typeof list)[number], via: PayVia) => {
+    pipe.pay(invoice.id, via, "you");
+    setPaying(null);
+    toast.show("Payment recorded · receipt issued", undefined, totalOf(invoice));
+  };
   return (
     <Card i={3}>
       <Head title="Waiting from clients" sub={`₹${inr(total)} across ${list.length} invoice${list.length === 1 ? "" : "s"}`}
@@ -322,8 +319,10 @@ function PendingRequests() {
         {list.map((d, i) => (
           <Row key={d.id} i={i} name={d.client} amount={`₹${inr(totalOf(d))}`} onOpen={() => docOpener.open(d.id)}
             sub={<><span>{d.number}{d.due ? ` · due ${shortDate(d.due)}` : ""}{payNames(d, methods)}</span>{statusChip(isOverdue(d, now) ? "overdue" : d.stage === "viewed" ? "seen" : "pending")}</>}
-            right={paying === d.id ? (
-              <div className="flex flex-wrap justify-end gap-1">{waysFor(d).map((v) => <button key={v} type="button" onClick={() => record(d.id, v)} className="capsule h-7 px-2.5 text-[11px] font-medium">{payViaList.find((x) => x.id === v)?.label ?? v}</button>)}</div>
+            right={d.claim ? (
+              <button type="button" onClick={() => docOpener.open(d.id)} className="capsule h-8 px-3 text-xs font-medium">Review payment</button>
+            ) : paying === d.id ? (
+              <div className="flex flex-wrap justify-end gap-1">{waysFor(d).map((v) => <button key={v} type="button" onClick={() => record(d, v)} className="capsule h-7 px-2.5 text-[11px] font-medium">{payViaList.find((x) => x.id === v)?.label ?? v}</button>)}</div>
             ) : (
               <div className="flex gap-1">
                 <button type="button" onClick={() => toast.show(pipe.remind([d.id]))} className="capsule inline-flex h-7 items-center gap-1 px-2.5 text-[11px] font-medium"><Bell className="h-3 w-3" />Remind</button>
@@ -355,7 +354,9 @@ function PaymentHistory() {
   const { items: payments, page: at, pages } = paginate(all, page, 8);
   return (
     <Card i={4}>
-      <Head title="Payment history" sub="Paid by clients through your checkout" />
+      <Head title="Payment history" sub="Confirmed payments from clients"
+        right={<button type="button" className="capsule h-8 px-3 text-xs font-medium" disabled={!all.length} onClick={() => downloadStatement(all)}>Download CSV</button>} />
+      {!all.length && <p className="py-5 text-sm text-muted-foreground">Confirmed payments and receipts will appear here.</p>}
       <ul className="-mx-2">{payments.map((p, i) => <Row key={p.id} i={i} name={p.client} {...(p.docId ? { onOpen: () => docOpener.open(p.docId!) } : {})} amount={<span className="text-primary">+₹{inr(p.amount)}</span>} sub={<><span>{p.invoice} · {p.date}</span><Tag kind={p.via} /></>} right={<span className="text-[10.5px] text-muted-foreground">fee ₹{inr(p.fee)}</span>} />)}</ul>
       <Pager page={at} pages={pages} onChange={setPage} className="mt-3" />
     </Card>
@@ -403,7 +404,7 @@ export function MoneyPage({ top }: { top: ReactNode }) {
   const money = useWorkspaceData().money;
   const { funds, revenue } = money;
   // Open on the invoice view until online payments have something to show.
-  const [mode, setMode] = useState<Mode>(funds.series.length ? "auto" : "manual");
+  const [mode, setMode] = useState<Mode>("manual");
   const [available, setAvailable] = useState(funds.available);
   const [wds, setWds] = useState(money.withdrawals);
   const [withdrawing, setWithdrawing] = useState(false);
@@ -411,7 +412,7 @@ export function MoneyPage({ top }: { top: ReactNode }) {
     <div>
       {top}
       <SectionHead eyebrow="Earnings" title="Money"
-        sub={<motion.span key={mode} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="inline-flex items-start gap-2"><Sparkles className="mt-[0.25em] h-[1em] w-[1em] shrink-0 text-primary" />{mode === "manual" ? "Clients pay you directly to the UPI, bank, QR or card on your invoices." : "Coming soon: clients pay online through your own Razorpay account, straight to your bank. Quicklee never holds your money."}</motion.span>}
+        sub={<motion.span key={mode} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="inline-flex items-start gap-2"><Sparkles className="mt-[0.25em] h-[1em] w-[1em] shrink-0 text-primary" />{mode === "manual" ? "Clients pay you directly using UPI, bank transfer or QR on your invoices." : "Coming soon: clients pay online through your own Razorpay account, straight to your bank. Quicklee never holds your money."}</motion.span>}
         right={
           <div data-tour="money-mode"><Segmented id="money-mode" value={mode} onChange={setMode}
             items={([["manual", "Manual", Hand], ["auto", "Automatic", Zap]] as const).map(([id, label, Icon]) => ({ id, label: <><Icon className="h-3.5 w-3.5" />{label}</> }))} /></div>} />
@@ -424,6 +425,7 @@ export function MoneyPage({ top }: { top: ReactNode }) {
               <SourceStack />
               <div className="lg:col-span-2"><PendingRequests /></div>
               <SentHistory />
+              <div className="lg:col-span-3"><PaymentHistory /></div>
             </>) : !funds.series.length ? (
               <Card i={1} className="lg:col-span-3">
                 <span className="metal grid h-11 w-11 place-items-center rounded-[14px]"><Zap className="h-5 w-5" /></span>

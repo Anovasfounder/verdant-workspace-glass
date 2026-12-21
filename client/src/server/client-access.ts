@@ -159,3 +159,23 @@ export async function linkLogo(token: string): Promise<string | null> {
   const r = await db().execute(sql`select app.link_logo(${await sha256(token)}) as logo`).catch(() => null);
   return ((r?.rows[0] as { logo: string | null } | undefined)?.logo) ?? null;
 }
+
+/** Resolve a saved document to its recipient's current link, under both records and link permissions. */
+export async function documentLink(userId: string, docId: string, clientId: string) {
+  const [result] = await asUser(userId, (d) => [
+    d.execute(sql`
+      select l.token
+      from app.read_records() r
+      join public.clients c on c.workspace_id = r.workspace_id and c.id = r.recipient
+      join public.client_links l on l.workspace_id = c.workspace_id and l.client_id = c.id
+      where r.bucket = 'docs' and r.id = ${docId} and r.recipient = ${clientId}
+        and r.payload->>'stage' not in ('draft', 'void')
+        and l.revoked_at is null and c.portal->>'enabled' = 'true'
+        and (c.portal->'permissions') ? (case when r.payload->>'kind' in ('invoice','receipt')
+          then 'payments' else 'documents' end)
+      order by l.created_at desc limit 1
+    `),
+  ]);
+  const token = result.rows[0]?.["token"];
+  return typeof token === "string" && TOKEN_RE.test(token) ? token : null;
+}

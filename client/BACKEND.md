@@ -10,7 +10,9 @@ Owners have access to all shared records. Team section defaults and overrides co
 
 For a portal document, choose the recipient explicitly during creation. Drafts and cancelled documents remain private. Approved devices need Documents for agreements, Payments for invoices and receipts, and Messages for chat. Portal signatures record the entered name and server time against an approved device session. The studio confirms payments manually.
 
-The dashboard loads permitted records on entry. Subsequent saves send only changed records. A batch with a stale revision fails atomically. If the save warning appears, preserve any unsaved text before reloading. Only chat refreshes live. Existing local records remain in the original browser. Demo routes retain local data.
+The dashboard loads permitted records on entry. Subsequent saves send only changed records. A batch with a stale revision fails atomically. If the save warning appears, preserve any unsaved text before reloading. The studio also refreshes documents, payment records, numbering counters, payment methods, leads and reviews. Approved devices refresh documents and permitted payment methods. Personal tasks from the dock and Lee share the member’s private profile. Editing a legacy browser task list for the first time saves it to that profile. Demo routes retain local data.
+
+Publishing a document makes it available in the selected client’s portal. Once the record saves, a studio member with link access can copy a link or open an email or WhatsApp draft. The sender reviews and sends the message in that app. Links require an active client link and the corresponding portal permission. Approval of a new browser preserves the document destination. Resetting the portal link invalidates previously shared URLs.
 
 ## Private chat uploads
 
@@ -31,6 +33,12 @@ Everyone who can see a project can list, upload and download its files and chang
 Removed files, and the files of a deleted project, go into a trash table. The server deletes them from storage right after the change. If a deletion fails, the object stays in the bucket without any database row pointing to it.
 
 The Storage meter in Settings → Subscription shows the workspace's project files and chat attachments (app.storage_used). The plan limit next to it is not enforced yet.
+
+## Local agency checks
+
+From `client`, run `bun run test:db:local` to apply the SQL migrations to an in-memory PostgreSQL database and exercise the security suite as `app_user`. The local adapter replaces the Neon HTTP transport for this test process only.
+
+With Chrome installed, start `bun run dev` and run `bun run test:agency http://127.0.0.1:3000` in another terminal. Use the actual loopback port if different. The suite uses fresh browser contexts and demo records. It covers all document generators, a payment report and receipt, statement export, proposal acceptance, a meeting, tasks, calculator, a quick payment request, lead conversion to a proposal and client and project creation. The invoice and proposal flows also run at mobile width.
 
 ## Verification
 

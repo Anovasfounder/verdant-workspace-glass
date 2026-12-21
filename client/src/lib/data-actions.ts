@@ -52,7 +52,7 @@ export const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 /* ---------------- projects ---------------- */
 
 /** `newClient` is set when the wizard added the client in the same flow. */
-export function createProject(p: ProjectFull, newClient: ClientProfile | null) {
+export function createProject(p: ProjectFull, newClient: ClientProfile | null, portalShared = true) {
   return commit(() => {
     if (newClient) clientsStore.set((l) => [newClient, ...l]);
     projectsStore.set((l) => [p, ...l]);
@@ -63,7 +63,7 @@ export function createProject(p: ProjectFull, newClient: ClientProfile | null) {
     startDate: p.startDate ?? null, dueDate: p.dueDate ?? "", brief: p.brief, deliverables: p.deliverables,
     requirements: p.requirements.map(({ id, text }) => ({ id, text })), links: p.links, tags: p.tags,
     commitments: p.commitments, quote: p.quote, milestones: p.milestones, paymentTerms: p.paymentTerms,
-    files: p.files, team: p.team, lead: p.lead, stages: stageNames(p),
+    portalShared, files: p.files, team: p.team, lead: p.lead, stages: stageNames(p),
   }, newClient && { id: newClient.id, name: newClient.name, company: newClient.company, email: newClient.email, phone: newClient.phone, type: p.type }),
   (saved) => { putProject(saved.project); putClient(saved.client); });
 }

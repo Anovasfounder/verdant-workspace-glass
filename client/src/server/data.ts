@@ -127,6 +127,11 @@ export async function createProject(userId: string, p: z.infer<typeof projectCre
     if (p.team.length) q.push(d.insert(projectMembers).values(p.team.map((m) => ({ workspaceId: mine, projectId: p.id, memberId: m }))));
     q.push(d.update(clients).set({ status: "active" }).where(and(eq(clients.workspaceId, mine), eq(clients.id, p.clientId))));
     q.push(d.insert(clientUpdates).values({ workspaceId: mine, id: uid(), clientId: p.clientId, text: `Project “${p.name}” started`, kind: "project" }));
+    // The project and its visibility commit together, including when the client was just created.
+    if (p.portalShared === false) {
+      const cmd = JSON.stringify({ op: "portal", project: p.id, shared: false });
+      q.push(d.execute(sql`select app.project_files(${cmd}::jsonb)`));
+    }
     q.push(oneProject(d, p.id));
     q.push(oneClient(d, p.clientId));
     return q as unknown as Batch;

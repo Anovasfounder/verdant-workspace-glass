@@ -10,8 +10,8 @@ import { reveal, tabSwap } from "./reveal";
 import { Paper, printDoc, stageLabel } from "./DocPaper";
 import { AiWriter } from "./AiWriter";
 import { docFacts, isWriterTool } from "@/data/doc-writer";
-import { PayOptions, useInvoiceMethods } from "./FreelancerDocuments";
-import { clientsStore, projectsStore, useSession } from "@/lib/session";
+import { PayOptions, useInvoiceMethods } from "./PayOptions";
+import { clientsStore, useSession } from "@/lib/session";
 import { docOpener, pipe, pipelineStore, toast, useNow, usePipeline } from "@/lib/pipeline-store";
 import { useSync } from "@/lib/records";
 import {
@@ -27,6 +27,8 @@ import type { ProjectFull } from "@/data/projects";
 import { inr } from "./useCountUp";
 import { DeleteButton } from "./DeleteButton";
 import { SearchBox } from "./SearchBox";
+import { useAccess, useMyProjects } from "./Workspace";
+import { TemplateGallery } from "./TemplateGallery";
 
 /* ---------- Tools (DESIGN_SYSTEM.md §7c) ----------
  * A plain list of documents. Picking one opens its editor in place: the form on the left, the
@@ -45,6 +47,7 @@ function ToolIcon({ t }: { t?: DocTool | undefined }) {
 }
 
 export function ToolsPage({ top }: { top: ReactNode }) {
+  const { can } = useAccess();
   const [group, setGroup] = useState<(typeof groups)[number]>("All");
   const [q, setQ] = useState("");
   const [active, setActive] = useState<DocTool | null>(null);
@@ -58,12 +61,13 @@ export function ToolsPage({ top }: { top: ReactNode }) {
 
   // What each tool can act on right now, from the paper trail.
   const openInvoices = p.docs.filter((d) => d.kind === "invoice" && openDoc(d));
-  const late = openInvoices.filter((d) => isOverdue(d, now)).length;
-  const waiting = p.docs.filter((d) => openDoc(d) && (d.kind === "invoice" || d.needsSignature)).length;
+  const late = openInvoices.filter((d) => !d.claim && isOverdue(d, now)).length;
+  const waiting = p.docs.filter((d) => openDoc(d) && !d.claim && (d.kind === "invoice" || d.needsSignature)).length;
   const note = (t: DocTool) => t.id === "receipt" ? (openInvoices.length ? `${openInvoices.length} open` : "")
     : t.id === "reminder" ? (late ? `${late} overdue` : waiting ? `${waiting} waiting` : "") : "";
   const recent = useMemo(() => [...p.docs].filter((d) => d.stage !== "void").sort((a, b) => b.created.localeCompare(a.created)).slice(0, 5), [p.docs]);
 
+  if (!can("documents")) return <>{top}<Empty>Ask the owner for Documents access to save and share work from Tools.</Empty></>;
   return (
     <>
       {top}
@@ -71,7 +75,9 @@ export function ToolsPage({ top }: { top: ReactNode }) {
       <AnimatePresence mode="wait" initial={false}>
         {active ? (
           <motion.div key={active.id} {...tabSwap}>
-            {active.flow === "receipt" ? <ReceiptTool tool={active} onBack={() => setActive(null)} onMakeInvoice={() => setActive(docTools.find((t) => t.id === "invoice")!)} />
+            {!can("money") && (active.id === "receipt" || active.id === "invoice") ? (
+              <><ToolHeader tool={active} onBack={() => setActive(null)} sub="Money access required" /><Empty>Ask the owner to enable Money to manage payments.</Empty></>
+            ) : active.flow === "receipt" ? <ReceiptTool tool={active} onBack={() => setActive(null)} onMakeInvoice={() => setActive(docTools.find((t) => t.id === "invoice")!)} />
               : active.flow === "reminder" ? <ReminderTool tool={active} onBack={() => setActive(null)} />
               : <Generator tool={active} onBack={() => setActive(null)} />}
           </motion.div>
@@ -201,7 +207,7 @@ function SectionsEditor({ value, onChange }: { value: PSection[]; onChange: (s: 
       {value.map((s, i) => (
         <div key={i} className="rounded-[14px] border border-foreground/10 p-3">
           <div className="flex items-center gap-1">
-            <input aria-label="Section heading" value={s.heading} onChange={(e) => set(i, { heading: e.target.value })} placeholder="Heading" className="type-callout min-w-0 flex-1 bg-transparent px-1 font-semibold outline-none" />
+            <input aria-label="Section heading" maxLength={200} value={s.heading} onChange={(e) => set(i, { heading: e.target.value })} placeholder="Heading" className="type-callout min-w-0 flex-1 bg-transparent px-1 font-semibold outline-none" />
             <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)} className={iconBtn}><ArrowUp className="h-4 w-4" /></button>
             <button type="button" aria-label="Move down" disabled={i === value.length - 1} onClick={() => move(i, 1)} className={iconBtn}><ArrowDown className="h-4 w-4" /></button>
             <DeleteButton immediate iconOnly aria-label="Remove section" onClick={() => onChange(value.filter((_, j) => j !== i))} />
@@ -210,7 +216,7 @@ function SectionsEditor({ value, onChange }: { value: PSection[]; onChange: (s: 
             onChange={(e) => set(i, { items: e.target.value.split("\n") })} className={`${areaCls} mt-2 resize-y`} />
         </div>
       ))}
-      <GhostBtn onClick={() => onChange([...value, { heading: "", items: [] }])}><Plus className="h-4 w-4" /> Add a section</GhostBtn>
+      <GhostBtn disabled={value.length >= 30} onClick={() => onChange([...value, { heading: "", items: [] }])}><Plus className="h-4 w-4" /> Add a section</GhostBtn>
     </div>
   );
 }
@@ -237,7 +243,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
   const studio = session?.workspace ?? "";
   const pipeline = usePipeline();
   const clients = clientsStore.use();
-  const projects = projectsStore.use();
+  const projects = useMyProjects();
   const methods = useInvoiceMethods();
   const leads = tool.fromLead ? pipeline.leads.filter((l) => l.stage !== "won" && l.stage !== "lost") : [];
 
@@ -268,16 +274,24 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
   const touch = () => setDirty(true);
   const patch = (x: Partial<ToolDraft>) => { touch(); setDraft((d) => ({ ...d, ...x })); };
 
-  // A new client or project refills the content from its records.
-  const seededFor = useRef(`${who}|${projectId}`);
-  useEffect(() => {
-    if (!theirProjects.some((x) => x.id === projectId)) { const next = pickProject(theirProjects, tool)?.id ?? ""; if (next !== projectId) { setProjectId(next); return; } }
-    const key = `${who}|${projectId}`;
-    if (seededFor.current === key) return;
-    seededFor.current = key;
-    setDraft(seed());
-    setPlan(defaultRetainer(project));
-  }, [who, projectId, theirProjects]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Changing context starts a separate draft. Save the old one before replacing its content.
+  const changeContext = (recipient: string, nextProject?: ProjectFull) => {
+    flush.current();
+    flush.current = () => {};
+    const c = clients.find((x) => recipient === `c:${x.id}`);
+    const l = leads.find((x) => recipient === `l:${x.id}`) ?? null;
+    const nextParty = c ? clientParty(c) : l ? { company: l.company === "—" ? l.name : l.company, contact: l.name, leadId: l.id } : null;
+    setWho(recipient);
+    setProjectId(nextProject?.id ?? "");
+    setPlan(defaultRetainer(nextProject ?? null));
+    setDraft(seedDraft(tool, { party: nextParty, project: nextProject ?? null, lead: l, studio }));
+    setDocId(null);
+    setSavedSig("");
+    setSavedAt(null);
+    setDirty(false);
+    setTried(false);
+    setPayTo(null);
+  };
 
   const setRetainer = (next: RetainerPlan) => {
     touch();
@@ -296,7 +310,10 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
   const needsSignature = tool.sign !== null && signedKind(tool.kind) && draft.sign;
   const terms = draft.terms.map((t) => t.trim()).filter(Boolean);
 
+  const sectionError = draft.sections.some((s) => s.items.length > 100 || s.items.some((x) => x.length > 2000));
   const problems = [
+    sectionError && "Use up to 100 items per section and 2,000 characters per item",
+    draft.terms.length > 500 && "Use up to 500 terms",
     !party && "Choose who it's for",
     tool.money && sum.sub <= 0 && "Add at least one priced line",
     tool.kind === "invoice" && !pickedPay.length && "Pick how they can pay",
@@ -337,7 +354,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
     let cur = docId ? pipelineStore.get().docs.find((d) => d.id === docId) : undefined;
     if (cur && cur.stage !== "draft" && cur.stage !== "changes") return cur; // already sent: leave it alone
     // A different portal recipient or lead can't be moved onto the same document: start a fresh draft.
-    if (cur && ((cur.clientId ?? "") !== (dd.clientId ?? "") && cur.clientId || (cur.leadId ?? "") !== (dd.leadId ?? ""))) { pipe.void(cur.id); cur = undefined; }
+    if (cur && (cur.clientId !== dd.clientId || cur.leadId !== dd.leadId)) cur = undefined;
     if (!cur) {
       const d = pipe.create(dd);
       setDocId(d.id); setSavedSig(sig); setSavedAt(new Date().toISOString());
@@ -353,7 +370,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
     return pipelineStore.get().docs.find((d) => d.id === cur!.id) ?? null;
   };
   const sig = JSON.stringify(toDraft());
-  const pending = dirty && !!party && editable && sig !== savedSig;
+  const pending = dirty && !!party && editable && !sectionError && draft.terms.length <= 500 && sig !== savedSig;
   // Autosave: a moment after you stop typing.
   useEffect(() => {
     if (!pending) return;
@@ -382,13 +399,15 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
     onBack();
   };
   const discard = () => {
+    flush.current = () => {};
     if (docId) pipe.void(docId);
     setDocId(null); setDirty(false); setSavedSig(""); setSavedAt(null);
     toast.show("Draft discarded");
+    onBack();
   };
 
   const status: { text: string; tone: "muted" | "ok" | "bad" | "busy" } =
-    tried && problems.length ? { text: problems[0]!, tone: "bad" }
+    (tried || sectionError || draft.terms.length > 500) && problems.length ? { text: problems[0]!, tone: "bad" }
     : !party ? { text: "Choose who it's for and it saves as you go", tone: "muted" }
     : !editable && saved ? { text: `${saved.number} was sent, so edits here aren't saved`, tone: "bad" }
     : sync.failed ? { text: "Couldn't save to the server. Reload to see the latest", tone: "bad" }
@@ -415,7 +434,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
       <Block n={++n} title="For" hint={client?.portal?.enabled ? `Goes to ${client.company}'s portal` : undefined}>
         {clients.length || leads.length ? (
           <Label label={tool.fromLead ? "Client or lead" : "Client"}>
-            <select value={who} onChange={(e) => { touch(); setWho(e.target.value); }} className={fieldCls}>
+            <select value={who} onChange={(e) => { const v = e.target.value; changeContext(v, pickProject(projects.filter((x) => !x.archived && v === `c:${x.clientId}`), tool)); }} className={fieldCls}>
               {clients.length > 0 && <optgroup label="Clients">{clients.map((c) => <option key={c.id} value={`c:${c.id}`}>{c.company || c.name} · {c.name}</option>)}</optgroup>}
               {leads.length > 0 && <optgroup label="Open leads">{leads.map((l) => <option key={l.id} value={`l:${l.id}`}>{l.company === "—" ? l.name : `${l.company} · ${l.name}`} · {l.need}</option>)}</optgroup>}
               <option value="new">Someone new…</option>
@@ -426,12 +445,12 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
           <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
             <Label label="Company"><input value={fresh.company} onChange={(e) => { touch(); setFresh({ ...fresh, company: e.target.value }); }} placeholder="Company or person" className={fieldCls} /></Label>
             <Label label="Contact" hint="Signs or pays"><input value={fresh.contact} onChange={(e) => { touch(); setFresh({ ...fresh, contact: e.target.value }); }} placeholder="Full name" className={fieldCls} /></Label>
-            <Label label="Email" hint="Optional" className="sm:col-span-2"><input type="email" value={fresh.email} onChange={(e) => { touch(); setFresh({ ...fresh, email: e.target.value }); }} placeholder="name@company.com" className={fieldCls} /></Label>
+            <Label label="Email" hint="Optional" className="sm:col-span-2"><input type="email" maxLength={320} value={fresh.email} onChange={(e) => { touch(); setFresh({ ...fresh, email: e.target.value }); }} placeholder="name@company.com" className={fieldCls} /></Label>
           </div>
         )}
         {client && (theirProjects.length ? (
           <Label label="Project" hint={project ? "Content filled from this project" : undefined}>
-            <select value={projectId} onChange={(e) => { touch(); setProjectId(e.target.value); }} className={fieldCls}>
+            <select value={projectId} onChange={(e) => { changeContext(who, theirProjects.find((x) => x.id === e.target.value)); }} className={fieldCls}>
               {theirProjects.map((x) => <option key={x.id} value={x.id}>{x.name} · {x.stage || x.status}{x.due ? ` · due ${x.due}` : ""}</option>)}
               <option value="">No project</option>
             </select>
@@ -448,7 +467,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
             onApply={patch} />
         )}
         <Label label="Title"><input value={draft.title} onChange={(e) => patch({ title: e.target.value })} placeholder={tool.name} className={fieldCls} /></Label>
-        <Label label="Introduction" hint="Optional"><textarea rows={3} value={draft.intro} onChange={(e) => patch({ intro: e.target.value })} placeholder="A line or two the client reads first" className={areaCls} /></Label>
+        <Label label="Introduction" hint="Optional"><textarea maxLength={16000} rows={3} value={draft.intro} onChange={(e) => patch({ intro: e.target.value })} placeholder="A line or two the client reads first" className={areaCls} /></Label>
         {tool.id === "retainer" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
             {([["hours", "Hours a month"], ["fee", "Monthly fee ₹"], ["rate", "Extra hour ₹"]] as const).map(([k, label]) => (
@@ -462,6 +481,9 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
 
       {tool.money && (
         <Block n={++n} title="Price" hint={sum.sub ? `Total ₹${inr(sum.total)}` : undefined}>
+          {tool.id === "invoice" && !!project?.milestones.length && !project.milestones.some((m) => m.status === "due") && (
+            <p className="type-footnote text-muted-foreground">No milestone is due. Add a line only for additional work.</p>
+          )}
           <LinesEditor lines={draft.lines} onChange={(l) => patch({ lines: l })} title={draft.title || tool.name} />
           <ToggleRow label="Add 18% GST" hint={draft.gst ? `₹${inr(sum.sub)} + ₹${inr(sum.gst)} GST` : "Amounts are final"} on={draft.gst} onChange={(gst) => patch({ gst })} />
           {tool.due && <Label group label={tool.due.label}><Chips items={tool.due.days.map((d) => ({ id: String(d), label: d === 0 ? "On receipt" : `${d} days` }))} value={String(draft.dueDays ?? tool.due.initial)} onChange={(v) => patch({ dueDays: Number(v) })} /></Label>}
@@ -471,8 +493,8 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
       {!tool.money && tool.due && <Block n={++n} title="Dates"><Label group label={tool.due.label}><Chips items={tool.due.days.map((d) => ({ id: String(d), label: `${d} days` }))} value={String(draft.dueDays ?? tool.due.initial)} onChange={(v) => patch({ dueDays: Number(v) })} /></Label></Block>}
 
       <Block n={++n} title="Terms" hint="One per line">
-        <textarea aria-label="Terms" rows={Math.min(8, Math.max(3, draft.terms.length + 1))} value={draft.terms.join("\n")} onChange={(e) => patch({ terms: e.target.value.split("\n") })} className={`${areaCls} resize-y`} />
-        {tool.sign !== null && <ToggleRow label={`${party?.contact.split(" ")[0] || "The client"} signs it`} hint={draft.sign ? "E-sign with a one-time code" : "Read only, no signature"} on={draft.sign} onChange={(sign) => patch({ sign })} />}
+        <textarea aria-label="Terms" maxLength={16000} rows={Math.min(8, Math.max(3, draft.terms.length + 1))} value={draft.terms.join("\n")} onChange={(e) => patch({ terms: e.target.value.split("\n") })} className={`${areaCls} resize-y`} />
+        {tool.sign !== null && <ToggleRow label={`${party?.contact.split(" ")[0] || "The client"} signs it`} hint={draft.sign ? "Sign from an approved portal device" : "Read only, no signature"} on={draft.sign} onChange={(sign) => patch({ sign })} />}
       </Block>
 
     </>
@@ -491,6 +513,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
           <div className="mb-3 hidden rounded-[18px] border border-[var(--hairline)] bg-background p-2 pl-3.5 lg:block">{bar}</div>
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
             <Segmented id="doc-style" value={template} onChange={(v) => { touch(); setTemplate(v); }} items={docTemplates.map((t) => ({ id: t.id, label: t.name }))} />
+            <TemplateGallery draft={preview} studio={studio} onApply={(v) => { touch(); setTemplate(v); }} />
             <p className="type-footnote text-muted-foreground">{docTemplates.find((t) => t.id === template)?.note}</p>
           </div>
           <p className="type-footnote mb-2 px-1 text-muted-foreground">Preview · exactly what {party?.contact.split(" ")[0] || "the client"} sees</p>
@@ -513,20 +536,20 @@ function ReceiptTool({ tool, onBack, onMakeInvoice }: { tool: DocTool; onBack: (
   const [id, setId] = useState(open[0]?.id ?? "");
   const inv = open.find((d) => d.id === id);
   const [via, setVia] = useState<PayVia>("upi");
-  useEffect(() => { if (inv?.claim) setVia(inv.claim.via); }, [inv?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setVia(inv?.claim?.via ?? "upi"); }, [inv?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const record = () => {
     if (!inv) return;
     pipe.pay(inv.id, via, "you");
     const receipt = pipelineStore.get().docs.find((d) => d.kind === "receipt" && d.parentId === inv.id);
-    toast.show(`Payment recorded · ${receipt?.number ?? "receipt"} issued`);
+    toast.show(`Payment recorded · ${receipt?.number ?? "receipt"} issued`, undefined, totals(inv).total);
     if (receipt) docOpener.open(receipt.id);
-    setId("");
+    setId(open.find((x) => x.id !== inv.id)?.id ?? "");
   };
 
   return (
     <>
-      <ToolHeader tool={tool} onBack={close} sub="Pick the invoice that was paid. The receipt is issued and shared with the client." />
+      <ToolHeader tool={tool} onBack={onBack} sub="Pick the invoice that was paid. The receipt is issued and shared with the client." />
       <div className="grid max-w-[760px] gap-6">
         <Widget innerClassName="p-5 sm:p-6">
           <Block n={1} title="Which invoice was paid?" hint={open.length ? `${open.length} open` : undefined}>
@@ -579,7 +602,7 @@ function ReminderTool({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
   const p = usePipeline();
   const now = useNow();
   const studio = useSession()?.workspace ?? "";
-  const list = p.docs.filter((d) => openDoc(d) && (d.kind === "invoice" || d.needsSignature))
+  const list = p.docs.filter((d) => openDoc(d) && !d.claim && (d.kind === "invoice" || d.needsSignature))
     .sort((a, b) => overdueDays(b, now) - overdueDays(a, now) || (a.due ?? a.created).localeCompare(b.due ?? b.created));
   const [id, setId] = useState(list[0]?.id ?? "");
   const d = list.find((x) => x.id === id);
@@ -590,7 +613,7 @@ function ReminderTool({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
 
   return (
     <>
-      <ToolHeader tool={tool} onBack={close} sub="Unpaid invoices and unsigned documents, most overdue first." />
+      <ToolHeader tool={tool} onBack={onBack} sub="Unpaid invoices and unsigned documents, most overdue first." />
       <div className="max-w-[760px]">
         <Widget innerClassName="p-5 sm:p-6">
           <Block n={1} title="Who to remind" hint={list.length ? `${list.length} waiting` : undefined}>
@@ -608,11 +631,11 @@ function ReminderTool({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
                   </button></li>
                 );
               })}</ul>
-            ) : <Empty>Nothing to chase. Every sent invoice is paid and every document is signed.</Empty>}
+            ) : <Empty>No reminders due. Check Payment receipt for payments awaiting confirmation.</Empty>}
           </Block>
           {d && (
             <Block n={2} title="Message" hint={last ? `Last reminder ${ago(last.at, now)}` : "Written from the document; edit freely"}>
-              <textarea aria-label="Reminder message" rows={5} value={msg} onChange={(e) => setMsg(e.target.value)} className={`${areaCls} resize-y`} />
+              <textarea maxLength={1000} aria-label="Reminder message" rows={5} value={msg} onChange={(e) => setMsg(e.target.value)} className={`${areaCls} resize-y`} />
               <div className="flex flex-wrap gap-2">
                 <InkBtn onClick={send} disabled={!msg.trim() || !!d.claim}><Bell className="h-4 w-4" /> Send to their portal</InkBtn>
                 <span className="flex-1" />

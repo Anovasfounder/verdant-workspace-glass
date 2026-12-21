@@ -9,9 +9,10 @@ import { chatTopicsAction, inboxAction } from "@/app/actions/chat";
 import { keepChatKeys } from "@/lib/e2e/chat-keys";
 import { latestDocs } from "@/app/actions/records";
 import { activeCloud } from "@/lib/records";
-import type { PDoc } from "@/data/pipeline";
+import type { PayMethod } from "@/data/money";
+import type { PDoc, PPayment, Pipeline } from "@/data/pipeline";
 import { happenings, incomingThreads, notifications, type Happening, type UnreadThread } from "@/data/live-activity";
-import { clientsStore, reviewsStore } from "@/lib/session";
+import { clientsStore, reviewsStore, methodsStore } from "@/lib/session";
 import type { Lead } from "@/data/leads";
 import type { Review } from "@/data/marketing";
 import { pipe, pipelineStore, usePipeline } from "@/lib/pipeline-store";
@@ -32,6 +33,19 @@ let stop: (() => void) | undefined;
 function foldDocs(rows: NonNullable<Awaited<ReturnType<typeof latestDocs>>>) {
   const cloud = activeCloud();
   if (!cloud) return;
+  // A teammate issuing a receipt also changes the ledger and the next available numbers.
+  cloud.absorb("counters", rows, (byId) => {
+    const counters = byId.get("single") as Pipeline["counters"] | undefined;
+    if (counters) pipelineStore.set((p) => ({ ...p, counters }));
+  });
+  cloud.absorb("methods", rows, (byId) => methodsStore.set(byId.get("single") as PayMethod[]));
+  cloud.absorb("payments", rows, (byId) => {
+    const incoming = Array.from(byId.values()) as PPayment[];
+    pipelineStore.set((p) => ({
+      ...p, payments: [...incoming, ...p.payments.filter((x) => !byId.has(x.id))]
+        .sort((a, b) => b.at.localeCompare(a.at)),
+    }));
+  });
   const before = new Map(pipelineStore.get().docs.map((d) => [d.id, d.stage]));
   const changed = cloud.absorb("docs", rows, (byId) => pipelineStore.set((p) => {
     const known = new Set(p.docs.map((d) => d.id));
@@ -65,8 +79,10 @@ async function pull() {
   if (typeof document !== "undefined" && document.hidden) return;
   // Hand chat keys to client devices and teammates waiting for one (at most once a minute).
   void keepChatKeys();
+  const scope = activeCloud();
   const [inbox, docs] = await Promise.all([inboxAction().catch(() => null), latestDocs().catch(() => null)]);
-  if (docs) { foldDocs(docs); foldNew(docs); }
+  if (scope !== activeCloud()) return;
+  if (docs) { foldNew(docs); foldDocs(docs); }
   if (!inbox) return;
   unread = incomingThreads(inbox);
   subs.forEach((f) => f());

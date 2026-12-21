@@ -230,7 +230,7 @@ function DocRows({ docs }: { docs: PDoc[] }) {
 function Payments({ c }: { c: ClientProfile }) {
   const m = useClientDocs(c);
   const { can } = useAccess();
-  const bill = can("documents") || can("money");
+  const bill = can("documents") && can("money");
   const ask = bill ? <button type="button" onClick={() => quickPay.open(c.id)} className="type-callout flex h-10 items-center gap-1.5 rounded-full bg-ink px-4 font-medium text-ink-foreground"><Plus className="h-4 w-4" />Request a payment</button> : null;
   return (
     <div>
@@ -325,7 +325,7 @@ export function ClientPage({ c, tab, setTab, onClose, onSend }: { c: ClientProfi
   const member = useSignedInMember();
   const solo = useSession()?.kind === "freelancer";
   const { can } = useAccess();
-  const bill = can("documents") || can("money");
+  const bill = can("documents") && can("money");
   const m = useClientDocs(c);
   const main = useRef<HTMLDivElement>(null);
   useEffect(() => { main.current?.scrollTo({ top: 0 }); }, [tab]);

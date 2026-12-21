@@ -277,7 +277,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
           </div>}
           {deep ? modeSwitch : <div className="flex flex-col items-center">
             <LeePet mood={mood} />
-            <h2 className="text-xs font-semibold">Lee</h2>
+            <h2 className="-mt-1.5 text-[13px] font-semibold leading-4">Lee</h2>
           </div>}
           <div className="lee-controls justify-self-end">
             {!full && <IconBtn label={wide ? "Restore split view" : "Full page"} onClick={() => setWide(!wide)}>

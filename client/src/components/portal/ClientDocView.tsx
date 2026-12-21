@@ -9,7 +9,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import QRCode from "qrcode";
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, Copy, Download, Landmark, Paperclip, QrCode, Smartphone, X } from "lucide-react";
 import { clientAction, isOverdue, overdueDays, shortDate, totals, type PayClaim, type PDoc } from "@/data/pipeline";
-import { useWorkspaceData } from "@/data/workspace";
 import type { PayMethod } from "@/data/money";
 import { docOpener, pipe, pipelineStore, useNow, usePipeline } from "@/lib/pipeline-store";
 import { methodsStore, useSession } from "@/lib/session";
@@ -228,8 +227,7 @@ function Sign({ d, signer, respond, onBack }: { d: PDoc; signer: string; respond
 /** The studio's UPI / bank / QR details, limited to the ones chosen for this invoice (none chosen = all). */
 export function usePayMethods(d: PDoc): PayMethod[] {
   const stored = methodsStore.use();
-  const sample = useWorkspaceData().money.methods;
-  const all = (stored.length ? stored : sample).filter((m) => m.kind !== "card").sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault));
+  const all = stored.filter((m) => m.kind !== "card").sort((a, b) => Number(!!b.isDefault) - Number(!!a.isDefault));
   const chosen = d.payTo?.length ? all.filter((m) => d.payTo!.includes(m.id)) : [];
   // If every chosen method was removed since, fall back to what the studio has now rather than nothing.
   return chosen.length ? chosen : all;

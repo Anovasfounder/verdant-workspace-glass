@@ -18,6 +18,7 @@ import {
   type Meeting,
   type MeetingMode,
 } from "@/data/meetings";
+import { updateTasks } from "./tasks";
 import type { Todo } from "@/data/workspace";
 import type { LeadSource } from "@/data/leads";
 import type { Member } from "@/data/team";
@@ -235,20 +236,9 @@ export async function runAction(a: LeeAction, env: RunEnv): Promise<RunResult> {
         };
       }
       case "todo": {
-        let list: Todo[] = env.todoFallback;
-        try {
-          const v = localStorage.getItem(env.todoKey);
-          if (v) list = JSON.parse(v) as Todo[];
-        } catch {
-          /* keep the fallback */
-        }
-        localStorage.setItem(
-          env.todoKey,
-          JSON.stringify([
-            ...list,
-            { id: crypto.randomUUID(), text: a.text, done: false },
-          ]),
-        );
+        updateTasks(env.todoKey, env.todoFallback, (tasks) => [
+          ...tasks, { id: crypto.randomUUID(), text: a.text, done: false },
+        ]);
         return { ok: true, note: "Added to your to-do list." };
       }
       case "meeting": {

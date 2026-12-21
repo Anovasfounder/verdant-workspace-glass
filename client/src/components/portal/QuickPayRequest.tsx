@@ -9,9 +9,9 @@ import { AnimatePresence } from "framer-motion";
 import { IndianRupee, Send } from "lucide-react";
 import { totals } from "@/data/pipeline";
 import { useClientsWithProjects } from "@/lib/session";
-import { pipe, pipelineStore, toast } from "@/lib/pipeline-store";
+import { publishDocuments, pipe } from "@/lib/pipeline-store";
 import { Chips, GhostBtn, InkBtn, Label, Modal, QuickPicks, ToggleRow, fieldCls } from "./Forms";
-import { PayOptions, useInvoiceMethods } from "./FreelancerDocuments";
+import { PayOptions, useInvoiceMethods } from "./PayOptions";
 
 /* ---------- open it from anywhere (quick dock, a client's page) ---------- */
 let want: { clientId: string } | null = null;
@@ -51,7 +51,6 @@ function QuickPayRequest({ clientId, onClose }: { clientId: string; onClose: () 
 
   const send = () => {
     if (!ok || !c) return;
-    const before = pipelineStore.get();
     const title = what.trim();
     const d = pipe.create({
       kind: "invoice", tool: "request", clientId: c.id, client: c.company, contact: c.name, title,
@@ -60,9 +59,8 @@ function QuickPayRequest({ clientId, onClose }: { clientId: string; onClose: () 
       due: new Date(Date.now() + Number(due) * 86_400_000).toISOString(),
       ...(c.email || c.details?.gstin ? { billTo: { ...(c.email ? { email: c.email } : {}), ...(c.details?.gstin ? { gstin: c.details.gstin } : {}) } } : {}),
     });
-    pipe.send(d.id, "client portal");
+    publishDocuments([d.id]);
     onClose();
-    toast.show(`${d.number} · ${inr(t.total)} sent to ${c.company}`, () => pipelineStore.set(before));
   };
 
   return (

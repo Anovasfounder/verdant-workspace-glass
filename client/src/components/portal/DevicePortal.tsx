@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { WorkspaceDataContext } from "@/data/workspace";
 import { deviceSession, toClientWorkspace, withDocs, type ClientView } from "@/lib/client-view";
 import { emptyPipeline } from "@/data/pipeline";
-import { storeKeys } from "@/lib/session";
+import { methodsStore, storeKeys } from "@/lib/session";
 import { pipelineStore, usePipeline } from "@/lib/pipeline-store";
 import { currentGeneration } from "@/lib/store";
 import { portalDocs } from "@/app/actions/documents";
@@ -84,22 +84,25 @@ function ChatKeys({ clientId }: { clientId: string }) {
 /** Picks up what the studio sent or confirmed (a new invoice, a payment confirmed) while the portal is open. */
 function DocsRefresh() {
   useEffect(() => {
-    let last = JSON.stringify(pipelineStore.get().docs);
+    let request = 0;
     const pull = async () => {
       if (document.hidden) return;
       const scope = currentGeneration();
-      const docs = await portalDocs().catch(() => null);
-      if (!docs || scope !== currentGeneration()) return;
-      const next = JSON.stringify(docs);
-      if (next === last || next === JSON.stringify(pipelineStore.get().docs)) { last = next; return; }
-      last = next;
+      const sequence = ++request;
+      const before = pipelineStore.get().docs;
+      const result = await portalDocs().catch(() => null);
+      if (!result || scope !== currentGeneration() || request !== sequence) return;
+      const { docs, methods } = result;
+      if (JSON.stringify(methods) !== JSON.stringify(methodsStore.get())) methodsStore.set(methods);
+      // A response to a signature or payment report may have arrived during this poll.
+      if (pipelineStore.get().docs !== before || JSON.stringify(docs) === JSON.stringify(before)) return;
       pipelineStore.set((p) => ({ ...p, docs }));
     };
     const timer = setInterval(() => void pull(), 20_000);
     const onVisible = () => { if (!document.hidden) void pull(); };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
-    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("focus", onVisible); };
+    return () => { request++; clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); window.removeEventListener("focus", onVisible); };
   }, []);
   return null;
 }

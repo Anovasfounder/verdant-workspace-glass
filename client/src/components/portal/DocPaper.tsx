@@ -8,14 +8,18 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { createPortal } from "react-dom";
 import { ArrowRight, Ban, Bell, Check, Clock, CopyPlus, Download, FileSignature, Link2, PenLine, Plus, Send, Wallet, X } from "lucide-react";
 import "./paper.css";
+import { CountUp } from "./useCountUp";
 import type { PayMethod } from "@/data/money";
 import { Lee } from "@/components/brand/Brand";
 import {
   ago, clientAction, docLabel, leeInsight, leeReminder, overdueDays, packFor, payVia, shortDate, signedKind, totals,
   type PDoc, type PayVia, type PSection, type PStage, type PTemplate,
 } from "@/data/pipeline";
-import { docOpener, pipe, pipelineStore, toast, useNow, usePipeline } from "@/lib/pipeline-store";
-import { usePortalBase } from "@/lib/portal-base";
+import { publishDocuments, docOpener, pipe, pipelineStore, toast, useNow, usePipeline } from "@/lib/pipeline-store";
+import { PayOptions, useInvoiceMethods } from "./PayOptions";
+import { DocumentShare } from "./DocumentShare";
+import { useAccess } from "./Workspace";
+import { useSync } from "@/lib/records";
 import { navigateSheet } from "@/lib/navigate-sheet";
 import { clientsStore, methodsStore } from "@/lib/session";
 import { useDocBrand } from "@/lib/doc-brand";
@@ -61,7 +65,8 @@ export const stageLabel = (d: PDoc, now: string): string => {
 
 /** The steps a document walks through, as dots: draft → sent → viewed → signed / paid. */
 export function DocSteps({ d, now }: { d: PDoc; now: string }) {
-  const steps: PStage[] = ["draft", "sent", "viewed", d.kind === "invoice" ? "paid" : "signed"];
+  const steps: PStage[] = ["draft", "sent", "viewed"];
+  if (d.kind === "invoice" || d.needsSignature) steps.push(d.kind === "invoice" ? "paid" : "signed");
   const order: Record<PStage, number> = { draft: 0, changes: 0, sent: 1, viewed: 2, signed: 3, paid: 3, declined: 2, void: -1 };
   const at = order[d.stage];
   const bad = d.stage === "declined" || d.stage === "void" || overdueDays(d, now) > 0;
@@ -219,9 +224,10 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
         </table>
       )}
 
-      {d.terms.length > 0 && (
+      {(editing || d.terms.length > 0) && (
         <section className="mt-7"><p className={`doc-head ${serif ? "doc-serif text-[15px] font-semibold" : look === "corporate" || look === "executive" ? "doc-accent text-[10.5px] font-semibold uppercase tracking-[0.14em]" : "doc-muted text-[10.5px] uppercase tracking-wider"}`}>Terms</p>
-          <ol className="mt-2 list-decimal space-y-1 pl-4 text-[12px] leading-relaxed">{d.terms.map((x) => <li key={x}>{x}</li>)}</ol>
+          {editing ? <textarea aria-label="Terms" rows={5} value={d.terms.join("\n")} onChange={(e) => pipe.edit(d.id, { terms: e.target.value.split("\n") })} className="doc-input mt-2 resize-y text-[13px]" />
+            : <ol className="mt-2 list-decimal space-y-1 pl-4 text-[12px] leading-relaxed">{d.terms.filter((x) => x.trim()).map((x, i) => <li key={i}>{x}</li>)}</ol>}
         </section>
       )}
 
@@ -398,18 +404,22 @@ function DocTrack({ d, now, audience }: { d: PDoc; now: string; audience: "studi
 /* ---------- studio actions ---------- */
 function StudioActions({ d, studio, now, onClose }: { d: PDoc; studio: string; now: string; onClose: () => void }) {
   const p = usePipeline();
-  const base = usePortalBase();
+  const sync = useSync();
+  const { can } = useAccess();
+  const methods = useInvoiceMethods();
+  const chosen = methods.filter((m) => !d.payTo?.length || d.payTo.includes(m.id)).map((m) => m.id);
   const [mode, setMode] = useState<"none" | "remind" | "pay">("none");
-  const [channel, setChannel] = useState<"email" | "WhatsApp" | "link">("email");
+  const [recipient, setRecipient] = useState("");
   const [msg, setMsg] = useState(() => leeReminder(d, studio, now));
   const [via, setVia] = useState<PayVia>("upi");
-  const link = typeof window !== "undefined" ? `${window.location.origin}${base}/client?sheet=documents&doc=${d.id}` : "";
-  const copy = () => { navigator.clipboard?.writeText(link).catch(() => {}); haptic(); toast.show("Client link copied"); };
   const pack = d.kind === "proposal" && d.stage === "signed" ? packFor(p, d.id) : [];
   const open = d.stage === "sent" || d.stage === "viewed";
 
   const clients = clientsStore.use();
-  const shareTo = !d.clientId && d.kind !== "receipt" ? clients.find((c) => c.company.trim().toLowerCase() === d.client.trim().toLowerCase()) : undefined;
+  const target = clients.find((c) => c.id === (d.clientId ?? recipient));
+  const draft = d.stage === "draft" || d.stage === "changes";
+  const permission = d.kind === "invoice" || d.kind === "receipt" ? "payments" : "documents";
+  const ready = !!target?.portal?.enabled && target.portal.permissions.includes(permission);
   const claim = open && d.kind === "invoice" ? d.claim : undefined;
   return (
     <div className="flex flex-col gap-3">
@@ -423,35 +433,51 @@ function StudioActions({ d, studio, now, onClose }: { d: PDoc; studio: string; n
           <p className="mt-2 text-[11.5px] text-muted-foreground">Check your bank or UPI app before you confirm.</p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <Btn onClick={() => { pipe.dismissClaim(d.id); toast.show("Marked as not received"); }}>Not received</Btn>
-            <Btn tone="green" onClick={() => { pipe.confirmClaim(d.id); haptic(20); toast.show("Payment confirmed · receipt sent"); }}><Check className="h-4 w-4" />Confirm</Btn>
+            <Btn disabled={!can("money")} tone="green" onClick={() => { pipe.confirmClaim(d.id); haptic(20); toast.show("Payment confirmed · receipt issued", undefined, totals(d).total); }}><Check className="h-4 w-4" />Confirm</Btn>
           </div>
         </div>
       )}
-      {shareTo && (
-        <div className="flex items-center gap-3 rounded-[20px] border border-dashed border-border p-3">
-          <p className="min-w-0 flex-1 text-[12px] text-muted-foreground">Not in {shareTo.company}'s portal yet.</p>
-          <Btn onClick={() => { pipe.share(d.id, shareTo.id); toast.show(`Shared in ${shareTo.company}'s portal`); }}><Link2 className="h-4 w-4" />Share</Btn>
+      {!d.clientId && d.stage !== "void" && (
+        <div className="space-y-2 rounded-[20px] border border-border p-3 text-xs">
+          <label>Portal recipient
+            <select className="form-field mt-1 w-full p-2" value={recipient} onChange={(e) => setRecipient(e.target.value)}>
+              <option value="">Choose a client…</option>
+              {clients.map((c) => <option key={c.id} value={c.id}>{c.company} · {c.name} · {c.email}</option>)}
+            </select>
+          </label>
+          <p>Check the recipient carefully. Once linked, this document stays with that client.</p>
+          <Btn disabled={!target} onClick={() => { if (target) pipe.share(d.id, target.id); }}><Link2 className="h-4 w-4" />{draft ? "Link draft" : "Share in portal"}</Btn>
         </div>
       )}
-      {(d.stage === "draft" || d.stage === "changes") && (
+      {sync.cloud && !ready && d.stage !== "void" && (
+        <button className="text-left text-xs underline" onClick={() => { onClose(); navigateSheet("clients", { replace: false }); }}>
+          Open Clients to add a client or enable {permission} under Portal
+        </button>
+      )}
+      {d.clientId && !draft && d.stage !== "void" && <DocumentShare doc={d} email={target?.portal?.email || target?.email || ""} />}
+      {draft && (
         <>
-          <p className="text-[12px] font-medium text-muted-foreground">Send it by</p>
-          <Choice items={[{ id: "email", label: "Email" }, { id: "WhatsApp", label: "WhatsApp" }, { id: "link", label: "Copy link" }]} value={channel} onChange={setChannel} />
+          {d.clientId && <p className="text-xs">Portal recipient · {target?.company || d.client} · {target?.name || d.contact}</p>}
+          {d.kind === "invoice" && can("money") && (
+            <PayOptions methods={methods} value={chosen} onChange={(ids) => {
+              if (ids.length) pipe.edit(d.id, { payTo: ids });
+              else toast.show("Keep at least one payment method");
+            }} />
+          )}
           {signedKind(d.kind) && (
             <label className="capsule flex items-center gap-3 rounded-[18px] px-3.5 py-2.5 text-[12.5px]">
               <input type="checkbox" checked={d.needsSignature} onChange={(e) => pipe.edit(d.id, { needsSignature: e.target.checked })} className="h-4 w-4 accent-[oklch(0.6_0.15_150)]" />
-              <span className="flex-1">Ask {d.contact.split(" ")[0]} to sign<span className="block text-[11px] text-muted-foreground">One-time code to their email. Turn off for documents they only need to read.</span></span>
+              <span className="flex-1">Ask {d.contact.split(" ")[0]} to sign<span className="block text-[11px] text-muted-foreground">They sign from their approved portal device. Turn off for documents they only need to read.</span></span>
             </label>
           )}
-          <Btn tone="green" onClick={() => { pipe.send(d.id, channel); if (channel === "link") copy(); else toast.show(`${d.number} sent to ${d.contact.split(" ")[0]} by ${channel}`); haptic(14); }}><Send className="h-4 w-4" />{d.stage === "changes" ? "Resend new version" : `Send ${docLabel(d).toLowerCase()}`}</Btn>
+          <Btn tone="green" disabled={sync.cloud && (!d.clientId || !ready || sync.failed || sync.saving)} onClick={() => { publishDocuments([d.id]); haptic(14); }}><Send className="h-4 w-4" />{d.stage === "changes" ? "Publish revision" : "Publish to portal"}</Btn>
         </>
       )}
 
       {open && mode === "none" && (
         <div className="grid grid-cols-2 gap-2">
-          <Btn tone="ink" onClick={() => { setMsg(leeReminder(d, studio, now)); setMode("remind"); }}><Bell className="h-4 w-4" />Remind</Btn>
-          <Btn onClick={copy}><Link2 className="h-4 w-4" />Copy link</Btn>
-          {d.kind === "invoice" && !claim && <Btn tone="green" onClick={() => setMode("pay")}><Wallet className="h-4 w-4" />Record payment</Btn>}
+          <Btn disabled={!!claim} tone="ink" onClick={() => { setMsg(leeReminder(d, studio, now)); setMode("remind"); }}><Bell className="h-4 w-4" />Remind</Btn>
+          {d.kind === "invoice" && !claim && can("money") && <Btn tone="green" onClick={() => setMode("pay")}><Wallet className="h-4 w-4" />Record payment</Btn>}
           {d.needsSignature && <Btn onClick={() => { pipe.markSigned(d.id); toast.show("Marked as signed on paper"); }}><FileSignature className="h-4 w-4" />Signed offline</Btn>}
         </div>
       )}
@@ -459,7 +485,7 @@ function StudioActions({ d, studio, now, onClose }: { d: PDoc; studio: string; n
         {mode === "remind" && (
           <motion.div key="remind" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="flex flex-col gap-2 overflow-hidden">
             <p className="flex items-center gap-1.5 text-[12px] font-medium text-muted-foreground"><Lee mood="done" size={18} flat />Lee wrote this — edit if you like</p>
-            <textarea rows={5} value={msg} onChange={(e) => setMsg(e.target.value)} className="form-field w-full resize-none px-3.5 py-3 text-[13px]" />
+            <textarea maxLength={1000} rows={5} value={msg} onChange={(e) => setMsg(e.target.value)} className="form-field w-full resize-none px-3.5 py-3 text-[13px]" />
             <div className="flex gap-2">
               <Btn onClick={() => setMode("none")}>Back</Btn>
               <Btn tone="ink" onClick={() => { toast.show(pipe.remind([d.id], msg)); setMode("none"); haptic(14); }}><Bell className="h-4 w-4" />Send to their portal</Btn>
@@ -470,18 +496,21 @@ function StudioActions({ d, studio, now, onClose }: { d: PDoc; studio: string; n
           <motion.div key="pay" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="flex flex-col gap-2 overflow-hidden">
             <p className="text-[12px] font-medium text-muted-foreground">How did {d.contact.split(" ")[0]} pay {inr(totals(d).total)}?</p>
             <Choice items={payVia} value={via} onChange={setVia} />
-            <div className="flex gap-2"><Btn onClick={() => setMode("none")}>Back</Btn><Btn tone="green" onClick={() => { pipe.pay(d.id, via, "you"); setMode("none"); toast.show("Payment recorded · receipt sent"); haptic(20); }}><Check className="h-4 w-4" />Mark paid</Btn></div>
+            <div className="flex gap-2"><Btn onClick={() => setMode("none")}>Back</Btn><Btn tone="green" onClick={() => { pipe.pay(d.id, via, "you"); setMode("none"); toast.show("Payment recorded · receipt issued", undefined, totals(d).total); haptic(20); }}><Check className="h-4 w-4" />Mark paid</Btn></div>
           </motion.div>
         )}
       </AnimatePresence>
 
+      {d.kind === "proposal" && d.stage === "signed" && !pack.length && (
+        <Btn onClick={() => pipe.afterClientSigned(d.id)}>Draft contract and advance invoice</Btn>
+      )}
       {pack.length > 0 && (
         <div className="rounded-[20px] bg-foreground/[0.04] p-3">
           <p className="text-[12.5px] font-semibold">Onboarding pack</p>
           <ul className="mt-2 flex flex-col gap-1.5">{pack.map((x) => (
             <li key={x.id}><button type="button" onClick={() => docOpener.open(x.id)} className="flex w-full items-center gap-2 text-left text-[12.5px]"><span className={`h-2 w-2 rounded-full ${x.stage === "draft" ? "bg-[oklch(0.75_0.12_80)]" : "bg-[oklch(0.68_0.15_150)]"}`} /><span className="flex-1 truncate">{x.number} · {docLabel(x)}</span><span className="text-muted-foreground">{stageLabel(x, now)}</span></button></li>
           ))}</ul>
-          {pack.some((x) => x.stage === "draft") && <div className="mt-3"><Btn tone="ink" onClick={() => { pack.filter((x) => x.stage === "draft").forEach((x) => pipe.send(x.id)); toast.show("Contract and advance invoice sent"); }}><Send className="h-4 w-4" />Send both</Btn></div>}
+          {pack.some((x) => x.stage === "draft") && <div className="mt-3"><Btn tone="ink" onClick={() => { publishDocuments(pack.filter((x) => x.stage === "draft").map((x) => x.id)); }}><Send className="h-4 w-4" />Publish drafts</Btn></div>}
         </div>
       )}
 
@@ -538,7 +567,7 @@ function ClientActions({ d, signerName, email }: { d: PDoc; signerName: string; 
       <p className="text-[12px] font-medium text-muted-foreground">Pay {inr(totals(d).total)} with</p>
       <Choice items={payVia.filter((v) => v.id !== "cash")} value={via} onChange={setVia} />
       <SlideToAct label={`Slide to pay ${inr(totals(d).total)}`} doneLabel="Paid" busyLabel="Paying…" state={payState}
-        onComplete={() => { setPayState("busy"); setTimeout(() => { pipe.pay(d.id, via); setPayState("done"); haptic(24); toast.show("Payment sent · receipt in Documents"); }, 900); }} />
+        onComplete={() => { setPayState("busy"); setTimeout(() => { pipe.pay(d.id, via); setPayState("done"); haptic(24); toast.show("Payment sent · receipt in Documents", undefined, totals(d).total); }, 900); }} />
       <p className="text-center text-[11px] text-muted-foreground">No signature needed for invoices.</p>
     </div>
   );
@@ -630,7 +659,19 @@ export function DocHost({ audience, studio, signer }: { audience: "studio" | "cl
 }
 
 /** The toast any action can raise, with Undo when the action can be taken back. */
+function PaymentBadge() {
+  return (
+    <span aria-hidden className="payment-badge relative grid size-9 shrink-0 place-items-center rounded-full">
+      <Check size={19} strokeWidth={2.6} />
+      {Array.from({ length: 8 }, (_, i) => (
+        <i key={i} aria-hidden style={{ "--dir": i % 2 ? 1 : -1, "--dy": (i * 23 % 49 - 24) + "px", animationDelay: (i * 0.04) + "s" } as CSSProperties} />
+      ))}
+    </span>
+  );
+}
+
 export function GlobalToast() {
+  const reduced = useReducedMotion();
   const t = toast.use();
   useEffect(() => { if (!t) return; const h = setTimeout(toast.clear, t.undo ? 5000 : 2600); return () => clearTimeout(h); }, [t]);
   const [mounted, setMounted] = useState(false);
@@ -640,11 +681,32 @@ export function GlobalToast() {
     <div className="ui-scale contents">
       <AnimatePresence>
         {t && (
-          <motion.div key={t.key} initial={{ y: -60, opacity: 0, scale: 0.9 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -40, opacity: 0, scale: 0.95 }} transition={spring}
-            role="status" className="fixed left-1/2 top-4 z-[95] flex -translate-x-1/2 items-center gap-2 rounded-full bg-ink py-2 pl-2.5 pr-2 text-[13px] font-medium text-ink-foreground shadow-[0_16px_30px_-12px_oklch(0.2_0_0/0.3)]">
-            <span className="bg-success grid h-5 w-5 place-items-center rounded-full"><Check className="h-3 w-3" strokeWidth={3} /></span>
-            <span className="max-w-[60vw] truncate">{t.text}</span>
-            {t.undo ? <button type="button" onClick={() => { t.undo?.(); toast.clear(); }} className="ml-1 rounded-full bg-ink-foreground/15 px-3 py-1 text-[12px]">Undo</button> : <span className="w-1.5" />}
+          <motion.div key={t.key} initial={reduced ? false : { y: -12, opacity: 0, scale: 0.96 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={reduced ? { opacity: 0 } : { y: -40, opacity: 0, scale: 0.95 }} transition={spring}
+            role="status" className={`fixed left-1/2 top-[calc(5rem+env(safe-area-inset-top))] z-[95] flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 border border-[var(--hairline)] bg-popover px-3.5 text-foreground shadow-[0_10px_32px_-8px_rgb(0_0_0/0.22)] dark:shadow-[0_12px_36px_rgb(0_0_0/0.42)] ${t.amount !== undefined ? "rounded-[20px] py-3" : "rounded-full py-2"}`}>
+            {t.amount !== undefined ? (
+              <>
+                <PaymentBadge />
+                <span className="flex min-w-0 flex-col gap-0.5 text-left">
+                  <span className="sr-only">{inr(t.amount)}</span>
+                  <span aria-hidden className="grid text-[18px] font-semibold leading-[22px] tracking-[-0.025em] tabular-nums [overflow-wrap:anywhere]">
+                    <span className="invisible col-start-1 row-start-1">{inr(t.amount)}</span>
+                    <CountUp className="col-start-1 row-start-1" to={t.amount} duration={0.6} format={inr} />
+                  </span>
+                  <span className="text-[13px] leading-[18px] text-foreground/70">{t.text}</span>
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="bg-success grid size-5 shrink-0 place-items-center rounded-full"><Check className="size-3 text-white" strokeWidth={3} /></span>
+                <span className="truncate text-[13px] font-medium">{t.text}</span>
+              </>
+            )}
+            {t.undo && (
+              <button type="button" onClick={() => { t.undo?.(); toast.clear(); }}
+                className="ml-1 h-9 shrink-0 rounded-full bg-foreground/[0.08] px-3.5 text-[13px] font-semibold transition-colors hover:bg-foreground/[0.14] focus-visible:ring-2 focus-visible:ring-primary">
+                Undo
+              </button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

@@ -28,8 +28,8 @@ export function LeeBotProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (reduce || !window.WebGL2RenderingContext) return;
     const surface = document.createElement("canvas");
-    // The largest face is 44 CSS pixels. Keep the backing buffer stable as it moves.
-    surface.width = surface.height = 144;
+    // Start small while detached. The visible host sets the drawing resolution.
+    surface.width = surface.height = 1;
     surface.className = "absolute size-[135%] max-w-none";
     let disposed = false;
     let player: Rive | undefined;
@@ -100,7 +100,21 @@ export function LeeBot({
     if (!active || !present || !host.current) return;
     const { surface, bot } = active;
     host.current.appendChild(surface);
+    // Rive sizes the shared canvas on first display, but moving it from the
+    // launcher to the larger chat header can leave the old buffer in place.
+    // Sample the untransformed box so hover and spin never resize the buffer.
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry || surface.parentElement !== host.current) return;
+      const width = entry.contentRect.width;
+      if (!width) return;
+      const pixels = Math.ceil(width * 4);
+      if (surface.width === pixels && surface.height === pixels) return;
+      surface.width = surface.height = pixels;
+      bot.resizeToCanvas();
+    });
+    observer.observe(surface);
     return () => {
+      observer.disconnect();
       window.clearTimeout(timer.current);
       surface.remove();
       bot.stopRendering();

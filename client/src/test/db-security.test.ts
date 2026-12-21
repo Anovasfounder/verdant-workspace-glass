@@ -88,7 +88,7 @@ describe.skipIf(!sql)("database security (RLS)", () => {
     const [again]=await as(userA,send);
     expect(again![0]!["page"].messages).toHaveLength(1);
     await expect(as(userB,send)).rejects.toThrow();
-    await expect(sql!`select app.chat(${cid},'bad','{"op":"read"}')`).rejects.toThrow();
+    await expect(Promise.resolve(sql!`select app.chat(${cid},'bad','{"op":"read"}')`)).rejects.toThrow();
   });
 
   it("sees nothing at all without a verified user", async () => {
@@ -161,6 +161,16 @@ describe.skipIf(!sql)("teammate invites (RLS)", () => {
     expect(hidden).toEqual([]);
   });
 
+  it("keeps personal tasks private from other members", async () => {
+    const change = JSON.stringify([{ bucket: "profile", id: "single", revision: crypto.randomUUID(),
+      payload: { todos: [{ id: "task", text: "Review contract", done: false }] } }]);
+    await as(owner, q`select app.write_records(${change}::jsonb)`);
+    const [mine] = await as(owner, q`select payload from app.read_records() where bucket='profile'`);
+    const [theirs] = await as(mate, q`select payload from app.read_records() where bucket='profile'`);
+    expect(mine).toHaveLength(1);
+    expect(theirs).toEqual([]);
+  });
+
   it("ends access when the owner removes them", async () => {
     await as(owner, q`delete from members where id = 'm-mate'`);
     // app.me() finds no member row: one row of nulls, so every policy sees no workspace.
@@ -200,5 +210,38 @@ describe.skipIf(!sql)("messages (RLS)", () => {
 
   it("lets a client device in only with the messages permission", async () => {
     await expect(as(outsider, q`select app.client_messages('no-such-device')`)).rejects.toThrow(/not_allowed/);
+  });
+});
+
+describe.skipIf(!sql)("document delivery", () => {
+  it("shows only published documents to the approved recipient and stops after link revocation", async () => {
+    const owner = crypto.randomUUID();
+    const cid = `recipient-${tag}`;
+    const hash = crypto.randomUUID(), device = crypto.randomUUID();
+    await as(owner,
+      q`select app.ensure_workspace('Owner', 'owner@example.org', 'Studio')`,
+      q`insert into clients(workspace_id,id,name,company,portal)
+        values(app.workspace_id(),${cid},'Test','Agency','{"enabled":true,"permissions":["documents"]}')`,
+      q`insert into client_links(workspace_id,id,client_id,token,token_hash,created_by)
+        values(app.workspace_id(),'link',${cid},'test',${hash},app.user_id())`);
+    await as(owner, project("private", cid),
+      q`select app.project_files('{"op":"portal","project":"private","shared":false}'::jsonb)`);
+    const [projects] = await as(owner, q`select portal_shared from projects where id='private'`);
+    expect(projects).toEqual([{ portal_shared: false }]);
+    const rows = ["draft", "sent", "void", "invoice"].map((id) => ({
+      bucket: "docs", id, previous: null, revision: crypto.randomUUID(),
+      payload: { id, clientId: cid, kind: id === "invoice" ? "invoice" : "contract",
+        stage: id === "invoice" ? "sent" : id, needsSignature: true, history: [] },
+    }));
+    await as(owner, q`select app.write_records(${JSON.stringify(rows)}::jsonb)`);
+    await sql!`select app.request_device(${hash},'browser',${device},'1234','Test browser','')`;
+    const read = async () => (await sql!`select app.portal_documents(${device}) as docs`)[0]!.docs;
+    expect(await read()).toEqual([]);
+    await as(owner, q`update client_devices set status='approved',pair_code=null where id='browser'`);
+    expect(await read()).toMatchObject([{ id: "sent" }]);
+    await sql!`select app.portal_documents(${device},'sent','sign','Test Signer')`;
+    expect(await read()).toMatchObject([{ stage: "signed", signedBy: "Test Signer" }]);
+    await as(owner, q`update client_links set revoked_at=now() where id='link'`);
+    expect(await read()).toEqual([]);
   });
 });

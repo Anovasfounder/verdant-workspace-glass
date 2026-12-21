@@ -15,7 +15,6 @@ import { uid, usesServerData } from "@/lib/store";
 import { uploadProjectFile } from "@/lib/project-uploads";
 import { fileKinds, guessKind, MAX_FILE_BYTES } from "@/lib/project-files";
 import { toast } from "sonner";
-import { projectFilesAction } from "@/app/actions/project-files";
 import { ProjectPage } from "./ProjectPage";
 import { takeProjectPrefill } from "./projectPrefill";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, Slider, StepBody, StepRail, TermsSlider, areaCls, fieldCls, inr, intent } from "./Forms";
@@ -209,8 +208,9 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
   const client = clients.find((c) => c.id === d.clientId);
   const clientOk = !!client || (!!d.newClient && !!d.newClient.name.trim() && !!d.newClient.company.trim());
   const shareSum = d.milestones.reduce((s, m) => s + m.share, 0);
-  const valid = [clientOk, !!d.name.trim() && !!d.due, stageListOk(d.stages) && d.deliverables.length > 0, d.revisions >= 0, d.items.length > 0 && shareSum === 100, true, true];
-  const hint = ["Pick a client or add a new one", "Add a project name and due date", !stageListOk(d.stages) ? "Check the stage names: each needs a name of its own" : "Add at least one deliverable", "", shareSum !== 100 ? `Milestones add up to ${shareSum}%, they need 100%` : "Add at least one line", "", ""][at];
+  const datesOk = !d.start || d.start <= d.due;
+  const valid = [clientOk, !!d.name.trim() && !!d.due && datesOk, stageListOk(d.stages) && d.deliverables.length > 0, d.revisions >= 0, d.items.length > 0 && shareSum === 100, true, true];
+  const hint = ["Pick a client or add a new one", datesOk ? "Add a project name and due date" : "Due date must be on or after the start date", !stageListOk(d.stages) ? "Check the stage names: each needs a name of its own" : "Add at least one deliverable", "", shareSum !== 100 ? `Milestones add up to ${shareSum}%, they need 100%` : "Add at least one line", "", ""][at];
 
   const create = async () => {
     let clientId = d.clientId, clientName = client?.company ?? "";
@@ -232,13 +232,9 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
       files: usesServerData() ? [] : d.files, team, lead: d.lead && team.includes(d.lead) ? d.lead : team[0] ?? null, createdAt: fmtDate(todayIso()),
     };
     setBusy("Creating…");
-    const saved = await createProject(p, newClient);
+    const saved = await createProject(p, newClient, d.sendToClient);
     if (!saved) return setBusy(false);
     if (usesServerData()) {
-      if (!d.sendToClient) {
-        const r = await projectFilesAction(p.id, { op: "portal", shared: false });
-        if (!r.ok) toast.error(`${p.name} was created, but it couldn't be hidden from the client portal: ${r.message}`);
-      }
       const picked = d.files.filter((f) => d.blobs[f.id]);
       for (const [i, f] of picked.entries()) {
         setBusy(`Uploading ${i + 1} of ${picked.length}…`);
@@ -256,7 +252,7 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
     <Modal wide label="New project" onClose={onClose} icon={<Sparkles className="h-5 w-5" />} title="New project" sub={d.name || "Set it up once: client, scope, commitments, quote and team"}
       footer={<>
         <GhostBtn onClick={() => (at ? setAt(at - 1) : onClose())}><ArrowLeft className="h-4 w-4" />{at ? "Back" : "Cancel"}</GhostBtn>
-        <span className="type-footnote mr-auto ml-2 hidden truncate text-muted-foreground sm:block">{!valid[at] && hint}</span>
+        <span role="status" className="type-footnote mr-auto ml-2 min-w-0 text-muted-foreground">{!valid[at] && hint}</span>
         {last ? <InkBtn disabled={!!busy} onClick={create}><Check className="h-4 w-4" />{busy || "Create project"}</InkBtn> : <InkBtn disabled={!valid[at]} onClick={() => setAt(at + 1)}>Next<ArrowRight className="h-4 w-4" /></InkBtn>}
       </>}>
       <StepRail steps={stepList} at={at} onPick={setAt} />

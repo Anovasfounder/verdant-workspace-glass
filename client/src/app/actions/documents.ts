@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "@/db/client";
 import { DEVICE_COOKIE, sha256 } from "@/server/client-access";
 import { chatAccess } from "@/server/chat-access";
+import type { PayMethod } from "@/data/money";
 import type { PDoc } from "@/data/pipeline";
 import { hit } from "@/lib/rate-limit";
 
@@ -43,8 +44,10 @@ export async function portalDocs() {
   try {
     const hash = await deviceHash();
     if (!hash || !hit("documents-read:" + hash, { limit: 30, windowMs: 60000 }).ok) return null;
-    const result = await db().execute(sql`select app.portal_documents(${hash}) as docs`);
-    return result.rows[0]?.["docs"] as PDoc[];
+    const result = await db().execute(sql`select app.portal_documents(${hash}) as docs, app.portal_methods(${hash}) as methods`);
+    const row = result.rows[0];
+    if (!Array.isArray(row?.["docs"])) return null;
+    return { docs: row["docs"] as PDoc[], methods: (row["methods"] ?? []) as PayMethod[] };
   } catch {
     return null;
   }

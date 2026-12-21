@@ -38,7 +38,7 @@ export const docTools: DocTool[] = [
   { id: "nda", name: "NDA", desc: "Keeps both sides' business information private.", group: "Legal", icon: "lock", keywords: "confidential secret privacy", kind: "nda", flow: "doc", money: false, sign: true, due: null, fromLead: true },
   { id: "change", name: "Change request", desc: "Extra work outside the agreed scope, with its price and new date.", group: "Project", icon: "git", keywords: "extra scope variation addition", kind: "contract", flow: "doc", money: true, sign: true, due: { label: "Valid for", days: [3, 7, 14], initial: 7 }, fromLead: false },
   { id: "receipt", name: "Payment receipt", desc: "Record money received on an open invoice; the receipt is issued and shared.", group: "Money", icon: "badge", keywords: "paid thanks payment received record", kind: "receipt", flow: "receipt", money: true, sign: null, due: null, fromLead: false },
-  { id: "reminder", name: "Payment reminder", desc: "A polite nudge for an unpaid invoice or an unsigned document, sent on WhatsApp or email.", group: "Money", icon: "bell", keywords: "due late overdue nudge follow up", kind: "invoice", flow: "reminder", money: false, sign: null, due: null, fromLead: false },
+  { id: "reminder", name: "Payment reminder", desc: "A polite nudge for an unpaid invoice or an unsigned document, shown in the client portal.", group: "Money", icon: "bell", keywords: "due late overdue nudge follow up", kind: "invoice", flow: "reminder", money: false, sign: null, due: null, fromLead: false },
   { id: "brief", name: "Onboarding brief", desc: "What you need from the client and the kickoff checklist.", group: "Project", icon: "clipboard", keywords: "kickoff onboarding questionnaire start", kind: "contract", flow: "doc", money: false, sign: false, due: null, fromLead: false },
   { id: "handover", name: "Handover note", desc: "What was delivered, where it lives and how support works; the client signs off.", group: "Project", icon: "package", keywords: "delivery files final logins sign off", kind: "contract", flow: "doc", money: false, sign: true, due: null, fromLead: false },
   { id: "retainer", name: "Retainer agreement", desc: "Monthly hours, fee, extra-hour rate and rollover.", group: "Legal", icon: "repeat", keywords: "monthly hours subscription maintenance", kind: "contract", flow: "doc", money: true, sign: true, due: null, fromLead: false },
@@ -85,7 +85,7 @@ export function milestoneItems(p: ProjectFull | null, withMoney = true): string[
   return p.milestones.map((m, i) => [m.label, `${m.share}%`, withMoney && value ? inr(amounts[i] ?? 0) : "", m.due ? `due ${m.due}` : ""].filter(Boolean).join(" · "));
 }
 
-/** Invoice lines: the milestones that are due now; else the whole quote. */
+/** Invoice lines: the milestones that are due now; use the full quote only if there is no milestone plan. */
 export function invoiceLines(p: ProjectFull | null): DraftLine[] {
   if (!p) return [];
   const value = projectValue(p);
@@ -94,7 +94,7 @@ export function invoiceLines(p: ProjectFull | null): DraftLine[] {
     const amounts = milestoneAmounts(value, p.milestones.map((m) => m.share));
     return due.map(({ m, i }) => ({ label: `${m.label} (${m.share}% of ${p.name})`, amount: amounts[i] ?? 0 }));
   }
-  return projectLines(p);
+  return p.milestones.length ? [] : projectLines(p);
 }
 
 export function retainerParts(plan: RetainerPlan, deliverables: string[] = []): { lines: DraftLine[]; sections: PSection[] } {
@@ -170,7 +170,7 @@ export function seedDraft(tool: DocTool, { party, project: p, lead, studio }: Se
         terms: ["Work on these changes starts once you approve this request.", "Billed with the next invoice.", "Everything else in the original agreement stays the same."] };
     case "invoice": {
       const inv = invoiceLines(p);
-      return { ...base, lines: inv.length ? inv : priced, title: name,
+      return { ...base, lines: p ? inv : priced, title: name,
         terms: [...defaultTerms.invoice, ...(p?.paymentTerms?.trim() ? [p.paymentTerms.trim()] : [])] };
     }
     case "retainer": {

@@ -80,3 +80,40 @@
 .doc-input-dark { background: oklch(1 0 0 / 0.1); color: inherit; }
 .doc-thead-bold { background: oklch(0.2 0.01 60 / 0.06); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .doc-total-bold { background: oklch(0.22 0.012 60); color: oklch(0.98 0.004 85); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+.payment-badge {
+  background: #f3e8ff;
+  color: #792bb6;
+}
+.dark .payment-badge {
+  background: #422952;
+  color: #e6b8ff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .payment-badge::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1px solid currentColor;
+    animation: payment-ring 0.9s 0.2s both;
+  }
+  .payment-badge i {
+    position: absolute;
+    left: calc(50% + var(--dir) * 30%);
+    width: 4px;
+    height: 7px;
+    background: linear-gradient(#ffe7ff,#cf52ee);
+    animation: payment-burst 0.8s both;
+  }
+  @keyframes payment-ring {
+    from { opacity: 0; }
+    30% { opacity: .85; }
+    to { opacity: 0; transform: scale(1.55); }
+  }
+  @keyframes payment-burst {
+    from { opacity: 0; transform: scale(.3); }
+    25% { opacity: 1; }
+    to { opacity: 0; transform: translate(calc(var(--dir) * 20px),var(--dy)) rotate(240deg); }
+  }
+}

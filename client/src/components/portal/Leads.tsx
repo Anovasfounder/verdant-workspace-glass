@@ -6,7 +6,7 @@ import { Layer, SectionHead, Segmented } from "./Widgets";
 import { Chips, GhostBtn, InkBtn, Label, Modal, areaCls, fieldCls, intent } from "./Forms";
 import { Lee } from "@/components/brand/Brand";
 import { docLabel, leeFollowUp, packFor, totals, type PDoc } from "@/data/pipeline";
-import { docOpener, leadOpener, pipe, toast, useNow, usePipeline } from "@/lib/pipeline-store";
+import { docOpener, leadOpener, publishDocuments, pipe, toast, useNow, usePipeline } from "@/lib/pipeline-store";
 import { useSession } from "@/lib/session";
 import { DocSteps } from "./DocPaper";
 import { setProjectPrefill } from "./projectPrefill";
@@ -261,7 +261,7 @@ function NextStep({ lead, onChange }: { lead: Lead; onChange: (l: Lead) => void 
       {proposal && <div className="mt-2">{[proposal, ...pack].map((d) => <DocLine key={d.id} d={d} />)}</div>}
       {lead.stage === "won" && (
         <div className="mt-2 flex flex-col gap-2">
-          {pack.some((d) => d.stage === "draft") && <button type="button" onClick={() => { pack.filter((d) => d.stage === "draft").forEach((d) => pipe.send(d.id)); toast.show("Contract and advance invoice sent"); }} className="flex h-11 items-center justify-center gap-2 rounded-full bg-success text-[13px] font-medium text-primary-foreground">Send contract & advance invoice</button>}
+          {pack.some((d) => d.stage === "draft") && <button type="button" onClick={() => { publishDocuments(pack.filter((d) => d.stage === "draft").map((d) => d.id)); }} className="flex h-11 items-center justify-center gap-2 rounded-full bg-success text-[13px] font-medium text-primary-foreground">Send contract & advance invoice</button>}
           <button type="button" onClick={setUp} className="flex h-11 items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-medium text-ink-foreground"><FolderPlus className="h-4 w-4" />Set up client & project</button>
         </div>
       )}

@@ -8,6 +8,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "bun test --preload ./src/test/setup.ts",
+    "test:agency": "node scripts/agency-demo.mjs",
+    "test:db:local": "bun test --preload ./scripts/test-db-local.mjs src/test/db-security.test.ts",
     "test:watch": "bun test --preload ./src/test/setup.ts --watch",
     "start": "next start",
     "db:generate": "drizzle-kit generate",
@@ -74,6 +76,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@eslint/js": "^9.32.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.16.5",
@@ -88,6 +91,7 @@
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
     "jsdom": "^20.0.3",
+    "playwright-core": "1.65.1",
     "prettier": "^3.7.3",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.73.0"

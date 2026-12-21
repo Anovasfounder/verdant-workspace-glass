@@ -1,3 +1,4 @@
+import type { Todo } from "@/data/workspace";
 import { useMemo } from "react";
 import { persisted } from "./store";
 import { useSession } from "./session";
@@ -5,10 +6,10 @@ import { defaultProfile, normalizeProfile, type Profile } from "@/data/avatars";
 
 /**
  * The signed-in workspace user's profile: display name, headline and their living avatar.
- * Saved per account in localStorage (stands in for the backend). Never used in the client
+ * Private per account, synced with the user’s profile record. Never used in the client
  * portal: clients keep the letter badge.
  */
-export const profileStore = persisted<Partial<Profile> | null>("verdant-profile:v1", null);
+export const profileStore = persisted<(Partial<Profile> & { todos?: Todo[] }) | null>("verdant-profile:v1", null);
 
 export function useProfile(): Profile {
   const name = useSession()?.name ?? "";
@@ -20,7 +21,7 @@ export function useProfile(): Profile {
 export function updateProfile(name: string, patch: Partial<Profile> | ((p: Profile) => Partial<Profile>)) {
   profileStore.set((cur) => {
     const p = cur ? normalizeProfile(cur, name) : defaultProfile(name);
-    return { ...p, ...(typeof patch === "function" ? patch(p) : patch) };
+    return { ...cur, ...p, ...(typeof patch === "function" ? patch(p) : patch) };
   });
 }
 

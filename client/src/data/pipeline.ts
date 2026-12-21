@@ -265,11 +265,12 @@ export function editDoc(p: Pipeline, id: string, patch: DocPatch): Pipeline {
   return put(p, next);
 }
 
-export function sendDoc(p: Pipeline, id: string, now: string, channel = "email"): Pipeline {
+export function sendDoc(p: Pipeline, id: string, now: string, channel = "client portal"): Pipeline {
   const d = find(p, id);
   if (!d || (d.stage !== "draft" && d.stage !== "changes")) return p;
   const resend = d.stage === "changes";
-  let next: Pipeline = put(p, log({ ...d, stage: "sent", views: 0 }, now, "you", `${resend ? "Revised and resent" : "Sent"} by ${channel}`));
+  const { reminder: _previousReminder, ...current } = d;
+  let next: Pipeline = put(p, log({ ...current, stage: "sent", views: 0 }, now, "you", `${resend ? "Revised and resent" : "Sent"} by ${channel}`));
   if (d.leadId && d.kind === "proposal") next = updateLead(next, d.leadId, { stage: "proposal", next: "Waiting for them to review" });
   return next;
 }
@@ -284,6 +285,7 @@ export function viewDoc(p: Pipeline, id: string, now: string): Pipeline {
 export function nudgeDoc(p: Pipeline, id: string, now: string, note = ""): Pipeline {
   const d = find(p, id);
   if (!d || (d.stage !== "sent" && d.stage !== "viewed")) return p;
+  if (d.claim) return p;
   const reminder = { at: now, ...(note.trim() ? { note: note.trim().slice(0, 1000) } : {}) };
   return put(p, log({ ...d, reminder }, now, "you", "Reminder sent to their portal"));
 }
@@ -356,7 +358,7 @@ export function payDoc(p: Pipeline, id: string, via: PayVia, now: string, who: P
   const label = payVia.find((v) => v.id === via)?.label ?? via;
   let next = put(p, log({ ...d, stage: "paid", paidAt: now, paidVia: via }, now, who, who === "client" ? `Paid by ${label}` : `Payment recorded (${label})`));
   next = { ...next, payments: [{ id: `pay-${d.id}`, docId: d.id, number: d.number, client: d.client, amount, via, at: now }, ...next.payments] };
-  const [withReceipt, receipt] = createDoc(next, { kind: "receipt", ...(d.clientId?{clientId:d.clientId}:{}), title: `Payment for ${d.number}`, client: d.client, contact: d.contact, lines: d.lines, gstRate: d.gstRate, parentId: d.id }, now, "lee");
+  const [withReceipt, receipt] = createDoc(next, { kind: "receipt", ...(d.billTo ? { billTo: d.billTo } : {}), ...(d.template ? { template: d.template } : {}), ...(d.clientId?{clientId:d.clientId}:{}), title: `Payment for ${d.number}`, client: d.client, contact: d.contact, lines: d.lines, gstRate: d.gstRate, parentId: d.id }, now, "lee");
   return put(withReceipt, { ...receipt, paidAt: now, paidVia: via, history: [{ at: now, who: "lee", text: `Issued automatically for ${d.number}` }] });
 }
 
@@ -387,7 +389,7 @@ export function dismissClaim(p: Pipeline, id: string, now: string): Pipeline {
 export function shareDoc(p: Pipeline, id: string, clientId: string, now: string): Pipeline {
   const d = find(p, id);
   if (!d || d.clientId) return p;
-  return put(p, log({ ...d, clientId }, now, "you", "Shared in the client portal"));
+  return put(p, log({ ...d, clientId }, now, "you", d.stage === "draft" ? "Linked portal recipient" : "Shared in the client portal"));
 }
 
 /** The studio marks a document signed outside the app (paper or email). */
@@ -473,7 +475,10 @@ export interface NextAction { id: string; tone: "urgent" | "money" | "ready" | "
 /** The studio's to-do list, worked out from the paper trail. Most urgent first. */
 export function nextActions(p: Pipeline, now: string): NextAction[] {
   const out: NextAction[] = [];
-  const late = p.docs.filter((d) => isOverdue(d, now));
+  for (const d of p.docs.filter((x) => x.kind === "invoice" && x.claim && (x.stage === "sent" || x.stage === "viewed"))) {
+    out.push({ id: `claim-${d.id}`, tone: "money", title: `${d.client} reported a payment`, detail: `${d.number} · ₹${totalOf(d).toLocaleString("en-IN")}`, cta: "Review", run: { type: "open", id: d.id } });
+  }
+  const late = p.docs.filter((d) => !d.claim && isOverdue(d, now));
   if (late.length > 1) out.push({ id: "late-all", tone: "urgent", title: `${late.length} invoices overdue`, detail: `₹${late.reduce((s, d) => s + totalOf(d), 0).toLocaleString("en-IN")} waiting`, cta: "Remind all", run: { type: "nudgeAll", ids: late.map((d) => d.id) } });
   else for (const d of late) out.push({ id: `late-${d.id}`, tone: "urgent", title: `${d.number} is ${overdueDays(d, now)}d late`, detail: `${d.client} · ₹${totalOf(d).toLocaleString("en-IN")}`, cta: "Remind", run: { type: "nudge", id: d.id } });
 
@@ -484,7 +489,7 @@ export function nextActions(p: Pipeline, now: string): NextAction[] {
   for (const d of p.docs.filter((x) => x.stage === "changes")) out.push({ id: `chg-${d.id}`, tone: "follow", title: `${d.client} asked for changes`, detail: `${d.number} · “${d.note ?? ""}”`, cta: "Revise", run: { type: "open", id: d.id } });
   for (const d of p.docs.filter((x) => x.stage === "viewed" && x.needsSignature && x.views >= 2)) out.push({ id: `view-${d.id}`, tone: "follow", title: `${d.contact.split(" ")[0]} opened ${d.number} ${d.views}×`, detail: "Not signed yet", cta: "Nudge", run: { type: "nudge", id: d.id } });
   const drafts = p.docs.filter((d) => d.stage === "draft" && !d.parentId);
-  for (const d of drafts.slice(0, 3)) out.push({ id: `draft-${d.id}`, tone: "ready", title: `${d.number} is ready`, detail: `${kindName[d.kind]} · ${d.client}`, cta: "Send", run: { type: "send", id: d.id } });
+  for (const d of drafts.slice(0, 3)) out.push({ id: `draft-${d.id}`, tone: "ready", title: `${d.number} is ready`, detail: `${kindName[d.kind]} · ${d.client}`, cta: "Review", run: { type: "send", id: d.id } });
   for (const l of p.leads.filter((x) => x.stage === "contacted" && !p.docs.some((d) => d.leadId === x.id && d.kind === "proposal")).slice(0, 2))
     out.push({ id: `lead-${l.id}`, tone: "follow", title: `Proposal for ${l.company === "—" ? l.name : l.company}`, detail: `Lee can draft it from “${l.need}”`, cta: "Draft", run: { type: "draftProposal", leadId: l.id } });
   for (const l of p.leads.filter((x) => x.stage === "new").slice(0, 2))

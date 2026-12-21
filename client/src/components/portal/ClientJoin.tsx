@@ -15,7 +15,7 @@ type Stage = { kind: "start" } | { kind: "waiting"; code: string } | { kind: "do
  * links to build previews); "Continue" asks the studio to let this browser in, then we wait
  * for them to allow it, showing the code they will see too.
  */
-export function ClientJoin({ token, company, studio, logo = null, pending }: { token: string; company: string; studio: string; logo?: string | null; pending: string | null }) {
+export function ClientJoin({ destination, token, company, studio, logo = null, pending }: { destination: string; token: string; company: string; studio: string; logo?: string | null; pending: string | null }) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>(pending ? { kind: "waiting", code: pending } : { kind: "start" });
   const [busy, start] = useTransition();
@@ -33,13 +33,13 @@ export function ClientJoin({ token, company, studio, logo = null, pending }: { t
       if (stop || document.hidden) return;
       const s = await deviceStatusAction();
       if (stop) return;
-      if (s.status === "approved") router.replace("/portal");
+      if (s.status === "approved") router.replace(destination);
       else if (s.status !== "pending") setStage({ kind: "done", status: s.status });
     };
     const timer = setInterval(tick, 3000);
     document.addEventListener("visibilitychange", tick);
     return () => { stop = true; clearInterval(timer); document.removeEventListener("visibilitychange", tick); };
-  }, [stage.kind, router]);
+  }, [stage.kind, router, destination]);
 
   if (stage.kind === "waiting") {
     return (

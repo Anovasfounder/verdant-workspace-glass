@@ -219,6 +219,7 @@ const shapes = {
   }),
   profile: z
     .object({
+      todos: z.array(z.strictObject({ id: key, text: str.min(1), done: z.boolean() })).optional(),
       displayName: str,
       headline: str,
       avatarName: str,

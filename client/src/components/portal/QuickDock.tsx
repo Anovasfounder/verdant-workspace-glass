@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useIsPresent, usePresenceData, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "@/lib/session";
 import { AssistantPanel } from "./AssistantPanel";
@@ -16,14 +16,16 @@ import { Segmented } from "./Widgets";
 import { RollingNumber } from "./RollingNumber";
 import { haptic, useSheet } from "./Sheet";
 import { cleanAmount, gstCalc, gstLines, gstRates, type GstDirection, type GstSupply } from "@/data/gst";
-import { useWorkspaceData } from "@/data/workspace";
+import { profileStore } from "@/lib/profile";
+import { usesServerData } from "@/lib/store";
+import { readTasks, updateTasks } from "@/lib/tasks";
+import { useWorkspaceData, type Todo } from "@/data/workspace";
 import { DeleteButton } from "./DeleteButton";
 import { QuickPayHost, quickPay } from "./QuickPayRequest";
 import { useAccess } from "./Workspace";
 import { warmLeeVoice } from "./LeeSpeech";
 
 type Tool = "meet" | "todo" | "calc" | "pay";
-interface Todo { id: string; text: string; done: boolean }
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
 
 export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { storageKey?: string; audience?: Audience }) {
@@ -113,7 +115,7 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
   // Client meetings open the existing portal sheet from the button above Lee.
   // Request payment (bill extra work in one short form) for anyone who can send invoices.
   const { can } = useAccess();
-  const billing = audience === "freelancer" && (can("documents") || can("money"));
+  const billing = audience === "freelancer" && can("documents") && can("money");
   const tools: { id: Tool; label: string; icon: GlossName }[] = [
     { id: "meet", label: "Meetings", icon: "calendar" },
     ...(billing ? [{ id: "pay" as const, label: "Request payment", icon: "wallet" as const }] : []),
@@ -174,13 +176,47 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
   );
 }
 
+// AnimatePresence keeps the removed row just long enough to burn away.
+// A fold also hides rows, so pass the current fold state into the exit variants.
+const taskExit = {
+  fold: { opacity: 0, y: -18, scale: 0.9, rotate: -3, transition: { duration: 0.18 } },
+  burn: { opacity: [1, 1, 0], transition: { duration: 0.8, times: [0, 0.85, 1] } },
+  instant: { opacity: 0, transition: { duration: 0 } },
+};
+const burnEdge = [0, 8, 3, 17, 10, 24, 15, 19, 7, 16, 3, 14, 0];
+const burnMask = (y: number) => `polygon(0 0,100% 0,${burnEdge.map((depth, i) => `${100 - i * 100 / 12}% ${y - depth}%`).join(",")})`;
+
+function TaskEmbers({ done }: { done: boolean }) {
+  const present = useIsPresent();
+  const folded = usePresenceData();
+  if (present || (folded && done)) return null;
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-full">
+      <motion.svg viewBox="0 0 100 100" preserveAspectRatio="none"
+        className="absolute inset-0 size-full drop-shadow-[0_0_3px_#ff6200]"
+        initial={{ y: "124%" }} animate={{ y: "0%" }} transition={{ duration: 0.7, ease: "linear" }}
+        style={{ overflow: "visible" }}>
+        <polyline points={burnEdge.map((d, i) => `${100 - i * 100 / 12},${-d}`).join(" ")}
+          stroke="#ffb135" strokeWidth="2" vectorEffect="non-scaling-stroke" fill="none" />
+      </motion.svg>
+      {Array.from({ length: 22 }, (_, i) => (
+        <motion.i key={i} className="absolute size-0.5 rounded-full bg-amber-300 shadow-[0_0_4px_1px_#f97316]"
+          style={{ left: `${(i * 37) % 100}%`, top: `${80 - (i * 19) % 70}%` }}
+          initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0], y: -14, x: i % 2 ? 8 : -8 }}
+          transition={{ delay: (i * 19 % 70) / 160, duration: 0.32 }} />
+      ))}
+    </span>
+  );
+}
+
 function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () => void }) {
+  const reduced = useReducedMotion();
   const fallback = useWorkspaceData().todos;
-  // Read the saved list before the first paint: loading it in an effect drew the sample
-  // tasks for one frame, so the panel flashed taller with someone else's data, then shrank.
-  const [list, setList] = useState<Todo[]>(() => { try { const v = localStorage.getItem(storageKey); if (v) return JSON.parse(v) as Todo[]; } catch { /* ignore */ } return fallback; });
+  const profile = profileStore.use();
+  const [local, setLocal] = useState(() => readTasks(storageKey, fallback));
+  const list = usesServerData() ? profile?.todos ?? local : local;
+  const setList = (update: (tasks: Todo[]) => Todo[]) => setLocal(updateTasks(storageKey, fallback, update));
   const [text, setText] = useState("");
-  useEffect(() => { localStorage.setItem(storageKey, JSON.stringify(list)); }, [list, storageKey]);
   const [folded, setFolded] = useState(false);
   const done = list.filter((t) => t.done).length;
   const pct = list.length ? Math.round((done / list.length) * 100) : 0;
@@ -204,17 +240,24 @@ function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () =>
         </div>
       </div>
       <ul className="mt-4 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 pb-1 [scrollbar-width:none]">
-        <AnimatePresence initial={false}>
+        <AnimatePresence initial={false} custom={folded}>
           {list.filter((t) => !folded || !t.done).map((t) => (
-            <motion.li key={t.id} layout="position" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={folded && t.done ? { opacity: 0, y: -18, scale: 0.9, rotate: -3, transition: { duration: 0.18 } } : { opacity: 0, x: 30, transition: { duration: 0.15 } }} transition={spring}
-              className="capsule group flex items-center gap-3 py-2 pl-2.5 pr-2">
-              <button aria-pressed={t.done} onClick={() => setList((l) => l.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)))} aria-label={t.done ? "Mark not done" : "Mark done"}
-                className={`task-tick grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors ${t.done ? "bg-success text-primary-foreground" : "gloss-btn"}`}>
-                <Check className="h-3.5 w-3.5" strokeWidth={3} />
-              </button>
-              <span className={`min-w-0 flex-1 truncate text-[13px] transition-colors ${t.done ? "text-muted-foreground" : ""}`}><span className="task-ink">{t.text}</span></span>
-              {t.done && <span className="capsule-done flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium"><CircleCheck className="h-3 w-3" /> Done</span>}
-              <DeleteButton immediate iconOnly size="xs" aria-label="Delete task" onClick={() => setList((l) => l.filter((x) => x.id !== t.id))} className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100" />
+            <motion.li key={t.id} layout={reduced ? false : "position"} initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}
+              exit="leave" variants={{ leave: (fold: boolean) => reduced ? taskExit.instant : fold && t.done ? taskExit.fold : taskExit.burn }}
+              transition={spring} className="relative">
+              <motion.div className="capsule group flex items-center gap-3 py-2 pl-2.5 pr-2"
+                variants={{ leave: (fold: boolean) => reduced || (fold && t.done) ? {} : {
+                  clipPath: [burnMask(124), burnMask(0)], transition: { duration: 0.7, ease: "linear" },
+                } }}>
+                <button aria-pressed={t.done} onClick={() => setList((l) => l.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)))} aria-label={t.done ? "Mark not done" : "Mark done"}
+                  className={`task-tick grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors ${t.done ? "bg-success text-primary-foreground" : "gloss-btn"}`}>
+                  <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                </button>
+                <span className={`min-w-0 flex-1 truncate text-[13px] transition-colors ${t.done ? "text-muted-foreground" : ""}`}><span className="task-ink">{t.text}</span></span>
+                {t.done && <span className="capsule-done flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium"><CircleCheck className="h-3 w-3" /> Done</span>}
+                <DeleteButton immediate iconOnly size="xs" aria-label="Delete task" onClick={() => setList((l) => l.filter((x) => x.id !== t.id))} className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100" />
+              </motion.div>
+              {!reduced && <TaskEmbers done={t.done} />}
             </motion.li>
           ))}
         </AnimatePresence>
@@ -225,7 +268,7 @@ function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () =>
         {list.length === 0 && <li className="py-6 text-center text-[13px] text-muted-foreground">All clear. Add your first task.</li>}
       </ul>
       <form onSubmit={(e) => { e.preventDefault(); add(); }} className="m-4 mt-3 flex shrink-0 items-center gap-2">
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a task…" aria-label="New task" className={`${fieldCls} min-w-0 flex-1`} />
+        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder="Add a task…" aria-label="New task" className={`${fieldCls} min-w-0 flex-1`} />
         <button aria-label="Add task" className="grid h-12 w-12 shrink-0 place-items-center rounded-[10px] bg-ink text-ink-foreground transition-transform active:scale-95"><Plus className="h-5 w-5" /></button>
       </form>
     </Panel>
@@ -245,11 +288,11 @@ function CalcPanel({ onClose }: { onClose: () => void }) {
   };
   const press = (k: string) => {
     if (k === "C") { setExpr(""); setRes(null); return; }
-    if (k === "⌫") { setExpr((x) => x.slice(0, -1)); return; }
+    if (k === "⌫") { setRes(null); setExpr((x) => x.slice(0, -1)); return; }
     if (k === "=") { const v = calc(expr); if (v) { setRes(v); setExpr(v); } return; }
     // Hands the current figure to the GST card, which can add or take out GST at any rate.
     if (k === "Add GST") { const v = calc(expr); setGstFrom(v && Number(v) > 0 ? v : ""); setMode("gst"); return; }
-    setExpr((x) => x + k); setRes(null);
+    setExpr((x) => res !== null && /^\d$/.test(k) ? k : x + k); setRes(null);
   };
   const preview = res ?? calc(expr);
   return (

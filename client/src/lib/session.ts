@@ -36,7 +36,7 @@ export const automationsStore = persisted<Partial<Record<AutomationId, boolean>>
 export const subscriptionStore = persisted<Subscription>(storeKeys.subscription, emptySubscription);
 export const ticketsStore = persisted<Ticket[]>(storeKeys.tickets, []);
 /** Where the studio gets paid (Money → Methods); clients see the UPI, bank and QR ones on invoices. */
-export const methodsStore = persisted<PayMethod[]>(storeKeys.methods, []);
+export const methodsStore = persisted<PayMethod[]>(storeKeys.methods, [], { shared: true });
 /** Marketing on a real account: planned posts, review asks, page and referral switches. */
 export const marketingStore = persisted<MarketingState>(storeKeys.marketing, emptyMarketing);
 /** Reviews clients wrote through their review links. Read-only here: only the server writes them. */

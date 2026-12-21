@@ -26,7 +26,7 @@ export async function latestDocs() {
     const { userId } = await requireDbActor();
     const [result] = await asUser(userId, (d) => [
       d.execute(
-        sql`select bucket,id,revision,payload from app.read_records() where bucket in ('docs','leads','reviews')`,
+        sql`select bucket,id,revision,payload from app.read_records() where bucket in ('docs','leads','reviews','payments','counters','methods')`,
       ),
     ]);
     return result.rows as {

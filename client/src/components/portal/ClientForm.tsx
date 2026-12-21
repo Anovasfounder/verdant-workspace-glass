@@ -29,7 +29,8 @@ const steps = ["Contact", "Reach", "Business", "Billing", "Portal", "Notes", "Re
 const roles = ["Owner", "Founder", "Marketing head", "Manager", "Operations"];
 
 /** Create a client in short steps, one or two questions each (Tally style), then review. */
-export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c: ClientProfile) => void }) {
+export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c: ClientProfile) => Promise<void> }) {
+  const [saving, setSaving] = useState(false);
   const [at, setAt] = useState(0);
   const [f, setF] = useState<Form>({
     name: "", contactRole: "Owner", company: "", email: "", phone: "", whatsapp: "", sameWa: true, city: "", website: "",
@@ -54,26 +55,28 @@ export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c:
     if (e.key === "Enter" && !e.shiftKey && t.tagName === "INPUT" && !["checkbox", "range"].includes((t as HTMLInputElement).type)) { e.preventDefault(); next(); }
   };
 
-  const save = () => {
+  const save = async () => {
+    if (saving || !valid.every(Boolean)) return;
+    setSaving(true);
     const c: ClientProfile = {
       id: newId("c"), name: f.name.trim(), company: f.company.trim(), email: f.email.trim(), phone: f.phone.trim(), city: f.city.trim(), status: f.status,
-      tint: tints[Math.floor(Math.random() * 4)]!, since: "Dec 2026", billed: 0, outstanding: 0,
+      tint: tints[Math.floor(Math.random() * 4)]!, since: new Date().toLocaleString("en-IN", { month: "short", year: "numeric" }), billed: 0, outstanding: 0,
       contacts: [{ name: f.name.trim(), role: f.contactRole || "Primary contact" }, ...f.contacts.filter((x) => x.name.trim())],
       tags: [...new Set([f.status === "lead" ? "Lead" : "Client", ...(f.industry ? [f.industry] : []), ...f.tags])], notes: f.notes.trim() || "Added just now.",
       chat: [], updates: [{ id: "n", text: "Client profile created", time: "Just now", kind: "project", at: new Date().toISOString() }],
       details: { contactRole: f.contactRole, whatsapp: f.sameWa ? f.phone : f.whatsapp, website: f.website, industry: f.industry, source: f.source, gstin: f.gstin, pan: f.pan, address: { line: f.line, city: f.city, state: f.state, pin: f.pin }, currency: f.currency, paymentTerms: f.paymentTerms, preferredChannel: f.preferredChannel },
       portal: { ...f.portal, email: portalEmail.trim() },
     };
-    onAdd(c);
+    try { await onAdd(c); } finally { setSaving(false); }
   };
 
   return (
     <Modal size="md" label="Add a client" onClose={onClose} icon={<UserPlus />} title="Add a client" sub={f.company || f.name || "Profile, billing and their portal login"}
       footer={<>
         <GhostBtn onClick={() => (at ? setAt(at - 1) : onClose())}><ArrowLeft className="h-4 w-4" />{at ? "Back" : "Cancel"}</GhostBtn>
-        <span className="type-footnote ml-2 mr-auto hidden truncate text-muted-foreground sm:block">{!valid[at] && hint}</span>
+        <span role="status" className="type-footnote ml-2 mr-auto min-w-0 text-muted-foreground">{!valid[at] && hint}</span>
         {valid[at] && !last && <EnterHint />}
-        {last ? <div className="relative w-fit shrink-0 rounded-[10px]"><InkBtn onClick={save}><Check className="h-4 w-4" />Save client</InkBtn><PeelFilm /></div> : <InkBtn disabled={!valid[at]} onClick={next}>{at === 5 && !f.notes && !f.contacts.length ? "Skip" : "Next"}<ArrowRight className="h-4 w-4" /></InkBtn>}
+        {last ? <div className="relative w-fit shrink-0 rounded-[10px]"><InkBtn onClick={save} disabled={saving}><Check className="h-4 w-4" />{saving ? "Saving…" : "Save client"}</InkBtn><PeelFilm /></div> : <InkBtn disabled={!valid[at]} onClick={next}>{at === 5 && !f.notes && !f.contacts.length ? "Skip" : "Next"}<ArrowRight className="h-4 w-4" /></InkBtn>}
       </>}>
       <StepRail steps={steps} at={at} onPick={setAt} />
       <div onKeyDown={onKey}>
