@@ -454,8 +454,10 @@ select.form-field {
    glint, bottom-left a soft cool reflection. Fixed-size glows, so every card size reads the same.
    Drawn on ::after (no layout), over the 1px border where a card has one (--edge-out).
    The card must not scroll: a scrolling box would carry the ring with its content. */
-@layer base { :where(.widget, .nest-card, .stat-card) { position: relative; } }
-:is(.glass, .widget, .nest-card, .stat-card, .app-frame)::after {
+@layer base { :where(.widget, .nest-card, .stat-card, .edge-lit) { position: relative; } }
+/* .edge-lit puts the same corner light on any other bordered box (it sits over a 1px border). */
+.edge-lit { --edge-out: 1px; }
+:is(.glass, .widget, .nest-card, .stat-card, .app-frame, .edge-lit)::after {
   content: ""; position: absolute; inset: calc(var(--edge-out, 0px) * -1); z-index: 1;
   border-radius: inherit; padding: var(--edge-w, 1.5px); pointer-events: none;
   background:
@@ -470,6 +472,8 @@ select.form-field {
 .stat-lime { --edge-peak: color-mix(in oklab, var(--stat-lime) 70%, transparent); }
 .stat-peach { --edge-peak: color-mix(in oklab, var(--stat-peach) 70%, transparent); }
 .stat-rose { --edge-peak: color-mix(in oklab, var(--stat-rose) 70%, transparent); }
+/* The document tools' action bar (Tools.tsx): 10px buttons + 8px padding = 18px, concentric. */
+.tool-bar { border-radius: 18px; border: 1px solid var(--hairline); background: var(--background); padding: 8px; }
 /* A stretched widget (equal-height rows) grows its inner card too, never an empty shell. */
 @layer components {
   .widget { display: flex; flex-direction: column; }

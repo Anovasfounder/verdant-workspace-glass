@@ -49,22 +49,22 @@ export function AiWriter({ tool, current, facts, onApply }: { tool: WriteRequest
   const undo = () => { const last = past[past.length - 1]; if (!last) return; onApply(last); setPast(past.slice(0, -1)); setSaid(null); };
 
   return (
-    <div className="rounded-[14px] border border-foreground/10 p-3">
-      <div className="flex gap-2">
+    <div className="edge-lit rounded-[18px] border border-foreground/10 p-2">
+      <div className="flex flex-wrap gap-2">
         <input aria-label="Tell Lee what to write or change" value={ask} maxLength={500} onChange={(e) => setAsk(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void write(ask.trim()); } }}
-          placeholder={past.length ? "Ask for a change, e.g. add a warranty section" : "Anything Lee should know? Optional"} className={`${fieldCls} min-w-0 flex-1`} />
+          placeholder={past.length ? "Ask for a change, e.g. add a warranty section" : "Anything Lee should know? Optional"} className={`${fieldCls} !h-11 min-w-[min(100%,13rem)] flex-1`} />
         <InkBtn onClick={() => void write(ask.trim())} disabled={busy}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}{busy ? "Writing…" : past.length ? "Update" : "Write"}
         </InkBtn>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 px-0.5 pb-0.5">
         {quick.map((q) => <button key={q} type="button" disabled={busy} onClick={() => void write(`Make it: ${q.toLowerCase()}.`)} className="capsule type-footnote h-8 rounded-full px-3 font-medium disabled:opacity-40">{q}</button>)}
         <span className="flex-1" />
         {past.length > 0 && <GhostBtn onClick={undo} disabled={busy}><Undo2 className="h-4 w-4" /> Undo</GhostBtn>}
       </div>
-      {error && <p role="alert" className="type-footnote mt-2 text-destructive">{error}</p>}
-      {said && <p role="status" className="type-footnote mt-2 text-muted-foreground">{said.note}{said.check.length ? ` Check these figures, they're not from your records: ${said.check.join(", ")}.` : ""}</p>}
+      {error && <p role="alert" className="type-footnote mt-2 px-1.5 pb-1 text-destructive">{error}</p>}
+      {said && <p role="status" className="type-footnote mt-2 px-1.5 pb-1 text-muted-foreground">{said.note}{said.check.length ? ` Check these figures, they're not from your records: ${said.check.join(", ")}.` : ""}</p>}
     </div>
   );
 }

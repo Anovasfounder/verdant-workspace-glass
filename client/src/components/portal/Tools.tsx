@@ -191,9 +191,11 @@ function LinesEditor({ lines, onChange, title }: { lines: { label: string; amoun
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <GhostBtn onClick={() => onChange([...lines, { label: "", amount: 0 }])}><Plus className="h-4 w-4" /> Add a line</GhostBtn>
         <span className="flex-1" />
-        <label className="form-field flex h-10 w-[150px] items-center gap-1 px-3"><span className="type-footnote text-muted-foreground">Total ₹</span>
-          <input aria-label="Total to split" inputMode="numeric" value={total} onChange={(e) => setTotal(e.target.value.replace(/\D/g, ""))} className="type-subhead w-full min-w-0 bg-transparent text-right tabular-nums outline-none" /></label>
-        <GhostBtn disabled={!Number(total)} onClick={() => { onChange(draftLines(title, Number(total)).map(({ label, amount }) => ({ label, amount }))); setTotal(""); }}><Wand2 className="h-4 w-4" /> Split into phases</GhostBtn>
+        <div className="flex min-w-0 items-center gap-2">
+          <label className="form-field flex h-11 w-[150px] shrink-0 items-center gap-1 px-3"><span className="type-footnote shrink-0 whitespace-nowrap text-muted-foreground">Total ₹</span>
+            <input aria-label="Total to split" inputMode="numeric" value={total} onChange={(e) => setTotal(e.target.value.replace(/\D/g, ""))} className="type-subhead w-full min-w-0 bg-transparent text-right tabular-nums outline-none" /></label>
+          <GhostBtn disabled={!Number(total)} onClick={() => { onChange(draftLines(title, Number(total)).map(({ label, amount }) => ({ label, amount }))); setTotal(""); }}><Wand2 className="h-4 w-4" /> Split<span className="hidden min-[400px]:inline"> into phases</span></GhostBtn>
+        </div>
       </div>
     </div>
   );
@@ -206,7 +208,7 @@ function SectionsEditor({ value, onChange, tool }: { value: PSection[]; onChange
   return (
     <div className="space-y-3">
       {value.map((s, i) => (
-        <div key={i} className="rounded-[14px] border border-foreground/10 p-3">
+        <div key={i} className="rounded-[22px] border border-foreground/10 p-3">
           <div className="flex items-center gap-1">
             <input aria-label="Section heading" maxLength={200} value={s.heading} onChange={(e) => set(i, { heading: e.target.value })} placeholder="Heading" className="type-callout min-w-0 flex-1 bg-transparent px-1 font-semibold outline-none" />
             <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)} className={iconBtn}><ArrowUp className="h-4 w-4" /></button>
@@ -418,16 +420,24 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
     : saved && savedAt ? { text: `${saved.number} saved${sync.cloud ? "" : " in this browser"} · ${ago(savedAt, now)}`, tone: "ok" }
     : { text: "Edit anything and it saves as a draft", tone: "muted" };
 
+  // One row when the bar has room (status left, actions right); in a narrow bar the status takes
+  // its own line above, so it's never cut to "PRO-001 sav…". Discard stays apart from the two
+  // document actions; all three share the same height and corners.
   const bar = (
-    <div className="flex flex-wrap items-center justify-end gap-2">
-      <p role="status" aria-live="polite" className={`type-footnote flex min-w-0 flex-1 basis-full items-center gap-1.5 sm:basis-0 ${status.tone === "bad" ? "text-destructive" : "text-muted-foreground"}`}>
+    <div className="@container">
+    <div className="flex flex-col gap-2 @md:flex-row @md:items-center">
+      <p role="status" aria-live="polite" className={`type-footnote flex min-h-5 min-w-0 items-center gap-1.5 px-1.5 pt-1 @md:flex-1 @md:pt-0 ${status.tone === "bad" ? "text-destructive" : "text-muted-foreground"}`}>
         {status.tone === "ok" && <Check className="h-3.5 w-3.5 shrink-0 text-[oklch(0.6_0.15_150)]" strokeWidth={3} />}
         {status.tone === "busy" && <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[oklch(0.7_0.15_80)]" />}
-        <span className="min-w-0 truncate">{status.text}</span>
+        <span className="line-clamp-2 min-w-0">{status.text}</span>
       </p>
-      {saved && editable && <DeleteButton immediate iconOnly size="md" aria-label="Discard draft" onClick={discard} />}
-      <GhostBtn onClick={printDoc}><Download className="h-4 w-4" /> <span className="hidden sm:inline">Export </span>PDF</GhostBtn>
-      <InkBtn onClick={review}>Review & send <ChevronRight className="h-4 w-4" /></InkBtn>
+      <div className="flex shrink-0 items-center gap-2">
+        {saved && editable && <DeleteButton immediate iconOnly size="md" aria-label="Discard draft" onClick={discard} />}
+        <span className="min-w-0 flex-1 @md:hidden" />
+        <GhostBtn onClick={printDoc}><Download className="h-4 w-4" /> <span className="hidden min-[400px]:inline">Export </span>PDF</GhostBtn>
+        <InkBtn onClick={review}>Review & send <ChevronRight className="h-4 w-4" /></InkBtn>
+      </div>
+    </div>
     </div>
   );
 
@@ -506,15 +516,18 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
   return (
     <>
       <ToolHeader tool={tool} onBack={close} sub={party ? `${party.company}${project ? ` · ${project.name}` : ""}` : tool.desc} />
-      <div className="mb-4 lg:hidden"><Segmented id="tool-view" value={view} onChange={setView} items={[{ id: "edit", label: "Details" }, { id: "preview", label: "Preview" }]} /></div>
+      {/* Two columns only when the editor itself has room for both (a container query, so an open
+          sidebar or a narrow window gets one column with Details / Preview instead of two cramped ones). */}
+      <div className="@container">
+      <div className="mb-4 max-w-[760px] @5xl:hidden"><Segmented id="tool-view" fill value={view} onChange={setView} items={[{ id: "edit", label: "Details" }, { id: "preview", label: "Preview" }]} /></div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8">
-        <div className={view === "preview" ? "hidden lg:block" : ""}>
+      <div className="grid max-w-[760px] grid-cols-[minmax(0,1fr)] items-start gap-6 @5xl:max-w-none @5xl:grid-cols-[minmax(0,1fr)_min(620px,calc(50%-16px))] @5xl:gap-8">
+        <div className={view === "preview" ? "hidden @5xl:block" : ""}>
           <Widget innerClassName="px-5 pb-5 pt-5 sm:px-6">{form}</Widget>
         </div>
-        <div className={`lg:sticky lg:top-6 ${view === "edit" ? "hidden lg:block" : ""}`}>
-          <div className="mb-3 hidden rounded-[18px] border border-[var(--hairline)] bg-background p-2 pl-3.5 lg:block">{bar}</div>
-          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className={`@5xl:sticky @5xl:top-6 ${view === "edit" ? "hidden @5xl:block" : ""}`}>
+          <div className="tool-bar edge-lit mb-4 hidden @5xl:block">{bar}</div>
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
             <Segmented id="doc-style" value={template} onChange={(v) => { touch(); setTemplate(v); }} items={docTemplates.map((t) => ({ id: t.id, label: t.name }))} />
             <TemplateGallery draft={preview} studio={studio} onApply={(v) => { touch(); setTemplate(v); }} />
             <p className="type-footnote text-muted-foreground">{docTemplates.find((t) => t.id === template)?.note}</p>
@@ -524,7 +537,8 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
         </div>
       </div>
 
-      <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+96px)] z-10 mt-6 rounded-[22px] border border-[var(--hairline)] bg-background p-2 pl-3.5 shadow-soft lg:hidden">{bar}</div>
+      <div className="tool-bar edge-lit sticky bottom-[calc(env(safe-area-inset-bottom)+96px)] z-10 mt-6 max-w-[760px] shadow-soft @5xl:hidden">{bar}</div>
+      </div>
     </>
   );
 }
