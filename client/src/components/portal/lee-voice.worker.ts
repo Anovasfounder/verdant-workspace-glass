@@ -7,7 +7,14 @@
  * the reply text never leaves the device.
  */
 import { KokoroTTS } from "kokoro-js";
-import { Tensor } from "@huggingface/transformers";
+import { Tensor, env } from "@huggingface/transformers";
+
+// Supply chain: transformers.js points ONNX Runtime at jsDelivr by default, so the runtime's
+// JavaScript glue (ort-wasm-simd-threaded.jsep.mjs) and its .wasm would be downloaded and run from
+// a third-party CDN without any integrity check (a dynamic import() can't carry SRI). With no path
+// prefix, ONNX Runtime uses the glue already inside our own bundle and the .wasm the build emits
+// under /_next/static/media, so nothing executable comes from outside this site.
+if (env.backends.onnx.wasm) env.backends.onnx.wasm.wasmPaths = {};
 
 const MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
 const MIRA: Record<string, number> = {

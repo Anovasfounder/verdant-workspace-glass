@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { contentSecurityPolicy, newNonce } from "@/lib/csp";
 import { allowedScript, allowedScriptUrl, sanitizeHtml } from "@/lib/trusted-types";
+import nextConfig from "../../next.config.mjs";
 
 const directive = (csp: string, name: string) =>
   csp.split("; ").find((d) => d.startsWith(name + " "));
@@ -60,5 +61,25 @@ describe("trusted types rules", () => {
     expect(allowedScriptUrl("https://evil.example/x.js", here)).toBeNull();
     expect(allowedScriptUrl("data:text/javascript,alert(1)", here)).toBeNull();
     expect(allowedScriptUrl("javascript:alert(1)", here)).toBeNull();
+  });
+});
+
+describe("response headers (next.config.mjs)", () => {
+  test("HSTS, nosniff, Permissions-Policy and CORP on every response", async () => {
+    const rules = (await nextConfig.headers()) as { source: string; headers: { key: string; value: string }[] }[];
+    const all = rules.find((r) => r.source === "/:path*")!.headers;
+    const get = (k: string) => all.find((h) => h.key === k)?.value;
+    const hsts = get("Strict-Transport-Security")!;
+    expect(Number(/max-age=(\d+)/.exec(hsts)![1])).toBeGreaterThanOrEqual(31536000);
+    expect(hsts).toContain("includeSubDomains");
+    expect(hsts).toContain("preload");
+    expect(get("X-Content-Type-Options")).toBe("nosniff");
+    expect(get("Permissions-Policy")).toContain("camera=(), microphone=(), geolocation=()");
+    expect(get("Cross-Origin-Resource-Policy")).toBe("same-origin");
+  });
+
+  test("no third-party CDN may serve code: the CSP doesn't list one", () => {
+    expect(contentSecurityPolicy("n", false)).not.toContain("jsdelivr");
+    expect(contentSecurityPolicy("n", false)).not.toContain("unpkg");
   });
 });
