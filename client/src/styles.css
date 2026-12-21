@@ -1335,29 +1335,21 @@ html.theme-fade :is(*, *::before, *::after) { transition: background-color 0.45s
 @keyframes qk-key-a { from { opacity: 0.95; } to { opacity: 0; } }
 @keyframes qk-key-b { from { opacity: 0.95; } to { opacity: 0; } }
 
-/* Glowing caret: in an empty, focused field the native caret gives way to a lit one with a
- * mint bloom spreading behind the placeholder. Once there's text, the native caret is green.
+/* Caret: in an empty, focused field the native caret gives way to a drawn, blinking one.
+ * Once there's text, the native caret is green.
  * --qk-x / --qk-y: where the first line starts inside the field. */
 @property --qk-blink { syntax: "<number>"; inherits: false; initial-value: 1; }
-@property --qk-breath { syntax: "<number>"; inherits: false; initial-value: 1; }
 .qk-caret { caret-color: var(--primary); --qk-core: 11 26 18; }
 .dark .qk-caret { caret-color: #7cf5b0; --qk-core: 255 255 255; }
 .qk-caret:focus:placeholder-shown {
   caret-color: transparent;
   background-repeat: no-repeat;
-  background-image:
-    linear-gradient(rgb(var(--qk-core) / var(--qk-blink)) 0 0),
-    radial-gradient(closest-side, rgb(124 245 176 / calc(var(--qk-blink) * 0.75)), transparent),
-    radial-gradient(closest-side, rgb(124 245 176 / calc(var(--qk-breath) * 0.3)), rgb(226 255 122 / calc(var(--qk-breath) * 0.12)) 55%, transparent);
-  background-size: 2px 1.2em, 10px 1.5em, 260px 1lh;
-  background-position:
-    var(--qk-x, 0px) calc(var(--qk-y, 0px) + (1lh - 1.2em) / 2),
-    calc(var(--qk-x, 0px) - 4px) calc(var(--qk-y, 0px) + (1lh - 1.5em) / 2),
-    calc(var(--qk-x, 0px) - 30px) var(--qk-y, 0px);
-  animation: qk-blink 1.1s infinite, qk-breath 3.4s ease-in-out infinite;
+  background-image: linear-gradient(rgb(var(--qk-core) / var(--qk-blink)) 0 0);
+  background-size: 2px 1.2em;
+  background-position: var(--qk-x, 0px) calc(var(--qk-y, 0px) + (1lh - 1.2em) / 2);
+  animation: qk-blink 1.1s infinite;
 }
 @keyframes qk-blink { 0%, 48% { --qk-blink: 1; } 58%, 92% { --qk-blink: 0; } 100% { --qk-blink: 1; } }
-@keyframes qk-breath { 50% { --qk-breath: 0.55; } }
 .composer .qk-caret { --qk-x: 20px; --qk-y: 16px; }
 
 @media (prefers-reduced-motion: reduce) {
