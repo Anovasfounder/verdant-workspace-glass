@@ -60,6 +60,7 @@ html:root { transition: --side 0.36s cubic-bezier(0.22, 1, 0.36, 1), --lee-space
   .sheet-backdrop { background: transparent; }
   /* White cards on the white panel need the hairline the client page's cards have. */
   :root:not(.dark) :is(.home-frame, .sheet-body) :is(.glass, .widget, .nest-card) { border: 1px solid var(--border); }
+  :is(.home-frame, .sheet-body) :is(.glass, .widget, .nest-card), .app-frame { --edge-out: 1px; }
   /* Sections swap in place: a quick fade, nothing travelling up from the bottom. */
   .sheet-panel { animation: fade-in 0.14s ease both; }
   .sheet-panel[data-open] { animation: none; }
