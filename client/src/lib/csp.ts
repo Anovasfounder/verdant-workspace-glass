@@ -17,6 +17,17 @@
 /** Trusted Types policy names the app and its libraries may create (anything else is refused). */
 export const TRUSTED_TYPE_POLICIES = ["default", "dompurify", "nextjs", "nextjs#bundler"];
 
+/** This project's Supabase host for connect-src (https + wss), not every *.supabase.co project. */
+export function supabaseSources(url = process.env["NEXT_PUBLIC_SUPABASE_URL"]): string[] {
+  try {
+    const { protocol, host } = new URL(url ?? "");
+    if (protocol !== "https:" && protocol !== "http:") return [];
+    return [`https://${host}`, `wss://${host}`];
+  } catch {
+    return [];
+  }
+}
+
 export function newNonce(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(18));
   return btoa(String.fromCharCode(...bytes));
@@ -33,7 +44,10 @@ export function contentSecurityPolicy(nonce: string, dev = process.env.NODE_ENV 
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
     "media-src 'self' data: blob:",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com https://huggingface.co https://*.huggingface.co https://*.hf.co" + (dev ? " ws:" : ""),
+    // Only the hosts the page itself talks to: this project's Supabase (auth, realtime, signed file
+    // links) and Razorpay. Lee's voice downloads its model from Hugging Face inside its own worker,
+    // which is a separate file with its own (empty) policy, so the page needs no Hugging Face entry.
+    ["connect-src 'self'", ...supabaseSources(), "https://api.razorpay.com https://lumberjack.razorpay.com", ...(dev ? ["ws:"] : [])].join(" "),
     "frame-src https://api.razorpay.com https://checkout.razorpay.com",
     "worker-src 'self' blob:",
     "manifest-src 'self'",

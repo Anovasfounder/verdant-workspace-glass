@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { contentSecurityPolicy, newNonce } from "@/lib/csp";
+import { contentSecurityPolicy, newNonce, supabaseSources } from "@/lib/csp";
 import { allowedScript, allowedScriptUrl, sanitizeHtml } from "@/lib/trusted-types";
 import nextConfig from "../../next.config.mjs";
 
@@ -81,5 +81,17 @@ describe("response headers (next.config.mjs)", () => {
   test("no third-party CDN may serve code: the CSP doesn't list one", () => {
     expect(contentSecurityPolicy("n", false)).not.toContain("jsdelivr");
     expect(contentSecurityPolicy("n", false)).not.toContain("unpkg");
+  });
+});
+
+describe("connect-src", () => {
+  test("only this project's Supabase host, no wildcards, no Hugging Face", () => {
+    expect(supabaseSources("https://abcd1234.supabase.co")).toEqual(["https://abcd1234.supabase.co", "wss://abcd1234.supabase.co"]);
+    expect(supabaseSources(undefined)).toEqual([]);
+    expect(supabaseSources("not a url")).toEqual([]);
+    const csp = contentSecurityPolicy("n", false);
+    expect(csp).not.toContain("*.supabase.co");
+    expect(csp).not.toContain("huggingface");
+    expect(csp).not.toContain("hf.co");
   });
 });
