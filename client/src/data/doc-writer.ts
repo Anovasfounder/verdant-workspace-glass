@@ -30,6 +30,50 @@ export const writeRequest = z.object({
 });
 export type WriteRequest = z.infer<typeof writeRequest>;
 
+/* ---------- AI edits on a selection (the text boxes' popover, RewindField.tsx) ---------- */
+
+/** Tones are one-at-a-time; actions stack on the result. Labels are what the history shows. */
+export const rephraseTones = [
+  { id: "warmer", label: "Warmer" },
+  { id: "formal", label: "Formal" },
+  { id: "simpler", label: "Simpler" },
+  { id: "confident", label: "Confident" },
+] as const;
+export const rephraseActions = [
+  { id: "shorter", label: "Shorter" },
+  { id: "longer", label: "Longer" },
+  { id: "rewrite", label: "Rewrite" },
+] as const;
+export type RephraseMove = (typeof rephraseTones)[number]["id"] | (typeof rephraseActions)[number]["id"];
+const moves = [...rephraseTones, ...rephraseActions].map((m) => m.id) as [RephraseMove, ...RephraseMove[]];
+
+/** What each move asks of the model. */
+export const moveAsks: Record<RephraseMove, string> = {
+  warmer: "Make it warmer and more personal, still professional.",
+  formal: "Make it more formal and precise.",
+  simpler: "Use simpler, plainer words and shorter sentences.",
+  confident: "Make it more confident and direct. No hedging.",
+  shorter: "Make it noticeably shorter. Keep the meaning.",
+  longer: "Make it a little longer and more specific, using only what the text and context already say.",
+  rewrite: "Rewrite it in fresh words with the same meaning and length.",
+};
+
+export const rephraseRequest = z.object({
+  tool: z.enum(["proposal", "quote", "contract", "sow", "nda", "change", "invoice", "brief", "handover", "retainer", "reminder"]).optional(),
+  move: z.enum(moves),
+  text: z.string().trim().min(1).max(2000),
+  before: z.string().max(2000),
+  after: z.string().max(2000),
+});
+export type RephraseRequest = z.infer<typeof rephraseRequest>;
+export const rephrased = z.object({ text: z.string().max(4000).describe("Only the replacement for the SELECTION") });
+
+/** Numbers in `next` that appear in none of `known`: shown as "check these" under the box. */
+export const unknownFigures = (next: string, ...known: string[]) => {
+  const k = new Set(figures(known.join("\n")));
+  return [...new Set(figures(next))].filter((n) => !k.has(n));
+};
+
 /** What a good one of each contains, so the writer keeps to what matters for that paper. */
 export const briefs: Record<WriteRequest["tool"], string> = {
   proposal: "A proposal that wins the work. Sections: the goal in the client's terms, what they get, how you'll work (short phases), timeline, payment plan. Terms: validity, revisions, payment.",

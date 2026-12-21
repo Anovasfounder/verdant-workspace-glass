@@ -1,0 +1,79 @@
+/* ---------- Rewind field (RewindField.tsx, RewindWheel.tsx) ----------
+ * The textarea keeps the caret and selection; its text is transparent and the mirror draws it.
+ * Blue caret, selection and playhead are this box's own accent (the iOS text blue). */
+.rw-box { --rw-blue: oklch(0.62 0.19 254); }
+.rw-input { color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--rw-blue); }
+.rw-input::selection { background: color-mix(in oklab, var(--rw-blue) 26%, transparent); -webkit-text-fill-color: transparent; }
+.rw-input::placeholder { -webkit-text-fill-color: color-mix(in oklab, var(--muted-foreground) 70%, transparent); }
+
+.rw-mirror {
+  position: absolute; top: 0; left: 0; z-index: 1; display: grid; overflow: hidden; pointer-events: none;
+  border-style: solid; border-color: transparent; color: var(--foreground);
+  white-space: pre-wrap; overflow-wrap: break-word;
+}
+.rw-layer { grid-area: 1 / 1; min-width: 0; transform: translateY(var(--rw-scroll, 0px)); }
+.rw-layer span { transition: color 0.3s ease, text-shadow 0.3s ease; }
+
+/* While typing, other lines go soft and out of focus (text-shadow blur works on inline text). */
+.rw-dim { color: transparent; text-shadow: 0 0 2.5px color-mix(in oklab, var(--foreground) 50%, transparent); }
+
+/* Morph: the old words fade out with the leaving ones on soft blue blocks; the new words blur in,
+   one after another, from the same blue block. */
+.rw-old { animation: rw-out 0.34s ease forwards; }
+.rw-old .rw-del { border-radius: 4px; background: color-mix(in oklab, var(--rw-blue) 22%, transparent); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.rw-new .rw-keep { animation: rw-fade 0.3s ease 0.1s backwards; }
+.rw-new .rw-add { border-radius: 4px; animation: rw-in 0.42s ease var(--rw-d, 0ms) backwards; }
+@keyframes rw-out { to { opacity: 0; filter: blur(3px); } }
+@keyframes rw-fade { from { opacity: 0; } }
+@keyframes rw-in {
+  from { color: transparent; text-shadow: 0 0 8px color-mix(in oklab, var(--foreground) 55%, transparent); background: color-mix(in oklab, var(--rw-blue) 20%, transparent); }
+  60% { background: color-mix(in oklab, var(--rw-blue) 10%, transparent); }
+}
+
+/* Popover over the selection: tone row (one at a time), then actions. */
+.rw-pop { position: absolute; z-index: 20; display: flex; width: max-content; max-width: min(360px, calc(100vw - 32px)); flex-direction: column; gap: 6px; padding: 6px; border-radius: 22px; }
+.rw-tones { display: flex; gap: 2px; padding: 2px; border-radius: 999px; background: color-mix(in oklab, var(--foreground) 6%, transparent); }
+.rw-tones button, .rw-acts button {
+  display: inline-flex; height: 30px; flex: 1 1 auto; align-items: center; justify-content: center; gap: 6px; padding: 0 12px;
+  border-radius: 999px; font-size: 13px; font-weight: 500; white-space: nowrap; color: var(--foreground); transition: background 0.2s, opacity 0.2s;
+}
+.rw-tones button { color: var(--muted-foreground); }
+.rw-tones button[aria-pressed="true"] { color: var(--foreground); background: var(--surface); box-shadow: 0 1px 2px oklch(0.2 0 0 / 0.1), 0 0 0 0.5px oklch(0.2 0 0 / 0.06); }
+.rw-acts { display: flex; gap: 4px; }
+.rw-acts button { background: color-mix(in oklab, var(--foreground) 5%, transparent); }
+.rw-acts button:enabled:hover, .rw-tones button:enabled:hover { background-color: color-mix(in oklab, var(--foreground) 9%, transparent); }
+.rw-tones button[aria-pressed="true"]:enabled:hover { background: var(--surface); }
+.rw-pop button:disabled { opacity: 0.5; }
+.dark .rw-tones button[aria-pressed="true"] { background: oklch(1 0 0 / 0.16); }
+
+/* The wheel opens under the box while it (or the wheel) has focus, once there is something to rewind. */
+.rw-slot { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.32s var(--ios-ease, ease), opacity 0.2s ease; }
+.rw-slot > div { min-height: 0; overflow: hidden; }
+.rw-box:focus-within .rw-slot, .rw-box[data-scrub] .rw-slot { grid-template-rows: 1fr; opacity: 1; }
+.rw-box[data-solo] .rw-slot { grid-template-rows: 0fr; opacity: 0; }
+
+.rw-wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 10px 2px 4px; }
+.rw-label { min-height: 18px; color: var(--muted-foreground); text-align: center; }
+.rw-label b { font-weight: 600; color: var(--foreground); }
+.rw-wheel {
+  position: relative; width: min(100%, 360px); height: 40px; border-radius: 999px; cursor: grab; touch-action: none; user-select: none; outline: none;
+  /* Shaded like a cylinder: darker toward both ends. */
+  background: linear-gradient(90deg,
+    color-mix(in oklab, var(--foreground) 13%, var(--surface)), color-mix(in oklab, var(--foreground) 4%, var(--surface)) 28%,
+    var(--surface) 50%, color-mix(in oklab, var(--foreground) 4%, var(--surface)) 72%, color-mix(in oklab, var(--foreground) 13%, var(--surface)));
+  box-shadow: inset 0 1px 2px oklch(0.2 0 0 / 0.1), inset 0 0 0 1px color-mix(in oklab, var(--foreground) 9%, transparent), 0 1px 0 oklch(1 0 0 / 0.6);
+}
+.rw-wheel[data-drag] { cursor: grabbing; }
+.rw-wheel:focus-visible { box-shadow: inset 0 1px 2px oklch(0.2 0 0 / 0.1), 0 0 0 3px color-mix(in oklab, var(--rw-blue) 35%, transparent); }
+.rw-wheel i { position: absolute; top: 9px; bottom: 9px; width: 1.5px; border-radius: 1px; background: var(--foreground); pointer-events: none; }
+.rw-playhead { position: absolute; top: -8px; left: 50%; width: 2px; height: 6px; border-radius: 2px; background: var(--rw-blue); transform: translateX(-50%); }
+.rw-finger {
+  position: absolute; top: 50%; width: 30px; height: 30px; border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%);
+  border: 1.5px solid color-mix(in oklab, var(--foreground) 45%, transparent); background: color-mix(in oklab, var(--surface) 35%, transparent);
+}
+.dark .rw-wheel { box-shadow: inset 0 1px 2px oklch(0 0 0 / 0.5), inset 0 0 0 1px oklch(1 0 0 / 0.08); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rw-slot, .rw-layer span { transition: none; }
+  .rw-dim { text-shadow: none; color: color-mix(in oklab, var(--foreground) 45%, transparent); }
+}

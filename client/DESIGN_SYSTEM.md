@@ -209,6 +209,7 @@ Tools is kept deliberately plain so it never tires the eye:
 - A sticky pill at the foot holds the total (or what's still missing) with Save draft and Review & send. Saving writes a draft into Documents and opens it in the document viewer; there is no fake "generating" step.
 - Layout cards (Modern, Classic, Bold) are drawn in paper colours, not theme colours, so they read in dark mode.
 - Receipt and Reminder act on documents already sent: a list of open invoices / waiting documents as selectable rows, then one action block.
+- **Long text boxes are `RewindField`** (Introduction, section points, Terms, the reminder message). Its text is drawn by a mirror over a transparent textarea, so: a blue caret; while typing, the other lines dim and soften; selecting text opens the AI popover (tone pills Warmer · Formal · Simpler · Confident, one at a time; Shorter · Longer · Rewrite, which stack); new words blur in word by word. Under the focused box the **rewind wheel** scrubs one timeline of keystrokes, AI edits and outside changes; its label reads `bold step · grey detail` ("8 letters back · while typing", "Shorter · AI edit", "Original restored · 2 AI edits undone"). Use it for any multi-line text people write for a client; not for one-line inputs or chat (chat text never goes to the AI).
 
 ## 8. Lists and rows
 

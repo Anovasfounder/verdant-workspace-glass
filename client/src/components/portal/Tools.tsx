@@ -9,7 +9,8 @@ import { GhostBtn, InkBtn, Label, Chips, ToggleRow, areaCls, fieldCls } from "./
 import { reveal, tabSwap } from "./reveal";
 import { Paper, printDoc, stageLabel } from "./DocPaper";
 import { AiWriter } from "./AiWriter";
-import { docFacts, isWriterTool } from "@/data/doc-writer";
+import { RewindField } from "./RewindField";
+import { docFacts, isWriterTool, type WriteRequest } from "@/data/doc-writer";
 import { PayOptions, useInvoiceMethods } from "./PayOptions";
 import { clientsStore, useSession } from "@/lib/session";
 import { docOpener, pipe, pipelineStore, toast, useNow, usePipeline } from "@/lib/pipeline-store";
@@ -199,7 +200,7 @@ function LinesEditor({ lines, onChange, title }: { lines: { label: string; amoun
 }
 
 /** Headed lists: a heading and one item per line; reorder, remove, add. */
-function SectionsEditor({ value, onChange }: { value: PSection[]; onChange: (s: PSection[]) => void }) {
+function SectionsEditor({ value, onChange, tool }: { value: PSection[]; onChange: (s: PSection[]) => void; tool?: WriteRequest["tool"] | undefined }) {
   const set = (i: number, patch: Partial<PSection>) => onChange(value.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   const move = (i: number, by: number) => { const next = [...value]; const [x] = next.splice(i, 1); next.splice(i + by, 0, x!); onChange(next); };
   return (
@@ -212,8 +213,10 @@ function SectionsEditor({ value, onChange }: { value: PSection[]; onChange: (s: 
             <button type="button" aria-label="Move down" disabled={i === value.length - 1} onClick={() => move(i, 1)} className={iconBtn}><ArrowDown className="h-4 w-4" /></button>
             <DeleteButton immediate iconOnly aria-label="Remove section" onClick={() => onChange(value.filter((_, j) => j !== i))} />
           </div>
-          <textarea aria-label={`${s.heading || "Section"} items`} rows={Math.min(8, Math.max(2, s.items.length + 1))} value={s.items.join("\n")} placeholder="One point per line"
-            onChange={(e) => set(i, { items: e.target.value.split("\n") })} className={`${areaCls} mt-2 resize-y`} />
+          <div className="mt-2">
+            <RewindField label={`${s.heading || "Section"} items`} tool={tool} rows={Math.min(8, Math.max(2, s.items.length + 1))} value={s.items.join("\n")} placeholder="One point per line"
+              onChange={(v) => set(i, { items: v.split("\n") })} className={`${areaCls} resize-y`} />
+          </div>
         </div>
       ))}
       <GhostBtn disabled={value.length >= 30} onClick={() => onChange([...value, { heading: "", items: [] }])}><Plus className="h-4 w-4" /> Add a section</GhostBtn>
@@ -467,7 +470,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
             onApply={patch} />
         )}
         <Label label="Title"><input value={draft.title} onChange={(e) => patch({ title: e.target.value })} placeholder={tool.name} className={fieldCls} /></Label>
-        <Label label="Introduction" hint="Optional"><textarea maxLength={16000} rows={3} value={draft.intro} onChange={(e) => patch({ intro: e.target.value })} placeholder="A line or two the client reads first" className={areaCls} /></Label>
+        <Label label="Introduction" hint="Optional"><RewindField label="Introduction" tool={isWriterTool(tool.id) ? tool.id : undefined} maxLength={16000} rows={3} value={draft.intro} onChange={(intro) => patch({ intro })} placeholder="A line or two the client reads first" className={areaCls} /></Label>
         {tool.id === "retainer" && (
           <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
             {([["hours", "Hours a month"], ["fee", "Monthly fee ₹"], ["rate", "Extra hour ₹"]] as const).map(([k, label]) => (
@@ -476,7 +479,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
             <div className="sm:col-span-3"><ToggleRow label="Unused hours roll over" hint="To the next month, once" on={plan.rollover} onChange={(v) => setRetainer({ ...plan, rollover: v })} /></div>
           </div>
         )}
-        <Label group label="Sections" hint="Shown as headed lists"><SectionsEditor value={draft.sections} onChange={(sections) => patch({ sections })} /></Label>
+        <Label group label="Sections" hint="Shown as headed lists"><SectionsEditor tool={isWriterTool(tool.id) ? tool.id : undefined} value={draft.sections} onChange={(sections) => patch({ sections })} /></Label>
       </Block>
 
       {tool.money && (
@@ -493,7 +496,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
       {!tool.money && tool.due && <Block n={++n} title="Dates"><Label group label={tool.due.label}><Chips items={tool.due.days.map((d) => ({ id: String(d), label: `${d} days` }))} value={String(draft.dueDays ?? tool.due.initial)} onChange={(v) => patch({ dueDays: Number(v) })} /></Label></Block>}
 
       <Block n={++n} title="Terms" hint="One per line">
-        <textarea aria-label="Terms" maxLength={16000} rows={Math.min(8, Math.max(3, draft.terms.length + 1))} value={draft.terms.join("\n")} onChange={(e) => patch({ terms: e.target.value.split("\n") })} className={`${areaCls} resize-y`} />
+        <RewindField label="Terms" tool={isWriterTool(tool.id) ? tool.id : undefined} maxLength={16000} rows={Math.min(8, Math.max(3, draft.terms.length + 1))} value={draft.terms.join("\n")} onChange={(v) => patch({ terms: v.split("\n") })} className={`${areaCls} resize-y`} />
         {tool.sign !== null && <ToggleRow label={`${party?.contact.split(" ")[0] || "The client"} signs it`} hint={draft.sign ? "Sign from an approved portal device" : "Read only, no signature"} on={draft.sign} onChange={(sign) => patch({ sign })} />}
       </Block>
 
@@ -635,7 +638,7 @@ function ReminderTool({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
           </Block>
           {d && (
             <Block n={2} title="Message" hint={last ? `Last reminder ${ago(last.at, now)}` : "Written from the document; edit freely"}>
-              <textarea maxLength={1000} aria-label="Reminder message" rows={5} value={msg} onChange={(e) => setMsg(e.target.value)} className={`${areaCls} resize-y`} />
+              <RewindField key={d.id} label="Reminder message" tool="reminder" maxLength={1000} rows={5} value={msg} onChange={setMsg} className={`${areaCls} resize-y`} />
               <div className="flex flex-wrap gap-2">
                 <InkBtn onClick={send} disabled={!msg.trim() || !!d.claim}><Bell className="h-4 w-4" /> Send to their portal</InkBtn>
                 <span className="flex-1" />
