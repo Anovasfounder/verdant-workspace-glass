@@ -14,6 +14,13 @@ const load = () => (script ??= new Promise<void>((resolve, reject) => {
 
 /** Opens Razorpay's payment window. Resolves with its signed answer, or null if the person closed it. */
 export async function payWithRazorpay(c: Checkout, description: string): Promise<{ id: string; payment: string; signature: string } | null> {
+  // Pages other than the workspace are cross-origin isolated (src/proxy.ts), and a page keeps the
+  // headers it was first loaded with through in-app navigation (e.g. sign-in → workspace). Razorpay
+  // can't load in an isolated page, so reload into the workspace's own headers first.
+  if (self.crossOriginIsolated) {
+    location.reload();
+    return null;
+  }
   await load();
   const Razorpay = (window as unknown as { Razorpay: Ctor }).Razorpay;
   return new Promise((resolve) => {

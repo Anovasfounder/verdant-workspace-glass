@@ -159,7 +159,7 @@ function FileScreen({ d, file, big }: { d: Deliverable; file: NonNullable<Delive
   const ext = d.name.includes(".") ? d.name.split(".").pop()!.slice(0, 5).toUpperCase() : "FILE";
   return (
     <div className={`relative grid ${big ? "h-72 rounded-[24px] sm:h-96" : "h-[156px] rounded-[16px]"} place-items-center overflow-hidden bg-white shadow-[0_0_0_1px_var(--hairline)] dark:bg-foreground/[0.04]`}>
-      {image && src ? <img src={src} alt={d.name} className={`h-full w-full ${big ? "object-contain" : "object-cover"}`} />
+      {image && src ? <img src={src} crossOrigin="anonymous" alt={d.name} className={`h-full w-full ${big ? "object-contain" : "object-cover"}`} />
         : image ? <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
         : <span className="flex flex-col items-center gap-2 text-muted-foreground"><FileText className={big ? "h-10 w-10" : "h-7 w-7"} /><span className="type-footnote font-semibold tracking-wide">{ext} · {fileSize(file.size)}</span></span>}
     </div>

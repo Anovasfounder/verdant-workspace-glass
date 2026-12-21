@@ -1,4 +1,5 @@
 import "server-only";
+import type { z } from "zod";
 import { verifiedUser } from "@/lib/auth-server";
 import { limitAll } from "@/server/rate-limit-shared";
 import { clientIp, fromOwnSite } from "@/server/request-guard";
@@ -7,8 +8,10 @@ import { leeConfigured } from "@/server/lee";
 
 // Who may use Lee's writing routes (/api/tools/write, /api/tools/rephrase): signed-in studio
 // people only (not client devices, not /demo), on a plan that hasn't ended. They share Lee's
-// per-person, per-IP and daily limits. Returns a ready error response, or null to go ahead.
-// `valid`: whether the request parsed; a bad one is refused before it counts against the limits.
+// per-person, per-IP and daily limits (counted in Neon, so every server instance shares them).
+// Order matters: the cheap checks (own site, signed in) run before the body is even read, and a
+// request that doesn't parse is refused before it counts against the limits.
+// Returns a ready error response, or the parsed body to go ahead.
 
 const MIN = 60_000,
   DAY = 24 * 60 * 60 * 1000;
@@ -17,13 +20,18 @@ const dailyCap = () => Number(process.env["LEE_DAILY_CAP"]) || 400;
 export const writerJson = (status: number, body: object) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-export async function writerGate(valid: boolean): Promise<Response | null> {
-  if (!(await fromOwnSite())) return writerJson(403, { error: "forbidden" });
-  if (!leeConfigured()) return writerJson(503, { error: "not_configured" });
+export async function writerGate<S extends z.ZodType>(
+  request: Request,
+  schema: S,
+): Promise<{ stop: Response } | { stop?: undefined; data: z.infer<S> }> {
+  const stop = (status: number, error: string, extra: object = {}) => ({ stop: writerJson(status, { error, ...extra }) });
+  if (!(await fromOwnSite())) return stop(403, "forbidden");
+  if (!leeConfigured()) return stop(503, "not_configured");
   const user = await verifiedUser().catch(() => null);
-  if (!user) return writerJson(401, { error: "unauthorized" });
-  if (await planEnded(user.id)) return writerJson(403, { error: "plan_ended" });
-  if (!valid) return writerJson(400, { error: "bad_request" });
+  if (!user) return stop(401, "unauthorized");
+  if (await planEnded(user.id)) return stop(403, "plan_ended");
+  const parsed = schema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return stop(400, "bad_request");
   const ip = await clientIp();
   const ok = await limitAll([
     { key: `lee:user:${user.id}:min`, rule: { limit: 10, windowMs: MIN } },
@@ -31,5 +39,6 @@ export async function writerGate(valid: boolean): Promise<Response | null> {
     { key: `lee:ip:${ip}`, rule: { limit: 30, windowMs: MIN } },
     { key: "lee:all:day", rule: { limit: dailyCap(), windowMs: DAY } },
   ]);
-  return ok.ok ? null : writerJson(429, { error: "tired", retryAfterMs: ok.retryAfterMs });
+  if (!ok.ok) return stop(429, "tired", { retryAfterMs: ok.retryAfterMs });
+  return { data: parsed.data };
 }

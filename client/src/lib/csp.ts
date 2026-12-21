@@ -1,0 +1,49 @@
+// The Content Security Policy for every page, built per request by src/proxy.ts.
+//
+// Scripts: a fresh nonce per request plus 'strict-dynamic'. Only scripts carrying the nonce run
+// (Next.js adds it to its own scripts and chunks; the theme boot script in layout.tsx gets it by
+// hand), and whatever those load is trusted in turn (Razorpay's checkout.js, lazy chunks, workers).
+// No host allowlist: an injected <script> or onclick= is refused (the 'unsafe-inline' fallback
+// below is switched off by the nonce in every current browser).
+// 'wasm-unsafe-eval' is for WebAssembly only (Lee's Rive face, the voice model), not for eval().
+//
+// DOM sinks: require-trusted-types-for 'script' makes innerHTML, script.src, eval and friends
+// refuse plain strings. src/lib/trusted-types.ts installs the policies that turn strings into
+// trusted values (HTML through DOMPurify, script URLs only from an allowlist).
+//
+// Styles stay 'unsafe-inline': React writes style="" attributes and a style nonce would switch that
+// off. Styles can't run code, so this doesn't weaken the script rules above.
+
+/** Trusted Types policy names the app and its libraries may create (anything else is refused). */
+export const TRUSTED_TYPE_POLICIES = ["default", "dompurify", "nextjs", "nextjs#bundler"];
+
+export function newNonce(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(18));
+  return btoa(String.fromCharCode(...bytes));
+}
+
+export function contentSecurityPolicy(nonce: string, dev = process.env.NODE_ENV === "development"): string {
+  return [
+    "default-src 'self'",
+    // 'self', https: and 'unsafe-inline' are ignored by every browser that understands nonces and
+    // 'strict-dynamic' (all current ones); they only keep very old browsers working. This is the
+    // shape Google's strict CSP guide and Lighthouse recommend.
+    `script-src 'nonce-${nonce}' 'strict-dynamic' 'self' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ""} https: 'unsafe-inline'`,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' data: blob:",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.razorpay.com https://lumberjack.razorpay.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net" + (dev ? " ws:" : ""),
+    "frame-src https://api.razorpay.com https://checkout.razorpay.com",
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    // No form-action: Razorpay posts forms to its API, which redirects to banks (UPI, netbanking,
+    // 3-D Secure); a list of every bank would be needed. The app's own forms are server actions.
+    "frame-ancestors 'none'",
+    "require-trusted-types-for 'script'",
+    `trusted-types ${TRUSTED_TYPE_POLICIES.join(" ")}`,
+    ...(dev ? [] : ["upgrade-insecure-requests"]),
+  ].join("; ");
+}

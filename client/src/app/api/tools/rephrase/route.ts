@@ -9,13 +9,11 @@ import { writerGate, writerJson as json } from "@/server/writer-gate";
 export const maxDuration = 30;
 
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null);
-  const parsed = rephraseRequest.safeParse(body);
-  const stop = await writerGate(parsed.success);
-  if (stop || !parsed.success) return stop ?? json(400, { error: "bad_request" });
+  const gate = await writerGate(request, rephraseRequest);
+  if (gate.stop) return gate.stop;
 
   try {
-    const { text } = await rephrase(parsed.data);
+    const { text } = await rephrase(gate.data);
     const clean = text.trim().replace(/^["“]|["”]$/g, "");
     if (!clean) return json(502, { error: "failed" });
     return json(200, { text: clean });

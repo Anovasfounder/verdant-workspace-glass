@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
+import { headers } from "next/headers";
 import { ComingSoon } from "@/components/ComingSoon";
 import { Lee } from "@/components/brand/Brand";
 import { MenuLens } from "@/components/MenuLens";
 import { MotionRoot } from "@/components/MotionRoot";
 import { ThemeToggle } from "@/components/portal/ThemeToggle";
+import { TrustedTypesBoot } from "@/components/TrustedTypesBoot";
 import { siteLocked } from "@/lib/site";
 import { THEME_BOOT } from "@/lib/theme-boot";
 import "../styles.css";
@@ -19,16 +21,20 @@ export const metadata = {
 // page zoomed. This stops that auto-zoom (iOS still allows pinch zoom for accessibility).
 export const viewport = { themeColor: "#0B1A12", width: "device-width", initialScale: 1, maximumScale: 1 };
 
-export default function Layout({ children }: { children: ReactNode }) {
+// Every page is rendered per request: the CSP nonce (src/proxy.ts) changes each time, and reading
+// it here is what makes the pages dynamic.
+export default async function Layout({ children }: { children: ReactNode }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+        <link rel="preconnect" href="https://fonts.googleapis.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" crossOrigin="anonymous" />
       </head>
       <body>
+        <TrustedTypesBoot />
         {siteLocked ? <ComingSoon /> : <>
           <div aria-hidden className="boot-loader"><span className="boot-lee"><Lee mood="dash" size={72} /><span className="boot-track" /></span></div>
           <ThemeToggle />

@@ -9,13 +9,11 @@ import { writerGate, writerJson as json } from "@/server/writer-gate";
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null);
-  const parsed = writeRequest.safeParse(body);
-  const stop = await writerGate(parsed.success);
-  if (stop || !parsed.success) return stop ?? json(400, { error: "bad_request" });
+  const gate = await writerGate(request, writeRequest);
+  if (gate.stop) return gate.stop;
 
   try {
-    return json(200, { written: await writeDocument(parsed.data) });
+    return json(200, { written: await writeDocument(gate.data) });
   } catch (e) {
     if (isQuotaError(e)) return json(429, { error: "tired" });
     console.error("[doc-writer] failed", (e as Error)?.name, (e as Error)?.message?.slice(0, 200));

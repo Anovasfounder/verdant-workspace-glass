@@ -7,6 +7,7 @@ import { rephraseActions, rephraseTones, unknownFigures, type RephraseMove, type
 import { crossesVersion, record, releaseLabel, seek, startRewind, stepLabel, textAt, wordDiff, type Piece, type Rewind, type StepLabel } from "@/lib/rewind";
 import { RewindWheel } from "./RewindWheel";
 import "./rewind.css";
+import { apiJsonHeaders } from "@/lib/api-request";
 
 /**
  * A text box with a memory. Everything that happens to its text (each keystroke, an AI edit on a
@@ -168,7 +169,7 @@ export function RewindField({ value, onChange, label, tool, rows = 3, maxLength,
     setBusy(move); setSaid("");
     try {
       const req: RephraseRequest = { ...(tool ? { tool } : {}), move, text, before: full.slice(Math.max(0, s - 1500), s), after: full.slice(e, e + 1500) };
-      const res = await fetch("/api/tools/rephrase", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) });
+      const res = await fetch("/api/tools/rephrase", { method: "POST", headers: apiJsonHeaders, body: JSON.stringify(req) });
       const body = (await res.json().catch(() => null)) as { text?: string } | null;
       if (!alive.current) return;
       if (!res.ok || !body?.text) { setSaid(problems[res.status] ?? "Lee couldn't change that just now. Try again."); return; }

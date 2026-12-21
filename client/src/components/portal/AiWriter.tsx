@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Undo2, Wand2 } from "lucide-react";
 import { newFigures, tidyWords, type Words, type WriteRequest, type Written } from "@/data/doc-writer";
 import { GhostBtn, InkBtn, fieldCls } from "./Forms";
+import { apiJsonHeaders } from "@/lib/api-request";
 
 /**
  * Lee writes the document's words from the form's facts, then changes them on request. What it
@@ -31,7 +32,7 @@ export function AiWriter({ tool, current, facts, onApply }: { tool: WriteRequest
     setBusy(true); setError(""); setSaid(null);
     const req: WriteRequest = { tool, facts: facts(), draft: current, instruction };
     try {
-      const res = await fetch("/api/tools/write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(req) });
+      const res = await fetch("/api/tools/write", { method: "POST", headers: apiJsonHeaders, body: JSON.stringify(req) });
       const body = (await res.json().catch(() => null)) as { written?: Written } | null;
       if (!alive.current) return;
       if (!res.ok || !body?.written) { setError(problems[res.status] ?? "Lee couldn't write that just now. Try again."); return; }

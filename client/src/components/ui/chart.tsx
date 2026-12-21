@@ -69,9 +69,9 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
   }
 
   return (
-    <style
-      dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
+    // As text children (not innerHTML), so Trusted Types has nothing to check.
+    <style>
+      {Object.entries(THEMES)
           .map(
             ([theme, prefix]) => `
 ${prefix} [data-chart=${id}] {
@@ -84,9 +84,8 @@ ${colorConfig
 }
 `,
           )
-          .join("\n"),
-      }}
-    />
+          .join("\n")}
+    </style>
   );
 };
 

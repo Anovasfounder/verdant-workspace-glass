@@ -111,6 +111,12 @@ Read `AGENTS.md` (Next.js rules), `PROJECT_GUIDE.md` (what every page, component
 - To try the lock with test keys: `update app.billing set ends = now() where test;` in Neon.
 - Plan limits (clients, storage, Lee) are not enforced yet.
 
+## Security headers (CSP, Trusted Types, isolation)
+- **CSP** is built per request in `src/lib/csp.ts` and set by `src/proxy.ts` on every page (API routes and static files skip the proxy). Scripts run by nonce + `'strict-dynamic'` only; Next.js puts the nonce on its own scripts, `layout.tsx` reads `x-nonce` for the theme boot script. Any new inline `<script>` needs `nonce`. Reading the nonce makes every page dynamic (no static HTML): that is expected.
+- **Trusted Types** (`require-trusted-types-for 'script'`): `src/lib/trusted-types.ts` installs the `default` policy (HTML through DOMPurify, script text only if JSON, script URLs only from this site and Razorpay). Don't write HTML strings into the DOM (`innerHTML`, `dangerouslySetInnerHTML`): build nodes or use React. A new third-party script origin goes into `SCRIPT_ORIGINS` there, and a new policy name into `TRUSTED_TYPE_POLICIES` in `csp.ts`. Zod runs `jitless` because the CSP refuses eval.
+- **Cross-origin isolation**: COOP `same-origin` + COEP `require-corp` on every page except the signed-in workspace (`/`, `/client`, `/admin`), which keep COOP `same-origin-allow-popups` and no COEP because Razorpay's checkout.js and payment iframe send no CORP/CORS/COEP headers. `payWithRazorpay` reloads first if the page is isolated (reached by in-app navigation from an isolated page). Cross-origin images/fonts on isolated pages need `crossOrigin="anonymous"`. CORP `same-origin` and the rest are in `next.config.mjs`.
+- **API routes**: `/api/lee` and `/api/tools/*` need `X-Quicklee-Requested-By: web` (send `apiJsonHeaders` from `src/lib/api-request.ts`), JSON, same origin and a body under 512 KB (`fromOwnSite` in `src/server/request-guard.ts`); limits are shared through Neon (`app.rate_hit`). Tests: `src/test/security-policy.test.ts`.
+
 ## Current state
 Supabase auth; Neon for projects, clients, team and messages (see above); teammates sign in through invite links. Other sections (money, documents, meetings, settings) still run on browser storage. Next for the client portal: online payment (each freelancer's own Razorpay keys). Use `bun` (lockfile is `bun.lock`); `bun run test` runs the Bun test suite.
        

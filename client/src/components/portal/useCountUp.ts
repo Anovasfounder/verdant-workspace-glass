@@ -22,7 +22,11 @@ export function CountUp({ to, duration = 1.2, format = inr, dimLast = false, cla
       const s = format(n);
       if (!dimLast) { el.textContent = s; return; }
       const [a, b] = s.split(/,(?=[^,]*$)/);
-      el.innerHTML = b ? `${a},<span style="opacity:.45">${b}</span>` : (a ?? "");
+      if (!b) { el.textContent = a ?? ""; return; }
+      const dim = document.createElement("span");
+      dim.style.opacity = ".45";
+      dim.textContent = b;
+      el.replaceChildren(`${a},`, dim);
     };
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { paint(to); return; }
     const c = animate(0, to, { duration, ease: [0.22, 1, 0.36, 1], onUpdate: (x) => paint(Math.round(x)) });

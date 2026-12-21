@@ -5,6 +5,7 @@
 //        and its card button removed, so a real workspace never shows a button that does nothing.
 import type { LeeAction, RawAction } from "@/lib/lee-actions";
 import type { AiCard, AiReply, Audience } from "./assistant";
+import { apiJsonHeaders } from "@/lib/api-request";
 
 export interface LeeAsk {
   question: string;
@@ -86,7 +87,7 @@ export async function askLee(
   try {
     const res = await fetch("/api/lee", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: apiJsonHeaders,
       body: JSON.stringify({
         ...ask,
         model: "quick",
