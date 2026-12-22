@@ -267,9 +267,12 @@ export async function generateShaped<T>(
   // One model may take up to `per`; all of them together stay under `total`.
   const { per, total } = limits ?? (pick === "deep" ? { per: 35_000, total: 50_000 } : { per: 25_000, total: 40_000 });
   let last: unknown = null;
+  let tries = 0;
   for (const id of fresh.length ? fresh : models) {
     const left = total - (Date.now() - now);
     if (left < 4_000) break;
+    tries += 1;
+    const started = Date.now();
     try {
       const { output } = await generateText({
         model: modelFor(id),
@@ -280,6 +283,8 @@ export async function generateShaped<T>(
         abortSignal: AbortSignal.timeout(Math.min(per, left)),
         ...providerOptions(id, pick),
       });
+      // Which model answered, how fast, and after how many tries. Never the question or answer.
+      console.info("[lee] answered", id, pick, `${Date.now() - started}ms`, `try ${tries}`);
       return output as T;
     } catch (e) {
       last = e;

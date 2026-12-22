@@ -99,6 +99,17 @@ describe("Lee on DeepSeek", () => {
     expect(body.messages.at(-1)?.content).toContain("Who owes me money?");
   });
 
+  test("logs which model answered, never the question or the answer", async () => {
+    answer = () => ({ content: good });
+    const lines: string[] = [];
+    const info = console.info;
+    console.info = (...a: unknown[]) => { lines.push(a.join(" ")); };
+    try { await ask("quick"); } finally { console.info = info; }
+    const line = lines.find((l) => l.startsWith("[lee] answered"));
+    expect(line).toMatch(/^\[lee\] answered deepseek-v4-flash quick \d+ms try 1$/);
+    expect(line).not.toContain("owes");
+  });
+
   test("Deep: V4 Pro thinking hard", async () => {
     answer = () => ({ content: good });
     await ask("deep");
