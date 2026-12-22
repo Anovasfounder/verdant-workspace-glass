@@ -75,6 +75,7 @@ describe("response headers (next.config.mjs)", () => {
     expect(hsts).toContain("preload");
     expect(get("X-Content-Type-Options")).toBe("nosniff");
     expect(get("Permissions-Policy")).toContain("camera=(), microphone=(), geolocation=()");
+    expect(get("Permissions-Policy")).toBe("camera=(), microphone=(), geolocation=()"); // unknown names (browsing-topics) log a console error
     expect(get("Cross-Origin-Resource-Policy")).toBe("same-origin");
   });
 
