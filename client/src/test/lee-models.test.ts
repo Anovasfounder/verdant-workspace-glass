@@ -18,6 +18,8 @@ let answer: (b: Body) => Reply = () => ({ content: "{}" });
 /** Gemini calls: the model id from the path, and what to answer. */
 const geminiSeen: string[] = [];
 let gemini: (model: string) => Reply = () => ({ status: 500, body: {} });
+type GeminiBody = { generationConfig?: { thinkingConfig?: { thinkingLevel?: string } } };
+let lastGeminiBody: GeminiBody | null = null;
 const ENV = ["DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "GOOGLE_GENERATIVE_AI_API_KEY", "GOOGLE_BASE_URL", "LEE_MODEL", "LEE_MODEL_DEEP", "AGENTROUTER_API_KEY", "AGENTROUTER_BASE_URL", "AGENTROUTER_MODEL"];
 let server: ReturnType<typeof Bun.serve>;
 const saved = { ...process.env };
@@ -36,6 +38,7 @@ beforeAll(() => {
       const g = /\/models\/([^:]+):generateContent$/.exec(path);
       if (g) {
         geminiSeen.push(g[1]!);
+        lastGeminiBody = (await req.json()) as GeminiBody;
         const r = gemini(g[1]!);
         if ("content" in r)
           return Response.json({
@@ -267,5 +270,28 @@ describe("AgentRouter between Gemini and DeepSeek", () => {
     expect(seen.map((x) => x.body.model)).toEqual(["ar-model-refused", "deepseek-v4-flash"]);
     delete process.env["LEE_MODEL"];
     delete process.env["AGENTROUTER_MODEL"];
+  });
+});
+
+describe("Gemini thinking levels", () => {
+  beforeAll(() => { process.env["GOOGLE_GENERATIVE_AI_API_KEY"] = "g-test"; delete process.env["AGENTROUTER_API_KEY"]; });
+
+  test("a model that refuses minimal thinking is asked again with low, and remembered", async () => {
+    process.env["LEE_MODEL"] = "gemini-9.9-flash";
+    const levels: string[] = [];
+    gemini = () => {
+      const level = lastGeminiBody?.generationConfig?.thinkingConfig?.thinkingLevel ?? "";
+      levels.push(level);
+      return level.toLowerCase() === "minimal"
+        ? { status: 400, body: { error: { code: 400, message: "Thinking level MINIMAL is not supported for this model. Please retry with other thinking level.", status: "INVALID_ARGUMENT" } } }
+        : { content: good };
+    };
+    expect((await ask("quick")).text).toContain("₹40,000");
+    expect(levels.map((l) => l.toLowerCase())).toEqual(["minimal", "low"]);
+    // Next question goes straight to low.
+    levels.length = 0;
+    await ask("quick");
+    expect(levels.map((l) => l.toLowerCase())).toEqual(["low"]);
+    delete process.env["LEE_MODEL"];
   });
 });

@@ -238,13 +238,22 @@ export const deepseekOptions = (id: string, m: LeeRequest["model"]): DeepSeekLan
  * Gemini: Quick thinks as little as it can (free-tier Gemini can be slow; a quick answer that
  * thinks "low" timed out in production), Deep a bit more. Only Gemini 3+ takes thinkingLevel.
  */
+/**
+ * Gemini models that refused "minimal" thinking (gemini-3.7-flash and 3.8-flash answer 400
+ * "Thinking level MINIMAL is not supported"). They get "low" from then on (per server instance).
+ */
+const noMinimal = new Set<string>();
+export const isThinkingLevelError = (e: unknown) =>
+  (e as { statusCode?: number })?.statusCode === 400 &&
+  /thinking level/i.test((e as Error)?.message ?? "");
+
 const providerOptions = (id: string, m: LeeRequest["model"]) => {
   if (isDeepSeek(id)) return { providerOptions: { deepseek: deepseekOptions(id, m) } };
   if (/^gemini-(?:[3-9]|flash|pro)/.test(id))
     return {
       providerOptions: {
         google: {
-          thinkingConfig: { thinkingLevel: m === "deep" ? "medium" : "minimal" },
+          thinkingConfig: { thinkingLevel: m === "deep" ? "medium" : noMinimal.has(id) ? "low" : "minimal" },
         } satisfies GoogleLanguageModelOptions,
       },
     };
@@ -268,7 +277,9 @@ export async function generateShaped<T>(
   const { per, total } = limits ?? (pick === "deep" ? { per: 35_000, total: 50_000 } : { per: 25_000, total: 40_000 });
   let last: unknown = null;
   let tries = 0;
-  for (const id of fresh.length ? fresh : models) {
+  const queue = [...(fresh.length ? fresh : models)];
+  for (let i = 0; i < queue.length; i++) {
+    const id = queue[i]!;
     const left = total - (Date.now() - now);
     if (left < 4_000) break;
     tries += 1;
@@ -288,6 +299,11 @@ export async function generateShaped<T>(
       return output as T;
     } catch (e) {
       last = e;
+      // A model that won't take "minimal" thinking: ask it again straight away with "low".
+      if (pick === "quick" && isThinkingLevelError(e) && !noMinimal.has(id)) {
+        noMinimal.add(id);
+        queue.splice(i + 1, 0, id);
+      }
       // Out of quota: skip this model for a while. Busy, slow or failing: try the next one.
       if (isQuotaError(e)) tiredUntil.set(id, now + TIRED_MS);
       console.warn("[lee] model gave way", id, (e as Error)?.name, (e as { statusCode?: number })?.statusCode ?? "", whyFailed(e));
