@@ -5,7 +5,23 @@ import { z } from "zod";
 import { asUser } from "@/db/client";
 import { requireDbActor } from "@/server/auth";
 import { syncPurchase } from "@/server/billing";
+import type { Ticket } from "@/data/admin";
 import { isFounder } from "@/server/founder";
+
+// app.founder_tickets checks founder access in the same transaction as the read.
+export async function loadQueries(): Promise<Ticket[] | null> {
+  try {
+    const { userId } = await requireDbActor({ evenIfEnded: true });
+    const [result] = await asUser(userId, (d) => [
+      d.execute<{ tickets: Ticket[] }>(
+        sql`select app.founder_tickets() as tickets`,
+      ),
+    ]);
+    return result.rows[0]?.tickets ?? null;
+  } catch {
+    return null;
+  }
+}
 
 const input = z.strictObject({
   workspace: z.uuid(),

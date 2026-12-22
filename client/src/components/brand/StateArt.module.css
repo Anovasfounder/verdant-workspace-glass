@@ -12,6 +12,27 @@
 
 @media (prefers-reduced-motion: no-preference) {
   :global(html:not([data-motion="reduce"])) .art {
+    .unfold,
+    .wobble {
+      transform-origin: 120px 85px;
+    }
+    .unfold {
+      animation: rise 0.75s ease-out;
+    }
+    .wobble {
+      animation: wobble 0.8s ease-out;
+    }
+    .seal {
+      transform-origin: 170px 99px;
+      animation: stamp 0.55s 0.25s ease-out backwards;
+    }
+    .mark {
+      stroke-dasharray: 1;
+      animation: draw 0.45s 0.65s ease-in-out backwards;
+    }
+    .ribbons {
+      animation: scatter 1.6s ease-out;
+    }
     .lift {
       animation: lift 4.6s ease-in-out;
     }
@@ -117,5 +138,53 @@
   }
   55% {
     transform: rotate(5deg);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(15px) rotate(7deg);
+    opacity: 0;
+  }
+  70% {
+    transform: translateY(-4px) rotate(-2deg);
+  }
+}
+@keyframes wobble {
+  25% {
+    transform: translateX(-6px) rotate(-5deg);
+  }
+  50% {
+    transform: translateX(4px) rotate(3deg);
+  }
+  75% {
+    transform: translateX(-2px) rotate(-1deg);
+  }
+}
+@keyframes stamp {
+  from {
+    transform: scale(0.45);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.1);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes scatter {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-6px);
   }
 }

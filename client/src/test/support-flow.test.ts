@@ -1,4 +1,7 @@
 import { expect, test } from "bun:test";
+import { cloudStore } from "@/lib/records";
+import { ticketsStore } from "@/lib/session";
+import { setAccountScope } from "@/lib/store";
 import { PGlite } from "@electric-sql/pglite";
 import { readdirSync, readFileSync } from "node:fs";
 import {
@@ -7,6 +10,40 @@ import {
   maxAttachment,
   supportTopics,
 } from "@/data/support";
+
+test("connecting a workspace preserves unsent tickets for their original account only", () => {
+  const account = crypto.randomUUID();
+  const draft = {
+    id: "T-local",
+    topic: "Billing",
+    text: "Question",
+    at: "2026-12-22",
+    status: "open",
+  } as const;
+  const writes: string[] = [];
+  try {
+    setAccountScope(account);
+    ticketsStore.set([draft]);
+    const { seeds } = cloudStore("workspace", [
+      {
+        bucket: "tickets",
+        id: "T-remote",
+        payload: { ...draft, id: "T-remote" },
+        revision: crypto.randomUUID(),
+      },
+    ]);
+    setAccountScope(crypto.randomUUID(), seeds, true);
+    expect(ticketsStore.get()).toEqual([]);
+    setAccountScope(account, seeds, true, (key) => writes.push(key));
+    expect(ticketsStore.get()).toEqual([draft]);
+    ticketsStore.set([]);
+    expect(writes).toEqual([]);
+    setAccountScope(account);
+    expect(ticketsStore.get()).toEqual([]);
+  } finally {
+    setAccountScope("");
+  }
+});
 
 test("every support category offers a fallback and attachments are bounded", () => {
   for (const topic of supportTopics)
@@ -88,6 +125,9 @@ test("a private request reaches Queries, notes stay private, replies reopen and 
     ).rejects.toThrow();
     await actor(admin);
     const [t] = await inbox();
+    expect(t?.audience).toBe(sender);
+    expect(t?.person).toBe("Sam");
+    expect(t?.email).toBe("sam@example.org");
     expect(t?.issue).toBe(ticket.issue);
     expect(t?.attachment).toEqual(ticket.attachment);
     expect(await download()).toHaveLength(1);

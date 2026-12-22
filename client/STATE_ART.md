@@ -10,7 +10,15 @@ Use [StateArt](src/components/brand/StateArt.tsx) in the empty branch of a page 
 | `documents` | No proposals, contracts or invoices | A signed page slides out of a sealed envelope. |
 | `search` | A query has no matches, or a route is missing | A brass telescope sweeps past a crescent moon. |
 | `meetings` | No upcoming or past calls | Clock bells rock gently and the hand ticks. |
+| `activated` | Confirmed plan purchase or labelled demo | A teal pass lifts and a check mark stamps into place. |
+| `declined` | Failed checkout attempt | A clay pass wobbles and a cross appears. Use the clock while confirmation is pending. |
 | `failure` | A section or page failed to load | Two plug ends approach and fall apart. |
+
+## Plan checkout
+
+[Success preview](docs/plan-success.png) · [Failure preview](docs/plan-failure.png)
+
+Use the matching purchase ID to confirm activation. Keep cancellations neutral. Hold the pending state until the matching plan is active or the user closes it. Let the user review a failed attempt before starting another checkout. Keep demo and test labels visible.
 
 ## Choose the branch
 

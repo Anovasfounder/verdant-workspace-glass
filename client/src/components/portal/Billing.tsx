@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Building2, Check, CircleCheck, Download, Loader2, Sparkles, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { becomeAgencyAction, billingAction, cancelRenewalAction, confirmPlanAction, startPlanAction } from "@/app/actions/billing";
+import { becomeAgencyAction, billingAction, cancelRenewalAction } from "@/app/actions/billing";
 import { storageUsedAction } from "@/app/actions/project-files";
 import { audienceOf, choice, isAgencyPlan, planForTeam, planOf, recommend, type Advice, type BillingState, type CurrentPlan, type Usage } from "@/data/billing";
 import { SERVICES, TEAM_SIZES } from "@/data/onboarding";
@@ -9,7 +9,8 @@ import { GST_NOTE, GST_REGISTERED, SITE_PLANS, YEAR_MONTHS, chargeOf, yearlyTota
 import { demoPayments } from "@/data/settings";
 import { passSeed, setPlanBadge } from "@/lib/plan-badge";
 import { fileSize } from "@/lib/project-files";
-import { payWithRazorpay } from "@/lib/razorpay-checkout";
+import { usePurchase } from "@/lib/use-purchase";
+import { PlanResult } from "./PlanResult";
 import { clientsStore, membersStore, projectsStore, subscriptionStore, useSession } from "@/lib/session";
 import { usesServerData } from "@/lib/store";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Options, fieldCls, inr } from "./Forms";
@@ -34,35 +35,6 @@ function until(cur: CurrentPlan | null, plan: string, cycle: Cycle) {
   return d.toISOString();
 }
 
-/** Opens Razorpay for a plan and reads the result back from the server. True once the plan is in force. */
-function usePurchase({ live, onToast, onChange }: { live: boolean; onToast: (m: string) => void; onChange?: (() => Promise<unknown>) | undefined }) {
-  const [busy, setBusy] = useState(false);
-  const pay = async (p: SitePlan, cycle: Cycle, quiet = false): Promise<boolean> => {
-    setBusy(true);
-    try {
-      if (!live) {
-        const ends = new Date(); ends.setMonth(ends.getMonth() + (cycle === "monthly" ? 1 : 12));
-        subscriptionStore.set(() => ({ plan: p.id, cycle, renews: ends.toISOString().slice(0, 10) }));
-        if (!quiet) onToast(`You're on ${p.name} · ${cycle}`);
-        return true;
-      }
-      const started = await startPlanAction({ plan: p.id, cycle });
-      if ("error" in started) { onToast(started.error); return false; }
-      const paid = await payWithRazorpay(started.checkout, `${p.name} · ${cycle}`);
-      if (!paid) { onToast("Payment window closed. Nothing was charged."); return false; }
-      const ok = await confirmPlanAction(paid);
-      await onChange?.();
-      if (!quiet || !ok) onToast(ok ? `You're on ${p.name}` : "Payment received. Your plan will switch on in a few minutes.");
-      return ok;
-    } catch {
-      onToast("Something went wrong. Check your payments here before trying again.");
-      void onChange?.();
-      return false;
-    } finally { setBusy(false); }
-  };
-  return { busy, pay };
-}
-
 /** Why the buy buttons are off, if they are. */
 const blocked = (s: BillingState | null | undefined) => (!s ? "…" : !s.open ? "Paid plans open soon." : !s.owner ? "Only the workspace owner can change the plan." : null);
 
@@ -70,14 +42,14 @@ const blocked = (s: BillingState | null | undefined) => (!s ? "…" : !s.open ? 
  * The plan cards and the payment itself, for Plan & billing and for the "plan ended" screen
  * (`lapsed`: the plan that ran out; Starter is then left out). Shows one audience's plans only.
  */
-export function PlanPicker({ s, live, lapsed, audience: forced, advice, onToast, onChange }: { s: BillingState | null | undefined; live: boolean; lapsed?: { plan: string; cycle: Cycle }; audience?: Audience; advice?: Advice | null; onToast: (m: string) => void; onChange?: (() => Promise<unknown>) | undefined }) {
+export function PlanPicker({ s, live, lapsed, audience: forced, advice, onCheckout, onChange }: { s: BillingState | null | undefined; live: boolean; lapsed?: { plan: string; cycle: Cycle }; audience?: Audience; advice?: Advice | null; onCheckout?: (active: boolean) => void; onChange?: (() => Promise<unknown>) | undefined }) {
   const session = useSession();
   const cur = s?.current ?? null;
   const plan = planOf(cur?.plan ?? lapsed?.plan ?? "starter");
   const audience = forced ?? audienceOf(session?.kind, plan.id);
   const [cycle, setCycle] = useState<Cycle>(lapsed?.cycle ?? cur?.cycle ?? "monthly");
   const [pick, setPick] = useState<SitePlan | null>(null);
-  const { busy, pay } = usePurchase({ live, onToast, onChange });
+  const { busy, pay, result, clear } = usePurchase(live);
   // Agency workspaces don't get a free plan card: Starter is a one-person plan.
   const cards = SITE_PLANS[audience].filter((p) => p.monthly || (!lapsed && audience === "freelancer"));
   const highlight = advice?.plan ?? (cur ? null : cards.find((p) => p.pick)?.id);
@@ -123,14 +95,24 @@ export function PlanPicker({ s, live, lapsed, audience: forced, advice, onToast,
         </div>
       </section>
 
-      <AnimatePresence>
+      {result ? (
+        <PlanResult result={result} successLabel={lapsed ? "Open workspace" : "Back to billing"}
+          onRetry={() => { clear(); onCheckout?.(false); }}
+          onClose={() => {
+            setPick(null);
+            clear();
+            onCheckout?.(false);
+            if (lapsed && result.status === "active") window.location.reload();
+            else void onChange?.();
+          }} />
+      ) : <AnimatePresence>
         {pick && s && (
           <Modal label="Confirm plan" title={`Quicklee ${pick.name}`} sub={cycle === "monthly" ? "One month" : "Twelve months"} icon={<ArrowUpRight />} onClose={() => { if (!busy) setPick(null); }}
-            footer={<><GhostBtn disabled={busy} onClick={() => setPick(null)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn disabled={busy} onClick={() => void pay(pick, cycle).then(() => setPick(null))}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : `Pay ${rupees(chargeOf(pick, cycle))}`}</InkBtn></>}>
+            footer={<><GhostBtn disabled={busy} onClick={() => setPick(null)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn disabled={busy} onClick={() => { onCheckout?.(true); void pay(pick, cycle); }}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : `Pay ${rupees(chargeOf(pick, cycle))}`}</InkBtn></>}>
             <Summary s={s} plan={pick} cycle={cycle} live={live} />
           </Modal>
         )}
-      </AnimatePresence>
+      </AnimatePresence>}
     </>
   );
 }
@@ -313,7 +295,7 @@ export function Billing({ onToast }: { onToast: (m: string) => void }) {
       </div>
 
       <div id="billing-plans" className="scroll-mt-6">
-        <PlanPicker s={s} live={live} audience={audience} advice={advice} onToast={onToast} onChange={live ? refresh : undefined} />
+        <PlanPicker s={s} live={live} audience={audience} advice={advice} onChange={live ? refresh : undefined} />
       </div>
 
       {audience === "freelancer" && !agencyKind && (
@@ -330,7 +312,7 @@ export function Billing({ onToast }: { onToast: (m: string) => void }) {
       )}
 
       <AnimatePresence>
-        {agencyOpen && s && <AgencySetup s={s} live={live} finishOnly={unfinished} onToast={onToast} onChange={live ? refresh : undefined} onClose={() => setAgencyOpen(false)} />}
+        {agencyOpen && s && <AgencySetup s={s} live={live} finishOnly={unfinished} onChange={live ? refresh : undefined} onClose={() => setAgencyOpen(false)} />}
         {stopping && cur && (
           <Modal label="Turn off renewal" title="Turn off renewal?" sub={`${plan.name} stays until ${fmtDate(cur.ends)}`} icon={<CircleCheck />} onClose={() => { if (!busy) setStopping(false); }}
             footer={<><GhostBtn disabled={busy} onClick={() => setStopping(false)}>Keep renewing</GhostBtn><span className="flex-1" /><InkBtn disabled={busy} onClick={() => void stop()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Turn off"}</InkBtn></>}>
@@ -347,7 +329,7 @@ export function Billing({ onToast }: { onToast: (m: string) => void }) {
  * The workspace only becomes an agency once the plan is paid (becomeAgencyAction checks it).
  * `finishOnly`: already paid, only the details are missing.
  */
-function AgencySetup({ s, live, finishOnly, onToast, onChange, onClose }: { s: BillingState; live: boolean; finishOnly: boolean; onToast: (m: string) => void; onChange?: (() => Promise<unknown>) | undefined; onClose: () => void }) {
+function AgencySetup({ s, live, finishOnly, onChange, onClose }: { s: BillingState; live: boolean; finishOnly: boolean; onChange?: (() => Promise<unknown>) | undefined; onClose: () => void }) {
   const session = useSession();
   const [step, setStep] = useState<"details" | "plan" | "done">("details");
   const [f, setF] = useState({ workspace: session?.workspace ?? "", size: TEAM_SIZES[0] as string, services: (session?.services ?? []).filter((x) => (SERVICES as readonly string[]).includes(x)) });
@@ -356,7 +338,7 @@ function AgencySetup({ s, live, finishOnly, onToast, onChange, onClose }: { s: B
   const [saving, setSaving] = useState(false);
   const [paid, setPaid] = useState(finishOnly);
   const [error, setError] = useState("");
-  const { busy, pay } = usePurchase({ live, onToast, onChange });
+  const { busy, pay, result, clear } = usePurchase(live);
   const okDetails = f.workspace.trim().length >= 2;
   const chosen = planOf(planId);
   const working = busy || saving;
@@ -367,6 +349,7 @@ function AgencySetup({ s, live, finishOnly, onToast, onChange, onClose }: { s: B
     const r = await becomeAgencyAction({ workspace: f.workspace.trim(), size: f.size as (typeof TEAM_SIZES)[number], services: f.services }).catch(() => ({ error: "Couldn't save your agency. Try again." }));
     setSaving(false);
     if ("error" in r) setError(r.error); else setStep("done");
+    if ("error" in r) void onChange?.();
   };
   const next = async () => {
     if (step === "details") {
@@ -376,8 +359,22 @@ function AgencySetup({ s, live, finishOnly, onToast, onChange, onClose }: { s: B
     }
     // Paid once: a failed save only retries the save, never the payment.
     if (paid) return save();
-    if (await pay(chosen, cycle, true)) { setPaid(true); await save(); }
+    await pay(chosen, cycle);
   };
+
+  if (result) return (
+    <PlanResult result={result} successLabel="Continue agency setup"
+      onRetry={clear} onClose={() => {
+        clear();
+        if (result.status === "active") {
+          setPaid(true);
+          void save();
+        } else if (result.status === "pending") {
+          onClose();
+          void onChange?.();
+        }
+      }} />
+  );
 
   const title = step === "done" ? `${f.workspace.trim()} is an agency` : step === "plan" ? "Pick your agency plan" : finishOnly ? "Finish your agency setup" : "Set up your agency";
   const sub = step === "done" ? "Team, roles and the shared inbox are on." : step === "plan" ? `Suggested for a team of ${f.size}` : "Clients see this name on proposals, invoices and their portal.";

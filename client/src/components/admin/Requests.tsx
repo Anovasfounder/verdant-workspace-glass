@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { updateTicket } from "@/app/actions/founder";
 import { SectionHead } from "@/components/portal/Widgets";
 import type { FeatureStage, Ticket } from "@/data/admin";
@@ -12,12 +11,11 @@ const steps: { id: FeatureStage; label: string }[] = [
 ];
 
 export function RequestsPage() {
-  const { tickets } = useFounder();
-  const router = useRouter();
+  const { tickets, refreshQueries } = useFounder();
   const [toast, say] = useToast();
   const ideas = tickets.filter((t) => t.topic === "Feature idea");
   const move = async (t: Ticket, stage: FeatureStage) => {
-    if (await updateTicket({ workspace: t.workspace, audience: t.audience, id: t.id, stage })) router.refresh();
+    if (await updateTicket({ workspace: t.workspace, audience: t.audience, id: t.id, stage })) await refreshQueries();
     else say("That wasn't saved. Try again.");
   };
   return (

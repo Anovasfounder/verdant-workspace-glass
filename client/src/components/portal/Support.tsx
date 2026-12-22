@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Check,
@@ -25,7 +25,8 @@ import {
   type SupportTopic,
 } from "@/data/support";
 import type { Ticket } from "@/data/settings";
-import { ticketsStore } from "@/lib/session";
+import { useSupportRefresh } from "@/lib/use-support-refresh";
+import { ticketsStore, useSession } from "@/lib/session";
 import { usesServerData } from "@/lib/store";
 import { Chips, GhostBtn, InkBtn, Label, areaCls, fieldCls } from "./Forms";
 import { Widget } from "./Widgets";
@@ -56,6 +57,28 @@ function NewRequest({
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState("");
   const chooser = useRef<HTMLInputElement>(null);
+  const [draftId, setDraftId] = useState("");
+  const saved = ticketsStore.use();
+  const drafts = cloud
+    ? saved.filter(
+        (t) =>
+          t.status === "open" &&
+          supportTopics.includes(t.topic) &&
+          typeof t.text === "string",
+      )
+    : [];
+  function restore(draft: Ticket) {
+    setDraftId(draft.id);
+    setTopic(draft.topic);
+    const issue =
+      draft.issue && choices(draft.topic).includes(draft.issue)
+        ? draft.issue
+        : "";
+    setIssue(issue);
+    setText(draft.text.slice(0, 600));
+    setError("");
+    if (issue) setStep(1);
+  }
 
   async function submit() {
     if (!topic || !issue || busy) return;
@@ -86,6 +109,10 @@ function NewRequest({
           return;
         }
         ticket = result.ticket;
+        if (draftId) {
+          ticketsStore.set((rows) => rows.filter((row) => row.id !== draftId));
+          setDraftId("");
+        }
       } else {
         ticket = {
           id: "T-" + crypto.randomUUID().slice(0, 8),
@@ -169,6 +196,40 @@ function NewRequest({
           )}
           {step === 0 ? (
             <>
+              {drafts.length > 0 && !draftId && !text && (
+                <div className="space-y-2 rounded-2xl bg-pane p-3">
+                  <p className="type-callout font-medium">
+                    Unsent on this device
+                  </p>
+                  <p className="type-footnote text-muted-foreground">
+                    These requests haven’t reached Quicklee. Open one to review
+                    and send it.
+                  </p>
+                  {drafts.map((t) => (
+                    <button
+                      type="button"
+                      key={t.id}
+                      onClick={() => restore(t)}
+                      className="type-subhead block w-full truncate rounded-xl bg-surface p-3 text-left"
+                    >
+                      {t.topic} · {t.text}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {draftId && (
+                <GhostBtn
+                  onClick={() => {
+                    setDraftId("");
+                    setIssue("");
+                    setText("");
+                    setTopic("");
+                    setFile(null);
+                  }}
+                >
+                  Keep draft and start over
+                </GhostBtn>
+              )}
               <Label label="What do you need help with?">
                 <select
                   className={fieldCls}
@@ -458,7 +519,8 @@ function Conversation({
 }
 
 export function Support({ onToast }: { onToast: (s: string) => void }) {
-  const cloud = usesServerData();
+  const demo = useSession()?.accountId === "demo";
+  const cloud = !demo && usesServerData();
   const local = ticketsStore.use();
   const [threads, setThreads] = useState<SupportThreads | null>(null);
   const [failed, setFailed] = useState(false);
@@ -471,14 +533,25 @@ export function Support({ onToast }: { onToast: (s: string) => void }) {
     setFailed(!data);
     if (data) setThreads(data);
   }, [cloud]);
-  useEffect(() => {
-    if (!cloud) return;
-    void refresh();
-    window.addEventListener("focus", refresh);
-    return () => {
-      window.removeEventListener("focus", refresh);
-    };
-  }, [cloud, refresh]);
+  useSupportRefresh(refresh, cloud, 15000);
+  if (!demo && !cloud) {
+    return (
+      <Widget innerClassName="space-y-3 p-6">
+        <h3 className="type-headline">Support inbox unavailable</h3>
+        <p className="type-subhead text-muted-foreground">
+          This workspace isn’t connected to the support database. Email us for
+          help. Any unsent requests remain on this device.
+        </p>
+        <a
+          className="type-callout inline-flex items-center gap-2 text-primary"
+          href={`mailto:${supportEmail}`}
+        >
+          <Mail className="size-4" />
+          {supportEmail}
+        </a>
+      </Widget>
+    );
+  }
   const rows: Thread[] = cloud
     ? Object.values(threads ?? {})
         .filter((t) => t.ticket)

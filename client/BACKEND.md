@@ -14,6 +14,14 @@ The dashboard loads permitted records on entry. Subsequent saves send only chang
 
 Publishing a document makes it available in the selected client’s portal. Once the record saves, a studio member with link access can copy a link or open an email or WhatsApp draft. The sender reviews and sends the message in that app. Links require an active client link and the corresponding portal permission. Approval of a new browser preserves the document destination. Resetting the portal link invalidates previously shared URLs.
 
+## Support inbox
+
+Settings → Support and Admin → Queries share the same Neon database. A working pooled `DATABASE_URL` under the restricted `app_user` role and migration `0027_support` are required in each running environment. A migration connection alone cannot serve requests. The admin account must also be in `app.founders`. The public demo always keeps its example requests in the browser.
+
+A signed-in member submits a request through `POST /api/support`. The database saves the ticket and optional attachment together. The receipt appears after that transaction commits. Members can review old unsent requests in the same browser under their own account before choosing to send them. Browser drafts are never automatically forwarded. Email opens a separate mail client and does not create an in-app ticket.
+
+Queries shows the sender, workspace, issue and conversation. A public reply moves the request to Waiting, a member reply returns it to Open, and private notes stay in the founder inbox. Both visible inboxes refresh every 15 seconds and on focus. To check delivery, compare the receipt ID with the selected conversation in Admin → Queries. The signed-in member and founders can download the attachment. Deleting a resolved query removes its file and thread.
+
 ## Private chat uploads
 
 Set SUPABASE_SECRET_KEY in client/.env.local and in the server environment on Vercel. Use the secret key for the same Supabase project as NEXT_PUBLIC_SUPABASE_URL. Never prefix the secret with NEXT_PUBLIC_. Restart the development server or redeploy after adding it. Apply migration 0011_chat_attachments before using uploads.

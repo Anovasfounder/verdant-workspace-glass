@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { SupportFile } from "@/components/portal/SupportFile";
 import { CheckCheck, Lock, RefreshCw } from "lucide-react";
@@ -29,8 +28,7 @@ function slaText(t: Ticket) {
 }
 
 export function QueriesPage() {
-  const { tickets } = useFounder();
-  const router = useRouter();
+  const { tickets, refreshQueries, queriesFailed } = useFounder();
   const [tab, setTab] = useState<TicketStatus>("open");
   const [openId, setOpenId] = useState("");
   const [draft, setDraft] = useState("");
@@ -57,16 +55,16 @@ export function QueriesPage() {
     if (!current || busy) return false;
     setBusy(true);
     const ok = await updateTicket({ workspace: current.workspace, audience: current.audience, id: current.id, ...change }).catch(() => false);
-    setBusy(false);
     if (!ok) say("That wasn't saved. Try again.");
     else {
       setTab(change.status ?? (change.body && !change.note ? "waiting" : current.status));
       setOpenId(key(current));
       setNote(false);
       setDraft("");
-      router.refresh();
+      await refreshQueries();
       if (done) say(done);
     }
+    setBusy(false);
     return ok;
   };
   const send = async () => {
@@ -76,7 +74,8 @@ export function QueriesPage() {
   return (
     <div>
       <SectionHead eyebrow="Queries" title="Support inbox" sub="Reply to request more details. A customer reply returns the query to Open."
-        right={<button type="button" disabled={busy} onClick={() => router.refresh()} className="capsule type-callout inline-flex h-10 items-center gap-2 rounded-full px-4"><RefreshCw className="size-4" />Refresh</button>} />
+        right={<button type="button" disabled={busy} onClick={() => void refreshQueries()} className="capsule type-callout inline-flex h-10 items-center gap-2 rounded-full px-4"><RefreshCw className="size-4" />Refresh</button>} />
+      {queriesFailed && <p role="alert" className="type-subhead mb-3 text-destructive">Couldn’t refresh queries. Showing the last saved inbox. Refresh to try again.</p>}
       <div className="gap-g grid grid-cols-2 xl:grid-cols-4">
         <Kpi i={0} label="Open" value={String(count("open"))} note={`${late} past the reply target`} />
         <Kpi i={1} label="Waiting on them" value={String(count("waiting"))} note="you replied" />
@@ -140,7 +139,7 @@ export function QueriesPage() {
                     </Ring>
                     <span className="min-w-0 flex-1">
                       <span className="type-callout block truncate font-medium">{t.text}</span>
-                      <span className="type-footnote block truncate text-muted-foreground">{t.studio} · {t.issue || t.topic}</span>
+                      <span className="type-footnote block truncate text-muted-foreground">{t.person || t.email} · {t.studio} · {t.issue || t.topic}</span>
                       <span suppressHydrationWarning className="type-footnote mt-0.5 block font-medium" style={{ color: t.status === "open" && due.left < 0 ? "var(--crit)" : undefined }}>{slaText(t)}</span>
                     </span>
                   </button>

@@ -75,7 +75,7 @@ export async function loadWorkspace(userId: string, owner: { name: string; email
     projectQuery(d).where(eq(projects.workspaceId, mine)).orderBy(desc(projects.createdAt)),
     clientQuery(d).where(eq(clients.workspaceId, mine)).orderBy(desc(clients.createdAt)),
     memberQuery(d),
-    d.execute(sql`select bucket,id,revision,payload from app.read_records()`),
+    d.execute(sql`select bucket,id,revision,payload from app.read_records() where bucket <> 'tickets'`),
   ] as const);
   return {
     records: records.rows as import('@/lib/records').Stored[], workspaceId: me[0]!.workspaceId,

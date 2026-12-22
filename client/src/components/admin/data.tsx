@@ -4,7 +4,7 @@ import { createContext, useContext } from "react";
 import type { Billing, Overview, SystemInfo, Ticket } from "@/data/admin";
 import { Card } from "./Kit";
 
-export const FounderData = createContext<{ overview: Overview; tickets: Ticket[]; billing: Billing | null; system: SystemInfo } | null>(null);
+export const FounderData = createContext<{ overview: Overview; tickets: Ticket[]; refreshQueries: () => Promise<void>; queriesFailed: boolean; billing: Billing | null; system: SystemInfo } | null>(null);
 export function useFounder() {
   const data = useContext(FounderData);
   if (!data) throw new Error("FounderData is missing");

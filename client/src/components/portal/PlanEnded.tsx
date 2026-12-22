@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { billingAction } from "@/app/actions/billing";
 import { signOut } from "@/app/auth/actions";
@@ -10,7 +10,6 @@ import { navigateSheet } from "@/lib/navigate-sheet";
 import { PlanPicker } from "./Billing";
 import { GhostBtn, InkBtn, intent } from "./Forms";
 import { PlanPass } from "./PlanPass";
-import { Toast } from "./Widgets";
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
 
@@ -20,10 +19,11 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day
  */
 export function PlanEnded({ plan, seed }: { plan: PlanStatus; seed: string }) {
   const [s, setS] = useState<BillingState | null | undefined>(undefined);
-  const [msg, setMsg] = useState<string | null>(null);
+  const checkingOut = useRef(false);
   const name = planOf(plan.plan).name;
   const check = useCallback(async () => {
     const next = await billingAction().catch(() => null);
+    if (checkingOut.current) return;
     if (next?.current) window.location.reload();
     else setS((old) => next ?? old ?? null);
   }, []);
@@ -43,7 +43,7 @@ export function PlanEnded({ plan, seed }: { plan: PlanStatus; seed: string }) {
         {plan.owner && (
           <div className="mt-8">
             {s === null ? <p className="type-callout text-center text-muted-foreground">Couldn’t load the plans. Trying again…</p>
-              : <PlanPicker s={s} live lapsed={plan} onToast={setMsg} onChange={check} />}
+              : <PlanPicker s={s} live lapsed={plan} onCheckout={(active) => { checkingOut.current = active; }} onChange={check} />}
           </div>
         )}
         <div className="type-footnote mt-8 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-muted-foreground">
@@ -51,7 +51,6 @@ export function PlanEnded({ plan, seed }: { plan: PlanStatus; seed: string }) {
           <button type="button" onClick={() => void signOut()} className="underline underline-offset-4 hover:text-foreground">Sign out</button>
         </div>
       </div>
-      <Toast msg={msg} onDone={() => setMsg(null)} />
     </main>
   );
 }

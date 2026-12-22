@@ -270,7 +270,103 @@ function Failure({ clay, sea, ink, gold }: Paint) {
   );
 }
 
+function PlanCard({
+  clay,
+  sea,
+  ink,
+  gold,
+  paper,
+  failed,
+}: Paint & { failed: boolean }) {
+  return (
+    <>
+      <g className={failed ? styles["wobble"] : styles["unfold"]}>
+        <g transform={failed ? "rotate(9 120 85)" : "rotate(-9 120 85)"}>
+          <rect x="45" y="37" width="150" height="95" rx="17" fill={ink} />
+          <rect
+            x="45"
+            y="32"
+            width="150"
+            height="95"
+            rx="17"
+            fill={failed ? clay : sea}
+          />
+          <path
+            d="M45 64 Q98 62 144 36 L112 123 L60 127 Q45 125 45 110Z"
+            fill={paper}
+            opacity=".16"
+          />
+          <path
+            d="M50 41 Q54 33 68 33 H174"
+            stroke={paper}
+            opacity=".78"
+            strokeWidth="2"
+            fill="none"
+          />
+          <rect x="64" y="54" width="30" height="22" rx="5" fill={gold} />
+          <path
+            d="M74 54V76 M84 54V76 M64 65H74 M84 65H94"
+            stroke="#b98561"
+            opacity=".7"
+          />
+          <path
+            d="M66 98H116 M66 108H94"
+            stroke={paper}
+            strokeWidth="5"
+            strokeLinecap="round"
+          />
+        </g>
+      </g>
+      <g className={styles["seal"]}>
+        <circle cx="170" cy="102" r="34" fill={ink} />
+        <circle cx="170" cy="98" r="34" fill={paper} />
+        <circle cx="170" cy="98" r="28" fill={failed ? clay : sea} />
+        <path
+          className={styles["mark"]}
+          d={
+            failed
+              ? "M159 87L181 109 M181 87L159 109"
+              : "M155 98 L166 109 L186 86"
+          }
+          pathLength="1"
+          stroke="#fff9ed"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="7"
+          fill="none"
+        />
+      </g>
+      {failed ? (
+        <path
+          d="M41 26L34 14 M28 38L14 35 M53 21L55 10"
+          stroke={clay}
+          strokeLinecap="round"
+          strokeWidth="4"
+        />
+      ) : (
+        <>
+          <Spark x={47} y={32} />
+          <Spark x={211} y={51} scale={0.8} />
+          <Spark x={100} y={17} scale={0.7} />
+          <g
+            className={styles["ribbons"]}
+            fill="none"
+            strokeWidth="4"
+            strokeLinecap="round"
+          >
+            <path d="M22 100Q15 90 26 86T24 74" stroke={sea} />
+            <path d="M126 17Q133 25 141 13 M204 17L209 24" stroke={clay} />
+            <path d="M75 24L70 16 M217 78L225 73" stroke={gold} />
+          </g>
+        </>
+      )}
+    </>
+  );
+}
+
 const scenes = {
+  activated: (paint: Paint) => <PlanCard {...paint} failed={false} />,
+  declined: (paint: Paint) => <PlanCard {...paint} failed />,
   projects: Projects,
   documents: Documents,
   search: Search,

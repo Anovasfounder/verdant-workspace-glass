@@ -22,7 +22,7 @@ const profile = "verdant-profile:v1";
 const mapping: Record<string, string> = {
   [profile]: "profile",
   [storeKeys.meetings]: "meetings",
-  [storeKeys.tickets]: "tickets",
+  // Support has its own API. Leave browser-only drafts available after connecting.
   [storeKeys.connections]: "connections",
   [storeKeys.automations]: "automations",
   [storeKeys.methods]: "methods",
@@ -30,7 +30,7 @@ const mapping: Record<string, string> = {
   [storeKeys.reviews]: "reviews",
 };
 const pipeline = ["leads", "docs", "payments", "counters"];
-const many = new Set(["leads", "docs", "payments", "meetings", "tickets", "reviews"]);
+const many = new Set(["leads", "docs", "payments", "meetings", "reviews"]);
 const index = (b: string, id: string) => JSON.stringify([b, id]);
 
 type Cloud = { absorb(bucket: string, fresh: Stored[], set: (byId: Map<string, unknown>) => void): boolean };
