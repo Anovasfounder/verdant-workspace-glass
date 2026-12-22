@@ -1,6 +1,7 @@
-// Trusted Types (DOM XSS barrier). The CSP (src/lib/csp.ts) says require-trusted-types-for
-// 'script', so the browser refuses plain strings at the dangerous DOM sinks: innerHTML,
-// outerHTML, insertAdjacentHTML, script text, script.src, new Worker(url), eval.
+// Trusted Types (DOM XSS barrier). Once enforcement is on (require-trusted-types-for 'script',
+// switched on by the inline boot script, see trusted-types-boot.ts), the browser refuses plain
+// strings at the dangerous DOM sinks: innerHTML, outerHTML, insertAdjacentHTML, script text,
+// script.src, new Worker(url), eval.
 //
 // The "default" policy below is what the browser calls when code (ours or a library's) hands a
 // plain string to one of those sinks:
@@ -9,13 +10,13 @@
 // - Script URLs (script.src, workers) only from this site and Razorpay (checkout.js + its API).
 //
 // The policy itself is normally created earlier, by the inline TRUSTED_TYPES_BOOT script in the
-// root layout's <head> (src/lib/trusted-types-boot.ts), so it exists before any Next.js file runs.
-// This module (imported by TrustedTypesBoot) then hands that policy the DOMPurify sanitizer, and
-// creates the full policy itself only if the inline script didn't run.
+// root layout's <head> (src/lib/trusted-types-boot.ts), which then switches enforcement on. This
+// module (imported by TrustedTypesBoot) hands that policy the DOMPurify sanitizer, and creates the
+// policy and enforcement itself only if the inline script didn't run.
 
 import DOMPurify from "dompurify";
 import { config as zodConfig } from "zod";
-import { REACT_SCRIPT_SHELL, SANITIZER_HOOK, SCRIPT_ORIGINS } from "./trusted-types-boot";
+import { ENFORCE_TRUSTED_TYPES, REACT_SCRIPT_SHELL, SANITIZER_HOOK, SCRIPT_ORIGINS } from "./trusted-types-boot";
 
 export { SCRIPT_ORIGINS };
 
@@ -84,7 +85,13 @@ export function installTrustedTypes(): void {
     });
   } catch (e) {
     console.warn("[trusted-types] default policy not installed", e);
+    return;
   }
+  // Enforcement only once the policy exists (see trusted-types-boot.ts).
+  const meta = document.createElement("meta");
+  meta.httpEquiv = "Content-Security-Policy";
+  meta.content = ENFORCE_TRUSTED_TYPES;
+  document.head.appendChild(meta);
 }
 
 installTrustedTypes();

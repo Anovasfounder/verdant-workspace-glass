@@ -7,9 +7,11 @@
 // below is switched off by the nonce in every current browser).
 // 'wasm-unsafe-eval' is for WebAssembly only (Lee's Rive face, the voice model), not for eval().
 //
-// DOM sinks: require-trusted-types-for 'script' makes innerHTML, script.src, eval and friends
-// refuse plain strings. src/lib/trusted-types.ts installs the policies that turn strings into
-// trusted values (HTML through DOMPurify, script URLs only from an allowlist).
+// DOM sinks (Trusted Types): require-trusted-types-for 'script' makes innerHTML, script.src, eval
+// and friends refuse plain strings. It is NOT in this header on purpose: the inline boot script
+// (src/lib/trusted-types-boot.ts) creates the default policy first and then switches enforcement on
+// with a <meta> CSP, so a Next.js file that runs earlier, or a browser extension that took the
+// default policy first, can't leave the page blank. The header keeps the allowed policy names.
 //
 // Styles stay 'unsafe-inline': React writes style="" attributes and a style nonce would switch that
 // off. Styles can't run code, so this doesn't weaken the script rules above.
@@ -56,7 +58,6 @@ export function contentSecurityPolicy(nonce: string, dev = process.env.NODE_ENV 
     // No form-action: Razorpay posts forms to its API, which redirects to banks (UPI, netbanking,
     // 3-D Secure); a list of every bank would be needed. The app's own forms are server actions.
     "frame-ancestors 'none'",
-    "require-trusted-types-for 'script'",
     `trusted-types ${TRUSTED_TYPE_POLICIES.join(" ")}`,
     ...(dev ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");

@@ -29,7 +29,10 @@ describe("content security policy", () => {
     expect(directive(csp, "object-src")).toBe("object-src 'none'");
     expect(directive(csp, "base-uri")).toBe("base-uri 'none'");
     expect(directive(csp, "frame-ancestors")).toBe("frame-ancestors 'none'");
-    expect(directive(csp, "require-trusted-types-for")).toBe("require-trusted-types-for 'script'");
+    // Trusted Types: the header only names the allowed policies; the inline boot script turns
+    // enforcement on after creating the default policy (see the boot tests below).
+    expect(csp).not.toContain("require-trusted-types-for");
+    expect(directive(csp, "trusted-types")).toContain("default");
     expect(directive(csp, "default-src")).toBe("default-src 'self'");
   });
 
@@ -100,18 +103,44 @@ describe("connect-src", () => {
 
 describe("inline Trusted Types boot (runs before any Next.js file)", () => {
   type Rules = { createHTML: (s: string) => string | null; createScript: (s: string) => string | null; createScriptURL: (s: string) => string | null };
-  const run = (hook?: (s: string) => string) => {
+  type Meta = { httpEquiv: string; content: string };
+  const boot = (opts: { hook?: (s: string) => string; taken?: boolean } = {}) => {
+    const events: string[] = [];
     let rules: Rules | null = null;
+    const metas: Meta[] = [];
     const win: Record<string, unknown> = {
-      trustedTypes: { defaultPolicy: null, createPolicy: (name: string, r: Rules) => { expect(name).toBe("default"); rules = r; return r; } },
+      trustedTypes: {
+        defaultPolicy: opts.taken ? {} : null,
+        createPolicy: (name: string, r: Rules) => { expect(name).toBe("default"); events.push("policy"); rules = r; return r; },
+      },
     };
-    if (hook) win[SANITIZER_HOOK] = hook;
+    if (opts.hook) win[SANITIZER_HOOK] = opts.hook;
+    const doc = {
+      createElement: (tag: string) => { expect(tag).toBe("meta"); return { httpEquiv: "", content: "" }; },
+      head: { appendChild: (m: Meta) => { events.push("enforce"); metas.push(m); } },
+    };
     const loc = new URL("https://www.quicklee.pro/admin");
     const quiet = { ...console, warn: () => {} };
-    new Function("window", "location", "console", TRUSTED_TYPES_BOOT)(win, loc, quiet);
-    if (!rules) throw new Error("no policy created");
-    return rules as Rules;
+    new Function("window", "document", "location", "console", TRUSTED_TYPES_BOOT)(win, doc, loc, quiet);
+    return { rules: rules as Rules | null, metas, events };
   };
+  const run = (hook?: (s: string) => string) => {
+    const { rules } = boot(hook ? { hook } : {});
+    if (!rules) throw new Error("no policy created");
+    return rules;
+  };
+
+  test("creates the policy first, then switches enforcement on with a meta CSP", () => {
+    const { events, metas } = boot();
+    expect(events).toEqual(["policy", "enforce"]);
+    expect(metas).toEqual([{ httpEquiv: "Content-Security-Policy", content: "require-trusted-types-for 'script'" }]);
+  });
+
+  test("if something else took the default policy, leaves enforcement off so the page still loads", () => {
+    const { events, rules } = boot({ taken: true });
+    expect(events).toEqual([]);
+    expect(rules).toBeNull();
+  });
 
   test("can sit inside an inline <script> without ending it early", () => {
     expect(TRUSTED_TYPES_BOOT).not.toContain("</");
