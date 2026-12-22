@@ -36,6 +36,7 @@ import { forClient } from "@/data/live-activity";
 import { timeAgo } from "@/lib/dates";
 import { usesServerData as cloudEnabled } from "@/lib/store";
 import { DeleteButton } from "./DeleteButton";
+import { ask } from "./ConfirmDialog";
 
 const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 const initials = (s: string) => s.split(" ").map((w) => w[0]).slice(0, 2).join("");
@@ -333,6 +334,10 @@ export function ClientPage({ c, tab, setTab, onClose, onSend }: { c: ClientProfi
   const main = useRef<HTMLDivElement>(null);
   useEffect(() => { main.current?.scrollTo({ top: 0 }); }, [tab]);
   const canDelete = cloudEnabled() && (solo || member?.role === "admin" || member?.role === "owner");
+  const removeClient = async () => {
+    if (!(await ask({ title: `Delete ${c.company}?`, body: "Their portal access and chat history go too. Linked projects must be removed first.", confirm: "Delete client", danger: true }))) return;
+    if (await deleteClient(c.id)) onClose();
+  };
   const badge = (t: ClientTab) => (t === "payments" && m.open ? m.open : 0);
   const rail = tab !== "chat";
 
@@ -348,7 +353,7 @@ export function ClientPage({ c, tab, setTab, onClose, onSend }: { c: ClientProfi
           card={bill ? <SideCard title="Extra work?" sub={`Bill ${c.name.split(" ")[0] || c.company} in one step. They pay from their portal.`} Icon={IndianRupee} cta="Request a payment" onClick={() => quickPay.open(c.id)} /> : undefined}
           foot={canDelete ? (
             <div className="flex justify-center pb-3"><DeleteButton size="sm" onClick={() => {
-              if (confirm("Delete this client, their portal access and chat history? Linked projects must be removed first.")) void deleteClient(c.id).then((ok) => { if (ok) onClose(); });
+              void removeClient();
             }}>Delete client</DeleteButton></div>
           ) : undefined} />
 
@@ -388,7 +393,7 @@ export function ClientPage({ c, tab, setTab, onClose, onSend }: { c: ClientProfi
                 {rail && <aside className="min-w-0"><Rail c={c} /></aside>}
               </div>
               {canDelete && <div className="mt-8 flex justify-center md:hidden"><DeleteButton size="sm" onClick={() => {
-                if (confirm("Delete this client, their portal access and chat history? Linked projects must be removed first.")) void deleteClient(c.id).then((ok) => { if (ok) onClose(); });
+                void removeClient();
               }}>Delete client</DeleteButton></div>}
             </div>
           </div>

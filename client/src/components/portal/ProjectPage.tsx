@@ -25,6 +25,7 @@ import { reveal, tabSwap } from "./reveal";
 import { haptic } from "./Sheet";
 import { Layer, Segmented, Switch } from "./Widgets";
 import { AvatarStack, MemberAvatar, useAccess } from "./Workspace";
+import { ask } from "./ConfirmDialog";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -154,7 +155,7 @@ export function ProjectPage({ p, onClose, onToast }: { p: ProjectFull; onClose: 
 
   const archive = async () => { haptic(); if (await updateProject(p.id, { archived: !p.archived })) onToast(p.archived ? `${p.name} restored` : `${p.name} archived`); };
   const remove = async () => {
-    if (!confirm(`Delete ${p.name}? Its requirements and team assignments go too. This can't be undone.`)) return;
+    if (!(await ask({ title: `Delete ${p.name}?`, body: "Its requirements and team assignments go too. This can't be undone.", confirm: "Delete project", danger: true }))) return;
     haptic(14); onClose(); if (await deleteProject(p.id)) onToast(`${p.name} deleted`);
   };
 
