@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/portal/ThemeToggle";
 import { TrustedTypesBoot } from "@/components/TrustedTypesBoot";
 import { siteLocked } from "@/lib/site";
 import { THEME_BOOT } from "@/lib/theme-boot";
+import { TRUSTED_TYPES_BOOT } from "@/lib/trusted-types-boot";
 import "../styles.css";
 
 export const metadata = {
@@ -28,6 +29,8 @@ export default async function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <head>
+        {/* First: the Trusted Types policy has to exist before any Next.js file runs (see trusted-types-boot.ts). */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: TRUSTED_TYPES_BOOT }} />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

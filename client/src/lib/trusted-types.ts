@@ -8,11 +8,16 @@
 // - Script text is refused, except a JSON blob (React re-rendering a <script type="application/ld+json">).
 // - Script URLs (script.src, workers) only from this site and Razorpay (checkout.js + its API).
 //
-// Installed once, as early as the browser bundle runs (imported by TrustedTypesBoot in the root
-// layout), before React renders anything on the client.
+// The policy itself is normally created earlier, by the inline TRUSTED_TYPES_BOOT script in the
+// root layout's <head> (src/lib/trusted-types-boot.ts), so it exists before any Next.js file runs.
+// This module (imported by TrustedTypesBoot) then hands that policy the DOMPurify sanitizer, and
+// creates the full policy itself only if the inline script didn't run.
 
 import DOMPurify from "dompurify";
 import { config as zodConfig } from "zod";
+import { REACT_SCRIPT_SHELL, SANITIZER_HOOK, SCRIPT_ORIGINS } from "./trusted-types-boot";
+
+export { SCRIPT_ORIGINS };
 
 // Zod probes eval with `new Function("")` to speed up object parsing. The CSP refuses eval, so the
 // probe only fills the console with violations; jitless skips it (same results, no eval).
@@ -24,15 +29,6 @@ type Policy = {
   createScriptURL?: (input: string, ...args: unknown[]) => string | null;
 };
 type Factory = { createPolicy: (name: string, rules: Policy) => unknown; defaultPolicy?: unknown };
-
-/** Origins allowed to supply script files besides this site: Razorpay's checkout.js, and the JSONP
- *  calls it makes to its API. */
-export const SCRIPT_ORIGINS = ["https://checkout.razorpay.com", "https://api.razorpay.com"];
-
-// React DOM makes every client-rendered <script> element (e.g. the landing page's structured data)
-// by setting this exact string as a scratch div's innerHTML and taking the child out. A script made
-// through innerHTML never runs, and its text still has to pass createScript below.
-const REACT_SCRIPT_SHELL = "<script></script>";
 
 export function sanitizeHtml(input: string): string {
   if (input === REACT_SCRIPT_SHELL) return input;
@@ -68,6 +64,8 @@ let installed = false;
 export function installTrustedTypes(): void {
   if (installed || typeof window === "undefined") return;
   installed = true;
+  // The inline boot policy sends HTML here. Not writable, so later script can't swap the sanitizer.
+  Object.defineProperty(window, SANITIZER_HOOK, { value: sanitizeHtml, writable: false, configurable: false });
   const tt = (window as unknown as { trustedTypes?: Factory }).trustedTypes;
   if (!tt || tt.defaultPolicy) return;
   try {

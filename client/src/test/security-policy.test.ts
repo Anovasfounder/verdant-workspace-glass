@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { contentSecurityPolicy, newNonce, supabaseSources } from "@/lib/csp";
 import { allowedScript, allowedScriptUrl, sanitizeHtml } from "@/lib/trusted-types";
+import { SANITIZER_HOOK, TRUSTED_TYPES_BOOT } from "@/lib/trusted-types-boot";
 import nextConfig from "../../next.config.mjs";
 
 const directive = (csp: string, name: string) =>
@@ -94,5 +95,56 @@ describe("connect-src", () => {
     expect(csp).not.toContain("*.supabase.co");
     expect(csp).not.toContain("huggingface");
     expect(csp).not.toContain("hf.co");
+  });
+});
+
+describe("inline Trusted Types boot (runs before any Next.js file)", () => {
+  type Rules = { createHTML: (s: string) => string | null; createScript: (s: string) => string | null; createScriptURL: (s: string) => string | null };
+  const run = (hook?: (s: string) => string) => {
+    let rules: Rules | null = null;
+    const win: Record<string, unknown> = {
+      trustedTypes: { defaultPolicy: null, createPolicy: (name: string, r: Rules) => { expect(name).toBe("default"); rules = r; return r; } },
+    };
+    if (hook) win[SANITIZER_HOOK] = hook;
+    const loc = new URL("https://www.quicklee.pro/admin");
+    const quiet = { ...console, warn: () => {} };
+    new Function("window", "location", "console", TRUSTED_TYPES_BOOT)(win, loc, quiet);
+    if (!rules) throw new Error("no policy created");
+    return rules as Rules;
+  };
+
+  test("can sit inside an inline <script> without ending it early", () => {
+    expect(TRUSTED_TYPES_BOOT).not.toContain("</");
+  });
+
+  test("script URLs: this site (relative or absolute, any chunk) and Razorpay only", () => {
+    const p = run();
+    expect(p.createScriptURL("/_next/static/immutable/chunks/3a4290ma.js")).toBe("/_next/static/immutable/chunks/3a4290ma.js");
+    expect(p.createScriptURL("/_next/static/chunks/a.js?dpl=dpl_123")).toBe("/_next/static/chunks/a.js?dpl=dpl_123");
+    expect(p.createScriptURL("https://www.quicklee.pro/x.js")).toBe("https://www.quicklee.pro/x.js");
+    expect(p.createScriptURL("https://checkout.razorpay.com/v1/checkout.js")).toBe("https://checkout.razorpay.com/v1/checkout.js");
+    expect(p.createScriptURL("https://cdn.jsdelivr.net/x.js")).toBeNull();
+    expect(p.createScriptURL("https://quicklee.pro.evil.com/x.js")).toBeNull();
+    expect(p.createScriptURL("javascript:alert(1)")).toBeNull();
+    expect(p.createScriptURL("data:text/javascript,alert(1)")).toBeNull();
+  });
+
+  test("script text only as JSON", () => {
+    const p = run();
+    expect(p.createScript('{"@type":"Organization"}')).toBe('{"@type":"Organization"}');
+    expect(p.createScript("alert(1)")).toBeNull();
+  });
+
+  test("HTML: React's script shell passes; the rest waits for the DOMPurify sanitizer", () => {
+    expect(run().createHTML("<script></script>")).toBe("<script></script>");
+    expect(run().createHTML("<b>hi</b>")).toBeNull();
+    expect(run((s) => sanitizeHtml(s)).createHTML('<img src=x onerror="alert(1)"><b>hi</b>')).toBe('<img src="x"><b>hi</b>');
+  });
+
+  test("same rules as the app-code fallback policy", () => {
+    const p = run();
+    for (const url of ["/a.js", "https://api.razorpay.com/v1/x", "https://evil.example/a.js", "not a url"]) {
+      expect(p.createScriptURL(url)).toBe(allowedScriptUrl(url, "https://www.quicklee.pro/admin"));
+    }
   });
 });
