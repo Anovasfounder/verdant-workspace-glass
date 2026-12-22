@@ -127,7 +127,7 @@ export function BellMenu({ items, account, label = "Notifications", onSeen, audi
 }
 
 /**
- * Profile dropdown: who you are, settings, upgrade, and a big dark sign-out.
+ * Profile dropdown: who you are, settings, upgrade, and a quiet sign-out row at the end.
  * `profile` (workspace users only, never clients) swaps the letter for the user's living
  * avatar and makes "My profile" open the profile studio.
  */
@@ -214,13 +214,13 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
           )}
         </ul>
         {signOutError && <p role="alert" className="type-footnote px-3 py-2 text-destructive">{signOutError}</p>}
-        <motion.button whileTap={{ scale: 0.97 }} onClick={logOut} disabled={bye}
-          className="mt-2 flex h-14 w-full items-center justify-between rounded-[20px] bg-ink px-5 text-ink-foreground">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span key={bye ? "b" : "a"} initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} className="text-[17px] font-bold tracking-tight">{bye ? "Signing out…" : "LOG OUT"}</motion.span>
-          </AnimatePresence>
-          <LogOut className="h-5 w-5 opacity-80" />
-        </motion.button>
+        {/* Quiet on purpose: signing out is always there, but never the loudest thing in the menu. */}
+        <div className="mt-1 border-t border-[var(--hairline)] pt-1">
+          <button type="button" onClick={logOut} disabled={bye}
+            className="flex h-10 w-full items-center gap-3 rounded-[14px] px-3 text-left text-[13px] text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground disabled:opacity-60">
+            <LogOut className="h-4 w-4" strokeWidth={1.8} />{bye ? "Signing out…" : "Sign out"}
+          </button>
+        </div>
         </>}
       </Pop>
     </div>

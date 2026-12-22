@@ -26,6 +26,8 @@ import { timeAgo } from "@/lib/dates";
 const sheetLabel: Record<string, string> = { documents: "Documents", money: "Money", chats: "Chats", clients: "Clients" };
 import { clientsStore } from "@/lib/session";
 import { useSheet } from "@/components/portal/Sheet";
+import { intent } from "@/components/portal/formIntent";
+import { Briefcase, FileText, FolderKanban } from "lucide-react";
 
 
 export default function Home() {
@@ -106,6 +108,9 @@ const HomeBody = memo(function HomeBody() {
         </Hero>
       </div>
       <div className="gap-s mt-[var(--section)] flex flex-col">
+        {!cards.length && !clients.length && (!who || ["owner", "admin", "manager"].includes(who.role)) && (
+          <FirstSteps can={can} start={(sheet, want) => { intent.set(want); open(sheet); }} />
+        )}
         {myStats.length > 0 && <div data-tour="stats"><StatGrid stats={myStats} /></div>}
         <div className="gap-s grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 lg:gap-g">
           {myActions.length > 0 && <div data-tour="actions" className="flex min-w-0 lg:col-span-7"><ActionStack key={`${who?.id ?? "me"}:${myActions.map((x) => x.id).join()}`} items={myActions} onDo={(id) => { const a = lee.find((x) => x.id === id); if (a) runAction(a, open); }} /></div>}
@@ -116,3 +121,29 @@ const HomeBody = memo(function HomeBody() {
     </>
   );
 });
+
+/** A brand-new workspace: the three ways to start, one tap each (no checklist, no progress bar). */
+function FirstSteps({ can, start }: { can: (s: SectionId) => boolean; start: (sheet: string, want: string) => void }) {
+  const steps = [
+    { Icon: Briefcase, title: "Add your first client", hint: "They get a private portal for files, invoices and messages", sheet: "clients", want: "new-client", show: can("clients") },
+    { Icon: FolderKanban, title: "Start a project", hint: "Scope, quote, stages and team in one place", sheet: "projects", want: "new-project", show: can("projects") },
+    { Icon: FileText, title: "Write a proposal", hint: "Lee drafts and prices it from a one-line brief", sheet: "documents", want: "new-proposal", show: can("documents") },
+  ].filter((x) => x.show);
+  if (!steps.length) return null;
+  return (
+    <section aria-label="Get started" className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
+      {steps.map(({ Icon, title, hint, sheet, want }, i) => (
+        <button key={want} type="button" onClick={() => start(sheet, want)}
+          className={`widget rise-in rounded-[28px] p-1.5 text-left transition-transform hover:-translate-y-0.5`} style={{ animationDelay: `${0.05 * i}s` }}>
+          <span className="widget-inner flex h-full items-start gap-3 rounded-[22px] p-4">
+            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-[12px] ${i === 0 ? "bg-ink text-ink-foreground" : "gloss-btn"}`}><Icon className="h-4 w-4" /></span>
+            <span className="min-w-0">
+              <span className="type-callout block font-semibold">{title}</span>
+              <span className="type-footnote block text-muted-foreground">{hint}</span>
+            </span>
+          </span>
+        </button>
+      ))}
+    </section>
+  );
+}

@@ -7,6 +7,8 @@ import { Bell, Check, CircleCheck, X } from "lucide-react";
 import type { ActionItem, Notice, Project, Stat } from "@/data/home";
 import { CountUp } from "./useCountUp";
 import { useSheet } from "./Sheet";
+import { intent } from "./formIntent";
+import { useAccess } from "./Workspace";
 import { ActionPill, CountTile, Groove, NestSlot } from "./Widgets";
 import { daysUntil } from "@/lib/dates";
 import { DeleteButton } from "./DeleteButton";
@@ -226,10 +228,12 @@ function Enso({ value, size = 64 }: { value: number; size?: number }) {
 
 export function Projects({ items, no = "03" }: { items: Project[]; no?: string }) {
   const { open } = useSheet();
+  const { actor } = useAccess();
+  const canCreate = !actor || ["owner", "admin", "manager"].includes(actor.role);
   return (
     <motion.section {...rise(8)} className="flex flex-col gap-g">
       <SecLabel no={no} title="Active projects" count={items.length} action="All projects" onAction={() => open("projects")} />
-      {items.length === 0 ? <div className="glass glass-thin rounded-[32px]"><Empty text="No active projects yet. Start one from + New." /></div> : (
+      {items.length === 0 ? <div className="glass glass-thin rounded-[32px]"><Empty text="No active projects yet." {...(canCreate ? { action: { label: "Start a project", onClick: () => { intent.set("new-project"); open("projects"); } } } : {})} /></div> : (
         <div className="grid grid-cols-[minmax(0,1fr)] gap-g sm:grid-cols-2 xl:grid-cols-3">
           {items.map((p, i) => (
             <motion.article key={p.id} {...rise(9 + i)} whileHover={{ y: -4 }} className="cursor-pointer nest-card glass bg-glass-strong">
@@ -266,6 +270,11 @@ export function Projects({ items, no = "03" }: { items: Project[]; no?: string }
   );
 }
 
-export function Empty({ text }: { text: string }) {
-  return <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground"><StateArt scene="projects" /><p className="text-sm">{text}</p></div>;
+export function Empty({ text, action }: { text: string; action?: { label: string; onClick: () => void } }) {
+  return (
+    <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground">
+      <StateArt scene="projects" /><p className="text-sm">{text}</p>
+      {action && <button type="button" onClick={action.onClick} className="type-footnote mt-1 h-9 rounded-full bg-ink px-4 font-semibold text-ink-foreground">{action.label}</button>}
+    </div>
+  );
 }
