@@ -1,6 +1,6 @@
 # Next Quicklee film: plan
 
-**Status: opening built, waiting for the owner's verdict.** They asked for the first 10 seconds, which cover scenes 1 to 3; see [README.md](README.md). Scenes 4 to 6, the length and the look are still proposals.
+**Status: opening rebuilt as version 2, waiting for the owner's verdict.** It covers scenes 1 and 3; see [README.md](README.md). They turned down version 1: too much motion, it looked AI-made, and the synthesised effects were bad. They asked for liquid glass, less motion, and generated voice and sound. The remaining scenes and the length are still proposals.
 
 ## What the owner asked for
 
@@ -15,7 +15,6 @@ What to borrow:
 
 - One colour family, on full-colour, pale and dark screens.
 - Words that land one at a time.
-- A new layout every 2 to 3 seconds.
 - Each object turning into the next scene: a search box multiplies into a wall, squares build the logo, cards collapse into the end card.
 
 What not to borrow: its footage, artwork, or soundtrack. The MP3 supplied with it is the same soundtrack (0.99 correlation), so the film needs its own music and voice.
@@ -24,7 +23,7 @@ What not to borrow: its footage, artwork, or soundtrack. The MP3 supplied with i
 
 1. **Hook.** "The hardest part isn't the work. It's getting paid."
 2. **Problem.** A wall of messages: "which account?", "one more revision?", "will pay Monday". Invoices, contracts and chats pile up over the words.
-3. **Turn.** "What if one tab was enough?" Green pixels build Lee and the logo.
+3. **Turn.** "What if one tab was enough?" The glass opens onto the real app, then holds the logo.
 4. **Product.** Someone asks Lee "Who hasn't paid me?" and an overdue invoice appears. Lee drafts the reminder; the person sends it.
 5. **Three wins.** Contract signed, revisions counted, invoice paid by UPI.
 6. **End.** "Quicklee. From hello to paid." and quicklee.pro on full green.
@@ -33,7 +32,8 @@ What not to borrow: its footage, artwork, or soundtrack. The MP3 supplied with i
 
 - The Spark to Emerald greens from [BRAND.md](../../client/BRAND.md), without glows or shadows on Lee.
 - Real app screens, and the landscapes in `client/public/landing/` instead of stock footage of people.
-- Original music and effects, with on-screen words first. Mira, the brand voice used in [Friday](../friday/README.md), can be added later; her runtime is on the owner's Mac.
+- One glass object that changes shape slowly. No bounces, bursts, tilts or piles.
+- Voice, music and effects from ElevenLabs. Mira, the brand voice used in [Friday](../friday/README.md), can be added later; her runtime is on the owner's Mac.
 
 ## Limits and repeats
 
