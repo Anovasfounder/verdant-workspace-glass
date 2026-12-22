@@ -11,6 +11,7 @@ import type {
   Ticket,
 } from "@/data/admin";
 import { autopayOn, razorpay } from "./razorpay";
+import { modelsFor } from "./lee";
 
 /**
  * Founder access is decided by the database (app.founders, drizzle/0022_founder.sql), and every
@@ -107,11 +108,16 @@ function services(): Service[] {
     },
     {
       id: "gemini",
-      label: "Lee (DeepSeek)",
-      ok: has("DEEPSEEK_API_KEY"),
-      note: has("DEEPSEEK_API_KEY")
-        ? "Answers and writing"
-        : "No key: Lee uses built-in answers",
+      label: "Lee (Gemini free → DeepSeek)",
+      ok: has("GOOGLE_GENERATIVE_AI_API_KEY") || has("DEEPSEEK_API_KEY"),
+      note:
+        has("GOOGLE_GENERATIVE_AI_API_KEY") && has("DEEPSEEK_API_KEY")
+          ? "Gemini free tier first, DeepSeek when it runs out"
+          : has("GOOGLE_GENERATIVE_AI_API_KEY")
+            ? "Gemini free tier only"
+            : has("DEEPSEEK_API_KEY")
+              ? "DeepSeek only (paid)"
+              : "No key: Lee uses built-in answers",
     },
     {
       id: "google",
@@ -151,10 +157,7 @@ export async function founderSystem(userId: string): Promise<SystemInfo> {
     latency,
     services: services(),
     leeCap: Number(env("LEE_DAILY_CAP")) || 400,
-    leeModels: env("DEEPSEEK_MODEL")
-      .split(",")
-      .map((m) => m.trim())
-      .filter(Boolean),
+    leeModels: modelsFor("quick"),
     deploy: {
       env: env("VERCEL_ENV") || "local",
       commit: sha ? sha.slice(0, 7) : null,
