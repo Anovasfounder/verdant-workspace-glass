@@ -21,7 +21,7 @@ import type { ActionItem } from "@/data/home";
 import { runAction, useNow, usePipeline } from "@/lib/pipeline-store";
 import { homeStats } from "@/data/home-stats";
 import { useNotifications } from "@/lib/activity-feed";
-import { timeAgo } from "@/lib/dates";
+import { daysUntil, timeAgo } from "@/lib/dates";
 
 const sheetLabel: Record<string, string> = { documents: "Documents", money: "Money", chats: "Chats", clients: "Clients" };
 import { clientsStore } from "@/lib/session";
@@ -92,19 +92,31 @@ const HomeBody = memo(function HomeBody() {
   const viewing = !!session?.actingAs && session.actingAs !== session.userId;
   const name = firstName((viewing ? who?.name : display) || who?.name || session?.name || "there");
   const eyebrow = `${session?.workspace ?? "Workspace"} · ${session?.kind === "agency" ? (who && who.role !== "owner" ? roles[who.role].label : "Agency") : "Freelancer"}`;
+  // The line under the greeting: the few things that matter most today, from real data, most urgent first.
+  const B = (t: React.ReactNode) => <span className="font-semibold text-foreground">{t}</span>;
+  const brief: React.ReactNode[] = [];
+  if (can("money") && m.overdueCount) brief.push(<>{B(`₹${m.overdue.toLocaleString("en-IN")}`)} is overdue on {m.overdueCount} invoice{m.overdueCount === 1 ? "" : "s"}.</>);
+  else if (can("money") && m.openCount) brief.push(<>{B(`₹${m.outstanding.toLocaleString("en-IN")}`)} is out on {m.openCount} invoice{m.openCount === 1 ? "" : "s"}, none overdue.</>);
+  if (lee[0]) brief.push(<>First up: {B(lee[0].title)}.</>);
+  const soon = cards.map((c) => ({ c, d: c.due ? daysUntil(c.due, new Date(now)) : null }))
+    .filter((x): x is { c: typeof cards[number]; d: number } => x.d !== null && x.d >= 0 && x.d <= 7)
+    .sort((a, b) => a.d - b.d)[0];
+  if (soon) brief.push(<>{B(soon.c.name)} is due {soon.d === 0 ? "today" : soon.d === 1 ? "tomorrow" : `in ${soon.d} days`}.</>);
+  const fresh = trail.leads.filter((l) => l.stage === "new").length;
+  if (can("leads") && fresh && brief.length < 3) brief.push(<>{B(`${fresh} new lead${fresh === 1 ? "" : "s"}`)} waiting for a reply.</>);
+  if (who && !roles[who.role].allProjects && !brief.length) brief.push(<>You're on {B(`${cards.length} project${cards.length === 1 ? "" : "s"}`)}.</>);
+  if (!brief.length && notices[0]) brief.push(<>Latest: {notices[0].text}.</>);
   return (
     <>
       {/* On wide screens the top bar shares the first row with the greeting instead of taking its own. */}
       <div className="sticky-top frame-top xl:h-0 xl:items-start"><TopPill /></div>
       <div className="mt-[clamp(20px,2vw,48px)] xl:mt-0">
         <Hero name={name} eyebrow={eyebrow}>
-          {who && !roles[who.role].allProjects
-            ? <>You're on <span className="font-semibold text-foreground">{cards.length} project{cards.length === 1 ? "" : "s"}</span>{cards[0] ? <>. Next up: {cards[0].name}, due {cards[0].due}.</> : "."}</>
-            : notices[0] || myActions.length
-              ? <>{notices[0] && <>Latest: {notices[0].text}. </>}<span className="font-semibold text-foreground">{myActions.length} thing{myActions.length === 1 ? "" : "s"}</span> need{myActions.length === 1 ? "s" : ""} you today.</>
-              : cards.length || clients.length
-                ? <>Nothing needs you right now.{cards.length ? <> <span className="font-semibold text-foreground">{cards.length} project{cards.length === 1 ? "" : "s"}</span> on the go.</> : ""}</>
-                : <>Nothing needs you yet. Add a client or a project to get started.</>}
+          {brief.length
+            ? brief.map((b, i) => <span key={i}>{i ? " " : ""}{b}</span>)
+            : cards.length || clients.length
+              ? <>Nothing needs you right now.{cards.length ? <> {B(`${cards.length} project${cards.length === 1 ? "" : "s"}`)} on the go.</> : ""}</>
+              : <>Nothing needs you yet. Add a client or a project to get started.</>}
         </Hero>
       </div>
       <div className="gap-s mt-[var(--section)] flex flex-col">
