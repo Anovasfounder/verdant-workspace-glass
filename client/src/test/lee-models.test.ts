@@ -18,7 +18,7 @@ let answer: (b: Body) => Reply = () => ({ content: "{}" });
 /** Gemini calls: the model id from the path, and what to answer. */
 const geminiSeen: string[] = [];
 let gemini: (model: string) => Reply = () => ({ status: 500, body: {} });
-const ENV = ["DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "GOOGLE_GENERATIVE_AI_API_KEY", "GOOGLE_BASE_URL", "LEE_MODEL", "LEE_MODEL_DEEP"];
+const ENV = ["DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "GOOGLE_GENERATIVE_AI_API_KEY", "GOOGLE_BASE_URL", "LEE_MODEL", "LEE_MODEL_DEEP", "AGENTROUTER_API_KEY", "AGENTROUTER_BASE_URL", "AGENTROUTER_MODEL"];
 let server: ReturnType<typeof Bun.serve>;
 const saved = { ...process.env };
 
@@ -55,7 +55,8 @@ beforeAll(() => {
   process.env["DEEPSEEK_BASE_URL"] = `http://localhost:${server.port}`;
   process.env["GOOGLE_BASE_URL"] = `http://localhost:${server.port}`;
   // DeepSeek alone until the mixed tests at the end add the Gemini key.
-  for (const k of ["GOOGLE_GENERATIVE_AI_API_KEY", "LEE_MODEL", "LEE_MODEL_DEEP"]) delete process.env[k];
+  for (const k of ["GOOGLE_GENERATIVE_AI_API_KEY", "LEE_MODEL", "LEE_MODEL_DEEP", "AGENTROUTER_API_KEY", "AGENTROUTER_MODEL"]) delete process.env[k];
+  process.env["AGENTROUTER_BASE_URL"] = `http://localhost:${server.port}/ar`;
 });
 afterAll(() => {
   server.stop(true);
@@ -188,7 +189,8 @@ describe("Gemini free first, DeepSeek as the backstop", () => {
 
   test("both out (Gemini 429, DeepSeek 402): a quota error, so the panel says Lee is tired", async () => {
     const { isQuotaError } = await import("@/server/lee");
-    process.env["LEE_MODEL"] = "gemini-spent-2";
+    // Its own DeepSeek id, so the 402 doesn't bench deepseek-v4-flash for later tests.
+    process.env["LEE_MODEL"] = "gemini-spent-2,deepseek-broke-2";
     gemini = () => ({ status: 429, body: { error: { code: 429, message: "Quota exceeded", status: "RESOURCE_EXHAUSTED" } } });
     answer = () => ({ status: 402, body: { error: { message: "Insufficient Balance" } } });
     let caught: unknown = null;
@@ -200,5 +202,47 @@ describe("Gemini free first, DeepSeek as the backstop", () => {
     try { await ask("quick"); } catch { /* still out */ }
     expect(geminiSeen.length + seen.length).toBe(before + 2);
     delete process.env["LEE_MODEL"];
+  });
+});
+
+describe("AgentRouter between Gemini and DeepSeek", () => {
+  beforeAll(() => {
+    process.env["GOOGLE_GENERATIVE_AI_API_KEY"] = "g-test";
+    process.env["AGENTROUTER_API_KEY"] = "ar-test";
+  });
+
+  test("lists: Gemini, then AgentRouter, then DeepSeek", async () => {
+    const { modelsFor } = await import("@/server/lee");
+    expect(modelsFor("quick")).toEqual(["gemini-3.6-flash", "agentrouter/deepseek-v3.1", "deepseek-v4-flash"]);
+    process.env["AGENTROUTER_MODEL"] = "glm-4.6, deepseek-v3.2";
+    expect(modelsFor("deep")).toEqual([
+      "gemini-3.6-flash", "agentrouter/glm-4.6", "agentrouter/deepseek-v3.2", "deepseek-v4-pro", "deepseek-v4-flash",
+    ]);
+    delete process.env["AGENTROUTER_MODEL"];
+    delete process.env["AGENTROUTER_API_KEY"];
+    expect(modelsFor("quick")).toEqual(["gemini-3.6-flash", "deepseek-v4-flash"]);
+    process.env["AGENTROUTER_API_KEY"] = "ar-test";
+  });
+
+  test("Gemini out of free quota: AgentRouter answers with its own key and model id", async () => {
+    process.env["LEE_MODEL"] = "gemini-spent-3";
+    process.env["AGENTROUTER_MODEL"] = "ar-model-ok";
+    gemini = () => ({ status: 429, body: { error: { code: 429, message: "Quota exceeded", status: "RESOURCE_EXHAUSTED" } } });
+    answer = () => ({ content: good });
+    expect((await ask("quick")).text).toContain("₹40,000");
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.path).toBe("/ar/chat/completions");
+    expect(seen[0]!.auth).toBe("Bearer ar-test");
+    expect(seen[0]!.body.model).toBe("ar-model-ok");
+  });
+
+  test("AgentRouter refuses: DeepSeek is tried after it", async () => {
+    process.env["LEE_MODEL"] = "gemini-spent-4";
+    process.env["AGENTROUTER_MODEL"] = "ar-model-refused";
+    answer = (b) => (b.model === "ar-model-refused" ? { status: 401, body: { error: { message: "unauthorized client" } } } : { content: good });
+    expect((await ask("quick")).text).toContain("₹40,000");
+    expect(seen.map((x) => x.body.model)).toEqual(["ar-model-refused", "deepseek-v4-flash"]);
+    delete process.env["LEE_MODEL"];
+    delete process.env["AGENTROUTER_MODEL"];
   });
 });

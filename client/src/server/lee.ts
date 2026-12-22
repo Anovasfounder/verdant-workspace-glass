@@ -1,6 +1,7 @@
 import "server-only";
 import { createDeepSeek, type DeepSeekLanguageModelChatOptions } from "@ai-sdk/deepseek";
 import { createGoogleGenerativeAI, type GoogleLanguageModelOptions } from "@ai-sdk/google";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 
@@ -12,13 +13,14 @@ import { z } from "zod";
 // person's Confirm runs the same code the buttons use (src/lib/lee-actions.ts), in the browser
 // (chat messages must be sealed there).
 //
-// Two providers, one list: Gemini (free tier) first, DeepSeek (prepaid) after it. A model whose
-// provider has no key is left out, so with only the Gemini key Lee costs nothing, and once
-// DeepSeek has credit it catches whatever Gemini's free quota can't.
+// Three providers, one list: Gemini (free tier) first, then AgentRouter (the owner's sign-up
+// credits, an OpenAI-compatible relay), then DeepSeek (prepaid) last. A model whose provider has
+// no key is left out, so Lee spends nothing until a paid provider is given credit.
 
 const hasGoogle = () => !!process.env["GOOGLE_GENERATIVE_AI_API_KEY"];
 const hasDeepSeek = () => !!process.env["DEEPSEEK_API_KEY"];
-export const leeConfigured = () => hasGoogle() || hasDeepSeek();
+const hasAgentRouter = () => !!process.env["AGENTROUTER_API_KEY"];
+export const leeConfigured = () => hasGoogle() || hasAgentRouter() || hasDeepSeek();
 
 // The providers read their keys from env. The *_BASE_URL variables are only for tests (a local
 // stand-in server); production uses the real APIs.
@@ -27,8 +29,29 @@ const deepseek = () =>
 const google = () =>
   createGoogleGenerativeAI(process.env["GOOGLE_BASE_URL"] ? { baseURL: process.env["GOOGLE_BASE_URL"] } : {});
 
+// AgentRouter model ids are written "agentrouter/<model>" in the lists.
+const AR = "agentrouter/";
+const agentRouter = () =>
+  createOpenAICompatible({
+    name: "agentrouter",
+    baseURL: process.env["AGENTROUTER_BASE_URL"] || "https://agentrouter.org/v1",
+    apiKey: process.env["AGENTROUTER_API_KEY"] ?? "",
+  });
+
+const isAgentRouter = (id: string) => id.startsWith(AR);
 const isDeepSeek = (id: string) => id.startsWith("deepseek");
-const modelFor = (id: string) => (isDeepSeek(id) ? deepseek()(id) : google()(id));
+const hasKeyFor = (id: string) =>
+  isAgentRouter(id) ? hasAgentRouter() : isDeepSeek(id) ? hasDeepSeek() : hasGoogle();
+const modelFor = (id: string) =>
+  isAgentRouter(id)
+    ? agentRouter().chatModel(id.slice(AR.length))
+    : isDeepSeek(id)
+      ? deepseek()(id)
+      : google()(id);
+
+/** AgentRouter's models (AGENTROUTER_MODEL, comma-separated; ids as AgentRouter lists them). */
+const agentRouterModels = () =>
+  list(process.env["AGENTROUTER_MODEL"] || "deepseek-v3.1").map((id) => AR + id);
 
 export const leeRequest = z.object({
   question: z.string().trim().min(1).max(1000),
@@ -183,8 +206,9 @@ const list = (v: string) =>
  * busy, slow, or an answer that doesn't fit the shape), Lee tries the next.
  * - LEE_MODEL (quick) and LEE_MODEL_DEEP (deep, defaults to LEE_MODEL) are comma-separated
  *   lists that may mix Gemini and DeepSeek ids. Default: gemini-3.6-flash.
- * - Unless a list already names a DeepSeek model, DeepSeek goes last as the paid backstop:
- *   quick deepseek-v4-flash; deep deepseek-v4-pro, then deepseek-v4-flash.
+ * - Unless a list already names an AgentRouter / DeepSeek model, these are added after it:
+ *   AgentRouter's models (AGENTROUTER_MODEL, default deepseek-v3.1), then DeepSeek as the paid
+ *   backstop (quick deepseek-v4-flash; deep deepseek-v4-pro, then deepseek-v4-flash).
  * - Models whose provider has no key are dropped.
  */
 export const modelsFor = (m: LeeRequest["model"]) => {
@@ -192,8 +216,12 @@ export const modelsFor = (m: LeeRequest["model"]) => {
   const ids = m === "deep" ? list(process.env["LEE_MODEL_DEEP"] || "") : [];
   const base = ids.length ? ids : quick;
   const backstop = m === "deep" ? ["deepseek-v4-pro", "deepseek-v4-flash"] : ["deepseek-v4-flash"];
-  const all = base.some(isDeepSeek) ? base : [...base, ...backstop];
-  return all.filter((id) => (isDeepSeek(id) ? hasDeepSeek() : hasGoogle()));
+  const all = [
+    ...base,
+    ...(base.some(isAgentRouter) ? [] : agentRouterModels()),
+    ...(base.some(isDeepSeek) ? [] : backstop),
+  ];
+  return all.filter(hasKeyFor);
 };
 
 /** Models a provider said no to for quota or balance, and until when (per server instance). */
