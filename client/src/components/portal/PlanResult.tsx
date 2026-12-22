@@ -57,19 +57,13 @@ export function PlanResult({
   return (
     <Layer onClose={onClose}>
       <ResultDialog onClose={onClose}>
-        <button
-          type="button"
-          aria-label="Close"
-          onClick={onClose}
-          className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-foreground/5 hover:bg-foreground/10"
-        >
-          <X className="size-4" />
-        </button>
-        <StateArt scene={scene} large />
+        <div className="mx-auto w-[min(240px,32dvh)] max-w-full [@media(max-height:440px)]:hidden">
+          <StateArt scene={scene} large />
+        </div>
         <div aria-live="polite" aria-atomic="true">
           <h2
             id="plan-result-title"
-            className="text-balance text-[28px] font-semibold leading-tight tracking-tight"
+            className="text-balance text-[28px] [@media(max-height:440px)]:px-9 font-semibold leading-tight tracking-tight"
           >
             {title}
           </h2>
@@ -84,7 +78,7 @@ export function PlanResult({
               : result.detail || body}
           </p>
         </div>
-        <div className="my-5 rounded-2xl bg-foreground/[.045] px-4 py-3 text-left">
+        <div className="my-5 [@media(max-height:440px)]:my-2 rounded-2xl bg-foreground/[.045] px-4 py-3 text-left">
           <div className="type-callout flex flex-wrap items-center justify-between gap-1 font-semibold">
             <span>
               {plan.name} · {cycle === "monthly" ? "Monthly" : "Yearly"}
@@ -112,7 +106,7 @@ export function PlanResult({
           type="button"
           autoFocus
           onClick={retry ? onRetry : onClose}
-          className="type-callout flex h-12 w-full items-center justify-center gap-2 rounded-full bg-ink font-semibold text-ink-foreground"
+          className="type-callout flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-ink px-3 py-2 font-semibold text-ink-foreground"
         >
           {label}
           {retry ? (
@@ -156,9 +150,19 @@ function ResultDialog({
         e.preventDefault();
         onClose();
       }}
-      className="modal-card edge-lit relative m-auto max-h-[92dvh] w-[min(430px,calc(100%-32px))] overflow-y-auto rounded-[32px] px-6 pb-6 pt-9 text-center text-foreground backdrop:bg-black/45 backdrop:backdrop-blur-sm sm:px-8 sm:pb-8"
+      className="modal-card fixed inset-0 m-auto max-h-none w-[calc(100%_-_2rem)] max-w-[430px] overflow-hidden rounded-[32px] border-0 p-0 text-center text-foreground backdrop:bg-black/45 backdrop:backdrop-blur-sm"
     >
-      {children}
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={onClose}
+        className="absolute right-4 top-4 z-10 grid size-10 place-items-center rounded-full bg-foreground/5 hover:bg-foreground/10"
+      >
+        <X className="size-4" />
+      </button>
+      <div className="max-h-[calc(100dvh_-_2rem)] overflow-x-hidden overflow-y-auto overscroll-contain px-6 pb-6 pt-9 [overflow-wrap:anywhere] sm:px-8 sm:pb-8 [@media(max-height:440px)]:py-4">
+        {children}
+      </div>
     </dialog>
   );
 }
