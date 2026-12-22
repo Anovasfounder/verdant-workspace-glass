@@ -107,9 +107,9 @@ function services(): Service[] {
     },
     {
       id: "gemini",
-      label: "Lee (Gemini)",
-      ok: has("GOOGLE_GENERATIVE_AI_API_KEY"),
-      note: has("GOOGLE_GENERATIVE_AI_API_KEY")
+      label: "Lee (DeepSeek)",
+      ok: has("DEEPSEEK_API_KEY"),
+      note: has("DEEPSEEK_API_KEY")
         ? "Answers and writing"
         : "No key: Lee uses built-in answers",
     },
@@ -151,7 +151,7 @@ export async function founderSystem(userId: string): Promise<SystemInfo> {
     latency,
     services: services(),
     leeCap: Number(env("LEE_DAILY_CAP")) || 400,
-    leeModels: env("LEE_MODEL")
+    leeModels: env("DEEPSEEK_MODEL")
       .split(",")
       .map((m) => m.trim())
       .filter(Boolean),
