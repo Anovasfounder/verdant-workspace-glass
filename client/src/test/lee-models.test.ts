@@ -110,6 +110,18 @@ describe("Lee on DeepSeek", () => {
     expect(line).not.toContain("owes");
   });
 
+  test("failure reasons: provider text and non-JSON bodies, never a JSON body", async () => {
+    const { whyFailed } = await import("@/server/lee");
+    expect(whyFailed({ message: "Invalid JSON response", responseBody: "<html>Blocked</html>" })).toBe(
+      "Invalid JSON response | body: <html>Blocked</html>",
+    );
+    expect(whyFailed({ message: "Type validation failed", responseBody: '{"choices":[{"message":{"content":"Acme owes"}}]}' })).toBe(
+      "Type validation failed",
+    );
+    expect(whyFailed({ message: 'Type validation failed: Value: {"text":"Acme owes you"}.' })).toBe("Type validation failed:");
+    expect(whyFailed(null)).toBe("");
+  });
+
   test("Deep: V4 Pro thinking hard", async () => {
     answer = () => ({ content: good });
     await ask("deep");

@@ -290,15 +290,24 @@ export async function generateShaped<T>(
       last = e;
       // Out of quota: skip this model for a while. Busy, slow or failing: try the next one.
       if (isQuotaError(e)) tiredUntil.set(id, now + TIRED_MS);
-      console.warn(
-        "[lee] model gave way",
-        id,
-        (e as Error)?.name,
-        (e as { statusCode?: number })?.statusCode ?? "",
-      );
+      console.warn("[lee] model gave way", id, (e as Error)?.name, (e as { statusCode?: number })?.statusCode ?? "", whyFailed(e));
     }
   }
   throw last;
+}
+
+/**
+ * A short reason for the log: the provider's error text, and the start of a reply body that
+ * isn't JSON (an HTML block page, a plain-text refusal). Never a JSON body, which could hold the
+ * model's answer.
+ */
+export function whyFailed(e: unknown): string {
+  const o = e as { message?: string; responseBody?: string };
+  const body = typeof o?.responseBody === "string" ? o.responseBody.trim() : "";
+  const notJson = body && !body.startsWith("{") && !body.startsWith("[") ? ` | body: ${body.slice(0, 120)}` : "";
+  // "Type validation failed: Value: {…}" carries the model's reply: keep only what comes before it.
+  const message = (o?.message ?? "").split(/\bValue:/)[0]!.slice(0, 160);
+  return `${message}${notJson}`.replace(/\s+/g, " ").trim();
 }
 
 export async function askLee(req: LeeRequest): Promise<LeeReply> {
