@@ -1,12 +1,12 @@
 import { playSound } from "@/lib/chime";
 import { AnimatePresence, motion } from "framer-motion";
 import { tabSwap } from "./reveal";
-import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Check, ChevronDown, CircleCheck, Download, LifeBuoy, Loader2, Mail, MessageCircle, Plug, Search, Send, Smartphone, Zap } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, ChevronDown, CircleCheck, Download, LifeBuoy, Loader2, Mail, MessageCircle, Plug, Send, Smartphone, Zap } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import {
-  automationLive, automations, faqs, integrationGroups, integrationName, integrations, supportTopics,
-  type Integration, type SupportTopic,
+  automationLive, automationOn, automations, faqs, integrations, supportTopics,
+  type Integration, type IntegrationId, type SupportTopic,
 } from "@/data/settings";
 import { automationsStore, connectionsStore, ticketsStore } from "@/lib/session";
 import { usesServerData } from "@/lib/store";
@@ -23,8 +23,8 @@ import { DeleteButton } from "./DeleteButton";
 
 /**
  * Settings sheet (opened from the profile menu). Five tabs:
- * Connections (apps + the automations built on them; Google and Zoom connect for real
- * through OAuth, the rest are local stand-ins), Branding (name and logo clients see),
+ * Connections (Google Calendar & Meet and Zoom, through real OAuth; local stand-ins on /demo,
+ * plus the one automation built on them), Branding (name and logo clients see),
  * Plan & billing (the Quicklee subscription), Accessibility (reduce motion) and Support.
  */
 type Tab = "connections" | "branding" | "plan" | "accessibility" | "support";
@@ -111,27 +111,29 @@ function Connections({ onToast }: { onToast: (m: string) => void }) {
   const conns = useConnections();
   const real = useOAuthState();
   const on = automationsStore.use();
-  const [q, setQ] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [manage, setManage] = useState<Integration | null>(null);
-  const count = Object.keys(conns).length;
+  const count = integrations.filter((i) => conns[i.id]).length;
   const live = automations.filter((a) => automationLive(a, on, conns)).length;
-  const shown = useMemo(() => integrations.filter((i) => `${i.name} ${i.hint}`.toLowerCase().includes(q.trim().toLowerCase())), [q]);
+  /** On a real workspace, an app whose keys aren't on this server can't connect: say so instead of offering Connect. */
+  const unavailable = (i: Integration) => { const p = providerOf[i.id]; return usesServerData() && !!real && !!p && !real.configured[p]; };
+  /** One Google sign-in covers Calendar and Meet. */
+  const ids = (i: Integration): IntegrationId[] => (providerOf[i.id] === "google" ? ["google-calendar", "google-meet"] : [i.id]);
 
   const connect = (i: Integration) => {
-    if (busy) return;
+    if (busy || unavailable(i)) return;
     haptic();
     const p = providerOf[i.id];
     if (usesServerData() && p) {
       if (!real) { void refreshConnections(); onToast("Checking your connections. Try again in a moment."); return; }
       // Google and Zoom: their real sign-in page, then back here.
-      if (!real.configured[p]) { onToast(`${i.name} isn't set up on this server yet`); return; }
       setBusy(i.id); startConnect(p); return;
     }
+    // /demo: stands in for the app's own sign-in window.
     setBusy(i.id);
-    // Stands in for the app's own sign-in window.
     setTimeout(() => {
-      connectionsStore.set((c) => ({ ...c, [i.id]: { at: new Date().toISOString().slice(0, 10), account: "arjun@arjunstudio.in" } }));
+      const at = new Date().toISOString().slice(0, 10);
+      connectionsStore.set((c) => ({ ...c, ...Object.fromEntries(ids(i).map((id) => [id, { at, account: "arjun@arjunstudio.in" }])) }));
       setBusy(null); onToast(`${i.name} connected`);
     }, 900);
   };
@@ -142,10 +144,10 @@ function Connections({ onToast }: { onToast: (m: string) => void }) {
       const r = await disconnectAction(p);
       await refreshConnections();
       setBusy(null); setManage(null);
-      onToast(r.ok ? (p === "google" ? "Google Calendar & Meet disconnected" : `${i.name} disconnected`) : r.message);
+      onToast(r.ok ? `${i.name} disconnected` : r.message);
       return;
     }
-    connectionsStore.set((c) => { const n = { ...c }; delete n[i.id]; return n; });
+    connectionsStore.set((c) => { const n = { ...c }; for (const id of ids(i)) delete n[id]; return n; });
     setManage(null); onToast(`${i.name} disconnected`);
   };
 
@@ -156,78 +158,65 @@ function Connections({ onToast }: { onToast: (m: string) => void }) {
           <div className="flex flex-wrap items-center gap-4">
             <GlossIcon name="connections" className="!h-14 !w-14" />
             <div className="min-w-0 flex-1">
-              <p className="type-headline">Your connected apps</p>
-              <p className="type-footnote text-muted-foreground"><span className="font-semibold text-foreground tabular-nums">{count}</span> of {integrations.length} connected · <span className="font-semibold text-foreground tabular-nums">{live}</span> automation{live === 1 ? "" : "s"} running</p>
+              <p className="type-headline">Meetings & calendar</p>
+              <p className="type-footnote text-muted-foreground"><span className="font-semibold text-foreground tabular-nums">{count}</span> of {integrations.length} connected · booked meetings get their links and invites from these apps</p>
             </div>
-            <label className="flex h-10 w-full items-center gap-2 rounded-full bg-muted/60 px-3.5 text-muted-foreground sm:w-60">
-              <Search className="h-4 w-4 shrink-0" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find an app" aria-label="Find an app" className="type-subhead min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground" />
-            </label>
           </div>
         </Widget>
 
-        {integrationGroups.map((g, gi) => {
-          const list = shown.filter((i) => i.group === g.id);
-          if (!list.length) return null;
-          return (
-            <section key={g.id} className="rise-in" style={{ animationDelay: `${0.05 * (gi + 1)}s` }}>
-              <div className="mb-3 flex items-baseline justify-between gap-3 px-1">
-                <p className="type-headline">{g.label}</p><p className="type-footnote text-muted-foreground">{g.hint}</p>
-              </div>
-              <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
-                {list.map((i) => {
-                  const c = conns[i.id];
-                  return (
-                    <li key={i.id} className="widget rounded-[28px] p-1.5">
-                      <div className="widget-inner flex h-full items-start gap-3 rounded-[22px] p-4">
-                        <span className="gloss-btn type-footnote grid h-11 w-11 shrink-0 place-items-center rounded-[14px] font-semibold tracking-tight">{i.mark}</span>
-                        <div className="min-w-0 flex-1">
-                          <p className="type-callout font-semibold">{i.name}</p>
-                          <p className="type-footnote text-muted-foreground">{c ? <>Connected as {c.account}</> : i.hint}</p>
-                          {c && <span className="capsule-done type-footnote mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 font-medium"><CircleCheck className="h-3 w-3" />Connected</span>}
-                        </div>
-                        {c ? (
-                          <button type="button" onClick={() => setManage(i)} className="capsule type-footnote h-8 shrink-0 px-3 font-medium">Manage</button>
-                        ) : (
-                          <motion.button type="button" whileTap={{ scale: 0.95 }} onClick={() => connect(i)} disabled={!!busy}
-                            className="type-footnote flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3 font-semibold text-ink-foreground disabled:opacity-60">
-                            {busy === i.id ? <><Loader2 className="h-3.5 w-3.5 animate-spin" />Connecting</> : <><Plug className="h-3.5 w-3.5" />Connect</>}
-                          </motion.button>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          );
-        })}
-        {!shown.length && <p className="type-subhead py-10 text-center text-muted-foreground">No app matches “{q}”.</p>}
+        <ul className="rise-in grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2" style={{ animationDelay: "0.05s" }}>
+          {integrations.map((i) => {
+            const c = conns[i.id];
+            const off = unavailable(i);
+            return (
+              <li key={i.id} className="widget rounded-[28px] p-1.5">
+                <div className="widget-inner flex h-full items-start gap-3 rounded-[22px] p-4">
+                  <span className="gloss-btn type-footnote grid h-11 w-11 shrink-0 place-items-center rounded-[14px] font-semibold tracking-tight">{i.mark}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="type-callout font-semibold">{i.name}</p>
+                    <p className="type-footnote text-muted-foreground">{c ? <>Connected as {c.account}</> : off ? "Not available yet" : i.hint}</p>
+                    {c && <span className="capsule-done type-footnote mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 font-medium"><CircleCheck className="h-3 w-3" />Connected</span>}
+                  </div>
+                  {c ? (
+                    <button type="button" onClick={() => setManage(i)} className="capsule type-footnote h-8 shrink-0 px-3 font-medium">Manage</button>
+                  ) : off ? null : (
+                    <motion.button type="button" whileTap={{ scale: 0.95 }} onClick={() => connect(i)} disabled={!!busy}
+                      className="type-footnote flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3 font-semibold text-ink-foreground disabled:opacity-60">
+                      {busy === i.id ? <><Loader2 className="h-3.5 w-3.5 animate-spin" />Connecting</> : <><Plug className="h-3.5 w-3.5" />Connect</>}
+                    </motion.button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       </div>
 
       <div className="gap-s flex min-w-0 flex-col xl:col-span-4">
         <Widget i={1} innerClassName="p-5">
           <div className="flex items-center gap-3">
             <span className="grid h-10 w-10 place-items-center rounded-[12px] bg-ink text-ink-foreground"><Zap className="h-4 w-4" /></span>
-            <div><p className="type-headline">Automations</p><p className="type-footnote text-muted-foreground">Each one runs on a connected app</p></div>
+            <div><p className="type-headline">Automations</p><p className="type-footnote text-muted-foreground"><span className="font-semibold text-foreground tabular-nums">{live}</span> running</p></div>
           </div>
           <ul className="mt-4 flex flex-col">
             {automations.map((a) => {
               const has = !!conns[a.needs];
+              const app = integrations.find((i) => ids(i).includes(a.needs))!;
+              const isOn = automationOn(a, on);
               return (
                 <li key={a.id} className="flex items-start gap-3 border-b border-[var(--hairline)] py-3.5 last:border-0">
                   <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${automationLive(a, on, conns) ? "bg-primary" : "bg-foreground/15"}`} />
                   <div className="min-w-0 flex-1">
                     <p className="type-callout font-medium">{a.name}</p>
                     <p className="type-footnote text-muted-foreground">{a.hint}</p>
-                    {!has && (
-                      <button type="button" onClick={() => connect(integrations.find((i) => i.id === a.needs)!)} disabled={!!busy}
+                    {!has && !unavailable(app) && (
+                      <button type="button" onClick={() => connect(app)} disabled={!!busy}
                         className="type-footnote mt-1.5 inline-flex items-center gap-1 font-semibold text-primary disabled:opacity-60">
-                        {busy === a.needs ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plug className="h-3 w-3" />}Connect {integrationName[a.needs]} to use this
+                        {busy === app.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plug className="h-3 w-3" />}Connect {app.name} to use this
                       </button>
                     )}
                   </div>
-                  <Switch on={!!on[a.id]} onChange={(v) => { automationsStore.set((s) => ({ ...s, [a.id]: v })); onToast(`${a.name} ${v ? "on" : "off"}${v && !has ? ` · waiting for ${integrationName[a.needs]}` : ""}`); }} label={a.name} />
+                  <Switch on={isOn} onChange={(v) => { automationsStore.set((s) => ({ ...Object.fromEntries(automations.map((x) => [x.id, automationOn(x, s)])), [a.id]: v })); onToast(`${a.name} ${v ? "on" : "off"}${v && !has ? ` · waiting for ${app.name}` : ""}`); }} label={a.name} />
                 </li>
               );
             })}
@@ -235,7 +224,7 @@ function Connections({ onToast }: { onToast: (m: string) => void }) {
         </Widget>
         <Widget i={2} innerClassName="p-5">
           <p className="type-headline">Private by design</p>
-          <p className="type-footnote mt-1 text-muted-foreground">Apps sign in on their own pages, so we never see your passwords. Clients never see your connections. Disconnecting pauses the automations that use the app straight away.</p>
+          <p className="type-footnote mt-1 text-muted-foreground">Apps sign in on their own pages, so we never see your passwords. Clients never see your connections. Disconnecting stops new meetings using the app straight away.</p>
         </Widget>
       </div>
 
@@ -252,7 +241,8 @@ function Connections({ onToast }: { onToast: (m: string) => void }) {
 }
 
 function ManageBody({ i }: { i: Integration }) {
-  const c = useConnections()[i.id];
+  const conns = useConnections();
+  const c = conns[i.id];
   const on = automationsStore.use();
   const uses = automations.filter((a) => a.needs === i.id);
   return (
@@ -262,12 +252,12 @@ function ManageBody({ i }: { i: Integration }) {
         <div className="min-w-0"><p className="type-callout font-semibold">{c?.account}</p><p className="type-footnote text-muted-foreground">Connected on {c ? fmtDate(c.at) : "—"}</p></div>
       </div>
       <p className="type-subhead text-muted-foreground">{i.hint}.</p>
-      <div>
-        <p className="type-callout mb-2 font-medium">Used by</p>
-        {uses.length ? (
-          <ul className="space-y-2">{uses.map((a) => <li key={a.id} className="form-field flex items-center justify-between gap-3 px-4 py-3"><span className="type-callout">{a.name}</span><span className="type-footnote text-muted-foreground">{on[a.id] ? "On" : "Off"}</span></li>)}</ul>
-        ) : <p className="type-footnote text-muted-foreground">No automation uses it yet. It's ready for the ones coming next.</p>}
-      </div>
+      {uses.length > 0 && (
+        <div>
+          <p className="type-callout mb-2 font-medium">Used by</p>
+          <ul className="space-y-2">{uses.map((a) => <li key={a.id} className="form-field flex items-center justify-between gap-3 px-4 py-3"><span className="type-callout">{a.name}</span><span className="type-footnote text-muted-foreground">{automationOn(a, on) ? "On" : "Off"}</span></li>)}</ul>
+        </div>
+      )}
     </div>
   );
 }

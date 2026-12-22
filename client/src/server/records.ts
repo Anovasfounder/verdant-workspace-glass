@@ -1,7 +1,7 @@
 ﻿import { adObjectives, adPlatforms, adStages, contentGoals, contentStages, formats, platforms, playbookSections } from "@/data/marketing";
 import { templateKinds } from "@/data/templates";
 import { z } from "zod";
-import { supportTopics, integrations, automations } from "@/data/settings";
+import { supportTopics, integrationName, automations, retiredAutomationIds, retiredIntegrationIds } from "@/data/settings";
 
 const str = z.string().max(16000);
 const key = z.string().min(1).max(128);
@@ -229,11 +229,11 @@ const shapes = {
     })
     .partial(),
   connections: z.record(
-    z.enum(integrations.map((i) => i.id)).or(z.never()),
+    z.enum([...Object.keys(integrationName), ...retiredIntegrationIds]).or(z.never()),
     z.object({ at: str, account: str }),
   ),
   automations: z.record(
-    z.enum(automations.map((i) => i.id)).or(z.never()),
+    z.enum([...automations.map((i) => i.id), ...retiredAutomationIds]).or(z.never()),
     z.boolean(),
   ),
 };

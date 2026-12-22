@@ -68,7 +68,9 @@ describe("settings", () => {
     const a = automations.find((x) => x.id === "meeting-scheduler")!;
     expect(automationLive(a, { "meeting-scheduler": true }, { "google-calendar": { at: "2026-12-01", account: "a@b.c" } })).toBe(true);
     expect(automationLive(a, { "meeting-scheduler": true }, {})).toBe(false);
-    expect(automationLive(a, {}, { "google-calendar": { at: "2026-12-01", account: "a@b.c" } })).toBe(false);
+    // On until switched off, as booking treats it.
+    expect(automationLive(a, {}, { "google-calendar": { at: "2026-12-01", account: "a@b.c" } })).toBe(true);
+    expect(automationLive(a, { "meeting-scheduler": false }, { "google-calendar": { at: "2026-12-01", account: "a@b.c" } })).toBe(false);
   });
 
 });
