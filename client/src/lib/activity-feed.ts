@@ -4,7 +4,7 @@
 // been seen and dismissed. The inbox (unread chats) is fetched by one shared poll, however
 // many bells and Home sections are on screen.
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { realtimeClient } from "./realtime";
 import { chatTopicsAction, inboxAction } from "@/app/actions/chat";
 import { keepChatKeys } from "@/lib/e2e/chat-keys";
 import { latestDocs } from "@/app/actions/records";
@@ -102,8 +102,7 @@ function start() {
   let soon: ReturnType<typeof setTimeout> | undefined;
   const pullSoon = () => { clearTimeout(soon); soon = setTimeout(() => void pull(), 150); };
   let connected = false;
-  const url = process.env["NEXT_PUBLIC_SUPABASE_URL"], key = process.env["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"];
-  const rt = url && key ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }) : null;
+  const rt = realtimeClient("feed");
   void (async () => {
     const topics = rt ? await chatTopicsAction().catch(() => []) : [];
     if (closed || !rt) return;

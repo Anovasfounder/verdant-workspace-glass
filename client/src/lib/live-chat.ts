@@ -1,7 +1,7 @@
 import { messageReceived, playSound } from "@/lib/chime";
 import { dayLabel, MAX_MESSAGE } from "./messages";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { realtimeClient } from "./realtime";
 import { fileUrl, MAX_BYTES, mediaMimes, type DisplayAttachment } from "./attachments";
 import { encryptFile, type FileSecret } from "./e2e/crypto";
 import { openMessage, sealMessage, syncChatKeys, useKeysVersion } from "./e2e/chat-keys";
@@ -13,20 +13,6 @@ import {
 } from "@/app/actions/chat";
 import type { ChatMsg } from "@/data/chats";
 
-function transport() {
-  const url = process.env["NEXT_PUBLIC_SUPABASE_URL"],
-    key = process.env["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"];
-  return url && key
-    ? createClient(url, key, {
-        auth: {
-          persistSession: false,
-          autoRefreshToken: false,
-          detectSessionInUrl: false,
-        },
-      })
-    : null;
-}
-let socket: ReturnType<typeof transport>;
 export function asChat(
   m: LiveMessage,
   portal = false,
@@ -133,7 +119,7 @@ export function useLiveChat(id: string | null, portal = false) {
   }>();
   useEffect(() => {
     if (!id) return;
-    const client = (socket ??= transport());
+    const client = realtimeClient("chat");
     let channel: ReturnType<NonNullable<typeof client>["channel"]> | undefined;
     let newest: number | undefined;
     let pending = false;
@@ -354,6 +340,6 @@ export function useLiveChat(id: string | null, portal = false) {
 
 /** Tells whoever has this conversation open (and the studio's notifications) that it changed. */
 export function pingChat(topic: string) {
-  const client = (socket ??= transport());
+  const client = realtimeClient("chat");
   void client?.channel("chat-" + topic).send({ type: "broadcast", event: "refresh", payload: {} }).catch(() => {});
 }

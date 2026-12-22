@@ -87,7 +87,7 @@ describe("response headers (next.config.mjs)", () => {
 describe("connect-src", () => {
   test("only this project's Supabase host, no wildcards, no Hugging Face", () => {
     expect(supabaseSources("https://abcd1234.supabase.co")).toEqual(["https://abcd1234.supabase.co", "wss://abcd1234.supabase.co"]);
-    expect(supabaseSources(undefined)).toEqual([]);
+    expect(supabaseSources("")).toEqual([]);
     expect(supabaseSources("not a url")).toEqual([]);
     const csp = contentSecurityPolicy("n", false);
     expect(csp).not.toContain("*.supabase.co");
