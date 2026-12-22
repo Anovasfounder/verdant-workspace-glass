@@ -1,4 +1,5 @@
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
+import { AnimatePresence, animate, motion, useMotionValue, useTransform, type MotionValue } from "framer-motion";
+import { useReducedMotion } from "@/lib/motion-pref";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check } from "lucide-react";

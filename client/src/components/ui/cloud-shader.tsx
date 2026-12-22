@@ -1,5 +1,6 @@
 "use client";
 
+import { reduceMotion } from "@/lib/motion-pref";
 import React, { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
@@ -294,9 +295,7 @@ export const CloudShader = ({
 
     let frame = 0;
     let running = true;
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const still = reduceMotion();
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -332,7 +331,7 @@ export const CloudShader = ({
         return;
       }
       const p = paramsRef.current;
-      const elapsed = reduceMotion ? 0 : ((now - start) / 1000) * p.speed;
+      const elapsed = still ? 0 : ((now - start) / 1000) * p.speed;
       const cloud = parseHex(p.cloudColor);
       const skyTop = parseHex(p.skyTopColor);
       const skyBottom = parseHex(p.skyBottomColor);

@@ -1,7 +1,8 @@
 "use client";
 
 import type { Rive } from "@rive-app/webgl2";
-import { useIsPresent, useReducedMotion } from "framer-motion";
+import { useIsPresent } from "framer-motion";
+import { useReducedMotion } from "@/lib/motion-pref";
 import {
   createContext,
   useContext,

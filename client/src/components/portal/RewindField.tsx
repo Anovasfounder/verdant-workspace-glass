@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "@/lib/motion-pref";
 import { Loader2, Maximize2, Minimize2, Sparkles } from "lucide-react";
 import { rephraseActions, rephraseTones, unknownFigures, type RephraseMove, type RephraseRequest } from "@/data/doc-writer";
 import { crossesVersion, record, releaseLabel, seek, startRewind, stepLabel, textAt, wordDiff, type Piece, type Rewind, type StepLabel } from "@/lib/rewind";

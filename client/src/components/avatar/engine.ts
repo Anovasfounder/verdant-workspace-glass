@@ -1,3 +1,4 @@
+import { reduceMotion } from "@/lib/motion-pref";
 import { useEffect, useSyncExternalStore, type RefObject } from "react";
 import { pickMood, type AvatarMood } from "@/data/avatars";
 
@@ -128,7 +129,7 @@ export function useAvatarContext(name: Ctx, on: boolean) {
   }, [name, on]);
 }
 
-const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced = () => typeof window !== "undefined" && reduceMotion();
 
 /** A little hop on every keystroke while typing. */
 export function useKeyHop(ref: RefObject<HTMLElement | null>, on: boolean) {

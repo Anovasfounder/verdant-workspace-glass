@@ -1,5 +1,6 @@
 "use client";
 
+import { motionQuery } from "@/lib/motion-pref";
 import { useEffect, useRef } from "react";
 
 const fragment = `
@@ -132,7 +133,7 @@ export function Ocean() {
     const scene = root.current!;
     const canvas = scene.querySelector("canvas")!;
     const image = scene.querySelector("img")!;
-    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const motion = motionQuery();
     let water: ReturnType<typeof renderer>;
     let visible = false,
       frame = 0,

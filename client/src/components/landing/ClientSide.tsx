@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
+import { useReducedMotion } from "@/lib/motion-pref";
 import { Check, FileSignature, KeyRound, MessageCircle, Wallet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { EASE, Reveal, SectionHead } from "./kit";

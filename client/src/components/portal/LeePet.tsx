@@ -1,4 +1,5 @@
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/motion-pref";
 import { Heart } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { LeeBot, type LeeBotHandle } from "./LeeBot";

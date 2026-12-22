@@ -1,5 +1,6 @@
 "use client";
 
+import { reduceMotion } from "@/lib/motion-pref";
 import { AnimatePresence, motion } from "framer-motion";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
@@ -87,7 +88,7 @@ export function Notch() {
   const [list, setList] = useState(false);
   useEffect(() => { setI(0); }, [path]);
   useEffect(() => {
-    if (paused || hidden || list || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (paused || hidden || list || reduceMotion()) return;
     const t = setInterval(() => { if (!document.documentElement.classList.contains("sheet-open")) setI((n) => (n + 1) % Math.max(1, feed.length)); }, 3600);
     return () => clearInterval(t);
   }, [paused, hidden, list, feed.length]);

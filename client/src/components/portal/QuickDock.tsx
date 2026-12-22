@@ -1,4 +1,5 @@
-import { AnimatePresence, motion, useIsPresent, usePresenceData, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useIsPresent, usePresenceData } from "framer-motion";
+import { useReducedMotion } from "@/lib/motion-pref";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "@/lib/session";
 import { AssistantPanel } from "./AssistantPanel";

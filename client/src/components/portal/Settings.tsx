@@ -17,25 +17,27 @@ import { Billing } from "./Billing";
 import { Branding } from "./Branding";
 import { GhostBtn, InkBtn, Label, Modal, Chips, areaCls, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
+import { setReduceMotion, useReduceMotionSetting, useReducedMotion } from "@/lib/motion-pref";
 import { SectionHead, Segmented, Switch, Toast, Widget, springy } from "./Widgets";
 import { DeleteButton } from "./DeleteButton";
 
 /**
- * Settings sheet (opened from the profile menu). Four tabs:
+ * Settings sheet (opened from the profile menu). Five tabs:
  * Connections (apps + the automations built on them; Google and Zoom connect for real
  * through OAuth, the rest are local stand-ins), Branding (name and logo clients see),
- * Plan & billing (the Quicklee subscription) and Support.
+ * Plan & billing (the Quicklee subscription), Accessibility (reduce motion) and Support.
  */
-type Tab = "connections" | "branding" | "plan" | "support";
+type Tab = "connections" | "branding" | "plan" | "accessibility" | "support";
 const tabs: { id: Tab; label: string; icon: GlossName; sub: string }[] = [
   { id: "connections", label: "Connections", icon: "connections", sub: "Apps and automations" },
   { id: "branding", label: "Branding", icon: "wand", sub: "Your name and logo in client portals" },
   { id: "plan", label: "Plan & billing", icon: "wallet", sub: "Your Quicklee subscription" },
+  { id: "accessibility", label: "Accessibility", icon: "settings", sub: "Motion and sound on this device" },
   { id: "support", label: "Support", icon: "chat", sub: "Help, questions and requests" },
 ];
 
 /** Other parts of the app open a tab directly: intent.set("settings:plan"). */
-const takeTab = (): Tab => (intent.take("settings:plan") ? "plan" : intent.take("settings:support") ? "support" : intent.take("settings:branding") ? "branding" : (intent.take("settings:connections"), "connections"));
+const takeTab = (): Tab => (intent.take("settings:plan") ? "plan" : intent.take("settings:accessibility") ? "accessibility" : intent.take("settings:support") ? "support" : intent.take("settings:branding") ? "branding" : (intent.take("settings:connections"), "connections"));
 
 /** What the Google / Zoom sign-in came back with (/?sheet=settings&connect=google&result=ok). */
 const connectResult: Record<string, (app: string) => string> = {
@@ -72,11 +74,34 @@ export function SettingsPage() {
         right={<Segmented id="settings-tabs" value={tab} onChange={setTab} items={tabs.map((t) => ({ id: t.id, label: t.label }))} />} />
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={tab} {...tabSwap}>
-          {tab === "connections" ? <Connections onToast={setToast} /> : tab === "branding" ? <Branding onToast={setToast} /> : tab === "plan" ? <Billing onToast={setToast} /> : <Support onToast={setToast} />}
+          {tab === "connections" ? <Connections onToast={setToast} /> : tab === "branding" ? <Branding onToast={setToast} /> : tab === "plan" ? <Billing onToast={setToast} /> : tab === "accessibility" ? <Accessibility onToast={setToast} /> : <Support onToast={setToast} />}
         </motion.div>
       </AnimatePresence>
       <Toast msg={toast} onDone={() => setToast(null)} />
     </>
+  );
+}
+
+/* ================= Accessibility ================= */
+
+function Accessibility({ onToast }: { onToast: (m: string) => void }) {
+  const on = useReduceMotionSetting();
+  const device = useReducedMotion() && !on;
+  return (
+    <div className="gap-s grid grid-cols-[minmax(0,1fr)] xl:grid-cols-12">
+      <div className="xl:col-span-8">
+        <Widget i={0} innerClassName="p-5">
+          <div className="flex items-center gap-4">
+            <div className="min-w-0 flex-1">
+              <p className="type-headline">Reduce motion</p>
+              <p className="type-footnote text-muted-foreground">Screens appear without sliding, bouncing or zooming, background scenes stay still and sound effects are off. Saved on this device.</p>
+              {device && <p className="type-footnote mt-1 text-muted-foreground">Your device already asks for less motion, so movement is reduced. Turn this on to mute sound effects too.</p>}
+            </div>
+            <Switch on={on} label="Reduce motion" onChange={(v) => { setReduceMotion(v); onToast(v ? "Reduce motion on · sound effects off" : "Reduce motion off"); }} />
+          </div>
+        </Widget>
+      </div>
+    </div>
   );
 }
 

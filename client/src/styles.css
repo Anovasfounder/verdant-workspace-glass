@@ -1722,3 +1722,22 @@ html.dark:not(:has(.ql)) .sky-type, .ql .ql-hero .sky-type, .ql .ql-dark .sky-ty
 
 /* Creatures have no backdrop: no ring or shadow around them in the top bar. */
 .av-button:has(.av-flat), .dark .av-button:has(.av-flat) { box-shadow: none; }
+
+/* Reduce motion: Settings → Accessibility, or the device setting (html[data-motion="reduce"],
+   set by THEME_BOOT and src/lib/motion-pref.ts). Keyframe animations jump straight to their end
+   frame (animationend still fires, so sheets and panels still open), staggered entrances show at
+   once, and transitions keep only colour and opacity: nothing slides, scales or springs.
+   Loading spinners keep turning so progress stays visible. */
+html[data-motion="reduce"] *:not(.animate-spin),
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, opacity !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion="reduce"] { scroll-behavior: auto !important; }
+html[data-motion="reduce"]::view-transition-group(*),
+html[data-motion="reduce"]::view-transition-old(*),
+html[data-motion="reduce"]::view-transition-new(*) { animation: none !important; }

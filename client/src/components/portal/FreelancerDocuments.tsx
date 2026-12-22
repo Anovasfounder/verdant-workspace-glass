@@ -1,4 +1,5 @@
-import { AnimatePresence, motion, useReducedMotion, type PanInfo } from "framer-motion";
+import { AnimatePresence, motion, type PanInfo } from "framer-motion";
+import { useReducedMotion } from "@/lib/motion-pref";
 import { useEffect, useMemo, useState } from "react";
 import { Bell, ChevronRight, FilePlus2, FileSignature, FileText, Handshake, Plus, Receipt, Send, ShieldCheck, Sparkles, Wallet, Wand2 } from "lucide-react";
 import { ago, docLabel, draftLines, kindName, kindPlural, money, isOverdue, paginate, signedKind, totals, type PDoc, type PKind } from "@/data/pipeline";

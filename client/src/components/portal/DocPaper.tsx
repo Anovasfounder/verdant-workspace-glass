@@ -3,7 +3,8 @@
 // One document viewer for both sides. The studio edits, sends, reminds, records signatures and
 // payments; the client reads, signs (only when the document needs a signature), asks for
 // changes, declines or pays. Every action goes through the shared paper trail (pipeline-store).
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/motion-pref";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, Ban, Bell, Check, Clock, CopyPlus, Download, FileSignature, Link2, PenLine, Plus, Send, Wallet, X } from "lucide-react";
