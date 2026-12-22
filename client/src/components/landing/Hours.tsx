@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
+import { motion, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
+import { useReducedMotion } from "@/lib/motion-pref";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState, type CSSProperties } from "react";
 import { SectionHead } from "./kit";

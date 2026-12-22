@@ -1,3 +1,4 @@
+import { reduceMotion } from "@/lib/motion-pref";
 import { intent } from "./formIntent";
 import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
@@ -106,7 +107,7 @@ function SheetHost({ def, onClose, toolbar }: { def: SheetDef | null; onClose: (
       setClosing(false);
       // Shortcuts open a dialog above this section. Mount both together and
       // skip the underlying slide. Reduced motion has no animationend event.
-      const immediate = intent.opensForm() || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const immediate = intent.opensForm() || reduceMotion();
       setDirect(immediate);
       if (immediate) setReady(def.id);
       return;

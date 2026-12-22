@@ -1,3 +1,4 @@
+import { reduceMotion } from "@/lib/motion-pref";
 import { animate } from "framer-motion";
 import { createElement, useEffect, useRef, useState } from "react";
 
@@ -28,7 +29,7 @@ export function CountUp({ to, duration = 1.2, format = inr, dimLast = false, cla
       dim.textContent = b;
       el.replaceChildren(`${a},`, dim);
     };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { paint(to); return; }
+    if (reduceMotion()) { paint(to); return; }
     const c = animate(0, to, { duration, ease: [0.22, 1, 0.36, 1], onUpdate: (x) => paint(Math.round(x)) });
     return () => c.stop();
   }, [to, duration, format, dimLast]);

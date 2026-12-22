@@ -1,4 +1,5 @@
-import { animate, motion, useMotionValue, useReducedMotion } from "framer-motion";
+import { animate, motion, useMotionValue } from "framer-motion";
+import { useReducedMotion } from "@/lib/motion-pref";
 import { useState } from "react";
 import { Bell, BellRing, FilePlus2, FolderKanban, IndianRupee, LayoutGrid, Plus, Receipt, RotateCw, UserPlus, Wallet } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";

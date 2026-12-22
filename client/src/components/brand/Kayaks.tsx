@@ -1,5 +1,6 @@
 "use client";
 
+import { motionQuery } from "@/lib/motion-pref";
 import { useEffect, useRef } from "react";
 
 function Boat({ color, start }: { color: string; start: string }) {
@@ -68,7 +69,7 @@ export function Kayaks() {
       svg.querySelectorAll("circle[data-ring]"),
       (node) => ({ node, born: -Infinity }),
     );
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const reduced = motionQuery();
     let visible = false,
       frame = 0,
       previous = 0,

@@ -1,4 +1,5 @@
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "framer-motion";
+import { AnimatePresence, animate, motion, useMotionValue } from "framer-motion";
+import { useReducedMotion } from "@/lib/motion-pref";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Check } from "lucide-react";

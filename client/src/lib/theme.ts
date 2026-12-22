@@ -1,3 +1,4 @@
+import { reduceMotion } from "@/lib/motion-pref";
 import { useSyncExternalStore } from "react";
 
 /**
@@ -45,7 +46,7 @@ export function followSystemTheme() {
  */
 export function transitionTheme(change: () => void, origin?: { x: number; y: number }) {
   const root = document.documentElement;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
+  if (reduceMotion()) return change();
 
   const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
   if (doc.startViewTransition) {

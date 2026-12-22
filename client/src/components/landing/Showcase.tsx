@@ -1,6 +1,7 @@
 "use client";
 
-import { useInView, useReducedMotion } from "framer-motion";
+import { useInView } from "framer-motion";
+import { useReducedMotion } from "@/lib/motion-pref";
 import { useEffect, useRef, useState } from "react";
 import { SectionHead } from "./kit";
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, useInView, useReducedMotion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
+import { useReducedMotion } from "@/lib/motion-pref";
 import { ArrowRight, Check, Maximize2, SquarePen } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Lee, type LeeMood } from "@/components/brand/Brand";

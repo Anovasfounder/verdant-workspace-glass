@@ -1,6 +1,7 @@
 "use client";
 
 import { playCue } from "./sounds.js";
+import { reduceMotionSetting } from "./motion-pref";
 
 const KEY = "quicklee-sound";
 let ctx: AudioContext | undefined;
@@ -31,7 +32,8 @@ export function setSound(on: boolean) {
 // Resume inside the gesture, before network requests can consume user activation.
 // Retry after interruptions. A blocked context must never hold up a user action.
 async function play(draw?: (context: AudioContext) => void) {
-  if (!soundOn() || typeof window === "undefined") return;
+  // Reduce motion (the in-app switch) silences every sound effect too.
+  if (!soundOn() || reduceMotionSetting() || typeof window === "undefined") return;
   try {
     const AC =
       window.AudioContext ??
@@ -43,7 +45,7 @@ async function play(draw?: (context: AudioContext) => void) {
     if (audio.state !== "running") {
       const started = Date.now();
       await audio.resume();
-      if (Date.now() - started > 1000 || !soundOn()) return;
+      if (Date.now() - started > 1000 || !soundOn() || reduceMotionSetting()) return;
     }
     if (audio.state === "running") draw?.(audio);
   } catch {

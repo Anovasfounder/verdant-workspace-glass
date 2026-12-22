@@ -1,5 +1,6 @@
 import { PeelFilm } from "./PeelFilm";
-import { AnimatePresence, motion, useReducedMotion, type MotionStyle } from "framer-motion";
+import { AnimatePresence, motion, type MotionStyle } from "framer-motion";
+import { useReducedMotion } from "@/lib/motion-pref";
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, CalendarCheck, Check, Clock, Eye, FileSignature, FileText, FolderKanban, Image as ImageIcon, LifeBuoy, MessageCircle, RefreshCcw, RotateCcw, ShieldCheck, Wallet, X } from "lucide-react";
 import { Confetti, GiftBox, Halftone, HoldRing, MiniGift, useHold } from "./Gifts";

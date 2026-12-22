@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { setSound, soundOn } from "@/lib/chime";
+import { useReduceMotionSetting } from "@/lib/motion-pref";
 import { ArrowLeftRight, Asterisk, Briefcase, Compass, FolderKanban, CloudUpload, Eye, FileSignature, FileText, IndianRupee, LayoutGrid, LogOut, MessageCircle, PenLine, Plus, Receipt, Search, Settings, Sparkles, User, UserPlus, Wand2, Volume2, VolumeX, Bell } from "lucide-react";
 import type { Activity, ActivityIcon, ActivityThumb, SearchItem, SearchKind } from "@/data/activity";
 import { searchItems } from "@/data/activity";
@@ -47,15 +48,17 @@ export function Thumb({ kind }: { kind: ActivityThumb }) {
   );
 }
 
-/** Notification sound on/off (saved on this device). */
+/** Notification sound on/off (saved on this device). Reduce motion mutes it (Settings → Accessibility). */
 function SoundToggle() {
-  const [on, setOn] = useState(true);
+  const [pref, setOn] = useState(true);
+  const quiet = useReduceMotionSetting();
   useEffect(() => setOn(soundOn()), []);
+  const on = pref && !quiet;
   const Icon = on ? Volume2 : VolumeX;
   return (
-    <button type="button" aria-pressed={on} aria-label={on ? "Turn notification sound off" : "Turn notification sound on"} title={on ? "Sound on" : "Sound off"}
-      onClick={() => { setSound(!on); setOn(!on); }}
-      className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground">
+    <button type="button" aria-pressed={on} disabled={quiet} aria-label={quiet ? "Sound is off while Reduce motion is on" : on ? "Turn notification sound off" : "Turn notification sound on"} title={quiet ? "Off while Reduce motion is on" : on ? "Sound on" : "Sound off"}
+      onClick={() => { setSound(!pref); setOn(!pref); }}
+      className="flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground disabled:pointer-events-none disabled:opacity-60">
       <Icon className="h-3.5 w-3.5" />{on ? "Sound on" : "Sound off"}
     </button>
   );
