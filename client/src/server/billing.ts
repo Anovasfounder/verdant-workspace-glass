@@ -21,11 +21,16 @@ interface Invoice { status: string; payment_id: string | null; amount_paid: numb
 interface Payment { id: string; status: string; amount: number; created_at: number }
 interface RzpPlan { id: string; notes?: Record<string, string> | [] }
 
-/** On the live site, test keys work for founders only: anyone else could "pay" with a test card. */
+/**
+ * On the live site, test keys work for founders only: anyone else could "pay" with a test card.
+ * RAZORPAY_TEST_OPEN=1 lets every account test-buy (for testers). Test purchases are stored apart
+ * from live ones, so none of them carry over once live keys are in.
+ */
 async function openFor(userId: string) {
   const keys = razorpay();
   if (!keys) return false;
-  return !keys.test || process.env["VERCEL_ENV"] !== "production" || isFounder(userId);
+  return !keys.test || process.env["VERCEL_ENV"] !== "production"
+    || process.env["RAZORPAY_TEST_OPEN"]?.trim() === "1" || isFounder(userId);
 }
 
 export async function billingState(userId: string): Promise<BillingState> {
