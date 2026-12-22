@@ -1,6 +1,6 @@
 "use client";
 
-// What Lee can do for you (Phase 2). Gemini only PROPOSES an action; this file checks it against
+// What Lee can do for you (Phase 2). The model only PROPOSES an action; this file checks it against
 // real data (the client must exist, the person must have that section) and, after they confirm
 // on the card, runs the same code the buttons use. Nothing here runs without a Confirm.
 //   message  → sealed in this browser and sent into the client's chat (end-to-end encrypted)
@@ -32,7 +32,7 @@ import { docOpener, pipe } from "@/lib/pipeline-store";
 import { meetingsStore } from "@/lib/session";
 import { uid } from "@/lib/store";
 
-/** What Gemini sends (flat, every field optional; see `action` in src/server/lee.ts). */
+/** What the model sends (flat, every field optional; see `action` in src/server/lee.ts). */
 export interface RawAction {
   type: "message" | "todo" | "meeting" | "document" | "lead";
   summary: string;
@@ -87,7 +87,7 @@ export interface ActionEnv {
 const clean = (s: string | undefined, max = 200) =>
   (s ?? "").trim().slice(0, max);
 
-/** Turns Gemini's proposal into an action the panel can show, or null when it doesn't check out. */
+/** Turns the model's proposal into an action the panel can show, or null when it doesn't check out. */
 export function prepareAction(
   raw: RawAction | undefined,
   env: ActionEnv,

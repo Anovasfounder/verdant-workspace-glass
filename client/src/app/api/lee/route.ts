@@ -8,7 +8,7 @@ import { planEnded } from "@/server/plan-access";
 import { askLee, isQuotaError, leeConfigured, leeRequest } from "@/server/lee";
 
 // POST /api/lee: one question to Lee. Only for a signed-in person or an approved client device,
-// so strangers (and /demo) can't spend the shared Gemini quota; they get 401 and the panel
+// so strangers (and /demo) can't spend the shared DeepSeek balance; they get 401 and the panel
 // falls back to its built-in answers. Limits are per caller plus one daily cap for the server.
 
 const MIN = 60_000,

@@ -16,7 +16,7 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
-    "@ai-sdk/google": "^4.0.138",
+    "@ai-sdk/deepseek": "^3",
     "@hookform/resolvers": "^5.2.2",
     "@neondatabase/serverless": "^1.2.2",
     "@radix-ui/react-accordion": "^1.2.12",
