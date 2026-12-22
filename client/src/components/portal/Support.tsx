@@ -476,7 +476,6 @@ export function Support({ onToast }: { onToast: (s: string) => void }) {
     void refresh();
     window.addEventListener("focus", refresh);
     return () => {
-      sequence.current++;
       window.removeEventListener("focus", refresh);
     };
   }, [cloud, refresh]);
@@ -509,6 +508,8 @@ export function Support({ onToast }: { onToast: (s: string) => void }) {
             void refresh();
           }}
         />
+      </div>
+      <div className="gap-s flex min-w-0 flex-col lg:col-span-5">
         <a className="widget p-1.5" href={`mailto:${supportEmail}`}>
           <span className="widget-inner flex items-center gap-3 p-4">
             <span className="gloss-btn grid size-10 shrink-0 place-items-center rounded-full">
@@ -525,8 +526,6 @@ export function Support({ onToast }: { onToast: (s: string) => void }) {
             <ArrowUpRight className="ml-auto size-4 shrink-0" />
           </span>
         </a>
-      </div>
-      <div className="min-w-0 lg:col-span-5">
         <Widget innerClassName="p-5">
           <header className="flex items-center justify-between">
             <h3 className="type-headline">Your requests</h3>
