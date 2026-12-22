@@ -8,7 +8,7 @@ export async function saveRecords(workspace: string, input: unknown) {
   try {
     const { userId } = await requireDbActor();
     const parsed = writes.safeParse(input);
-    if (!parsed.success) return false;
+    if (!parsed.success || parsed.data.some((row) => row.bucket === "tickets")) return false;
     const [result] = await asUser(userId, (d) => [
       d.execute(
         sql`select app.write_records(${JSON.stringify(parsed.data)}::jsonb) where app.workspace_id()=${workspace}::uuid`,

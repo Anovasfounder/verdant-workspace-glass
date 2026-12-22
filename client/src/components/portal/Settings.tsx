@@ -1,25 +1,23 @@
-import { playSound } from "@/lib/chime";
+import { Support } from "./Support";
 import { AnimatePresence, motion } from "framer-motion";
 import { tabSwap } from "./reveal";
 import { useEffect, useState } from "react";
-import { Check, ChevronDown, CircleCheck, Download, LifeBuoy, Loader2, Mail, MessageCircle, Plug, Send, Smartphone, Zap } from "lucide-react";
+import { Check, CircleCheck, Download, Loader2, Plug, Zap } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import {
-  automationLive, automationOn, automations, faqs, integrations, supportTopics,
-  type Integration, type IntegrationId, type SupportTopic,
+  automationLive, automationOn, automations, integrations,
+  type Integration, type IntegrationId,
 } from "@/data/settings";
-import { automationsStore, connectionsStore, ticketsStore } from "@/lib/session";
+import { automationsStore, connectionsStore } from "@/lib/session";
 import { usesServerData } from "@/lib/store";
-import { mySupport, replySupport, type SupportThreads } from "@/app/actions/support";
 import { providerOf, refreshConnections, startConnect, useConnections, useOAuthState } from "@/lib/connections";
 import { disconnectAction } from "@/app/actions/meetings";
 import { Billing } from "./Billing";
 import { Branding } from "./Branding";
-import { GhostBtn, InkBtn, Label, Modal, Chips, areaCls, inr, intent } from "./Forms";
+import { GhostBtn, InkBtn, Modal, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
 import { setReduceMotion, useReduceMotionSetting, useReducedMotion } from "@/lib/motion-pref";
 import { SectionHead, Segmented, Switch, Toast, Widget, springy } from "./Widgets";
-import { DeleteButton } from "./DeleteButton";
 
 /**
  * Settings sheet (opened from the profile menu). Five tabs:
@@ -257,123 +255,6 @@ function ManageBody({ i }: { i: Integration }) {
           <p className="type-callout mb-2 font-medium">Used by</p>
           <ul className="space-y-2">{uses.map((a) => <li key={a.id} className="form-field flex items-center justify-between gap-3 px-4 py-3"><span className="type-callout">{a.name}</span><span className="type-footnote text-muted-foreground">{automationOn(a, on) ? "On" : "Off"}</span></li>)}</ul>
         </div>
-      )}
-    </div>
-  );
-}
-
-/* ================= Support ================= */
-
-function Support({ onToast }: { onToast: (m: string) => void }) {
-  const tickets = ticketsStore.use();
-  // Our replies live on the server; /demo has none.
-  const [threads, setThreads] = useState<SupportThreads>({});
-  useEffect(() => { if (usesServerData()) void mySupport().then(setThreads); }, []);
-  const [topic, setTopic] = useState<SupportTopic>("Connections");
-  const [text, setText] = useState("");
-  const [open, setOpen] = useState<number | null>(0);
-  const send = () => {
-    const t = text.trim(); if (!t) return;
-    const id = `T-${crypto.randomUUID().slice(0,12)}`;
-    ticketsStore.set((l) => [{ id, topic, text: t, at: new Date().toISOString().slice(0, 10), status: "open" }, ...l]);
-    setText(""); onToast(`Request ${id} sent · we reply within a day`);
-  };
-  const channels = [
-    { Icon: MessageCircle, label: "Chat with us", hint: "Usually replies in 5 minutes", act: () => onToast("Opening chat with support") },
-    { Icon: Smartphone, label: "WhatsApp", hint: "Mon–Sat, 9am–9pm", act: () => onToast("Opening WhatsApp") },
-    { Icon: Mail, label: "Email", hint: "Replies within a day", act: () => onToast("Opening your email app") },
-  ];
-  const statusTone = { open: "tag-sky", answered: "tag-lime", closed: "tag-lilac" } as const;
-  const shown = (t: (typeof tickets)[number]) => (t.status === "closed" || threads[t.id]?.status === "resolved" ? "closed" : threads[t.id]?.status === "waiting" ? "answered" : t.status);
-  return (
-    <div className="gap-s grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12">
-      <div className="gap-s flex min-w-0 flex-col lg:col-span-7">
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
-          {channels.map(({ Icon, label, hint, act }, i) => (
-            <motion.button key={label} type="button" whileTap={{ scale: 0.97 }} onClick={() => { haptic(); act(); }} className="rise-in widget rounded-[28px] p-1.5 text-left" style={{ animationDelay: `${0.04 * i}s` }}>
-              <span className="widget-inner flex items-center gap-3 rounded-[22px] p-4 sm:flex-col sm:items-start">
-                <span className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full"><Icon className="h-4 w-4" /></span>
-                <span><span className="type-callout block font-semibold">{label}</span><span className="type-footnote block text-muted-foreground">{hint}</span></span>
-              </span>
-            </motion.button>
-          ))}
-        </div>
-        <Widget i={2} innerClassName="p-5">
-          <div className="flex items-center gap-3"><GlossIcon name="chat" className="!h-11 !w-11" /><div><p className="type-headline">Send a request</p><p className="type-footnote text-muted-foreground">Tell us what's up; we'll reply here.</p></div></div>
-          <form onSubmit={(e) => { e.preventDefault(); send(); }} className="mt-5 space-y-5">
-            <Label label="Topic" group><Chips items={supportTopics} value={topic} onChange={setTopic} /></Label>
-            <Label label="What happened?" hint={`${text.length}/600`}>
-              <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, 600))} rows={4} placeholder="A sentence or two is enough. Add steps if something broke." className={areaCls} />
-            </Label>
-            <div className="flex justify-end"><InkBtn type="submit" disabled={!text.trim()}><Send className="h-4 w-4" />Send request</InkBtn></div>
-          </form>
-        </Widget>
-        <Widget i={3} innerClassName="p-5">
-          <p className="type-headline">Common questions</p>
-          <ul className="mt-2">
-            {faqs.map((f, i) => (
-              <li key={f.q} className="border-b border-[var(--hairline)] last:border-0">
-                <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)} className="type-callout flex w-full items-center justify-between gap-3 py-3.5 text-left font-medium">
-                  {f.q}<motion.span animate={{ rotate: open === i ? 180 : 0 }} className="grid shrink-0 text-muted-foreground"><ChevronDown className="h-4 w-4" /></motion.span>
-                </button>
-                <AnimatePresence initial={false}>
-                  {open === i && <motion.p initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="type-subhead overflow-hidden text-muted-foreground"><span className="block pb-4">{f.a}</span></motion.p>}
-                </AnimatePresence>
-              </li>
-            ))}
-          </ul>
-        </Widget>
-      </div>
-      <div className="gap-s flex min-w-0 flex-col lg:col-span-5">
-        <Widget i={1} innerClassName="p-5">
-          <div className="flex items-center gap-3">
-            <span className="relative grid h-10 w-10 place-items-center rounded-full bg-accent text-accent-foreground"><LifeBuoy className="h-4 w-4" /></span>
-            <div><p className="type-headline">All systems normal</p><p className="type-footnote text-muted-foreground">App, client portal, payments and connections</p></div>
-            <span className="ml-auto h-2.5 w-2.5 rounded-full bg-primary shadow-[0_0_0_4px_oklch(0.7_0.15_150/0.2)]" />
-          </div>
-        </Widget>
-        <Widget i={2} innerClassName="p-5">
-          <p className="type-headline">Your requests</p>
-          <ul className="mt-2">
-            <AnimatePresence initial={false}>
-              {tickets.map((t) => (
-                <motion.li key={t.id} layout="position" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} className="border-b border-[var(--hairline)] py-3 last:border-0">
-                  <div className="flex items-center gap-2"><span className="type-footnote font-semibold tabular-nums">{t.id}</span><span className="type-footnote text-muted-foreground">· {t.topic} · {fmtDate(t.at)}</span>
-                    <span className={`tag ${statusTone[shown(t)]} type-footnote ml-auto px-2.5 py-0.5 font-medium capitalize`}>{shown(t)}</span></div>
-                  <p className="type-subhead mt-1 line-clamp-2">{t.text}</p>
-                  {threads[t.id]?.messages.length ? <Thread messages={threads[t.id]!.messages} closed={t.status === "closed"} onSend={async (text) => {
-                    const ok = await replySupport(t.id, text);
-                    if (ok) setThreads(await mySupport()); else onToast("Your reply wasn't sent. Try again.");
-                    return ok;
-                  }} /> : null}
-                  {t.status==="closed" ? <DeleteButton size="xs" className="mt-1.5" onClick={()=>{if(confirm("Delete this ticket?")){ ticketsStore.set(list=>list.filter(item=>item.id!==t.id)); playSound("delete"); }}}>Delete ticket</DeleteButton> :
-                    <button className="type-footnote text-primary" onClick={()=>ticketsStore.set(list=>list.map(item=>item.id===t.id?{...item,status:"closed"}:item))}>Close ticket</button>}
-                </motion.li>
-              ))}
-            </AnimatePresence>
-            {!tickets.length && <li className="type-subhead py-6 text-center text-muted-foreground">No requests yet.</li>}
-          </ul>
-        </Widget>
-      </div>
-    </div>
-  );
-}
-
-function Thread({ messages, closed, onSend }: { messages: SupportThreads[string]["messages"]; closed: boolean; onSend: (text: string) => Promise<boolean> }) {
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  return (
-    <div className="my-2 flex flex-col gap-2">
-      {messages.map((m, i) => (
-        <p key={i} className="type-subhead whitespace-pre-wrap rounded-[16px] bg-pane px-3 py-2">
-          <span className="type-footnote block text-muted-foreground">{m.founder ? "Quicklee" : "You"} · {fmtDate(m.at)}</span>{m.body}
-        </p>
-      ))}
-      {!closed && (
-        <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (!text.trim() || busy) return; setBusy(true); if (await onSend(text.trim())) setText(""); setBusy(false); }}>
-          <input value={text} onChange={(e) => setText(e.target.value.slice(0, 600))} placeholder="Write back…" aria-label="Reply to Quicklee" className={`${areaCls} min-w-0 flex-1`} />
-          <InkBtn type="submit" disabled={!text.trim() || busy}>Reply</InkBtn>
-        </form>
       )}
     </div>
   );

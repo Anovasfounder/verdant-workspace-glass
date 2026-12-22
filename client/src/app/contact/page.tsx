@@ -1,3 +1,4 @@
+import { supportEmail as email } from "@/data/support";
 import Link from "next/link";
 import { LegalPage } from "@/components/landing/Legal";
 
@@ -7,7 +8,6 @@ export const metadata = {
 };
 
 export default function Page() {
-  const email = process.env["NEXT_PUBLIC_SUPPORT_EMAIL"];
   return (
     <LegalPage page="contact" title="About & contact" updated="17 December 2026"
       intro="Quicklee is one workspace for freelancers and studios to run every client, made in India.">

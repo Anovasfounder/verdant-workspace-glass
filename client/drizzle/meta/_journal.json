@@ -190,6 +190,13 @@
       "when": 1797076735497,
       "tag": "0026_founder_console",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797076735498,
+      "tag": "0027_support",
+      "breakpoints": true
     }
   ]
 }

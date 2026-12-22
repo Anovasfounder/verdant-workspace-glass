@@ -33,7 +33,7 @@ export type FeatureStage = "review" | "planned" | "building" | "shipped";
 export interface SupportMessage { founder: boolean; note?: boolean; body: string; at: string }
 export interface Ticket {
   workspace: string; audience: string; id: string; studio: string; person: string; email: string;
-  topic: SupportTopic; text: string; created: string; status: TicketStatus; stage: FeatureStage; messages: SupportMessage[];
+  closedBySender?: boolean; issue?: string; attachment?: import("./support").SupportAttachment; topic: SupportTopic; text: string; created: string; status: TicketStatus; stage: FeatureStage; messages: SupportMessage[];
 }
 
 /* ---------- Money and numbers (Indian system: lakh, crore) ---------- */
@@ -95,7 +95,7 @@ export const stepRates = (f: { value: number }[]) => f.map((s, i) => (i === 0 ? 
 /* ---------- Support ---------- */
 
 /** Hours we give ourselves to answer. */
-const replyHours: Record<SupportTopic, number> = { "Something broke": 4, Billing: 8, Connections: 24, "Feature idea": 72, Other: 24 };
+const replyHours: Partial<Record<SupportTopic, number>> = { "Privacy & security": 4, "Something broke": 4, Billing: 8, Connections: 24, "Feature idea": 72, Other: 24 };
 
 /** Minutes left to answer an open request (negative = late), counted from their latest unanswered message. */
 export function replyDue(t: Pick<Ticket, "topic" | "created" | "messages">, now = Date.now()) {
