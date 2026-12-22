@@ -52,8 +52,8 @@ export default function Page() {
       <h2>Lee, the assistant</h2>
       <p>
         When you ask Lee something, we send your question and a short text summary of what you can already see in Quicklee
-        (for example clients, upcoming meetings, amounts due and unread counts) to an AI service to write the answer: Google’s Gemini first, and DeepSeek when Gemini is busy or
-        out of capacity.
+        (for example clients, upcoming meetings, amounts due and unread counts) to an AI service to write the answer: Google’s Gemini first, and when Gemini is busy or out of
+        capacity, AgentRouter (a service that passes requests on to AI models) or DeepSeek.
         Chat message text is never sent to Lee. Lee only proposes actions; nothing happens until you confirm it.
       </p>
       <p>
@@ -68,6 +68,7 @@ export default function Page() {
         <li><strong>Neon.</strong> The database for your workspace.</li>
         <li><strong>Vercel.</strong> Hosting for the app.</li>
         <li><strong>Google.</strong> Gemini for Lee and Write with Lee, Google Calendar and Meet if you connect them, and Google Fonts for the typeface.</li>
+        <li><strong>AgentRouter.</strong> Backup AI for Lee and Write with Lee; it passes requests on to the AI model it runs them on.</li>
         <li><strong>DeepSeek.</strong> Backup AI for Lee and Write with Lee.</li>
         <li><strong>Razorpay.</strong> Payments for Quicklee plans. We pass it your email address to fill in its payment window.</li>
         <li><strong>Zoom.</strong> Meetings, if you connect it.</li>

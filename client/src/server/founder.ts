@@ -108,16 +108,16 @@ function services(): Service[] {
     },
     {
       id: "gemini",
-      label: "Lee (Gemini free → DeepSeek)",
-      ok: has("GOOGLE_GENERATIVE_AI_API_KEY") || has("DEEPSEEK_API_KEY"),
-      note:
-        has("GOOGLE_GENERATIVE_AI_API_KEY") && has("DEEPSEEK_API_KEY")
-          ? "Gemini free tier first, DeepSeek when it runs out"
-          : has("GOOGLE_GENERATIVE_AI_API_KEY")
-            ? "Gemini free tier only"
-            : has("DEEPSEEK_API_KEY")
-              ? "DeepSeek only (paid)"
-              : "No key: Lee uses built-in answers",
+      label: "Lee (Gemini → AgentRouter → DeepSeek)",
+      ok: ["GOOGLE_GENERATIVE_AI_API_KEY", "AGENTROUTER_API_KEY", "DEEPSEEK_API_KEY"].some((k) => has(k)),
+      note: (() => {
+        const on = [
+          has("GOOGLE_GENERATIVE_AI_API_KEY") && "Gemini (free)",
+          has("AGENTROUTER_API_KEY") && "AgentRouter (credits)",
+          has("DEEPSEEK_API_KEY") && "DeepSeek (paid)",
+        ].filter(Boolean);
+        return on.length ? on.join(" → ") : "No key: Lee uses built-in answers";
+      })(),
     },
     {
       id: "google",
