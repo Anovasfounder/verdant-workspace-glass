@@ -55,7 +55,7 @@ export function SystemPage() {
                 <dl className="type-subhead mt-3">
                   <Row k="People who asked" v={n(db.lee.people)} />
                   <Row k="Hit their 150 a day" v={n(db.lee.limited)} />
-                  <Row k="Quick models, in order" v={leeModels.length ? leeModels.join(", ") : "deepseek-v4-flash (default)"} />
+                  <Row k="Quick models, in order" v={leeModels.length ? leeModels.join(", ") : "none (no AI key)"} />
                 </dl>
               </>
             ) : <p className="type-subhead text-muted-foreground">Needs migration 0026.</p>}

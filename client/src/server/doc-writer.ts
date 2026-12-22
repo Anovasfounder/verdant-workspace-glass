@@ -2,7 +2,7 @@ import "server-only";
 import { briefs, moveAsks, rephrased, written, type RephraseRequest, type WriteRequest, type Written } from "@/data/doc-writer";
 import { generateShaped } from "@/server/lee";
 
-// Lee writing a document's words. Same DeepSeek models and fallback as the chat (server/lee.ts).
+// Lee writing a document's words. Same models and fallback as the chat (server/lee.ts).
 
 const system = (tool: WriteRequest["tool"]) => `You write business documents for a freelancer or small studio in India.
 Document: ${briefs[tool]}

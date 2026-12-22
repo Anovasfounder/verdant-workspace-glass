@@ -52,12 +52,14 @@ export default function Page() {
       <h2>Lee, the assistant</h2>
       <p>
         When you ask Lee something, we send your question and a short text summary of what you can already see in Quicklee
-        (for example clients, upcoming meetings, amounts due and unread counts) to DeepSeek’s AI service to write the answer.
+        (for example clients, upcoming meetings, amounts due and unread counts) to an AI service to write the answer: Google’s Gemini first, and DeepSeek when Gemini is busy or
+        out of capacity.
         Chat message text is never sent to Lee. Lee only proposes actions; nothing happens until you confirm it.
       </p>
       <p>
-        DeepSeek is based in China and processes these requests on its own servers there. Don’t ask Lee about anything you
-        wouldn’t want processed that way.
+        While Quicklee is in early access, Lee runs on Gemini’s free tier, where Google may use prompts to improve its
+        products. DeepSeek is based in China and processes requests on its own servers there. Don’t ask Lee about anything
+        you wouldn’t want processed that way. We’ll update this page when that changes.
       </p>
 
       <h2>Who processes data for us</h2>
@@ -65,8 +67,8 @@ export default function Page() {
         <li><strong>Supabase.</strong> Sign-in, and storage for project files.</li>
         <li><strong>Neon.</strong> The database for your workspace.</li>
         <li><strong>Vercel.</strong> Hosting for the app.</li>
-        <li><strong>DeepSeek.</strong> The AI behind Lee and Write with Lee.</li>
-        <li><strong>Google.</strong> Google Calendar and Meet if you connect them, and Google Fonts for the typeface.</li>
+        <li><strong>Google.</strong> Gemini for Lee and Write with Lee, Google Calendar and Meet if you connect them, and Google Fonts for the typeface.</li>
+        <li><strong>DeepSeek.</strong> Backup AI for Lee and Write with Lee.</li>
         <li><strong>Razorpay.</strong> Payments for Quicklee plans. We pass it your email address to fill in its payment window.</li>
         <li><strong>Zoom.</strong> Meetings, if you connect it.</li>
       </ul>

@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 
-// Lee talks to DeepSeek. These tests run askLee against a local stand-in for DeepSeek's chat API
-// (DEEPSEEK_BASE_URL) and check what is sent, how answers are read, and how failures fall through
-// to the next model.
+// Lee talks to Gemini (free tier) first and DeepSeek (prepaid) after it. These tests run askLee
+// against a local stand-in for both APIs (GOOGLE_BASE_URL, DEEPSEEK_BASE_URL) and check what is
+// sent, how answers are read, and how failures fall through to the next model.
 
 type Body = {
   model: string;
@@ -15,6 +15,10 @@ type Reply = { status: number; body: unknown } | { content: string };
 
 const seen: { body: Body; auth: string | null; path: string }[] = [];
 let answer: (b: Body) => Reply = () => ({ content: "{}" });
+/** Gemini calls: the model id from the path, and what to answer. */
+const geminiSeen: string[] = [];
+let gemini: (model: string) => Reply = () => ({ status: 500, body: {} });
+const ENV = ["DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "GOOGLE_GENERATIVE_AI_API_KEY", "GOOGLE_BASE_URL", "LEE_MODEL", "LEE_MODEL_DEEP"];
 let server: ReturnType<typeof Bun.serve>;
 const saved = { ...process.env };
 
@@ -28,6 +32,18 @@ beforeAll(() => {
   server = Bun.serve({
     port: 0,
     async fetch(req) {
+      const path = new URL(req.url).pathname;
+      const g = /\/models\/([^:]+):generateContent$/.exec(path);
+      if (g) {
+        geminiSeen.push(g[1]!);
+        const r = gemini(g[1]!);
+        if ("content" in r)
+          return Response.json({
+            candidates: [{ content: { role: "model", parts: [{ text: r.content }] }, finishReason: "STOP", index: 0 }],
+            usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 },
+          });
+        return Response.json(r.body, { status: r.status });
+      }
       const body = (await req.json()) as Body;
       seen.push({ body, auth: req.headers.get("authorization"), path: new URL(req.url).pathname });
       const r = answer(body);
@@ -37,17 +53,18 @@ beforeAll(() => {
   });
   process.env["DEEPSEEK_API_KEY"] = "sk-test";
   process.env["DEEPSEEK_BASE_URL"] = `http://localhost:${server.port}`;
-  delete process.env["DEEPSEEK_MODEL"];
-  delete process.env["DEEPSEEK_MODEL_DEEP"];
+  process.env["GOOGLE_BASE_URL"] = `http://localhost:${server.port}`;
+  // DeepSeek alone until the mixed tests at the end add the Gemini key.
+  for (const k of ["GOOGLE_GENERATIVE_AI_API_KEY", "LEE_MODEL", "LEE_MODEL_DEEP"]) delete process.env[k];
 });
 afterAll(() => {
   server.stop(true);
-  for (const k of ["DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "DEEPSEEK_MODEL", "DEEPSEEK_MODEL_DEEP"]) {
+  for (const k of ENV) {
     if (saved[k] === undefined) delete process.env[k];
     else process.env[k] = saved[k];
   }
 });
-beforeEach(() => { seen.length = 0; });
+beforeEach(() => { seen.length = 0; geminiSeen.length = 0; });
 
 const ask = async (model: "quick" | "deep", who: "freelancer" | "client" = "freelancer") => {
   const { askLee } = await import("@/server/lee");
@@ -103,9 +120,12 @@ describe("Lee on DeepSeek", () => {
 
   test("out of balance (402) is a quota error: the panel says Lee is tired", async () => {
     const { isQuotaError } = await import("@/server/lee");
+    // Its own model id: a 402 benches the model for 15 minutes, which later tests would feel.
+    process.env["LEE_MODEL"] = "deepseek-broke";
     answer = () => ({ status: 402, body: { error: { message: "Insufficient Balance", type: "unknown_error" } } });
     let caught: unknown = null;
-    try { await ask("deep"); } catch (e) { caught = e; }
+    try { await ask("quick"); } catch (e) { caught = e; }
+    delete process.env["LEE_MODEL"];
     expect(isQuotaError(caught)).toBe(true);
     expect(isQuotaError({ statusCode: 429 })).toBe(true);
     expect(isQuotaError({ statusCode: 500, message: "busy" })).toBe(false);
@@ -117,15 +137,68 @@ describe("Lee on DeepSeek", () => {
     expect(r).not.toHaveProperty("action");
   });
 
-  test("DEEPSEEK_MODEL / DEEPSEEK_MODEL_DEEP override the lists", async () => {
+  test("with only the DeepSeek key, the lists are DeepSeek only", async () => {
     const { modelsFor } = await import("@/server/lee");
-    process.env["DEEPSEEK_MODEL"] = "deepseek-flash, deepseek-v4-flash";
-    process.env["DEEPSEEK_MODEL_DEEP"] = "deepseek-v4-pro";
-    expect(modelsFor("quick")).toEqual(["deepseek-flash", "deepseek-v4-flash"]);
-    expect(modelsFor("deep")).toEqual(["deepseek-v4-pro"]);
-    delete process.env["DEEPSEEK_MODEL"];
-    delete process.env["DEEPSEEK_MODEL_DEEP"];
     expect(modelsFor("quick")).toEqual(["deepseek-v4-flash"]);
     expect(modelsFor("deep")).toEqual(["deepseek-v4-pro", "deepseek-v4-flash"]);
+  });
+});
+
+describe("Gemini free first, DeepSeek as the backstop", () => {
+  beforeAll(() => { process.env["GOOGLE_GENERATIVE_AI_API_KEY"] = "g-test"; });
+
+  test("lists: Gemini first, DeepSeek last; a provider without a key is left out", async () => {
+    const { modelsFor, leeConfigured } = await import("@/server/lee");
+    expect(modelsFor("quick")).toEqual(["gemini-3.6-flash", "deepseek-v4-flash"]);
+    expect(modelsFor("deep")).toEqual(["gemini-3.6-flash", "deepseek-v4-pro", "deepseek-v4-flash"]);
+    process.env["LEE_MODEL"] = "gemini-a, gemini-b";
+    process.env["LEE_MODEL_DEEP"] = "gemini-pro-x";
+    expect(modelsFor("quick")).toEqual(["gemini-a", "gemini-b", "deepseek-v4-flash"]);
+    expect(modelsFor("deep")).toEqual(["gemini-pro-x", "deepseek-v4-pro", "deepseek-v4-flash"]);
+    // A list that names DeepSeek itself is used as written.
+    process.env["LEE_MODEL"] = "deepseek-v4-flash,gemini-a";
+    expect(modelsFor("quick")).toEqual(["deepseek-v4-flash", "gemini-a"]);
+    // Free only: no DeepSeek key, no DeepSeek models, still configured.
+    delete process.env["DEEPSEEK_API_KEY"];
+    process.env["LEE_MODEL"] = "gemini-a";
+    expect(modelsFor("quick")).toEqual(["gemini-a"]);
+    expect(leeConfigured()).toBe(true);
+    process.env["DEEPSEEK_API_KEY"] = "sk-test";
+    delete process.env["LEE_MODEL"];
+    delete process.env["LEE_MODEL_DEEP"];
+  });
+
+  test("Gemini answers: DeepSeek is never called (costs nothing)", async () => {
+    process.env["LEE_MODEL"] = "gemini-ok";
+    gemini = () => ({ content: good });
+    answer = () => ({ content: good });
+    expect((await ask("quick")).text).toContain("₹40,000");
+    expect(geminiSeen).toEqual(["gemini-ok"]);
+    expect(seen).toHaveLength(0);
+  });
+
+  test("Gemini's free quota used up (429): DeepSeek answers", async () => {
+    process.env["LEE_MODEL"] = "gemini-spent";
+    gemini = () => ({ status: 429, body: { error: { code: 429, message: "Quota exceeded", status: "RESOURCE_EXHAUSTED" } } });
+    answer = () => ({ content: good });
+    expect((await ask("quick")).text).toContain("₹40,000");
+    expect(geminiSeen).toEqual(["gemini-spent"]);
+    expect(seen.map((x) => x.body.model)).toEqual(["deepseek-v4-flash"]);
+  });
+
+  test("both out (Gemini 429, DeepSeek 402): a quota error, so the panel says Lee is tired", async () => {
+    const { isQuotaError } = await import("@/server/lee");
+    process.env["LEE_MODEL"] = "gemini-spent-2";
+    gemini = () => ({ status: 429, body: { error: { code: 429, message: "Quota exceeded", status: "RESOURCE_EXHAUSTED" } } });
+    answer = () => ({ status: 402, body: { error: { message: "Insufficient Balance" } } });
+    let caught: unknown = null;
+    try { await ask("quick"); } catch (e) { caught = e; }
+    expect(isQuotaError(caught)).toBe(true);
+    // When every model is benched, the next question still tries the whole list (so Lee wakes up
+    // as soon as a quota resets); a refused request costs nothing.
+    const before = geminiSeen.length + seen.length;
+    try { await ask("quick"); } catch { /* still out */ }
+    expect(geminiSeen.length + seen.length).toBe(before + 2);
+    delete process.env["LEE_MODEL"];
   });
 });
