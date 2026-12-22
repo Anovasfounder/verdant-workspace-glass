@@ -206,14 +206,17 @@ export const deepseekOptions = (id: string, m: LeeRequest["model"]): DeepSeekLan
     ? { thinking: { type: "enabled" }, reasoningEffort: "high" }
     : { thinking: { type: "disabled" } };
 
-/** Gemini: Quick thinks a little, Deep a bit more. Only Gemini 3+ takes thinkingLevel. */
+/**
+ * Gemini: Quick thinks as little as it can (free-tier Gemini can be slow; a quick answer that
+ * thinks "low" timed out in production), Deep a bit more. Only Gemini 3+ takes thinkingLevel.
+ */
 const providerOptions = (id: string, m: LeeRequest["model"]) => {
   if (isDeepSeek(id)) return { providerOptions: { deepseek: deepseekOptions(id, m) } };
   if (/^gemini-(?:[3-9]|flash|pro)/.test(id))
     return {
       providerOptions: {
         google: {
-          thinkingConfig: { thinkingLevel: m === "deep" ? "medium" : "low" },
+          thinkingConfig: { thinkingLevel: m === "deep" ? "medium" : "minimal" },
         } satisfies GoogleLanguageModelOptions,
       },
     };
@@ -234,7 +237,7 @@ export async function generateShaped<T>(
   const models = modelsFor(pick);
   const fresh = models.filter((id) => (tiredUntil.get(id) ?? 0) <= now);
   // One model may take up to `per`; all of them together stay under `total`.
-  const { per, total } = limits ?? (pick === "deep" ? { per: 35_000, total: 50_000 } : { per: 15_000, total: 28_000 });
+  const { per, total } = limits ?? (pick === "deep" ? { per: 35_000, total: 50_000 } : { per: 25_000, total: 40_000 });
   let last: unknown = null;
   for (const id of fresh.length ? fresh : models) {
     const left = total - (Date.now() - now);
