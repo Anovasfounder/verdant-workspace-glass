@@ -10,6 +10,7 @@ import type { Session } from "@/lib/identity";
 import { clientsStore, membersStore, projectsStore, SessionContext, storeKeys } from "@/lib/session";
 import { cloudStore } from "@/lib/records";
 import { setAccountScope } from "@/lib/store";
+import { setPassSeed, setPlanBadge } from "@/lib/plan-badge";
 import type { WorkspaceData } from "@/server/data";
 
 /**
@@ -34,6 +35,9 @@ export function Gate({ session, seeds, data, device, children }: { session: Sess
   useEffect(() => {
     setAccountScope(accountId, start, fromServer||device,cloud?.change);
     if (data) {
+      // Never paid = Starter. The profile menu shows it next to Plan & billing.
+      setPassSeed(data.workspaceId);
+      setPlanBadge(data.plan ? { plan: data.plan.plan, ended: data.plan.ended } : { plan: "starter", ended: false });
       // A fresh page load brings fresh data; replace whatever this tab still held.
       projectsStore.set(data.projects);
       clientsStore.set(data.clients);

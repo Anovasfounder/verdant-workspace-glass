@@ -18,6 +18,7 @@ import { MyAvatar } from "@/components/avatar/MyAvatar";
 import { useAvatarContext, useEngineMood } from "@/components/avatar/engine";
 import { moodCaption } from "@/data/avatars";
 import { useProfile } from "@/lib/profile";
+import { usePlanLabel } from "@/lib/plan-badge";
 import { useTourHere } from "./Tour";
 
 const actIcon: Record<ActivityIcon, typeof Eye> = { upload: CloudUpload, sign: FileSignature, paid: IndianRupee, view: Eye, lead: UserPlus, message: MessageCircle, revision: PenLine };
@@ -141,6 +142,7 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
   const go = (tab: string) => { haptic(); setOpen(false); intent.set(`settings:${tab}`); openSheet("settings"); };
   const mood = useEngineMood(!!profile);
   const headline = useProfile().headline.trim();
+  const planLabel = usePlanLabel();
   const away = profile && mood === "sleepy";
   // Only the owner and admins can look through teammates' eyes.
   const canSwitch = switcher && !!me && (me.role === "owner" || me.role === "admin");
@@ -152,12 +154,12 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
       setSignOutError(result.error);
     });
   };
-  const rows: { Icon: typeof User; label: string; badge?: boolean; muted?: boolean; hint?: string; onClick?: () => void }[] = [
+  const rows: { Icon: typeof User; label: string; badge?: boolean; muted?: boolean; hint?: string; tag?: string; onClick?: () => void }[] = [
     { Icon: User, label: "My profile", badge: true, ...(profile ? { onClick: () => { haptic(); setOpen(false); openSheet("profile"); } } : {}) },
     ...(settings ? [
       { Icon: Settings, label: "Settings", hint: "Connections, plan, help", onClick: () => go("connections") },
       { Icon: Wand2, label: "Branding", hint: "Name and logo clients see", onClick: () => go("branding") },
-      { Icon: Asterisk, label: "Plan & billing", muted: true, onClick: () => go("plan") },
+      { Icon: Asterisk, label: "Plan & billing", ...(planLabel ? { tag: planLabel } : {}), onClick: () => go("plan") },
     ] : []),
     // Replays the walkthrough for the page or sheet you're on (the menu closes first).
     ...(tour ? [{ Icon: Compass, label: "Take the tour", hint: tour.def.name.replace(/^./, (c) => c.toUpperCase()), onClick: () => { haptic(); setOpen(false); window.setTimeout(tour.start, 220); } }] : []),
@@ -189,11 +191,12 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
           </div>
         </div>
         <ul className="menu-rows flex flex-col gap-0.5">
-          {rows.map(({ Icon, label, badge, muted, hint, onClick }) => (
+          {rows.map(({ Icon, label, badge, muted, hint, tag, onClick }) => (
             <li key={label}>
               <button onClick={onClick} className={`flex h-11 w-full items-center gap-3 rounded-[16px] px-3 text-left text-[14px] transition-colors hover:bg-muted/70 ${muted ? "text-muted-foreground" : ""}`}>
                 <Icon className="h-[18px] w-[18px]" />{label}
                 {hint && <span className="ml-auto truncate text-[12px] text-muted-foreground">{hint}</span>}
+                {tag && <span className={`ml-auto shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${tag === "Starter" ? "capsule text-foreground" : tag === "Ended" ? "tag tag-rose" : "bg-ink text-ink-foreground"}`}>{tag}</span>}
                 {badge && (away
                   ? <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-[oklch(0.75_0.14_75)]" />Away</span>
                   : <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary" />Active</span>)}

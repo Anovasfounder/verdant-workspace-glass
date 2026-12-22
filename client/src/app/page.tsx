@@ -19,6 +19,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<Por
   // Sign-in check and the workspace data load in parallel: one Supabase check, one database round trip.
   const [signedIn, data] = await Promise.all([requirePortalSession("/", search), portalData()]);
   const session = withMembership(signedIn, data?.me);
-  if (data?.plan?.ended) return <PlanEnded plan={data.plan} />;
+  if (data?.plan?.ended) return <PlanEnded plan={data.plan} seed={data.workspaceId} />;
   return <Gate key={session.accountId} session={session} data={data}><Suspense><Notch /><Home /></Suspense></Gate>;
 }

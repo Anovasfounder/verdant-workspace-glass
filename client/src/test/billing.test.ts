@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
-import { choice, planOf, type CurrentPlan } from "@/data/billing";
+import { audienceOf, choice, planForTeam, planOf, recommend, type CurrentPlan, type Usage } from "@/data/billing";
 import { GST_REGISTERED, chargeOf } from "@/data/pricing";
 import { checkoutSigned, webhookSigned } from "@/server/razorpay";
 
@@ -47,5 +47,33 @@ describe("signatures", () => {
     expect(webhookSigned("{}", mac("{}", "w"))).toBe(true);
     expect(webhookSigned("{ }", mac("{}", "w"))).toBe(false);
     expect(webhookSigned("{}", null)).toBe(false);
+  });
+});
+
+describe("plan advice", () => {
+  const use = (o: Partial<Usage> = {}): Usage => ({ clients: 0, projects: 0, seats: 1, storage: 0, ...o });
+  test("a free freelancer near Starter's limits is pointed to Pro", () => {
+    expect(recommend("starter", "freelancer", use())).toBeNull();
+    expect(recommend("starter", "freelancer", use({ clients: 3 }))?.plan).toBe("pro");
+    expect(recommend("starter", "freelancer", use({ projects: 2 }))?.plan).toBe("pro");
+  });
+  test("storage and seats move a plan up; the top plan never does", () => {
+    expect(recommend("pro", "freelancer", use({ storage: 17e9 }))?.plan).toBe("pro-plus");
+    expect(recommend("pro", "freelancer", use({ storage: 5e9 }))).toBeNull();
+    expect(recommend("studio", "agency", use({ seats: 8 }))?.plan).toBe("agency");
+    expect(recommend("pro-plus", "freelancer", use({ storage: 99e9 }))).toBeNull();
+    expect(recommend("scale", "agency", use({ seats: 60 }))).toBeNull();
+  });
+  test("an agency on the free plan is offered Studio", () => {
+    expect(recommend("starter", "agency", use())?.plan).toBe("studio");
+    expect(recommend("pro", "agency", use({ seats: 6 }))?.plan).toBe("studio");
+  });
+  test("who sees which plans", () => {
+    expect(audienceOf("freelancer", "pro")).toBe("freelancer");
+    expect(audienceOf("agency", "starter")).toBe("agency");
+    expect(audienceOf("freelancer", "studio")).toBe("agency");
+    expect(planForTeam("2–5")).toBe("studio");
+    expect(planForTeam("6–15")).toBe("agency");
+    expect(planForTeam("50+")).toBe("scale");
   });
 });

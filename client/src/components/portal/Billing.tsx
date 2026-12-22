@@ -1,29 +1,31 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Check, CircleCheck, Download, Loader2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { billingAction, cancelRenewalAction, confirmPlanAction, startPlanAction } from "@/app/actions/billing";
+import { ArrowRight, ArrowUpRight, Building2, Check, CircleCheck, Download, Loader2, Sparkles, Users } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { becomeAgencyAction, billingAction, cancelRenewalAction, confirmPlanAction, startPlanAction } from "@/app/actions/billing";
 import { storageUsedAction } from "@/app/actions/project-files";
-import { GlossIcon } from "@/components/brand/GlossIcon";
-import { choice, planOf, type BillingState, type CurrentPlan } from "@/data/billing";
+import { audienceOf, choice, isAgencyPlan, planForTeam, planOf, recommend, type Advice, type BillingState, type CurrentPlan, type Usage } from "@/data/billing";
+import { SERVICES, TEAM_SIZES } from "@/data/onboarding";
 import { GST_NOTE, GST_REGISTERED, SITE_PLANS, YEAR_MONTHS, chargeOf, yearlyTotal, type Audience, type Cycle, type SitePlan } from "@/data/pricing";
 import { demoPayments } from "@/data/settings";
+import { passSeed, setPlanBadge } from "@/lib/plan-badge";
 import { fileSize } from "@/lib/project-files";
 import { payWithRazorpay } from "@/lib/razorpay-checkout";
-import { subscriptionStore } from "@/lib/session";
+import { clientsStore, membersStore, projectsStore, subscriptionStore, useSession } from "@/lib/session";
 import { usesServerData } from "@/lib/store";
-import { GhostBtn, InkBtn, Modal, inr } from "./Forms";
+import { Chips, GhostBtn, InkBtn, Label, Modal, Options, fieldCls, inr } from "./Forms";
+import { PlanPass } from "./PlanPass";
 import { Segmented, Widget, springy } from "./Widgets";
 
 /**
  * Settings → Plan & billing: the workspace's own Quicklee plan. Real workspaces pay through
  * Razorpay (src/server/billing.ts); /demo switches a sample plan in the browser.
+ * Freelancers see freelancer plans and a separate way into Agency; agencies see agency plans.
  */
+const DAY = 86_400_000;
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0 })}`;
-const storageBytes = (p: SitePlan) => {
-  const m = p.features.map((f) => /^(\d+) (GB|TB) storage$/.exec(f)).find(Boolean);
-  return m ? Number(m[1]) * (m[2] === "TB" ? 1e12 : 1e9) : 0;
-};
+const gbLabel = (gb: number) => (gb >= 1000 ? `${gb / 1000} TB` : `${gb} GB`);
+const priceOf = (p: SitePlan, cycle: Cycle) => (cycle === "monthly" ? p.monthly : yearlyTotal(p));
 
 /** Where a period bought now would end. Mirrors app.billing_apply: days left on the same plan are added on. */
 function until(cur: CurrentPlan | null, plan: string, cycle: Cycle) {
@@ -32,64 +34,77 @@ function until(cur: CurrentPlan | null, plan: string, cycle: Cycle) {
   return d.toISOString();
 }
 
-/**
- * The plan cards and the payment itself, for Plan & billing and for the "plan ended" screen
- * (`lapsed`: the plan that ran out; Starter is then left out).
- */
-export function PlanPicker({ s, live, lapsed, onToast, onChange }: { s: BillingState | null | undefined; live: boolean; lapsed?: { plan: string; cycle: Cycle }; onToast: (m: string) => void; onChange?: (() => Promise<unknown>) | undefined }) {
-  const cur = s?.current ?? null;
-  const plan = planOf(cur?.plan ?? lapsed?.plan ?? "starter");
-  const [who, setWho] = useState<Audience | null>(null);
-  const [cycle, setCycle] = useState<Cycle>(lapsed?.cycle ?? "monthly");
-  const [pick, setPick] = useState<SitePlan | null>(null);
+/** Opens Razorpay for a plan and reads the result back from the server. True once the plan is in force. */
+function usePurchase({ live, onToast, onChange }: { live: boolean; onToast: (m: string) => void; onChange?: (() => Promise<unknown>) | undefined }) {
   const [busy, setBusy] = useState(false);
-  const audience = who ?? (SITE_PLANS.agency.some((p) => p.id === plan.id) ? "agency" : "freelancer");
-  const cards = SITE_PLANS[audience].filter((p) => !lapsed || p.monthly);
-
-  const buy = async (p: SitePlan) => {
+  const pay = async (p: SitePlan, cycle: Cycle, quiet = false): Promise<boolean> => {
     setBusy(true);
     try {
       if (!live) {
-        const renews = new Date(); renews.setMonth(renews.getMonth() + (cycle === "monthly" ? 1 : 12));
-        subscriptionStore.set(() => ({ plan: p.id, cycle, renews: renews.toISOString().slice(0, 10) }));
-        onToast(`You're on ${p.name} · ${cycle}`);
-        return setPick(null);
+        const ends = new Date(); ends.setMonth(ends.getMonth() + (cycle === "monthly" ? 1 : 12));
+        subscriptionStore.set(() => ({ plan: p.id, cycle, renews: ends.toISOString().slice(0, 10) }));
+        if (!quiet) onToast(`You're on ${p.name} · ${cycle}`);
+        return true;
       }
       const started = await startPlanAction({ plan: p.id, cycle });
-      if ("error" in started) return onToast(started.error);
-      setPick(null);
+      if ("error" in started) { onToast(started.error); return false; }
       const paid = await payWithRazorpay(started.checkout, `${p.name} · ${cycle}`);
-      if (!paid) return onToast("Payment window closed");
+      if (!paid) { onToast("Payment window closed. Nothing was charged."); return false; }
       const ok = await confirmPlanAction(paid);
       await onChange?.();
-      onToast(ok ? `You're on ${p.name}` : "Payment received. Your plan will switch on in a few minutes.");
+      if (!quiet || !ok) onToast(ok ? `You're on ${p.name}` : "Payment received. Your plan will switch on in a few minutes.");
+      return ok;
     } catch {
       onToast("Something went wrong. Check your payments here before trying again.");
       void onChange?.();
+      return false;
     } finally { setBusy(false); }
   };
+  return { busy, pay };
+}
+
+/** Why the buy buttons are off, if they are. */
+const blocked = (s: BillingState | null | undefined) => (!s ? "…" : !s.open ? "Paid plans open soon." : !s.owner ? "Only the workspace owner can change the plan." : null);
+
+/**
+ * The plan cards and the payment itself, for Plan & billing and for the "plan ended" screen
+ * (`lapsed`: the plan that ran out; Starter is then left out). Shows one audience's plans only.
+ */
+export function PlanPicker({ s, live, lapsed, audience: forced, advice, onToast, onChange }: { s: BillingState | null | undefined; live: boolean; lapsed?: { plan: string; cycle: Cycle }; audience?: Audience; advice?: Advice | null; onToast: (m: string) => void; onChange?: (() => Promise<unknown>) | undefined }) {
+  const session = useSession();
+  const cur = s?.current ?? null;
+  const plan = planOf(cur?.plan ?? lapsed?.plan ?? "starter");
+  const audience = forced ?? audienceOf(session?.kind, plan.id);
+  const [cycle, setCycle] = useState<Cycle>(lapsed?.cycle ?? cur?.cycle ?? "monthly");
+  const [pick, setPick] = useState<SitePlan | null>(null);
+  const { busy, pay } = usePurchase({ live, onToast, onChange });
+  // Agency workspaces don't get a free plan card: Starter is a one-person plan.
+  const cards = SITE_PLANS[audience].filter((p) => p.monthly || (!lapsed && audience === "freelancer"));
+  const highlight = advice?.plan ?? (cur ? null : cards.find((p) => p.pick)?.id);
+  const why = blocked(s);
+
   return (
     <>
       <section className="rise-in" style={{ animationDelay: "0.1s" }}>
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3 px-1">
           <div>
-            <p className="type-headline">Plans</p>
-            <p className="type-footnote text-muted-foreground">{GST_NOTE}.{s?.test ? " Test mode: no real money moves." : s && !s.open ? " Paid plans open soon." : s && !s.owner ? " Only the workspace owner can change the plan." : ""}</p>
+            <p className="type-headline">{audience === "agency" ? "Agency plans" : "Plans for freelancers"}</p>
+            <p className="type-footnote text-muted-foreground">{GST_NOTE}.{s?.test ? " Test mode: no real money moves." : why && why !== "…" ? ` ${why}` : ""}</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Segmented id="billing-who" size="sm" value={audience} onChange={setWho} items={[{ id: "freelancer", label: "Freelancer" }, { id: "agency", label: "Agency" }]} />
-            <Segmented id="billing-cycle" size="sm" value={cycle} onChange={setCycle} items={[{ id: "monthly", label: "Monthly" }, { id: "yearly", label: `Yearly · ${12 - YEAR_MONTHS} months free` }]} />
-          </div>
+          <Segmented id="billing-cycle" size="sm" value={cycle} onChange={setCycle} items={[{ id: "monthly", label: "Monthly" }, { id: "yearly", label: `Yearly · ${12 - YEAR_MONTHS} months free` }]} />
         </div>
         <div className={`grid grid-cols-[minmax(0,1fr)] gap-4 ${cards.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
           {cards.map((p) => {
-            const amt = cycle === "monthly" ? p.monthly : yearlyTotal(p);
+            const amt = priceOf(p, cycle);
             const what = s ? choice(cur, p.id, cycle) : "wait";
+            const lit = p.id === highlight;
             return (
-              <div key={p.id} className={`widget flex ${p.pick ? "ring-2 ring-ink" : ""}`}>
+              <div key={p.id} className={`widget flex ${lit ? "ring-2 ring-ink" : ""}`}>
                 <div className="widget-inner flex flex-1 flex-col p-5">
-                  <p className="type-headline">{p.name}</p>
-                  <p className="type-footnote text-muted-foreground">{p.tag}</p>
+                  <div className="flex items-start justify-between gap-2">
+                    <div><p className="type-headline">{p.name}</p><p className="type-footnote text-muted-foreground">{p.tag}</p></div>
+                    {lit && <span className="shrink-0 rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-ink-foreground">{advice?.plan === p.id ? "Recommended" : "Popular"}</span>}
+                  </div>
                   <p className="mt-4"><span className="display-num text-[34px] leading-none">{inr(amt)}</span><span className="type-footnote text-muted-foreground"> / {cycle === "monthly" ? "month" : "year"}</span></p>
                   <p className="type-footnote h-5 text-muted-foreground">{GST_REGISTERED && amt ? `${rupees(chargeOf(p, cycle))} with GST` : ""}</p>
                   {p.base && <p className="type-footnote mt-4 font-medium text-muted-foreground">{p.base}</p>}
@@ -97,9 +112,9 @@ export function PlanPicker({ s, live, lapsed, onToast, onChange }: { s: BillingS
                     {p.features.map((f) => <li key={f} className="type-subhead flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={2.6} />{f}</li>)}
                   </ul>
                   <div className="mt-5">
-                    {what === "current" ? <span className="type-callout flex h-11 items-center justify-center gap-1.5 rounded-[10px] bg-foreground/[0.06] font-medium text-muted-foreground"><CircleCheck className="h-4 w-4" />Current plan</span>
-                      : what === "wait" ? <span className="type-footnote flex h-11 items-center justify-center rounded-[10px] bg-foreground/[0.06] px-3 text-center font-medium text-muted-foreground">{cur ? `From ${fmtDate(cur.ends)}` : "…"}</span>
-                      : <InkBtn full disabled={busy || !s?.open || !s.owner} onClick={() => setPick(p)}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : what === "renew" || lapsed?.plan === p.id ? `Renew ${p.name}` : p.id === plan.id ? `Switch to ${cycle}` : lapsed ? `Choose ${p.name}` : `Upgrade to ${p.name}`}</InkBtn>}
+                    {what === "current" ? <span className="type-callout flex h-11 items-center justify-center gap-1.5 rounded-[10px] bg-foreground/[0.06] font-medium"><CircleCheck className="h-4 w-4 text-primary" />Your plan</span>
+                      : what === "wait" ? <span className="type-footnote flex h-11 items-center justify-center rounded-[10px] bg-foreground/[0.06] px-3 text-center font-medium text-muted-foreground">{cur ? `Available from ${fmtDate(cur.ends)}` : "…"}</span>
+                      : <InkBtn full disabled={busy || !!why} onClick={() => setPick(p)}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : what === "renew" || lapsed?.plan === p.id ? `Renew ${p.name}` : p.id === plan.id ? `Switch to ${cycle}` : lapsed ? `Choose ${p.name}` : `Upgrade to ${p.name}`}</InkBtn>}
                   </div>
                 </div>
               </div>
@@ -111,15 +126,8 @@ export function PlanPicker({ s, live, lapsed, onToast, onChange }: { s: BillingS
       <AnimatePresence>
         {pick && s && (
           <Modal label="Confirm plan" title={`Quicklee ${pick.name}`} sub={cycle === "monthly" ? "One month" : "Twelve months"} icon={<ArrowUpRight />} onClose={() => { if (!busy) setPick(null); }}
-            footer={<><GhostBtn disabled={busy} onClick={() => setPick(null)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn disabled={busy} onClick={() => void buy(pick)}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : `Pay ${rupees(chargeOf(pick, cycle))}`}</InkBtn></>}>
-            <div className="space-y-4">
-              <ul className="form-field divide-y divide-[var(--hairline)] px-4">
-                {[["Plan", `${pick.name} · ${cycle}`], ...(GST_REGISTERED ? [["GST (18%)", rupees(chargeOf(pick, cycle) - (cycle === "monthly" ? pick.monthly : yearlyTotal(pick)) * 100)]] : []), ["Total today", rupees(chargeOf(pick, cycle))], ...(cycle === "monthly" && s.autopay ? [["After that", "Renews every month until you turn it off"]] : [["Works until", fmtDate(until(cur, pick.id, cycle))], ["After that", "Renew to keep going. Nothing is charged by itself."]])]
-                  .map(([k, v]) => <li key={k} className="type-callout flex justify-between gap-3 py-3"><span className="text-muted-foreground">{k}</span><span className="text-right font-medium">{v}</span></li>)}
-              </ul>
-              {cur && cur.plan !== pick.id && <p className="type-footnote text-muted-foreground">{pick.name} starts as soon as you pay, at its full price. Unused days on {plan.name} aren’t credited{cur.renews ? ", and it stops renewing" : ""}.</p>}
-              {live && <p className="type-footnote text-muted-foreground">You pay in Razorpay’s window. Quicklee never sees your card or UPI details. See our <a href="/refunds" target="_blank" className="underline underline-offset-2">refund policy</a>.</p>}
-            </div>
+            footer={<><GhostBtn disabled={busy} onClick={() => setPick(null)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn disabled={busy} onClick={() => void pay(pick, cycle).then(() => setPick(null))}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : `Pay ${rupees(chargeOf(pick, cycle))}`}</InkBtn></>}>
+            <Summary s={s} plan={pick} cycle={cycle} live={live} />
           </Modal>
         )}
       </AnimatePresence>
@@ -127,15 +135,57 @@ export function PlanPicker({ s, live, lapsed, onToast, onChange }: { s: BillingS
   );
 }
 
+/** What the person is about to pay, and what happens after. */
+function Summary({ s, plan, cycle, live }: { s: BillingState; plan: SitePlan; cycle: Cycle; live: boolean }) {
+  const cur = s.current;
+  const rows = [
+    ["Plan", `${plan.name} · ${cycle}`],
+    ...(GST_REGISTERED ? [["GST (18%)", rupees(chargeOf(plan, cycle) - priceOf(plan, cycle) * 100)]] : []),
+    ["Total today", rupees(chargeOf(plan, cycle))],
+    ...(cycle === "monthly" && s.autopay ? [["After that", "Renews every month until you turn it off"]] : [["Works until", fmtDate(until(cur, plan.id, cycle))], ["After that", "Renew to keep going. Nothing is charged by itself."]]),
+  ];
+  return (
+    <div className="space-y-4">
+      <ul className="form-field divide-y divide-[var(--hairline)] px-4">
+        {rows.map(([k, v]) => <li key={k} className="type-callout flex justify-between gap-3 py-3"><span className="text-muted-foreground">{k}</span><span className="text-right font-medium">{v}</span></li>)}
+      </ul>
+      {cur && cur.plan !== plan.id && <p className="type-footnote text-muted-foreground">{plan.name} starts as soon as you pay, at its full price. Unused days on {planOf(cur.plan).name} aren’t credited{cur.renews ? ", and it stops renewing" : ""}.</p>}
+      {live && <p className="type-footnote text-muted-foreground">You pay in Razorpay’s window. Quicklee never sees your card or UPI details. See our <a href="/refunds" target="_blank" className="underline underline-offset-2">refund policy</a>.</p>}
+    </div>
+  );
+}
+
+/** One usage line: used of limit, with a bar when there is a limit. */
+function Meter({ label, used, limit, fmt = String }: { label: string; used: number | null; limit: number | null; fmt?: (n: number) => string }) {
+  const pct = used === null || !limit ? 0 : Math.min(100, (used / limit) * 100);
+  return (
+    <div>
+      <div className="type-footnote flex justify-between gap-2"><span className="text-muted-foreground">{label}</span><span className="font-semibold tabular-nums">{used === null ? "…" : fmt(used)}{limit ? ` / ${fmt(limit)}` : " · no limit"}</span></div>
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-foreground/[0.08]">
+        {limit ? <motion.div className={`h-full rounded-full ${pct >= 80 ? "bg-destructive" : "bg-ink"}`} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ ...springy, delay: 0.2 }} /> : null}
+      </div>
+    </div>
+  );
+}
+
 export function Billing({ onToast }: { onToast: (m: string) => void }) {
   const live = usesServerData();
+  const session = useSession();
   const demo = subscriptionStore.use();
+  const clients = clientsStore.use();
+  const projects = projectsStore.use();
+  const members = membersStore.use();
   const [loaded, setLoaded] = useState<BillingState | null | undefined>(undefined);
   const [stored, setStored] = useState<number | null>(null);
   const [stopping, setStopping] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [agencyOpen, setAgencyOpen] = useState(false);
 
-  const refresh = useCallback(() => billingAction().then((s) => { setLoaded(s); return s; }, () => { setLoaded(null); return null; }), []);
+  const refresh = useCallback(() => billingAction().then((s) => {
+    setLoaded(s);
+    if (s) setPlanBadge({ plan: s.current?.plan ?? "starter", ended: false });
+    return s;
+  }, () => { setLoaded(null); return null; }), []);
   useEffect(() => { if (live) { void refresh(); void storageUsedAction().then(setStored, () => {}); } }, [live, refresh]);
 
   const sample: BillingState = {
@@ -145,8 +195,24 @@ export function Billing({ onToast }: { onToast: (m: string) => void }) {
   const s = live ? loaded : sample;
   const cur = s?.current ?? null;
   const plan = planOf(cur?.plan ?? "starter");
-  const limit = storageBytes(plan), used = live ? stored : 3.2e9;
-  const pct = used === null ? 0 : Math.min(100, (used / limit) * 100);
+  const agencyKind = session?.kind === "agency";
+  const audience = audienceOf(session?.kind, plan.id);
+  const usage: Usage = useMemo(() => ({
+    clients: clients.filter((c) => c.status === "active").length,
+    projects: projects.filter((p) => !p.archived && p.status !== "completed").length,
+    seats: members.length,
+    storage: live ? stored : 3.2e9,
+  }), [clients, projects, members, stored, live]);
+  const advice = s ? recommend(plan.id, audience, usage) : null;
+  // Paid for an agency plan but the workspace is still a freelancer one (the setup didn't finish).
+  const unfinished = !!cur && isAgencyPlan(cur.plan) && !agencyKind && !!s?.owner;
+
+  const daysLeft = cur ? Math.max(0, Math.ceil((new Date(cur.ends).getTime() - Date.now()) / DAY)) : 0;
+  const periodDays = cur?.cycle === "yearly" ? 365 : 30;
+  const state = !cur ? { label: "Free", cls: "capsule text-foreground" }
+    : ["pending", "halted"].includes(cur.status) ? { label: "Payment failed", cls: "tag tag-rose" }
+    : daysLeft <= 10 ? { label: `Ends in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`, cls: "tag tag-peach" }
+    : { label: "Active", cls: "capsule-done" };
 
   const stop = async () => {
     setBusy(true);
@@ -158,56 +224,113 @@ export function Billing({ onToast }: { onToast: (m: string) => void }) {
 
   const status = s === undefined ? "Loading your plan…"
     : s === null ? "Couldn't load your plan. Close Settings and open it again."
-    : !cur ? "Free · upgrade any time"
+    : !cur ? (audience === "agency" ? "Free · pick an agency plan to add your team" : "Free · upgrade any time")
     : `${rupees(cur.amount)} / ${cur.cycle === "monthly" ? "month" : "year"} · ${cur.renews ? "renews" : "works until"} ${fmtDate(cur.ends)}`;
 
   return (
     <div className="gap-s flex flex-col">
+      {unfinished && (
+        <Widget i={0} innerClassName="p-pad">
+          <div className="flex flex-wrap items-center gap-4">
+            <Building2 className="h-6 w-6 shrink-0" />
+            <div className="min-w-0 flex-1"><p className="type-headline">Finish setting up your agency</p><p className="type-subhead text-muted-foreground">{plan.name} is paid. Add your agency details to turn on Team, roles and the shared inbox.</p></div>
+            <InkBtn onClick={() => setAgencyOpen(true)}>Finish setup <ArrowRight className="h-4 w-4" /></InkBtn>
+          </div>
+        </Widget>
+      )}
+
       <div className="gap-s grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12">
         <Widget i={0} className="lg:col-span-7" innerClassName="p-pad">
-          <div className="flex items-start gap-4">
-            <GlossIcon name="wallet" className="!h-14 !w-14" />
-            <div className="min-w-0 flex-1">
-              <p className="type-footnote font-medium uppercase tracking-[0.1em] text-muted-foreground">Current plan</p>
-              <p className="mt-1 text-[clamp(26px,1.2vw+10px,40px)] font-semibold leading-none tracking-[-0.03em]">{s ? `Quicklee ${plan.name}` : "Quicklee"}</p>
-              <p className="type-subhead mt-2 text-muted-foreground">{status}</p>
+          <p className="type-footnote mb-3 font-medium uppercase tracking-[0.1em] text-muted-foreground">Your plan</p>
+          {s ? <PlanPass plan={plan.id} cycle={cur?.cycle} until={cur?.ends} seed={passSeed(session?.accountId ?? "quicklee")} label={state.label} />
+            : <div className="h-[190px] animate-pulse rounded-[22px] bg-foreground/[0.06]" />}
+          <p className="type-subhead mt-4 text-muted-foreground">{status}</p>
+          {cur && (
+            <div className="mt-5">
+              <div className="type-footnote flex justify-between"><span className="text-muted-foreground">This period</span><span className="font-semibold tabular-nums">{daysLeft} days left</span></div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-foreground/[0.08]">
+                <motion.div className={`h-full rounded-full ${daysLeft <= 10 ? "bg-[oklch(0.75_0.14_70)]" : "bg-primary"}`} initial={{ width: 0 }} animate={{ width: `${Math.min(100, (daysLeft / periodDays) * 100)}%` }} transition={{ ...springy, delay: 0.15 }} />
+              </div>
             </div>
-          </div>
+          )}
           {cur && ["pending", "halted"].includes(cur.status) && (
             <div className="form-field type-callout mt-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <span>The last payment didn’t go through.</span>
               {cur.fix && <a href={cur.fix} target="_blank" rel="noopener noreferrer" className="capsule type-footnote flex h-8 items-center px-3 font-medium">Fix payment</a>}
             </div>
           )}
+
           {s && (
-            <div className="mt-6">
-              <div className="type-footnote flex justify-between"><span className="text-muted-foreground">Storage</span><span className="font-semibold tabular-nums">{used === null ? "…" : fileSize(used)} / {fileSize(limit)}</span></div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-foreground/[0.08]">
-                <motion.div className={`h-full rounded-full ${pct > 85 ? "bg-destructive" : "bg-ink"}`} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ ...springy, delay: 0.2 }} />
-              </div>
+            <div className="mt-6 grid gap-x-6 gap-y-4 sm:grid-cols-2">
+              <Meter label="Active clients" used={usage.clients} limit={plan.limits.clients} />
+              <Meter label="Running projects" used={usage.projects} limit={plan.limits.projects} />
+              {audience === "agency" && <Meter label="Team seats" used={usage.seats} limit={plan.limits.seats} />}
+              <Meter label="Storage" used={usage.storage} limit={plan.limits.storageGb * 1e9} fmt={fileSize} />
+            </div>
+          )}
+
+          {s && (
+            <div className="mt-6 border-t border-[var(--hairline)] pt-4">
+              <p className="type-footnote font-medium text-muted-foreground">{plan.base ? plan.base.replace(/, plus$/, "") + ", and" : "Included"}</p>
+              <ul className="mt-2 grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
+                {plan.features.map((f) => <li key={f} className="type-subhead flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={2.6} />{f}</li>)}
+              </ul>
             </div>
           )}
           {cur?.renews && s?.owner && <button type="button" onClick={() => setStopping(true)} className="type-footnote mt-5 font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground">Turn off renewal</button>}
         </Widget>
-        <Widget i={1} className="lg:col-span-5" innerClassName="p-5">
-          <p className="type-headline">Payments</p>
-          {s?.payments.length ? (
-            <ul className="mt-2 max-h-64 overflow-y-auto">
-              {s.payments.map((b) => (
-                <li key={b.id} className="flex items-center gap-3 border-b border-[var(--hairline)] py-2.5 last:border-0">
-                  <div className="min-w-0 flex-1"><p className="type-callout truncate font-medium">{planOf(b.plan).name} · {b.cycle}</p><p className="type-footnote truncate text-muted-foreground">{fmtDate(b.at)} · {b.id}</p></div>
-                  <span className="type-callout font-semibold tabular-nums">{rupees(b.amount)}</span>
-                  {b.receipt && <a href={b.receipt} target="_blank" rel="noopener noreferrer" aria-label={`Receipt for ${b.id}`} className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted"><Download className="h-4 w-4" /></a>}
-                </li>
-              ))}
-            </ul>
-          ) : <p className="type-subhead mt-2 text-muted-foreground">{s === undefined ? "Loading…" : s === null ? "Couldn't load payments." : "Nothing paid yet."}</p>}
-        </Widget>
+
+        <div className="gap-s flex flex-col lg:col-span-5">
+          <Widget i={1} innerClassName="p-5">
+            <p className="type-footnote flex items-center gap-1.5 font-medium uppercase tracking-[0.1em] text-muted-foreground"><Sparkles className="h-3.5 w-3.5" />For you</p>
+            {s === undefined ? <p className="type-subhead mt-2 text-muted-foreground">Looking at your workspace…</p>
+              : advice ? (<>
+                <p className="type-headline mt-2">{planOf(advice.plan).name} fits you better</p>
+                <p className="type-subhead mt-1 text-muted-foreground">{advice.why} {planOf(advice.plan).name} is {inr(planOf(advice.plan).monthly)} a month and adds {planOf(advice.plan).features.slice(0, 2).join(" and ").toLowerCase()}.</p>
+                <a href="#billing-plans" className="type-subhead mt-3 inline-flex items-center gap-1 font-semibold underline-offset-4 hover:underline">See {planOf(advice.plan).name} <ArrowRight className="h-4 w-4" /></a>
+              </>) : (<>
+                <p className="type-headline mt-2">{plan.name} fits how you work</p>
+                <p className="type-subhead mt-1 text-muted-foreground">
+                  {usage.clients} active client{usage.clients === 1 ? "" : "s"}, {usage.projects} running project{usage.projects === 1 ? "" : "s"}{usage.storage !== null ? `, ${fileSize(usage.storage)} stored` : ""}. Nothing is close to a limit{cur ? "" : ", so there's no need to pay yet"}.
+                </p>
+              </>)}
+          </Widget>
+          <Widget i={2} innerClassName="p-5">
+            <p className="type-headline">Payments</p>
+            {s?.payments.length ? (
+              <ul className="mt-2 max-h-56 overflow-y-auto">
+                {s.payments.map((b) => (
+                  <li key={b.id} className="flex items-center gap-3 border-b border-[var(--hairline)] py-2.5 last:border-0">
+                    <div className="min-w-0 flex-1"><p className="type-callout truncate font-medium">{planOf(b.plan).name} · {b.cycle}</p><p className="type-footnote truncate text-muted-foreground">{fmtDate(b.at)} · {b.id}</p></div>
+                    <span className="type-callout font-semibold tabular-nums">{rupees(b.amount)}</span>
+                    {b.receipt && <a href={b.receipt} target="_blank" rel="noopener noreferrer" aria-label={`Receipt for ${b.id}`} className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted"><Download className="h-4 w-4" /></a>}
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="type-subhead mt-2 text-muted-foreground">{s === undefined ? "Loading…" : s === null ? "Couldn't load payments." : "Nothing paid yet."}</p>}
+          </Widget>
+        </div>
       </div>
 
-      <PlanPicker s={s} live={live} onToast={onToast} onChange={live ? refresh : undefined} />
+      <div id="billing-plans" className="scroll-mt-6">
+        <PlanPicker s={s} live={live} audience={audience} advice={advice} onToast={onToast} onChange={live ? refresh : undefined} />
+      </div>
+
+      {audience === "freelancer" && !agencyKind && (
+        <Widget i={3} innerClassName="p-pad">
+          <div className="flex flex-col gap-5 md:flex-row md:items-center">
+            <span className="metal grid h-14 w-14 shrink-0 place-items-center rounded-[18px]"><Users className="h-6 w-6" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="type-headline">Working with a team?</p>
+              <p className="type-subhead mt-1 text-muted-foreground">Move to Agency to add teammates with their own sign-in, give each a role and the sections they can open, and share one pipeline and inbox. From {inr(SITE_PLANS.agency[0]!.monthly)} a month.</p>
+            </div>
+            <InkBtn disabled={!!blocked(s)} onClick={() => setAgencyOpen(true)}>Set up your agency <ArrowRight className="h-4 w-4" /></InkBtn>
+          </div>
+        </Widget>
+      )}
 
       <AnimatePresence>
+        {agencyOpen && s && <AgencySetup s={s} live={live} finishOnly={unfinished} onToast={onToast} onChange={live ? refresh : undefined} onClose={() => setAgencyOpen(false)} />}
         {stopping && cur && (
           <Modal label="Turn off renewal" title="Turn off renewal?" sub={`${plan.name} stays until ${fmtDate(cur.ends)}`} icon={<CircleCheck />} onClose={() => { if (!busy) setStopping(false); }}
             footer={<><GhostBtn disabled={busy} onClick={() => setStopping(false)}>Keep renewing</GhostBtn><span className="flex-1" /><InkBtn disabled={busy} onClick={() => void stop()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Turn off"}</InkBtn></>}>
@@ -216,5 +339,92 @@ export function Billing({ onToast }: { onToast: (m: string) => void }) {
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+/**
+ * Freelancer → Agency: the agency's details, then the agency plan and payment, then the switch.
+ * The workspace only becomes an agency once the plan is paid (becomeAgencyAction checks it).
+ * `finishOnly`: already paid, only the details are missing.
+ */
+function AgencySetup({ s, live, finishOnly, onToast, onChange, onClose }: { s: BillingState; live: boolean; finishOnly: boolean; onToast: (m: string) => void; onChange?: (() => Promise<unknown>) | undefined; onClose: () => void }) {
+  const session = useSession();
+  const [step, setStep] = useState<"details" | "plan" | "done">("details");
+  const [f, setF] = useState({ workspace: session?.workspace ?? "", size: TEAM_SIZES[0] as string, services: (session?.services ?? []).filter((x) => (SERVICES as readonly string[]).includes(x)) });
+  const [planId, setPlanId] = useState(planForTeam(TEAM_SIZES[0]));
+  const [cycle, setCycle] = useState<Cycle>("monthly");
+  const [saving, setSaving] = useState(false);
+  const [paid, setPaid] = useState(finishOnly);
+  const [error, setError] = useState("");
+  const { busy, pay } = usePurchase({ live, onToast, onChange });
+  const okDetails = f.workspace.trim().length >= 2;
+  const chosen = planOf(planId);
+  const working = busy || saving;
+
+  const save = async () => {
+    setSaving(true); setError("");
+    if (!live) { setSaving(false); setStep("done"); return; }
+    const r = await becomeAgencyAction({ workspace: f.workspace.trim(), size: f.size as (typeof TEAM_SIZES)[number], services: f.services }).catch(() => ({ error: "Couldn't save your agency. Try again." }));
+    setSaving(false);
+    if ("error" in r) setError(r.error); else setStep("done");
+  };
+  const next = async () => {
+    if (step === "details") {
+      if (paid) return save();
+      setPlanId(planForTeam(f.size));
+      return setStep("plan");
+    }
+    // Paid once: a failed save only retries the save, never the payment.
+    if (paid) return save();
+    if (await pay(chosen, cycle, true)) { setPaid(true); await save(); }
+  };
+
+  const title = step === "done" ? `${f.workspace.trim()} is an agency` : step === "plan" ? "Pick your agency plan" : finishOnly ? "Finish your agency setup" : "Set up your agency";
+  const sub = step === "done" ? "Team, roles and the shared inbox are on." : step === "plan" ? `Suggested for a team of ${f.size}` : "Clients see this name on proposals, invoices and their portal.";
+  return (
+    // Once done, the page reloads so the whole workspace switches to agency mode.
+    <Modal label="Agency setup" title={title} sub={sub} icon={<Building2 />} onClose={() => { if (step === "done") window.location.reload(); else if (!working) onClose(); }}
+      footer={step === "done"
+        ? <><span className="flex-1" /><InkBtn onClick={() => window.location.assign("/?sheet=team")}>Invite your team <ArrowRight className="h-4 w-4" /></InkBtn></>
+        : <>
+            <GhostBtn disabled={working || (paid && step === "plan")} onClick={() => (step === "plan" ? setStep("details") : onClose())}>{step === "plan" ? "Back" : "Cancel"}</GhostBtn>
+            <span className="flex-1" />
+            <InkBtn disabled={working || !okDetails} onClick={() => void next()}>
+              {working ? <Loader2 className="h-4 w-4 animate-spin" /> : paid ? "Turn on Agency" : step === "details" ? <>Continue <ArrowRight className="h-4 w-4" /></> : `Pay ${rupees(chargeOf(chosen, cycle))}`}
+            </InkBtn>
+          </>}>
+      {step === "details" && (
+        <div className="flex flex-col gap-5">
+          <Label label="Agency name"><input className={fieldCls} value={f.workspace} maxLength={120} onChange={(e) => setF({ ...f, workspace: e.target.value })} placeholder="Pixel & Co." /></Label>
+          <Label group label="Team size" hint="Including you"><Segmented id="agency-size" fill value={f.size} onChange={(v) => setF({ ...f, size: v })} items={TEAM_SIZES.map((x) => ({ id: x, label: x }))} /></Label>
+          <Label group label="What does the agency offer?" hint="Shown on your public page">
+            <Chips multi items={SERVICES} value={f.services as (typeof SERVICES)[number][]} onChange={(x) => setF({ ...f, services: f.services.includes(x) ? f.services.filter((y) => y !== x) : [...f.services, x] })} />
+          </Label>
+          {error && <p role="alert" className="type-footnote rounded-[10px] bg-destructive/10 px-4 py-3 text-destructive">{error}</p>}
+        </div>
+      )}
+      {step === "plan" && (
+        <div className="flex flex-col gap-4">
+          <Segmented id="agency-cycle" size="sm" value={cycle} onChange={setCycle} items={[{ id: "monthly", label: "Monthly" }, { id: "yearly", label: `Yearly · ${12 - YEAR_MONTHS} months free` }]} />
+          <Options cols={1} value={planId} onChange={setPlanId} items={SITE_PLANS.agency.map((p) => ({
+            id: p.id,
+            label: <span className="flex w-full justify-between gap-3"><span>{p.name}{p.id === planForTeam(f.size) ? " · suggested" : ""}</span><span className="tabular-nums">{inr(priceOf(p, cycle))}<span className="font-normal text-muted-foreground"> / {cycle === "monthly" ? "mo" : "yr"}</span></span></span>,
+            hint: `Up to ${p.limits.seats} teammates · ${gbLabel(p.limits.storageGb)} storage · ${p.limits.lee.toLocaleString("en-IN")} Lee answers a month`,
+          }))} />
+          <Summary s={s} plan={chosen} cycle={cycle} live={live} />
+          {error && <p role="alert" className="type-footnote rounded-[10px] bg-destructive/10 px-4 py-3 text-destructive">{error} <button type="button" className="font-semibold underline" onClick={() => void save()}>Try again</button></p>}
+        </div>
+      )}
+      {step === "done" && (
+        <div className="space-y-5">
+        <PlanPass plan={planId} cycle={cycle} until={null} seed={passSeed(session?.accountId ?? "quicklee")} label="New" compact />
+        <ul className="space-y-3">
+          {["Invite teammates from Team. Each gets their own sign-in link.", "Give each one a role and the sections they can open.", "Assign people to projects so they only see their work."].map((t, i) => (
+            <li key={t} className="type-callout flex items-start gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-ink text-[12px] font-semibold text-ink-foreground">{i + 1}</span>{t}</li>
+          ))}
+        </ul>
+        </div>
+      )}
+    </Modal>
   );
 }

@@ -10,11 +10,12 @@ import { AuthShell, Field, GoogleButton, Input, OrLine, PasswordInput, PrimaryBu
 import { VerifyCode } from "@/components/auth/VerifyCode";
 import { Segmented } from "@/components/portal/Widgets";
 import { Chips, Options } from "@/components/portal/Forms";
+import { SERVICES, TEAM_SIZES } from "@/data/onboarding";
 
 
 type Kind = "freelancer" | "agency";
-const services = ["Web design", "Development", "E-commerce", "Branding", "UI/UX", "Mobile apps", "SEO", "Marketing", "Content"];
-const sizes = ["2–5", "6–15", "16–50", "50+"];
+const services = SERVICES;
+const sizes = TEAM_SIZES;
 
 type SignupProps = {
   googleEnabled?: boolean;
@@ -26,7 +27,7 @@ export default function Signup({ googleEnabled, googleAccount }: SignupProps) {
   const [dir, setDir] = useState(1);
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
-  const [f, setF] = useState({ name: googleAccount?.name ?? "", email: googleAccount?.email ?? "", password: "", agree: false, kind: null as Kind | null, workspace: "", size: sizes[0]!, services: [] as string[] });
+  const [f, setF] = useState({ name: googleAccount?.name ?? "", email: googleAccount?.email ?? "", password: "", agree: false, kind: null as Kind | null, workspace: "", size: sizes[0] as string, services: [] as string[] });
   const set = (p: Partial<typeof f>) => setF((v) => ({ ...v, ...p }));
   const steps = ["Account", "You are", "Workspace"];
   const go = (n: number) => { setError(""); setDir(n > step ? 1 : -1); setStep(n); };
@@ -72,7 +73,7 @@ export default function Signup({ googleEnabled, googleAccount }: SignupProps) {
     googleAccount
       ? ["Finish setting up your account", `Signed in with Google as ${googleAccount.email}.`]
       : ["Create your account", "Free for your first 3 clients. No card needed."],
-    ["How will you use Quicklee?", "This sets up the right workspace. You can switch later."],
+    ["How will you use Quicklee?", "This sets up the right workspace. A freelancer can move to Agency any time from Plan & billing."],
     [f.kind === "agency" ? "Set up your agency" : "Set up your studio", "Clients see this name on proposals, invoices and their portal."],
   ] as const;
   const [title, sub] = done ? ["Check your email", `Enter the 6-digit code we sent to ${f.email.trim()}.`] : titles[step]!;
@@ -128,8 +129,8 @@ export default function Signup({ googleEnabled, googleAccount }: SignupProps) {
             <form onSubmit={(e) => { e.preventDefault(); if (okWorkspace && !busy) next(); }} className="flex flex-col gap-5">
               <Field label={f.kind === "agency" ? "Agency name" : "Studio or business name"}><Input value={f.workspace} onChange={(e) => set({ workspace: e.target.value })} placeholder={f.kind === "agency" ? "Pixel & Co." : `${f.name.split(" ")[0] || "Your"} Studio`} /></Field>
               {f.kind === "agency" && <Field group label="Team size"><Segmented id="signup-size" fill value={f.size} onChange={(v) => set({ size: v })} items={sizes.map((s) => ({ id: s, label: s }))} /></Field>}
-              <Field group label="What do you offer?" hint="Pick any">
-                <Chips multi items={services} value={f.services} onChange={(s) => set({ services: f.services.includes(s) ? f.services.filter((x) => x !== s) : [...f.services, s] })} />
+              <Field group label="What do you offer?" hint="Fills in your public page. Pick any">
+                <Chips multi items={services} value={f.services as (typeof services)[number][]} onChange={(s) => set({ services: f.services.includes(s) ? f.services.filter((x) => x !== s) : [...f.services, s] })} />
               </Field>
               {error && <p role="alert" className="type-footnote rounded-[10px] bg-destructive/10 px-4 py-3 text-destructive">{error}</p>}
               <Nav onBack={() => go(1)} onNext={next} ok={okWorkspace} submit last busy={busy} />

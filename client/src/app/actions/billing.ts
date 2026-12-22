@@ -1,9 +1,10 @@
 "use server";
 
 import { z } from "zod";
-import { choice, planOf, type BillingState } from "@/data/billing";
+import { choice, isAgencyPlan, planOf, type BillingState } from "@/data/billing";
+import { TEAM_SIZES } from "@/data/onboarding";
 import { dbConfigured } from "@/db/client";
-import { verifiedUser } from "@/lib/auth-server";
+import { serverAuth, verifiedUser } from "@/lib/auth-server";
 import { requireDbActor } from "@/server/auth";
 import { billingState, startPurchase, stopRenewal, syncPurchase } from "@/server/billing";
 import { checkoutSigned } from "@/server/razorpay";
@@ -62,5 +63,36 @@ export async function cancelRenewalAction(): Promise<boolean> {
   } catch (e) {
     console.error("billing: cancel", e);
     return false;
+  }
+}
+
+const agencySetup = z.strictObject({
+  workspace: z.string().trim().min(2).max(120),
+  size: z.enum(TEAM_SIZES),
+  services: z.array(z.string().trim().min(1).max(40)).max(12),
+});
+
+/**
+ * Turns a freelancer workspace into an agency one (Team, roles, view-as), with the details from the
+ * agency setup. Only the owner, and only once an agency plan is paid for: the plan is read from the
+ * database, never taken from the browser.
+ */
+export async function becomeAgencyAction(data: z.input<typeof agencySetup>): Promise<{ ok: true } | { error: string }> {
+  const parsed = agencySetup.safeParse(data);
+  if (!parsed.success) return { error: "Add your agency name and team size." };
+  try {
+    const { userId } = await requireDbActor({ evenIfEnded: true });
+    const s = await billingState(userId);
+    if (!s.owner) return { error: "Only the workspace owner can set up the agency." };
+    if (!s.current || !isAgencyPlan(s.current.plan)) return { error: "Pay for an agency plan first." };
+    const auth = await serverAuth(true);
+    if (!auth) return { error: "Couldn't save your agency. Try again." };
+    const { workspace, size, services } = parsed.data;
+    const { error } = await auth.auth.updateUser({ data: { workspace_kind: "agency", workspace_name: workspace, team_size: size, services } });
+    if (error) throw error;
+    return { ok: true };
+  } catch (e) {
+    console.error("billing: become agency", e);
+    return { error: "Couldn't save your agency. Your plan is paid; try again from Plan & billing." };
   }
 }

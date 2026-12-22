@@ -295,7 +295,9 @@ function PageForm({ studio, page, slug, onSaved, onCancel }: { studio: string; p
   const [link, setLink] = useState(slug ?? (toSlug(studio).length >= 3 ? toSlug(studio) : ""));
   const [tagline, setTagline] = useState(page.tagline);
   const [city, setCity] = useState(page.city);
-  const [services, setServices] = useState(page.services.join(", "));
+  // Before the page is first set up, start from the services picked at sign-up.
+  const picked = useSession()?.services ?? [];
+  const [services, setServices] = useState((page.services.length || slug ? page.services : picked).join(", "));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const valid = slugRe.test(link);

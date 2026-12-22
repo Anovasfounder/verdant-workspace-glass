@@ -9,6 +9,7 @@ import { RENEW_DAYS, planOf, type BillingState, type PlanStatus } from "@/data/b
 import { navigateSheet } from "@/lib/navigate-sheet";
 import { PlanPicker } from "./Billing";
 import { GhostBtn, InkBtn, intent } from "./Forms";
+import { PlanPass } from "./PlanPass";
 import { Toast } from "./Widgets";
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
@@ -17,7 +18,7 @@ const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day
  * What opens instead of the workspace once the paid time has run out (the server sends no workspace
  * data with it). The owner pays here; a teammate is told to ask them. Opens by itself once paid.
  */
-export function PlanEnded({ plan }: { plan: PlanStatus }) {
+export function PlanEnded({ plan, seed }: { plan: PlanStatus; seed: string }) {
   const [s, setS] = useState<BillingState | null | undefined>(undefined);
   const [msg, setMsg] = useState<string | null>(null);
   const name = planOf(plan.plan).name;
@@ -32,7 +33,7 @@ export function PlanEnded({ plan }: { plan: PlanStatus }) {
     <main className="grid min-h-dvh place-items-center px-4 pb-10 pt-[72px] sm:px-6 sm:pt-10">
       <div role="dialog" aria-labelledby="plan-ended" className={`pop-glass w-full rounded-[28px] p-5 text-foreground sm:p-8 ${plan.owner ? "max-w-[1040px]" : "max-w-[520px]"}`}>
         <div className="flex flex-col items-center text-center">
-          <GlossIcon name="wallet" className="!h-16 !w-16" />
+          <div className="w-full max-w-[420px]"><PlanPass plan={plan.plan} cycle={plan.cycle} until={plan.ends} seed={seed} ended compact /></div>
           <h1 id="plan-ended" className="mt-4 text-[clamp(26px,3vw,38px)] font-semibold leading-tight tracking-[-0.03em]">{plan.owner ? `Renew ${name} to keep going` : "This workspace is paused"}</h1>
           <p className="type-callout mt-2 max-w-[52ch] text-muted-foreground">
             {plan.owner ? `Your plan ended on ${fmtDate(plan.ends)}. Your work is safe and opens again as soon as you renew. Your clients can still open their portals.`

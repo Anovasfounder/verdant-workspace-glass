@@ -1,5 +1,5 @@
 // What the Plan & billing screen and the server both need to know about a workspace's Quicklee plan.
-import { SITE_PLANS, type Cycle, type SitePlan } from "./pricing";
+import { SITE_PLANS, type Audience, type Cycle, type SitePlan } from "./pricing";
 
 export const allPlans: SitePlan[] = [...SITE_PLANS.freelancer, ...SITE_PLANS.agency];
 export const planOf = (id: string): SitePlan => allPlans.find((p) => p.id === id) ?? allPlans[0]!;
@@ -50,4 +50,38 @@ export function choice(current: CurrentPlan | null, plan: string, cycle: Cycle, 
     return oneTime && new Date(current.ends).getTime() - now < RENEW_DAYS * 86_400_000 ? "renew" : "current";
   }
   return cycle === "yearly" ? "buy" : "wait";
+}
+
+/** Which plans an account is offered: agency workspaces, or anyone already on an agency plan, see the agency ones. */
+export const isAgencyPlan = (plan: string) => SITE_PLANS.agency.some((p) => p.id === plan);
+export const audienceOf = (kind: string | undefined, plan: string): Audience => (kind === "agency" || isAgencyPlan(plan) ? "agency" : "freelancer");
+
+/** The agency plan that fits a team size picked at sign-up or in the agency setup. */
+export const planForTeam = (size: string) => (size === "6–15" ? "agency" : size === "16–50" || size === "50+" ? "scale" : "studio");
+
+/** What the workspace actually uses, for the meters and the recommendation. Storage in bytes, null while loading. */
+export interface Usage { clients: number; projects: number; seats: number; storage: number | null }
+export interface Advice { plan: string; why: string }
+
+const nextUp = (plan: string, audience: Audience) => {
+  const list = SITE_PLANS[audience];
+  const i = list.findIndex((p) => p.id === plan);
+  return i >= 0 ? list[i + 1] ?? null : list.find((p) => p.monthly > 0) ?? null;
+};
+
+/**
+ * A plan worth moving to, from real usage only (nothing is guessed): a limit nearly reached, or an
+ * agency workspace still on the free plan. Null when the current plan fits.
+ */
+export function recommend(plan: string, audience: Audience, u: Usage): Advice | null {
+  const cur = planOf(plan), up = nextUp(plan, audience);
+  if (!up) return null;
+  const { clients, projects, seats, storageGb } = cur.limits;
+  const gb = u.storage === null ? 0 : u.storage / 1e9;
+  if (audience === "agency" && !isAgencyPlan(cur.id)) return { plan: up.id, why: u.seats > 1 ? `${u.seats} people share this workspace and ${cur.name} is a one-person plan.` : "Teammates, roles and the shared inbox come with an agency plan." };
+  if (clients !== null && u.clients >= clients) return { plan: up.id, why: `You have ${u.clients} active clients and ${cur.name} is sized for ${clients}.` };
+  if (projects !== null && u.projects >= projects) return { plan: up.id, why: `${u.projects} projects are running and ${cur.name} is sized for ${projects} at a time.` };
+  if (cur.limits.seats > 1 && seats >= Math.ceil(cur.limits.seats * 0.8)) return { plan: up.id, why: `${seats} of ${cur.limits.seats} seats are taken.` };
+  if (gb >= storageGb * 0.8) return { plan: up.id, why: `You've used ${Math.round((gb / storageGb) * 100)}% of your ${storageGb >= 1000 ? `${storageGb / 1000} TB` : `${storageGb} GB`} storage.` };
+  return null;
 }
