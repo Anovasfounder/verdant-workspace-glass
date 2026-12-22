@@ -1,6 +1,6 @@
 # Next Quicklee film: plan
 
-**Status: proposal.** The owner has not approved the script, the length or the look. Nothing is built.
+**Status: opening built, waiting for the owner's verdict.** They asked for the first 10 seconds, which cover scenes 1 to 3; see [README.md](README.md). Scenes 4 to 6, the length and the look are still proposals.
 
 ## What the owner asked for
 
@@ -43,6 +43,6 @@ What not to borrow: its footage, artwork, or soundtrack. The MP3 supplied with i
 
 ## Open questions
 
-- Is the script right?
+- Does the look of the opening work?
+- Are scenes 4 to 6 right?
 - Was a different music track meant to be attached?
-- Build the first 10 seconds first, to judge the look?
