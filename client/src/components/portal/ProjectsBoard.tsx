@@ -1,3 +1,4 @@
+import { StateArt } from "@/components/brand/StateArt";
 import { PeelFilm } from "./PeelFilm";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, ChevronRight, Crown, FileText, Link2, Paperclip, Plus, Search, Sparkles, UploadCloud, UserPlus, Users, X } from "lucide-react";
@@ -109,7 +110,7 @@ export function ProjectsPage() {
         )}
       </div>
       <Pager page={at} pages={pages} onChange={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="mt-6" />
-      {!shown.length && <p className="type-footnote mt-6 text-center text-muted-foreground">{filter === "archived" ? "No archived projects." : list.length ? "No projects match. Try another filter." : canCreate ? "No projects yet. Start one above." : "No projects assigned to you yet."}</p>}
+      {!shown.length && <p className="type-footnote mt-6 text-center text-muted-foreground"><StateArt scene={list.length && filter !== "archived" ? "search" : "projects"} />{filter === "archived" ? "No archived projects." : list.length ? "No projects match. Try another filter." : canCreate ? "No projects yet. Start one above." : "No projects assigned to you yet."}</p>}
 
       <AnimatePresence>
         {current && <ProjectPage key="d" p={current} onClose={() => setOpenId(null)} onToast={setToast} />}

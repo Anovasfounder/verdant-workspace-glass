@@ -1,3 +1,4 @@
+import { StateArt } from "@/components/brand/StateArt";
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { useReducedMotion } from "@/lib/motion-pref";
 import { useEffect, useMemo, useState } from "react";
@@ -290,7 +291,7 @@ export function FreelancerDocumentsPage() {
           </ul>
           {!list.length && (
             <div className="flex flex-col items-center gap-3 py-12 text-center">
-              <Lee mood="snoozing" size={56} flat />
+              <StateArt scene={docs.length ? "search" : "documents"} />
               <p className="text-[13px] text-muted-foreground">{docs.length ? "Nothing matches." : "No documents yet. Start with a proposal — Lee will price it from a one-line brief."}</p>
               {!docs.length && <InkBtn onClick={() => setCreating("proposal")}><FileSignature className="h-4 w-4" />New proposal</InkBtn>}
             </div>

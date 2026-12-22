@@ -1,11 +1,14 @@
 "use client";
 
+import { StateArt } from "@/components/brand/StateArt";
+
 export default function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   console.error(error);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
+        <StateArt scene="failure" large />
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           This page didn't load
         </h1>

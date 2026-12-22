@@ -1,3 +1,4 @@
+import { StateArt } from "@/components/brand/StateArt";
 import { Component, type ReactNode } from "react";
 import { RefreshCw } from "lucide-react";
 
@@ -124,6 +125,7 @@ export class SectionBoundary extends Component<{ children: ReactNode; onRetry?: 
     if (!this.state.failed) return this.props.children;
     return (
       <div className="widget mx-auto mt-10 max-w-md"><div className="widget-inner p-6 text-center">
+        <StateArt scene="failure" />
         <p className="text-[16px] font-semibold">This section didn't load</p>
         <p className="mt-1 text-[13px] text-muted-foreground">Check your connection and try again. Nothing you did was lost.</p>
         <button onClick={() => { this.props.onRetry?.(); this.setState({ failed: false }); }}

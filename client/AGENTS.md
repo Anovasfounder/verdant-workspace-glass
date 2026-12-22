@@ -19,3 +19,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 ## Quicklee side artwork
 
 For auth layouts, update banners and other containers with decorative side images, follow [quicklee-side-art](../.claude/skills/quicklee-side-art/SKILL.md) and use the shared SideArt component.
+
+## Quicklee state illustrations
+
+For empty pages, no results, missing routes or load failures, follow [quicklee-state-art](../.agents/skills/quicklee-state-art/SKILL.md) and the [scene guide](STATE_ART.md).

@@ -1,3 +1,4 @@
+import { StateArt } from "@/components/brand/StateArt";
 import { playSound } from "@/lib/chime";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "framer-motion";
@@ -266,5 +267,5 @@ export function Projects({ items, no = "03" }: { items: Project[]; no?: string }
 }
 
 export function Empty({ text }: { text: string }) {
-  return <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground"><GlossIcon name="folder" className="!h-12 !w-12" /><p className="text-sm">{text}</p></div>;
+  return <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground"><StateArt scene="projects" /><p className="text-sm">{text}</p></div>;
 }

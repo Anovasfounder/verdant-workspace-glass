@@ -1,0 +1,121 @@
+.art {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto 12px;
+  opacity: 0.86;
+  pointer-events: none;
+}
+:global(.dark) .art {
+  opacity: 0.72;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not([data-motion="reduce"])) .art {
+    .lift {
+      animation: lift 4.6s ease-in-out;
+    }
+    .letter {
+      animation: letter 4.4s ease-in-out;
+    }
+    .spark {
+      animation: glint 2.2s ease-in-out 2;
+    }
+    .scope {
+      transform-origin: 120px 83px;
+      animation: scan 4.6s ease-in-out;
+    }
+    .bells {
+      transform-origin: 120px 82px;
+      animation: ring 1.6s ease-in-out;
+    }
+    .hand {
+      transform-origin: 120px 82px;
+      animation: tick 4s steps(4) forwards;
+    }
+    .left {
+      transform-origin: 18px 127px;
+      animation: left 3.8s ease-in-out;
+    }
+    .right {
+      transform-origin: 222px 127px;
+      animation: right 3.8s ease-in-out;
+    }
+  }
+}
+@keyframes lift {
+  0%,
+  12% {
+    transform: translate(-4px, 50px);
+  }
+  36% {
+    transform: translateY(-5px);
+  }
+  48%,
+  62% {
+    transform: translateY(0);
+  }
+  80% {
+    transform: translateY(24px);
+  }
+}
+@keyframes letter {
+  0%,
+  12% {
+    transform: translateY(38px);
+  }
+  42% {
+    transform: translateY(-6px);
+  }
+  75% {
+    transform: translateY(5px);
+  }
+}
+@keyframes glint {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  43% {
+    opacity: 0.15;
+  }
+}
+@keyframes scan {
+  32% {
+    transform: rotate(16deg);
+  }
+  72% {
+    transform: rotate(-8deg);
+  }
+}
+@keyframes ring {
+  25%,
+  55% {
+    transform: rotate(-4deg);
+  }
+  40%,
+  70% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes tick {
+  to {
+    transform: rotate(24deg);
+  }
+}
+@keyframes left {
+  35% {
+    transform: rotate(8deg);
+  }
+  55% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes right {
+  35% {
+    transform: rotate(-8deg);
+  }
+  55% {
+    transform: rotate(5deg);
+  }
+}

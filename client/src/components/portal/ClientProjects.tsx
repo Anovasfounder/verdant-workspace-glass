@@ -1,3 +1,4 @@
+import { StateArt } from "@/components/brand/StateArt";
 import { useRevisionRequest } from "@/lib/portal-revision";
 import { AnimatePresence, motion } from "framer-motion";
 import { tabSwap } from "./reveal";
@@ -343,7 +344,7 @@ function toDeliverable(f: PortalFile): Deliverable {
 
 export function ProjectsPage() {
   const { project } = useWorkspaceData().clientProjects;
-  if (!project) return <SectionHead eyebrow="Projects" title="No project yet" sub="Your studio hasn't shared a project with you yet. It will show up here once they do." />;
+  if (!project) return <><SectionHead eyebrow="Projects" title="No project yet" sub="Your studio hasn't shared a project with you yet. It will show up here once they do." /><StateArt scene="projects" large /></>;
   return <ProjectView />;
 }
 

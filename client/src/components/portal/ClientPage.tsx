@@ -1,5 +1,7 @@
 "use client";
 
+import { StateArt } from "@/components/brand/StateArt";
+
 // A client's own page. Opening a client from Clients fills the screen (no side drawer): a menu on
 // the left (Overview, Projects, Payments, Documents, Chat, Activity, Portal) with a "Request a
 // payment" card under it, the section in the middle, and the money at a glance on the right.
@@ -196,9 +198,10 @@ function useClientDocs(c: ClientProfile) {
   }, [p.docs, c.id, c.company]);
 }
 
-function Empty({ title, sub, action }: { title: string; sub: string; action?: ReactNode }) {
+function Empty({ title, sub, action, scene = "documents" }: { scene?: "documents" | "projects"; title: string; sub: string; action?: ReactNode }) {
   return (
     <div className="flex min-h-[180px] flex-col items-center justify-center rounded-[20px] border border-dashed border-border px-6 py-10 text-center">
+      <StateArt scene={scene} />
       <p className="type-callout">{title}</p>
       <p className="type-subhead mt-1 max-w-[46ch] text-muted-foreground">{sub}</p>
       {action && <div className="mt-4">{action}</div>}
@@ -259,7 +262,7 @@ function Projects({ c }: { c: ClientProfile }) {
       <p className="type-footnote text-muted-foreground">{c.project.stage} · due {c.project.due}</p>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"><div className="bg-progress h-full rounded-full" style={{ width: `${c.project.progress}%` }} /></div>
     </div>
-  ) : <Empty title="No projects yet" sub={`Start a project for ${c.company} to track its stages, files and payments.`}
+  ) : <Empty scene="projects" title="No projects yet" sub={`Start a project for ${c.company} to track its stages, files and payments.`}
       action={<button type="button" onClick={() => navigateSheet("projects", { replace: false })} className="type-callout gloss-btn flex h-10 items-center gap-1.5 rounded-full px-4 font-medium"><Plus className="h-4 w-4" />New project</button>} />;
   return (
     <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">

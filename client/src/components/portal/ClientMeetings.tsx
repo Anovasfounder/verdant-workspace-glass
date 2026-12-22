@@ -1,7 +1,7 @@
+import { StateArt } from "@/components/brand/StateArt";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, Clock, Copy, MapPin, Phone, Timer, Video } from "lucide-react";
-import { GlossIcon } from "@/components/brand/GlossIcon";
 import { useWorkspaceData } from "@/data/workspace";
 import {
   clockParts, countdown, dayLabel, effectiveStatus, endOf, groupBy, isLive, modeLabel, monthLabel, splitMeetings, statusLabel, timeLabel, timeLeft,
@@ -117,7 +117,7 @@ export function MeetingsPage() {
 function EmptyState({ title, sub }: { title: string; sub: string }) {
   return (
     <Widget innerClassName="flex flex-col items-center px-6 py-12 text-center">
-      <GlossIcon name="calendar" className="!h-14 !w-14" />
+      <StateArt scene="meetings" />
       <p className="type-headline mt-3">{title}</p>
       <p className="type-footnote mt-1 max-w-[42ch] text-muted-foreground">{sub}</p>
     </Widget>

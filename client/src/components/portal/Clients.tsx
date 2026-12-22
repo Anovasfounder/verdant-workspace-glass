@@ -1,3 +1,4 @@
+import { StateArt } from "@/components/brand/StateArt";
 import { PeelFilm } from "./PeelFilm";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -124,7 +125,7 @@ export function ClientsPage({ top }: { top: ReactNode }) {
         </motion.button>
       </div>
       <Pager page={at} pages={pages} onChange={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="mt-6" />
-      {!shown.length && <p className="mt-6 text-center text-[13px] text-muted-foreground">No clients match. Try another filter.</p>}
+      {list.length > 0 && !shown.length && <p className="mt-6 text-center text-[13px] text-muted-foreground"><StateArt scene="search" />No clients match. Try another filter.</p>}
       <AnimatePresence>
         {current && open && <ClientPage key="p" c={current} tab={open.tab} setTab={(tab) => setOpen({ id: current.id, tab })} onClose={() => setOpen(null)} onSend={send} />}
         {adding && <ClientForm key="a" onClose={() => setAdding(false)} onAdd={async (c) => { if (await addClient(c)) { setAdding(false); setToast(`${c.company} added`); setOpen({ id: c.id, tab: "overview" }); } }} />}

@@ -1,3 +1,4 @@
+import { StateArt } from "@/components/brand/StateArt";
 import { useEffect, useMemo, useState } from "react";
 import { Check, Download, FileSignature, FileText, Image as ImageIcon, Receipt } from "lucide-react";
 import { Pager, SectionHead, Segmented } from "./Widgets";
@@ -67,7 +68,7 @@ export function DocumentsPage({ top, freelancer }: { top: React.ReactNode; freel
 
       <ul key={`${filter}-${at}`} className="mt-4 flex flex-col divide-y divide-border overflow-hidden rounded-[24px] border border-border">
         {items.map((r) => <DocRow key={r.id} r={r} freelancer={freelancer} />)}
-        {list.length === 0 && <li className="py-12 text-center text-[13px] text-muted-foreground">{rows.length === 0 ? `When ${freelancer || "your studio"} sends a proposal, contract or invoice, it shows up here.` : filter === "waiting" ? "You're all caught up." : "Nothing here."}</li>}
+        {list.length === 0 && <li className="py-12 text-center text-[13px] text-muted-foreground"><StateArt scene={rows.length && (q.trim() || filter !== "waiting") ? "search" : "documents"} />{rows.length === 0 ? `When ${freelancer || "your studio"} sends a proposal, contract or invoice, it shows up here.` : q.trim() ? "No documents match your search." : filter === "waiting" ? "You're all caught up." : "Nothing here."}</li>}
       </ul>
       <Pager page={at} pages={pages} onChange={setPage} className="mt-5" />
     </>

@@ -411,3 +411,7 @@ The signed-in workspace user's avatar is a small 3D clay character in the top ba
 - **Every character has its own face:** face shape, eye shape, brows, nose and lips are options (My profile → Face), and no two library characters share a combination. Faces stay grown-up at rest: no pink blush, small pupils, no open grin.
 - **Characters are original.** Take finish and colour from references, never a recognisable character.
 
+
+## 21. Empty states and load failures
+
+Use [StateArt and the scene guide](STATE_ART.md) for illustrated empty pages, unmatched searches, missing routes and failed sections. Keep recovery actions visible and inline feedback compact.

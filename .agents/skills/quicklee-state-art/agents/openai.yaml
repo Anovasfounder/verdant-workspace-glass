@@ -1,0 +1,4 @@
+interface:
+  display_name: "Quicklee State Art"
+  short_description: "Draw and animate Quicklee empty and error states"
+  default_prompt: "Use $quicklee-state-art to illustrate an empty state in Quicklee."

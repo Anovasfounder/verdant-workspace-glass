@@ -1,3 +1,4 @@
+import { StateArt } from "@/components/brand/StateArt";
 import { playSound } from "@/lib/chime";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -194,7 +195,7 @@ function Upcoming({ list, now, onNew }: { list: Meeting[]; now: Date; onNew: () 
   const copy = (link: string) => { void navigator.clipboard?.writeText(link); setNote("Link copied"); };
   if (!list.length) return (
     <div className="flex flex-col items-center px-6 pb-6 pt-8 text-center">
-      <GlossIcon name="calendar" className="!h-14 !w-14" />
+      <StateArt scene="meetings" />
       <p className="mt-3 text-[14px] font-medium">No meetings coming up</p>
       <p className="text-[12.5px] text-muted-foreground">Book a call with a client and it shows here.</p>
       <button onClick={onNew} className="gloss-btn mt-4 h-9 rounded-full px-4 text-[13px] font-medium">Schedule a meeting</button>
@@ -267,7 +268,7 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
   useEffect(() => setPage(1), [who]);
   const { items, page: at, pages } = paginate(shown, page, PAGE);
   const save = (id: string) => { meetingsStore.set((l) => l.map((m) => (m.id === id ? { ...m, outcome: note.trim() || undefined, status: effectiveStatus(m, now) } : m))); setEditing(null); };
-  if (!list.length) return <p className="px-6 py-10 text-center text-[13px] text-muted-foreground">Meetings you've held show up here.</p>;
+  if (!list.length) return <p className="px-6 py-10 text-center text-[13px] text-muted-foreground"><StateArt scene="meetings" />Meetings you've held show up here.</p>;
   return (
     <div className="px-4 pb-4">
       {people.length > 1 && (
