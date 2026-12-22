@@ -175,7 +175,7 @@ export function SectionHead({ eyebrow, title, sub, right }: { eyebrow: string; t
         <h1 className="mt-[clamp(4px,0.4vw,10px)] text-[clamp(28px,1.5vw+8px,50px)] font-semibold leading-[1.05] tracking-[-0.03em]">{title}</h1>
         {sub && <div className="t-md mt-[clamp(6px,0.5vw,12px)] text-muted-foreground">{sub}</div>}
       </div>
-      {right && <div className="flex shrink-0 flex-wrap items-center gap-2">{right}</div>}
+      {right && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{right}</div>}
     </header>
   );
 }

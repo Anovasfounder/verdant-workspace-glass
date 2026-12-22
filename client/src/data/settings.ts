@@ -57,9 +57,9 @@ export const demoPayments: PlanPayment[] = ["2026-12-06", "2026-11-06", "2026-10
 
 /* ---------- Support ---------- */
 
-export const supportTopics = ["Billing", "Connections", "Something broke", "Feature idea", "Other"] as const;
-export type SupportTopic = (typeof supportTopics)[number];
-export interface Ticket { id: string; topic: SupportTopic; text: string; at: string; status: "open" | "answered" | "closed" }
+import type { SupportTopic, SupportAttachment } from "./support";
+export { supportTopics, type SupportTopic } from "./support";
+export interface Ticket { id: string; issue?: string; attachment?: SupportAttachment; topic: SupportTopic; text: string; at: string; status: "open" | "answered" | "closed" }
 export const seedTickets: Ticket[] = [
   { id: "T-1042", topic: "Connections", text: "Zoom link missing from a calendar invite.", at: "2026-11-28", status: "answered" },
   { id: "T-1017", topic: "Billing", text: "Need GSTIN on my October invoice.", at: "2026-10-09", status: "closed" },

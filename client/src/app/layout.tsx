@@ -5,6 +5,7 @@ import { Lee } from "@/components/brand/Brand";
 import { MenuLens } from "@/components/MenuLens";
 import { MotionRoot } from "@/components/MotionRoot";
 import { ThemeToggle } from "@/components/portal/ThemeToggle";
+import { ConfirmHost } from "@/components/portal/ConfirmDialog";
 import { TrustedTypesBoot } from "@/components/TrustedTypesBoot";
 import { siteLocked } from "@/lib/site";
 import { THEME_BOOT } from "@/lib/theme-boot";
@@ -43,6 +44,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
           <ThemeToggle />
           <MenuLens />
           <MotionRoot>{children}</MotionRoot>
+          <ConfirmHost />
         </>}
       </body>
     </html>
