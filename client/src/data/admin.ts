@@ -1,7 +1,7 @@
 /*
  * Founder console (/admin): the shapes app.founder_overview() and app.founder_tickets()
  * return (drizzle/0022_founder.sql), and the pure maths on them, tested in
- * src/test/admin.test.ts. Quicklee doesn't charge yet, so there is no revenue here.
+ * src/test/admin.test.ts. Plan revenue comes from app.founder_billing (0026).
  */
 import type { SupportTopic } from "./settings";
 
@@ -104,4 +104,108 @@ export function replyDue(t: Pick<Ticket, "topic" | "created" | "messages">, now 
   for (let i = said.length - 1; i >= 0 && !said[i]!.founder; i--) from = said[i]!.at;
   const total = (replyHours[t.topic] ?? 24) * 60;
   return { left: Math.round(total - (now - Date.parse(from)) / 60_000), total };
+}
+
+/* ---------- Quicklee's own plans (app.founder_billing, drizzle/0026_founder_console.sql) ---------- */
+
+/** Amounts in paise, as Razorpay and app.billing keep them. */
+export interface Purchase {
+  id: string; workspace: string | null; studio: string; email: string;
+  plan: string; cycle: "monthly" | "yearly"; amount: number; status: string;
+  ends: string | null; cancelled: string | null; created: string;
+  /** The plan in force for that workspace now. */
+  current: boolean;
+  /** Received for this purchase so far. */
+  paid: number;
+}
+export interface PlanCharge { id: string; amount: number; at: string; receipt: string | null; purchase: string; plan: string; cycle: "monthly" | "yearly"; studio: string }
+export interface Billing { test: boolean; configured: boolean; purchases: Purchase[]; payments: PlanCharge[] }
+
+export const rupees = (paise: number) => paise / 100;
+/** One period's price as a month of revenue: a year paid up front counts as a twelfth a month. */
+export const monthlyValue = (p: Pick<Purchase, "amount" | "cycle">) => rupees(p.amount) / (p.cycle === "yearly" ? 12 : 1);
+
+const DAY = 86_400_000;
+
+/** Monthly and yearly run-rate, paying workspaces, and plans by revenue, from the plans in force. */
+export function runRate(purchases: Purchase[]) {
+  const live = purchases.filter((p) => p.current);
+  const mrr = sum(live.map(monthlyValue));
+  const byPlan = new Map<string, { plan: string; count: number; mrr: number }>();
+  for (const p of live) {
+    const r = byPlan.get(p.plan) ?? { plan: p.plan, count: 0, mrr: 0 };
+    r.count += 1; r.mrr += monthlyValue(p);
+    byPlan.set(p.plan, r);
+  }
+  return { mrr, arr: mrr * 12, paying: live.length, plans: [...byPlan.values()].sort((a, b) => b.mrr - a.mrr) };
+}
+
+/** Plans in force that end within `days` (to renew), and workspaces whose paid time ran out in the last `days` with nothing after it. */
+export function renewals(purchases: Purchase[], days = 30, now = Date.now()) {
+  const due = purchases.filter((p) => p.current && p.ends && Date.parse(p.ends) - now < days * DAY)
+    .sort((a, b) => Date.parse(a.ends!) - Date.parse(b.ends!));
+  const payingNow = new Set(purchases.filter((p) => p.current).map((p) => p.workspace));
+  const lapsed = new Map<string, Purchase>();
+  for (const p of purchases) {
+    if (!p.workspace || payingNow.has(p.workspace) || !p.ends || !p.paid) continue;
+    const end = Date.parse(p.ends);
+    if (end > now || now - end > days * DAY) continue;
+    const seen = lapsed.get(p.workspace);
+    if (!seen || Date.parse(seen.ends!) < end) lapsed.set(p.workspace, p);
+  }
+  return { due, lapsed: [...lapsed.values()] };
+}
+
+/** Money received per calendar month (India time), oldest first, ending with this month. */
+export function monthlyTakings(payments: Pick<PlanCharge, "amount" | "at">[], months = 12, now = Date.now()) {
+  const key = (t: number) => new Date(t + 330 * 60_000).toISOString().slice(0, 7);
+  const out: { month: string; value: number; count: number }[] = [];
+  const d = new Date(now + 330 * 60_000);
+  for (let i = months - 1; i >= 0; i--) {
+    const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1));
+    out.push({ month: m.toISOString().slice(0, 7), value: 0, count: 0 });
+  }
+  const at = new Map(out.map((o) => [o.month, o]));
+  for (const p of payments) {
+    const o = at.get(key(Date.parse(p.at)));
+    if (o) { o.value += rupees(p.amount); o.count += 1; }
+  }
+  return out;
+}
+
+/** Purchases that need a look: checkouts left unpaid for over an hour today, and subscriptions Razorpay is failing to charge. */
+export function stuck(purchases: Purchase[], now = Date.now()) {
+  return purchases.filter((p) =>
+    ["pending", "halted"].includes(p.status)
+    || (!p.paid && ["created", "attempted"].includes(p.status) && now - Date.parse(p.created) > 3_600_000 && now - Date.parse(p.created) < 7 * DAY));
+}
+
+/* ---------- System (app.founder_system + the server's own settings) ---------- */
+
+export interface SystemDb {
+  dbBytes: number;
+  rows: Record<"workspaces" | "members" | "clients" | "projects" | "messages" | "records" | "files" | "waitlist", number>;
+  storage: { files: number; attachments: number; trash: number };
+  lee: { today: number; since: string | null; people: number; limited: number };
+  connections: { google: number; zoom: number };
+  portal: { links: number; approved: number; pending: number };
+  pages: number; founders: number;
+}
+export interface Service { id: string; label: string; ok: boolean; note: string }
+export interface SystemInfo {
+  db: SystemDb | null;
+  /** Round trip to Neon for the query above, ms. */
+  latency: number | null;
+  services: Service[];
+  leeCap: number; leeModels: string[];
+  deploy: { env: string; commit: string | null; message: string | null; branch: string | null; region: string | null };
+}
+
+/** 1536 → "1.5 KB", 0 → "0 B". */
+export function bytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  const units = ["KB", "MB", "GB", "TB"];
+  let v = n / 1024, i = 0;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+  return `${v.toFixed(v < 10 ? 1 : 0).replace(/\.0$/, "")} ${units[i]}`;
 }

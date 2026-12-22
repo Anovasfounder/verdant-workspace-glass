@@ -1,10 +1,10 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { Overview, Ticket } from "@/data/admin";
+import type { Billing, Overview, SystemInfo, Ticket } from "@/data/admin";
 import { Card } from "./Kit";
 
-export const FounderData = createContext<{ overview: Overview; tickets: Ticket[] } | null>(null);
+export const FounderData = createContext<{ overview: Overview; tickets: Ticket[]; billing: Billing | null; system: SystemInfo } | null>(null);
 export function useFounder() {
   const data = useContext(FounderData);
   if (!data) throw new Error("FounderData is missing");
@@ -19,5 +19,14 @@ export function Empty({ title, children }: { title: string; children: React.Reac
         <div><p className="type-headline">{title}</p><p className="type-subhead mx-auto mt-1 max-w-[52ch] text-muted-foreground">{children}</p></div>
       </div>
     </Card>
+  );
+}
+
+/** Test or live Razorpay keys, so test money is never read as real. */
+export function KeysNote({ test }: { test: boolean }) {
+  return (
+    <span className="status-chip admin-viz type-footnote">
+      <i style={{ background: test ? "var(--warn)" : "var(--good)" }} />{test ? "Test keys: no real money" : "Live keys"}
+    </span>
   );
 }

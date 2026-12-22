@@ -4,6 +4,8 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { asUser } from "@/db/client";
 import { requireDbActor } from "@/server/auth";
+import { syncPurchase } from "@/server/billing";
+import { isFounder } from "@/server/founder";
 
 const input = z.strictObject({
   workspace: z.uuid(),
@@ -29,6 +31,21 @@ export async function updateTicket(
     ]);
     return true;
   } catch {
+    return false;
+  }
+}
+
+const purchaseId = z.string().regex(/^(sub|order)_[A-Za-z0-9]{1,40}$/);
+
+/** Reads one plan purchase back from Razorpay and stores what it says (the same path as the webhook). Founders only. */
+export async function syncPurchaseAction(id: string): Promise<boolean> {
+  try {
+    const { userId } = await requireDbActor({ evenIfEnded: true });
+    if (!(await isFounder(userId))) return false;
+    await syncPurchase(purchaseId.parse(id));
+    return true;
+  } catch (e) {
+    console.error("[founder] sync", (e as Error)?.message?.slice(0, 200));
     return false;
   }
 }

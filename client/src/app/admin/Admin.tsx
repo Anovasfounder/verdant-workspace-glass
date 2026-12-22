@@ -7,14 +7,14 @@ import { PulseBody } from "@/components/admin/Pulse";
 import { adminSheets } from "@/components/admin/sheets";
 import { AppFrame } from "@/components/portal/AppFrame";
 import { SheetProvider, SheetScene } from "@/components/portal/Sheet";
-import type { Overview, Ticket } from "@/data/admin";
+import type { Billing, Overview, SystemInfo, Ticket } from "@/data/admin";
 import { navigateSheet } from "@/lib/navigate-sheet";
 import "@/components/admin/admin.css";
 
-export default function Admin({ overview, tickets }: { overview: Overview; tickets: Ticket[] }) {
+export default function Admin({ overview, tickets, billing, system }: { overview: Overview; tickets: Ticket[]; billing: Billing | null; system: SystemInfo }) {
   const sheet = useSearchParams().get("sheet");
   return (
-    <FounderData.Provider value={{ overview, tickets }}>
+    <FounderData.Provider value={{ overview, tickets, billing, system }}>
     <SheetProvider current={sheet ?? null} onNavigate={navigateSheet} sheets={adminSheets} toolbar={<AdminTopPill />}>
       <div className="admin-viz min-h-screen overflow-x-clip">
         <AppFrame />
