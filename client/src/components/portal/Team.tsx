@@ -178,7 +178,7 @@ function MemberEditor({ m, initialTab, onClose, onToast }: { m: Member; initialT
   return (
     <Modal label={`Edit ${m.name}`} onClose={onClose} icon={<ShieldCheck className="h-5 w-5" />} title={m.name} sub={`${m.email} · ${m.status === "invited" ? "Not joined yet" : `Joined ${m.joined}`}`}
       footer={<>
-        {confirm ? <><span className="type-footnote mr-auto text-destructive">Remove {m.name.split(" ")[0]} from the workspace?</span><GhostBtn onClick={() => setConfirm(false)}>Keep</GhostBtn><DeleteButton size="md" onClick={remove}>Remove</DeleteButton></>
+        {confirm ? <><span className="type-footnote mr-auto text-destructive">Remove {m.name.split(" ")[0]}? {m.status === "active" ? "They lose access at once" : "Their invite stops working"}; projects and clients stay.</span><GhostBtn onClick={() => setConfirm(false)}>Keep</GhostBtn><DeleteButton size="md" onClick={remove}>Remove</DeleteButton></>
           : <><DeleteButton className="mr-auto" onClick={() => setConfirm(true)}>Remove</DeleteButton>
             {m.status === "active" && <GhostBtn onClick={() => { viewAs(m.id); onClose(); }}><ArrowLeftRight className="h-4 w-4" />View as</GhostBtn>}
             <InkBtn disabled={!ok} onClick={save}><Check className="h-4 w-4" />Save</InkBtn></>}

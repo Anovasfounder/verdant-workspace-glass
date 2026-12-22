@@ -338,12 +338,18 @@ function PendingRequests() {
 
 function SentHistory() {
   const p = usePipeline();
+  const { open } = useSheet();
   const sent = p.docs.filter((d) => d.kind === "invoice" && d.stage !== "draft" && d.stage !== "void").slice(0, 6);
   return (
     <Card i={4}>
       <Head title="Sent requests" sub="Invoices you sent to clients" />
       <ul className="-mx-2">{sent.map((d, i) => <Row key={d.id} i={i} name={d.client} amount={`₹${inr(totalOf(d))}`} onOpen={() => docOpener.open(d.id)} sub={<span>{d.number} · {shortDate(d.created)}</span>} right={statusChip(d.stage === "paid" ? "received" : d.stage === "viewed" ? "seen" : "sent")} />)}</ul>
-      {!sent.length && <p className="py-6 text-center text-[13px] text-muted-foreground">No invoices sent yet.</p>}
+      {!sent.length && (
+        <div className="flex flex-col items-center gap-3 py-6 text-center">
+          <p className="text-[13px] text-muted-foreground">No invoices sent yet. Clients pay by UPI straight from the invoice link.</p>
+          <button type="button" onClick={() => { intent.set("new-invoice"); open("documents"); }} className="gloss-btn inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium"><Plus className="h-3.5 w-3.5" />New invoice</button>
+        </div>
+      )}
     </Card>
   );
 }
@@ -386,7 +392,7 @@ function SourceStack() {
   return (
     <Card i={3}>
       <Head title="Where money comes from" sub="Share of payments received" />
-      {!items.length && <p className="text-[13px] text-muted-foreground">No payments received yet.</p>}
+      {!items.length && <p className="text-[13px] text-muted-foreground">No payments received yet. Each one shows here by how the client paid.</p>}
       <div className="flex flex-col items-start gap-0">
         {items.map((it, i) => { const t = kindTag[it.k]; return (
           <motion.div key={it.k} initial={{ opacity: 0, x: -20, rotate: 0 }} animate={{ opacity: 1, x: 0, rotate: i % 2 ? 2.5 : -2.5 }} whileHover={{ rotate: 0, scale: 1.04 }} transition={{ delay: 0.3 + i * 0.08, type: "spring", stiffness: 260, damping: 18 }}

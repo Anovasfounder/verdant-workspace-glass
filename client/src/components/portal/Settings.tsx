@@ -18,6 +18,7 @@ import { GhostBtn, InkBtn, Modal, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
 import { setReduceMotion, useReduceMotionSetting, useReducedMotion } from "@/lib/motion-pref";
 import { SectionHead, Segmented, Switch, Toast, Widget, springy } from "./Widgets";
+import { ask } from "./ConfirmDialog";
 
 /**
  * Settings sheet (opened from the profile menu). Five tabs:
@@ -229,7 +230,7 @@ function Connections({ onToast }: { onToast: (m: string) => void }) {
       <AnimatePresence>
         {manage && (
           <Modal label={`Manage ${manage.name}`} title={manage.name} sub="Connection" icon={<Plug />} onClose={() => setManage(null)}
-            footer={<><GhostBtn disabled={!!busy} onClick={() => void disconnect(manage)}>{busy === manage.id ? "Disconnecting…" : "Disconnect"}</GhostBtn><span className="flex-1" /><InkBtn onClick={() => setManage(null)}>Done</InkBtn></>}>
+            footer={<><GhostBtn disabled={!!busy} onClick={() => void ask({ title: `Disconnect ${manage.name}?`, body: `New meetings won't get ${manage.id === "zoom" ? "a Zoom room" : "a Meet link or a calendar invite"} until you connect again. Meetings already booked keep theirs.`, confirm: "Disconnect", cancel: "Stay connected", danger: true }).then((ok) => { if (ok) void disconnect(manage); })}>{busy === manage.id ? "Disconnecting…" : "Disconnect"}</GhostBtn><span className="flex-1" /><InkBtn onClick={() => setManage(null)}>Done</InkBtn></>}>
             <ManageBody i={manage} />
           </Modal>
         )}

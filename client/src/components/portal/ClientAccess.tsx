@@ -1,5 +1,7 @@
 "use client";
 
+import { ask } from "@/components/portal/ConfirmDialog";
+
 import { Check, Copy, Link2, Loader2, MonitorSmartphone, RefreshCw, Share2, ShieldCheck, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -72,6 +74,7 @@ export function PortalLinkPanel({ c }: { c: ClientProfile }) {
   const allowed = access?.devices.filter((d) => d.status === "approved") ?? [];
   const portalOn = !!c.portal?.enabled;
 
+  const who = c.name.split(" ")[0] || c.company;
   return (
     <Panel title="Portal link" right={<span className="type-footnote text-muted-foreground">No password for the client</span>}>
       {access?.token && portalOn ? (
@@ -86,7 +89,7 @@ export function PortalLinkPanel({ c }: { c: ClientProfile }) {
             {confirmReset
               ? <><span className="type-footnote self-center text-muted-foreground">The old link stops working and its devices are signed out.</span><GhostBtn onClick={() => setConfirmReset(false)}>Keep</GhostBtn><InkBtn disabled={busy} onClick={create}>Reset link</InkBtn></>
               : <><GhostBtn onClick={() => setConfirmReset(true)}><RefreshCw className="h-4 w-4" />Reset link</GhostBtn>
-                  <GhostBtn disabled={busy} onClick={() => run(() => revokeClientLinkAction(c.id), setAccess)}><X className="h-4 w-4" />Turn off</GhostBtn></>}
+                  <GhostBtn disabled={busy} onClick={() => void ask({ title: `Turn off ${c.company}'s portal link?`, body: `${who} can't open their portal until you make a new link, and the devices you allowed lose access. Their files, invoices and messages stay.`, confirm: "Turn off", cancel: "Keep it on", danger: true }).then((ok) => { if (ok) void run(() => revokeClientLinkAction(c.id), setAccess); })}><X className="h-4 w-4" />Turn off</GhostBtn></>}
           </div>
           <p className="type-footnote text-muted-foreground">Anyone who opens it has to be allowed by you first. Check the 4-digit code with your client.</p>
         </div>
@@ -106,7 +109,7 @@ export function PortalLinkPanel({ c }: { c: ClientProfile }) {
       {allowed.length > 0 && (
         <div className="mt-5 space-y-2">
           <p className="type-caption font-medium text-muted-foreground">Allowed devices</p>
-          {allowed.map((d) => <DeviceRow key={d.id} d={d} onRevoke={() => run(() => revokeDeviceAction(d.id), (a) => { setAccess(a); toast.success(`${d.label} signed out`); })} busy={busy} />)}
+          {allowed.map((d) => <DeviceRow key={d.id} d={d} onRevoke={() => void ask({ title: `Sign out ${d.label}?`, body: `${who} will need to open the link again and wait for you to allow this device.`, confirm: "Sign out", cancel: "Keep signed in", danger: true }).then((ok) => { if (ok) void run(() => revokeDeviceAction(d.id), (a) => { setAccess(a); toast.success(`${d.label} signed out`); }); })} busy={busy} />)}
         </div>
       )}
     </Panel>
