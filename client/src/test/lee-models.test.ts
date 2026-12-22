@@ -315,7 +315,6 @@ describe("Groq and Cerebras free tiers", () => {
     const { modelsFor } = await import("@/server/lee");
     expect(modelsFor("quick")).toEqual([
       "gemini-3.6-flash",
-      "groq/llama-3.3-70b-versatile",
       "groq/openai/gpt-oss-120b",
       "cerebras/gpt-oss-120b",
       "deepseek-v4-flash",

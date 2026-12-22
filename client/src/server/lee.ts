@@ -22,12 +22,12 @@ const hasDeepSeek = () => !!process.env["DEEPSEEK_API_KEY"];
 
 /**
  * OpenAI-compatible providers, in the order Lee tries them after Gemini. Their model ids are
- * written "<prefix><model>" in the lists (e.g. groq/llama-3.3-70b-versatile); each one's own
+ * written "<prefix><model>" in the lists (e.g. groq/openai/gpt-oss-120b); each one's own
  * models come from <NAME>_MODEL (comma-separated, ids exactly as the provider lists them).
  * <NAME>_BASE_URL overrides the address (tests use a local stand-in).
  */
 const RELAYS = [
-  { name: "groq", env: "GROQ", url: "https://api.groq.com/openai/v1", models: "llama-3.3-70b-versatile,openai/gpt-oss-120b" },
+  { name: "groq", env: "GROQ", url: "https://api.groq.com/openai/v1", models: "openai/gpt-oss-120b" },
   { name: "cerebras", env: "CEREBRAS", url: "https://api.cerebras.ai/v1", models: "gpt-oss-120b" },
   { name: "agentrouter", env: "AGENTROUTER", url: "https://agentrouter.org/v1", models: "deepseek-v3.1" },
 ] as const;
