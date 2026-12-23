@@ -1,0 +1,38 @@
+# Builds or updates Quicklee's Neon database (every file in client/drizzle, in order).
+# Run it by hand: GitHub → Actions → "Database migrate" → Run workflow.
+# Needs the repository secret DATABASE_URL_MIGRATE: Neon's OWNER connection string, direct
+# (not "-pooler") host. It lives only here, never in Vercel (Vercel gets app_user's string).
+name: Database migrate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-migrate
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Check the secret is set
+        env:
+          DATABASE_URL_MIGRATE: ${{ secrets.DATABASE_URL_MIGRATE }}
+        run: |
+          if [ -z "$DATABASE_URL_MIGRATE" ]; then
+            echo "::error::Add the repository secret DATABASE_URL_MIGRATE (Neon owner connection string, direct host) first."
+            exit 1
+          fi
+      - name: Apply migrations
+        env:
+          DATABASE_URL_MIGRATE: ${{ secrets.DATABASE_URL_MIGRATE }}
+        run: bunx drizzle-kit migrate
