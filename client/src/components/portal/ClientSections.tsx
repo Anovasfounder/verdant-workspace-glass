@@ -77,13 +77,13 @@ export function CurrentProject({ p, steps }: { p: ClientProjectSummary; steps: M
   const rev = useRevisionRequest();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const dates = [p.start && `Started ${p.start}`, p.due && `Due ${p.due}`].filter(Boolean).join(" · ");
+  const dates = [p.start && `Started ${p.start}`, p.due && p.progress < 100 && `Due ${p.due}`].filter(Boolean).join(" · ");
   return (
     <motion.section {...rise(4)} className="nest-card glass relative h-full bg-glass-strong">
       <div className="p-pad">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="t-xs font-medium uppercase tracking-[0.1em] text-muted-foreground">Current project</p>
+          <p className="t-xs font-medium uppercase tracking-[0.1em] text-muted-foreground">{p.progress >= 100 ? "Completed project" : "Current project"}</p>
           <h2 className="t-lg mt-1 truncate font-semibold">{p.name}</h2>
           {dates && <p className="t-sm text-muted-foreground">{dates}</p>}
         </div>

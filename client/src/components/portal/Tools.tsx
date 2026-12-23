@@ -23,11 +23,11 @@ import {
   type DocDraft, type PDoc, type PSection, type PTemplate, type PayVia,
 } from "@/data/pipeline";
 import {
-  docTemplates, docTools, defaultRetainer, retainerParts, seedDraft,
+  docTemplates, docTools, defaultRetainer, retainerParts, seedDraft, invoiceFor, openPayments, paymentDraft, suggestedPayment,
   type DocTool, type Party, type RetainerPlan, type ToolDraft, type ToolGroup,
 } from "@/data/tools";
 import type { ClientProfile } from "@/data/clients";
-import type { ProjectFull } from "@/data/projects";
+import { milestoneBill, type ProjectFull } from "@/data/projects";
 import { inr } from "./useCountUp";
 import { DeleteButton } from "./DeleteButton";
 import { SearchBox } from "./SearchBox";
@@ -276,7 +276,10 @@ function Generator({ tool, forProject, onBack }: { tool: DocTool; forProject: st
   const [projectId, setProjectId] = useState(() => (theirProjects.find((x) => x.id === forProject) ?? pickProject(theirProjects, tool))?.id ?? "");
   const project = theirProjects.find((x) => x.id === projectId) ?? null;
 
-  const seed = () => seedDraft(tool, { party, project, lead: lead ?? null, studio, gst: charges });
+  // Invoices: the project payment this one asks for, so paying it marks that payment paid.
+  const firstPayment = (x: ProjectFull | null) => (tool.id === "invoice" && x?.milestones.length ? suggestedPayment(x, pipelineStore.get().docs) : undefined);
+  const [paymentId, setPaymentId] = useState(() => firstPayment(project) ?? "");
+  const seed = () => seedDraft(tool, { party, project, lead: lead ?? null, studio, gst: charges, paymentId: firstPayment(project) });
   const [draft, setDraft] = useState<ToolDraft>(seed);
   const [plan, setPlan] = useState<RetainerPlan>(() => defaultRetainer(project));
   const [template, setTemplate] = useState<PTemplate>("corporate");
@@ -288,6 +291,9 @@ function Generator({ tool, forProject, onBack }: { tool: DocTool; forProject: st
   const [dirty, setDirty] = useState(false);
   const [savedSig, setSavedSig] = useState("");
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  // The invoice that already covers the picked payment, or, for other work, the one that was sent.
+  const taken = tool.id !== "invoice" || !project ? undefined : project.milestones.filter((m) => m.status !== "paid" && (!paymentId || m.id === paymentId))
+    .flatMap((m) => { const doc = invoiceFor(pipeline.docs, project.id, m.id, docId); return doc && (paymentId || doc.stage !== "draft") ? [{ label: m.label, doc }] : []; })[0];
   const touch = () => setDirty(true);
   const patch = (x: Partial<ToolDraft>) => { touch(); setDraft((d) => ({ ...d, ...x })); };
 
@@ -301,7 +307,8 @@ function Generator({ tool, forProject, onBack }: { tool: DocTool; forProject: st
     setWho(recipient);
     setProjectId(nextProject?.id ?? "");
     setPlan(defaultRetainer(nextProject ?? null));
-    setDraft(seedDraft(tool, { party: nextParty, project: nextProject ?? null, lead: l, studio, gst: charges }));
+    setDraft(seedDraft(tool, { party: nextParty, project: nextProject ?? null, lead: l, studio, gst: charges, paymentId: firstPayment(nextProject ?? null) }));
+    setPaymentId(firstPayment(nextProject ?? null) ?? "");
     setDocId(null);
     setSavedSig("");
     setSavedAt(null);
@@ -341,7 +348,8 @@ function Generator({ tool, forProject, onBack }: { tool: DocTool; forProject: st
     lines: tool.money ? lines : [], gstRate, terms, needsSignature, intro: draft.intro, sections: draft.sections, template,
     ...(party?.clientId ? { clientId: party.clientId } : {}),
     ...(party?.leadId && tool.kind === "proposal" ? { leadId: party.leadId } : {}),
-    ...(tool.id === "handover" && project ? { projectId: project.id } : {}),
+    ...((tool.id === "handover" || tool.id === "invoice") && project ? { projectId: project.id } : {}),
+    ...(tool.id === "invoice" && project && paymentId ? { milestoneId: paymentId } : {}),
     ...(due ? { due } : {}),
     ...(tool.kind === "invoice" ? { payTo: pickedPay } : {}),
     ...(party && (party.email || party.address || party.gstin) ? { billTo: { ...(party.email ? { email: party.email } : {}), ...(party.address ? { address: party.address } : {}), ...(party.gstin ? { gstin: party.gstin } : {}) } } : {}),
@@ -383,6 +391,7 @@ function Generator({ tool, forProject, onBack }: { tool: DocTool; forProject: st
       lines: dd.lines.map((l, i) => ({ id: cur!.lines[i]?.id ?? `ln-${i}-${Date.now().toString(36)}`, label: l.label, amount: Math.max(0, Math.round(l.amount)) })),
       intro: dd.intro?.trim() ?? "", sections: cleanSections(dd.sections), template, billTo: dd.billTo ?? {},
       ...(dd.clientId ? { clientId: dd.clientId } : {}), ...(dd.due ? { due: dd.due } : {}), ...(dd.payTo ? { payTo: dd.payTo } : {}),
+      ...(dd.projectId ? { projectId: dd.projectId, milestoneId: dd.milestoneId ?? "" } : {}),
     });
     setSavedSig(sig); setSavedAt(new Date().toISOString());
     return pipelineStore.get().docs.find((d) => d.id === cur!.id) ?? null;
@@ -507,9 +516,19 @@ function Generator({ tool, forProject, onBack }: { tool: DocTool; forProject: st
 
       {tool.money && (
         <Block n={++n} title="Price" hint={sum.sub ? `Total ₹${inr(sum.total)}` : undefined}>
-          {tool.id === "invoice" && !!project?.milestones.length && !project.milestones.some((m) => m.status === "due") && (
-            <p className="type-footnote text-muted-foreground">No milestone is due. Add a line only for additional work.</p>
+          {tool.id === "invoice" && project && !!project.milestones.length && (
+            <Label label="Asks for" hint={paymentId ? "Paying it marks this payment paid" : undefined}>
+              <select value={paymentId} onChange={(e) => {
+                const id = e.target.value;
+                setPaymentId(id);
+                patch(paymentDraft(project, id) ?? { title: project.name, lines: [] });
+              }} className={fieldCls}>
+                {openPayments(project, pipeline.docs, docId).map((m) => <option key={m.id} value={m.id}>{m.label} · {m.share}% · ₹{inr(milestoneBill(project, m.id))}</option>)}
+                <option value="">Extra work, not a project payment</option>
+              </select>
+            </Label>
           )}
+          {taken && <p className="type-footnote text-muted-foreground">{taken.label} is already on {taken.doc.number}{taken.doc.stage === "draft" ? ", a draft" : ""}. <button type="button" onClick={() => docOpener.open(taken.doc.id)} className="font-medium text-foreground underline underline-offset-2">Open it</button></p>}
           <LinesEditor lines={draft.lines} onChange={(l) => patch({ lines: l })} title={draft.title || tool.name} />
           <GstField hint={draft.gst ? `₹${inr(sum.sub)} + ₹${inr(sum.gst)} GST` : "Amounts are final"} on={draft.gst} onChange={(gst) => patch({ gst })} />
           {tool.due && <Label group label={tool.due.label}><Chips items={tool.due.days.map((d) => ({ id: String(d), label: d === 0 ? "On receipt" : `${d} days` }))} value={String(draft.dueDays ?? tool.due.initial)} onChange={(v) => patch({ dueDays: Number(v) })} /></Label>}

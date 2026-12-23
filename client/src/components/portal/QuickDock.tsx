@@ -133,10 +133,9 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
         data-lee-split={!phone && open === "chat" ? "" : undefined}>
         <LeeBotProvider>
           {phone && (
-            <button ref={mobileLauncher} data-tour="lee" type="button" onClick={showLee} aria-expanded={open === "ai" || open === "chat"} aria-keyshortcuts="Alt+L"
-              className="pop-glass fixed bottom-20 left-1/2 z-[72] flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full px-3.5 text-sm font-semibold">
+            <button ref={mobileLauncher} data-tour="lee" type="button" aria-label="Ask Lee" onClick={showLee} aria-expanded={open === "ai" || open === "chat"} aria-keyshortcuts="Alt+L"
+              className="pop-glass fixed bottom-20 right-4 z-[72] grid size-12 place-items-center rounded-full">
               {open === "ai" || open === "chat" ? <span className="size-9" /> : <LeeBot mood="idle" size={36} />}
-              Ask Lee
             </button>
           )}
           <AssistantPanel key={historyKey} who={audience} todoKey={accountKey} historyKey={historyKey} full={phone} open={open === "ai" || open === "chat"}

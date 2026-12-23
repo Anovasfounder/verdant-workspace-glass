@@ -27,7 +27,7 @@ Read `AGENTS.md` (Next.js rules), `PROJECT_GUIDE.md` (what every page, component
 
 ## A project from lead to handover
 - Each step offers the next: signed + pack signed → "Set up the project" (`needsProject`, `src/lib/project-start.ts`) → stages (`withStatus` moves on) → the next payment (`paymentReady`: due, date come, or far enough) → "Write the handover note" (`intent "new-handover:<project>"`, `handoverFor`) → Complete.
-- An invoice with `projectId` + `milestoneId` marks that project payment paid when it is paid. Finishing a requested change uses a revision round (`countRound`).
+- An invoice with `projectId` + `milestoneId` marks that project payment paid when it is paid. Tools → Invoice picks the payment under "Asks for" (`openPayments`: not paid, not already sent on another invoice). Finishing a requested change uses a revision round (`countRound`).
 - The client's bell and "Latest updates" are worked out from their documents and files (`src/data/client-activity.ts`, `src/lib/client-feed.ts`). `files-api.ts` is the one way to reach project files, real or demo.
 - Never run text as code (`Function`, `eval`): the CSP blocks it in production. Sums go through `src/lib/calculate.ts`.
 

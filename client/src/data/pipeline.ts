@@ -259,7 +259,7 @@ const log = (d: PDoc, at: string, who: PWho, text: string): PDoc => ({ ...d, his
 const put = (p: Pipeline, d: PDoc): Pipeline => ({ ...p, docs: p.docs.map((x) => (x.id === d.id ? d : x)) });
 const find = (p: Pipeline, id: string) => p.docs.find((d) => d.id === id);
 
-export type DocPatch = Partial<Pick<PDoc, "title" | "lines" | "gstRate" | "due" | "terms" | "contact" | "needsSignature" | "intro" | "sections" | "template" | "client" | "clientId" | "billTo" | "payTo">>;
+export type DocPatch = Partial<Pick<PDoc, "title" | "lines" | "gstRate" | "due" | "terms" | "contact" | "needsSignature" | "intro" | "sections" | "template" | "client" | "clientId" | "billTo" | "payTo" | "projectId" | "milestoneId">>;
 /** Edits a draft (or a document the client asked to change). A portal recipient, once set, never changes. Empty optional fields are removed. */
 export function editDoc(p: Pipeline, id: string, patch: DocPatch): Pipeline {
   const d = find(p, id);
@@ -272,6 +272,8 @@ export function editDoc(p: Pipeline, id: string, patch: DocPatch): Pipeline {
   if (next.sections && !next.sections.length) delete next.sections;
   if (next.payTo && (d.kind !== "invoice" || !next.payTo.length)) delete next.payTo;
   if (!next.due) delete next.due;
+  if (!next.projectId) delete next.projectId;
+  if (!next.milestoneId || d.kind !== "invoice") delete next.milestoneId;
   return put(p, next);
 }
 

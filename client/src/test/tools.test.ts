@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { createDoc, docLabel, duplicateDoc, editDoc, emptyPipeline, totals } from "@/data/pipeline";
-import { docTools, invoiceLines, milestoneItems, projectLines, retainerParts, seedDraft, toolById, type Party } from "@/data/tools";
+import { createDoc, docLabel, duplicateDoc, editDoc, emptyPipeline, sendDoc, totals } from "@/data/pipeline";
+import { docTools, invoiceFor, invoiceLines, milestoneItems, openPayments, paymentDraft, projectLines, retainerParts, seedDraft, suggestedPayment, toolById, type Party } from "@/data/tools";
 import type { ProjectFull } from "@/data/projects";
 import type { Lead } from "@/data/leads";
 import { writes } from "@/server/records";
@@ -100,4 +100,30 @@ test("invoice generator never rebills a project when no milestone is due", () =>
     expect(seedDraft(tool("invoice"), { party, project: scheduled, lead: null, studio: "Studio" }).lines).toEqual([]);
   }
   expect(invoiceLines({ ...project, milestones: [] })).toEqual(projectLines(project));
+});
+
+describe("an invoice from Tools asks for a project payment", () => {
+  const draft = { kind: "invoice" as const, tool: "invoice", title: "Design sign-off", client: "Asha Foods", contact: "Asha Rao", clientId: "c1", lines: [{ label: "Design sign-off", amount: 16200 }], projectId: "p1", milestoneId: "m2" };
+  test("starts on the one that is due, with its amount", () => {
+    expect(suggestedPayment(project, [])).toBe("m2");
+    expect(seedDraft(tool("invoice"), { party, project, lead: null, studio: "", paymentId: "m2" })).toMatchObject({ title: "Design sign-off · Online store", lines: [{ amount: 16200 }] });
+    expect(paymentDraft(project, "gone")).toBeNull();
+  });
+  test("never offers one that is paid or already sent; a draft only points to itself", () => {
+    const [q, d] = createDoc(emptyPipeline, draft, now);
+    expect(openPayments(project, q.docs)).toHaveLength(2);
+    expect(invoiceFor(q.docs, "p1", "m2")?.id).toBe(d.id);
+    const p = sendDoc(q, d.id, now);
+    expect(openPayments(project, []).map((m) => m.id)).toEqual(["m2", "m3"]);
+    expect(openPayments(project, p.docs).map((m) => m.id)).toEqual(["m3"]);
+    expect(openPayments(project, p.docs, d.id).map((m) => m.id)).toEqual(["m2", "m3"]);
+    expect(suggestedPayment(project, p.docs)).toBeNull();
+    expect(seedDraft(tool("invoice"), { party, project, lead: null, studio: "", paymentId: null }).lines).toEqual([]);
+  });
+  test("switching a draft to extra work unties it from the payment", () => {
+    const [p, d] = createDoc(emptyPipeline, draft, now);
+    const after = editDoc(p, d.id, { projectId: "p1", milestoneId: "" }).docs[0]!;
+    expect(after.projectId).toBe("p1");
+    expect("milestoneId" in after).toBe(false);
+  });
 });

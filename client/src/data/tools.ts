@@ -7,8 +7,9 @@
 // Pure functions only: tested in src/test/tools.test.ts.
 import type { Lead } from "./leads";
 import type { ProjectFull } from "./projects";
-import { quoteTotals, milestoneAmounts } from "./projects";
-import { defaultTerms, draftLines, splitByWeight, type PKind, type PSection, type PTemplate } from "./pipeline";
+import { quoteTotals, milestoneAmounts, milestoneBill, paymentReady } from "./projects";
+import { projectProgress } from "./project-stages";
+import { defaultTerms, draftLines, splitByWeight, type PDoc, type PKind, type PSection, type PTemplate } from "./pipeline";
 
 export type ToolId = "proposal" | "quote" | "contract" | "sow" | "nda" | "change" | "invoice" | "receipt" | "reminder" | "brief" | "handover" | "retainer";
 export type ToolGroup = "Sales" | "Legal" | "Money" | "Project";
@@ -57,7 +58,7 @@ export const docTemplates: DocTemplate[] = [
 
 /** Who the document is for, from a client record or a lead. */
 export interface Party { company: string; contact: string; clientId?: string; leadId?: string; email?: string; address?: string; gstin?: string }
-export interface SeedInput { party: Party | null; project: ProjectFull | null; lead: Lead | null; studio: string; /** Does the studio charge GST? Missing = it hasn't said. */ gst?: boolean | undefined }
+export interface SeedInput { party: Party | null; project: ProjectFull | null; lead: Lead | null; studio: string; /** Does the studio charge GST? Missing = it hasn't said. */ gst?: boolean | undefined; /** Invoices: the project payment being asked for; null = other work. Missing = whatever is due. */ paymentId?: string | null | undefined }
 export interface DraftLine { label: string; amount: number }
 export interface ToolDraft { title: string; intro: string; lines: DraftLine[]; sections: PSection[]; terms: string[]; gst: boolean; sign: boolean; dueDays: number | null }
 export interface RetainerPlan { hours: number; fee: number; rate: number; rollover: boolean }
@@ -97,6 +98,28 @@ export function invoiceLines(p: ProjectFull | null): DraftLine[] {
   return p.milestones.length ? [] : projectLines(p);
 }
 
+/** Another invoice that already asks for this project payment, drafts included. `own` is the invoice being written. */
+export const invoiceFor = (docs: PDoc[], projectId: string, paymentId: string, own?: string | null) => {
+  const on = docs.filter((d) => d.id !== own && d.kind === "invoice" && d.projectId === projectId && d.milestoneId === paymentId && d.stage !== "void");
+  return on.find((d) => d.stage !== "draft") ?? on[0];
+};
+/** Project payments an invoice can still ask for: not paid, and not already sent on another invoice. */
+export function openPayments(p: ProjectFull | null, docs: PDoc[], own?: string | null) {
+  return (p?.milestones ?? []).filter((m) => m.status !== "paid" && (invoiceFor(docs, p!.id, m.id, own)?.stage ?? "draft") === "draft");
+}
+/** The one to start with: marked due, or the next one the work has reached. Null when nothing is ready to bill. */
+export function suggestedPayment(p: ProjectFull | null, docs: PDoc[]): string | null {
+  if (!p) return null;
+  const open = openPayments(p, docs);
+  const next = p.milestones[paymentReady(p, projectProgress(p))];
+  return (open.find((m) => m.status === "due") ?? open.find((m) => m.id === next?.id))?.id ?? null;
+}
+/** Title and line for one project payment. */
+export function paymentDraft(p: ProjectFull, id: string): Pick<ToolDraft, "title" | "lines"> | null {
+  const m = p.milestones.find((x) => x.id === id);
+  return m ? { title: `${m.label} · ${p.name}`, lines: [{ label: `${m.label} (${m.share}% of ${p.name})`, amount: milestoneBill(p, id) }] } : null;
+}
+
 export function retainerParts(plan: RetainerPlan, deliverables: string[] = [], gst = false): { lines: DraftLine[]; sections: PSection[] } {
   return {
     lines: [{ label: `Monthly retainer · ${plan.hours} hours`, amount: plan.fee }],
@@ -118,7 +141,7 @@ export const defaultRetainer = (p: ProjectFull | null): RetainerPlan => {
 const sec = (heading: string, items: (string | false | null | undefined)[]): PSection => ({ heading, items: items.filter((x): x is string => !!x && !!x.trim()) });
 
 /** The first draft of a document, from what the studio already has on record. Everything stays editable. */
-export function seedDraft(tool: DocTool, { party, project: p, lead, studio, gst: charges }: SeedInput): ToolDraft {
+export function seedDraft(tool: DocTool, { party, project: p, lead, studio, gst: charges, paymentId }: SeedInput): ToolDraft {
   const company = party?.company || "the client";
   const name = p?.name || lead?.need || "";
   const c = p?.commitments;
@@ -170,8 +193,9 @@ export function seedDraft(tool: DocTool, { party, project: p, lead, studio, gst:
         sections: [sec("What changes", []), sec("Effect on timeline", [p?.due && `Current delivery date: ${p.due}`])],
         terms: ["Work on these changes starts once you approve this request.", "Billed with the next invoice.", "Everything else in the original agreement stays the same."] };
     case "invoice": {
-      const inv = invoiceLines(p);
-      return { ...base, lines: p ? inv : priced, title: name,
+      const pay = p && paymentId ? paymentDraft(p, paymentId) : null;
+      const inv = paymentId === undefined ? invoiceLines(p) : p?.milestones.length ? [] : projectLines(p);
+      return { ...base, lines: pay?.lines ?? (p ? inv : priced), title: pay?.title ?? name,
         terms: [...defaultTerms.invoice, ...(p?.paymentTerms?.trim() ? [p.paymentTerms.trim()] : [])] };
     }
     case "retainer": {
