@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { sql } from "drizzle-orm";
+import { asUser } from "@/db/client";
 import { requireDbActor } from "@/server/auth";
+import { planLimit } from "@/server/plan-access";
 import { authorizeUrl, challenge, configured, isProvider, randomToken, siteOrigin } from "@/server/oauth";
 
 /**
@@ -12,8 +15,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const origin = siteOrigin(request.nextUrl.origin);
   const back = (result: string) => NextResponse.redirect(`${origin}/?sheet=settings&connect=${provider}&result=${result}`, 303);
   if (!isProvider(provider)) return back("unknown");
-  try { await requireDbActor(); } catch { return NextResponse.redirect(`${origin}/login?next=${encodeURIComponent("/?sheet=settings")}`, 303); }
+  let userId: string;
+  try { ({ userId } = await requireDbActor()); } catch { return NextResponse.redirect(`${origin}/login?next=${encodeURIComponent("/?sheet=settings")}`, 303); }
   if (!configured()[provider]) return back("not_configured");
+  try { await asUser(userId, (d) => [d.execute(sql`select app.plan_check('meetings')`)]); } catch (e) { return back(planLimit(e) ? "plan" : "failed"); }
 
   const state = randomToken();
   const verifier = randomToken(48);

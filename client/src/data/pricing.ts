@@ -26,10 +26,20 @@ export interface SitePlan {
   /** "Everything in …" line above the list, if the plan builds on another. */
   base?: string;
   features: string[];
-  /** What the plan is sized for (shown as usage meters; not enforced yet). null = no limit. */
+  /** What the plan allows. null = no limit. The database enforces the same numbers (app.plan_limits, drizzle/0030): change both together. */
   limits: PlanLimits;
 }
-export interface PlanLimits { clients: number | null; projects: number | null; seats: number; storageGb: number; lee: number }
+export interface PlanLimits {
+  /** Active clients, and projects neither archived nor completed. */
+  clients: number | null; projects: number | null;
+  /** Teammates besides the owner. */
+  seats: number;
+  storageGb: number;
+  /** Lee answers in a calendar month, for the whole workspace. */
+  lee: number;
+  /** Client portal links, the meeting scheduler (with Google and Zoom), and an own name and logo on the portal. */
+  portal: boolean; meetings: boolean; brand: boolean;
+}
 
 export const YEAR_MONTHS = 10; // a year paid up front costs this many months
 export const yearlyTotal = (p: SitePlan) => p.monthly * YEAR_MONTHS;
@@ -41,19 +51,19 @@ export const yearlySavingPct = Math.round((1 - YEAR_MONTHS / 12) * 100); // 17
 export const SITE_PLANS: Record<Audience, SitePlan[]> = {
   freelancer: [
     { id: "starter", name: "Starter", tag: "For your first clients", monthly: 0,
-      features: ["3 active clients", "2 projects at a time", "GST documents & invoices", "20 Lee answers a month", "1 GB storage"], limits: { clients: 3, projects: 2, seats: 1, storageGb: 1, lee: 20 } },
+      features: ["3 active clients", "2 projects at a time", "GST documents & invoices", "20 Lee answers a month", "1 GB storage"], limits: { clients: 3, projects: 2, seats: 0, storageGb: 1, lee: 20, portal: false, meetings: false, brand: false } },
     { id: "pro", name: "Pro", tag: "For full-time freelancers", monthly: 799, pick: true, base: "Everything in Starter, plus",
-      features: ["Unlimited clients & projects", "Client portal & welcome kit", "Meetings with Google Calendar & Meet", "500 Lee answers a month", "20 GB storage"], limits: { clients: null, projects: null, seats: 1, storageGb: 20, lee: 500 } },
+      features: ["Unlimited clients & projects", "Client portal & welcome kit", "Meetings with Google Calendar & Meet", "500 Lee answers a month", "20 GB storage"], limits: { clients: null, projects: null, seats: 0, storageGb: 20, lee: 500, portal: true, meetings: true, brand: false } },
     { id: "pro-plus", name: "Pro Plus", tag: "For busy solo studios", monthly: 1499, base: "Everything in Pro, plus",
-      features: ["1,500 Lee answers a month", "100 GB storage", "Your brand name and logo on the portal"], limits: { clients: null, projects: null, seats: 1, storageGb: 100, lee: 1500 } },
+      features: ["1,500 Lee answers a month", "100 GB storage", "Your brand name and logo on the portal"], limits: { clients: null, projects: null, seats: 0, storageGb: 100, lee: 1500, portal: true, meetings: true, brand: true } },
   ],
   agency: [
     { id: "studio", name: "Studio", tag: "For small teams", monthly: 2499, base: "Everything in Pro Plus, plus",
-      features: ["Up to 10 teammates", "Roles, access & view-as", "Shared pipeline and inbox", "2,000 Lee answers a month", "100 GB storage"], limits: { clients: null, projects: null, seats: 10, storageGb: 100, lee: 2000 } },
+      features: ["Up to 10 teammates", "Roles, access & view-as", "Shared pipeline and inbox", "2,000 Lee answers a month", "100 GB storage"], limits: { clients: null, projects: null, seats: 10, storageGb: 100, lee: 2000, portal: true, meetings: true, brand: true } },
     { id: "agency", name: "Agency", tag: "For growing agencies", monthly: 4999, pick: true, base: "Everything in Studio, plus",
-      features: ["Up to 25 teammates", "5,000 Lee answers a month", "250 GB storage"], limits: { clients: null, projects: null, seats: 25, storageGb: 250, lee: 5000 } },
+      features: ["Up to 25 teammates", "5,000 Lee answers a month", "250 GB storage"], limits: { clients: null, projects: null, seats: 25, storageGb: 250, lee: 5000, portal: true, meetings: true, brand: true } },
     { id: "scale", name: "Scale", tag: "For large client books", monthly: 9999, base: "Everything in Agency, plus",
-      features: ["Up to 60 teammates", "12,000 Lee answers a month", "1 TB storage"], limits: { clients: null, projects: null, seats: 60, storageGb: 1000, lee: 12000 } },
+      features: ["Up to 60 teammates", "12,000 Lee answers a month", "1 TB storage"], limits: { clients: null, projects: null, seats: 60, storageGb: 1000, lee: 12000, portal: true, meetings: true, brand: true } },
   ],
 };
 

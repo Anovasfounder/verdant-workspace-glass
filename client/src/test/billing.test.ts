@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
-import { audienceOf, choice, planForTeam, planOf, recommend, type CurrentPlan, type Usage } from "@/data/billing";
+import { atLimit, audienceOf, choice, limitMessage, planForTeam, planLimitKinds, planOf, readPlanLimit, recommend, type CurrentPlan, type Usage } from "@/data/billing";
 import { GST_REGISTERED, chargeOf } from "@/data/pricing";
 import { checkoutSigned, webhookSigned } from "@/server/razorpay";
 
@@ -51,7 +51,7 @@ describe("signatures", () => {
 });
 
 describe("plan advice", () => {
-  const use = (o: Partial<Usage> = {}): Usage => ({ clients: 0, projects: 0, seats: 1, storage: 0, ...o });
+  const use = (o: Partial<Usage> = {}): Usage => ({ clients: 0, projects: 0, seats: 0, storage: 0, lee: 0, ...o });
   test("a free freelancer near Starter's limits is pointed to Pro", () => {
     expect(recommend("starter", "freelancer", use())).toBeNull();
     expect(recommend("starter", "freelancer", use({ clients: 3 }))?.plan).toBe("pro");
@@ -75,5 +75,28 @@ describe("plan advice", () => {
     expect(planForTeam("2–5")).toBe("studio");
     expect(planForTeam("6–15")).toBe("agency");
     expect(planForTeam("50+")).toBe("scale");
+  });
+});
+
+describe("plan limits", () => {
+  const use = { clients: 3, projects: 1, seats: 0 };
+  test("what a plan still has room for", () => {
+    expect(atLimit("clients", "starter", use)).toBe(true);
+    expect(atLimit("projects", "starter", use)).toBe(false);
+    expect(atLimit("clients", "pro", { ...use, clients: 900 })).toBe(false);
+    expect(atLimit("seats", "pro-plus", use)).toBe(true);
+    expect(atLimit("seats", "studio", { ...use, seats: 9 })).toBe(false);
+    expect(atLimit("seats", "studio", { ...use, seats: 10 })).toBe(true);
+    expect([atLimit("portal", "starter", use), atLimit("portal", "pro", use), atLimit("brand", "pro", use), atLimit("brand", "pro-plus", use)]).toEqual([true, false, true, false]);
+  });
+  test("a refusal from the database becomes words", () => {
+    expect(readPlanLimit("plan_limit:clients:starter")).toEqual({ what: "clients", plan: "starter" });
+    expect(readPlanLimit("something else")).toBeNull();
+    expect(readPlanLimit("plan_limit:other:starter")).toBeNull();
+    expect(limitMessage("clients", "starter")).toContain("3 active clients");
+    for (const k of planLimitKinds) expect(limitMessage(k, "starter")).not.toMatch(/undefined|null|NaN/);
+  });
+  test("Lee's month nearly used points to a bigger plan", () => {
+    expect(recommend("starter", "freelancer", { ...use, clients: 0, storage: 0, lee: 16 })?.plan).toBe("pro");
   });
 });

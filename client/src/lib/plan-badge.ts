@@ -20,6 +20,10 @@ export function setPlanBadge(next: Badge) {
 
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
+/** The real workspace's plan id. Null on /demo, in browser-only workspaces and until it is known. */
+export const currentPlan = () => (usesServerData() ? badge?.plan ?? null : null);
+export const useCurrentPlan = () => useSyncExternalStore(subscribe, currentPlan, () => null);
+
 /** "Starter", "Pro", … or "Ended". Null on a real workspace until the plan is known. */
 export function usePlanLabel(): string | null {
   const live = useSyncExternalStore(subscribe, () => badge, () => null);

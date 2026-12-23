@@ -16,6 +16,7 @@ import { createProject, newId } from "@/lib/data-actions";
 import { dayMonth, todayIso } from "@/lib/dates";
 import { membersStore, useClientsWithProjects } from "@/lib/session";
 import { isDemo, uid, usesServerData } from "@/lib/store";
+import { planStops, planToast } from "@/lib/plan-limits";
 import { uploadProjectFile } from "@/lib/project-uploads";
 import { fileKinds, guessKind, MAX_FILE_BYTES } from "@/lib/project-files";
 import { toast } from "sonner";
@@ -56,9 +57,9 @@ export function ProjectsPage() {
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const want = intent.use();
-  const [wizard, setWizard] = useState(want === "new-project" && canCreate);
+  const [wizard, setWizard] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  useEffect(() => { if (want === "new-project" && intent.take("new-project") && canCreate) setWizard(true); }, [want, canCreate]);
+  useEffect(() => { if (want === "new-project" && intent.take("new-project") && canCreate && !planStops("projects")) setWizard(true); }, [want, canCreate]);
 
   const all = list;
   const archivedCount = all.filter((p) => p.archived).length;
@@ -78,7 +79,7 @@ export function ProjectsPage() {
       <SectionHead eyebrow={actor && !roles[actor.role].allProjects ? "Assigned to you" : "Work"} title="Projects"
         sub={`${list.length} project${list.length === 1 ? "" : "s"} · ${live} in progress`}
         right={canCreate ? <div className="relative mr-4 shrink-0 rounded-full">
-          <button data-tour="projects-new" onClick={() => { haptic(); setWizard(true); }} className="type-subhead flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><Plus className="h-4 w-4" /> New project</button>
+          <button data-tour="projects-new" onClick={() => { haptic(); if (!planStops("projects")) setWizard(true); }} className="type-subhead flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><Plus className="h-4 w-4" /> New project</button>
           <PeelFilm />
         </div> : undefined} />
 
@@ -107,7 +108,7 @@ export function ProjectsPage() {
       <div key={filter} data-tour="projects-grid" className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <AnimatePresence>{pageItems.map((p, i) => <ProjectCard key={p.id} p={p} i={i} onOpen={() => setOpenId(p.id)} />)}</AnimatePresence>
         {canCreate && filter !== "archived" && (
-          <motion.button layout="position" {...reveal(shown.length)} onClick={() => setWizard(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
+          <motion.button layout="position" {...reveal(shown.length)} onClick={() => { if (!planStops("projects")) setWizard(true); }} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
             <span className="ink-ball grid h-12 w-12 place-items-center rounded-full"><Plus className="h-5 w-5" /></span><span className="type-subhead font-medium">Start a new project</span>
             <span className="type-footnote max-w-[24ch] text-center">Client, scope, commitments, quote and team in one flow</span>
           </motion.button>
@@ -254,7 +255,7 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
       for (const [i, f] of picked.entries()) {
         setBusy(`Uploading ${i + 1} of ${picked.length}…`);
         const r = await uploadProjectFile(p.id, d.blobs[f.id]!, { kind: f.kind });
-        if (!r.ok) toast.error(r.message);
+        if (!r.ok) { if (r.plan) planToast(r.message); else toast.error(r.message); }
       }
     }
     setBusy(false);

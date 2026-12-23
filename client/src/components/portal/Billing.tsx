@@ -4,8 +4,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Building2, Check, CircleCheck, Download, Loader2, Sparkles, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { becomeAgencyAction, billingAction, cancelRenewalAction } from "@/app/actions/billing";
-import { storageUsedAction } from "@/app/actions/project-files";
-import { audienceOf, choice, isAgencyPlan, planForTeam, planOf, recommend, type Advice, type BillingState, type CurrentPlan, type Usage } from "@/data/billing";
+import { planUsageAction } from "@/app/actions/project-files";
+import { audienceOf, choice, gbLabel, isAgencyPlan, planForTeam, planOf, recommend, type Advice, type BillingState, type CurrentPlan, type Usage } from "@/data/billing";
 import { TEAM_SIZES } from "@/data/onboarding";
 import { GST_NOTE, GST_REGISTERED, SITE_PLANS, YEAR_MONTHS, chargeOf, yearlyTotal, type Audience, type Cycle, type SitePlan } from "@/data/pricing";
 import { demoPayments } from "@/data/settings";
@@ -27,7 +27,6 @@ import { Segmented, Widget, springy } from "./Widgets";
 const DAY = 86_400_000;
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0 })}`;
-const gbLabel = (gb: number) => (gb >= 1000 ? `${gb / 1000} TB` : `${gb} GB`);
 const priceOf = (p: SitePlan, cycle: Cycle) => (cycle === "monthly" ? p.monthly : yearlyTotal(p));
 
 /** Where a period bought now would end. Mirrors app.billing_apply: days left on the same plan are added on. */
@@ -144,7 +143,7 @@ function Meter({ label, used, limit, fmt = String }: { label: string; used: numb
   const pct = used === null || !limit ? 0 : Math.min(100, (used / limit) * 100);
   return (
     <div>
-      <div className="type-footnote flex justify-between gap-2"><span className="text-muted-foreground">{label}</span><span className="font-semibold tabular-nums">{used === null ? "…" : fmt(used)}{limit ? ` / ${fmt(limit)}` : " · no limit"}</span></div>
+      <div className="type-footnote flex justify-between gap-2"><span className="text-muted-foreground">{label}</span><span className="font-semibold tabular-nums">{used === null ? "…" : fmt(used)}{limit ? ` / ${fmt(limit)}` : limit === 0 ? " · not in this plan" : " · no limit"}</span></div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-foreground/[0.08]">
         {limit ? <motion.div className={`h-full rounded-full ${pct >= 80 ? "bg-destructive" : "bg-ink"}`} initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ ...springy, delay: 0.2 }} /> : null}
       </div>
@@ -160,7 +159,7 @@ export function Billing({ onToast }: { onToast: (m: string) => void }) {
   const projects = projectsStore.use();
   const members = membersStore.use();
   const [loaded, setLoaded] = useState<BillingState | null | undefined>(undefined);
-  const [stored, setStored] = useState<number | null>(null);
+  const [counted, setCounted] = useState<{ storage: number; lee: number } | null>(null);
   const [stopping, setStopping] = useState(false);
   const [busy, setBusy] = useState(false);
   const [agencyOpen, setAgencyOpen] = useState(false);
@@ -170,7 +169,7 @@ export function Billing({ onToast }: { onToast: (m: string) => void }) {
     if (s) setPlanBadge({ plan: s.current?.plan ?? "starter", ended: false });
     return s;
   }, () => { setLoaded(null); return null; }), []);
-  useEffect(() => { if (live) { void refresh(); void storageUsedAction().then(setStored, () => {}); } }, [live, refresh]);
+  useEffect(() => { if (live) { void refresh(); void planUsageAction().then(setCounted, () => {}); } }, [live, refresh]);
 
   const sample: BillingState = {
     owner: true, open: true, autopay: false, test: false, payments: demoPayments,
@@ -184,9 +183,10 @@ export function Billing({ onToast }: { onToast: (m: string) => void }) {
   const usage: Usage = useMemo(() => ({
     clients: clients.filter((c) => c.status === "active").length,
     projects: projects.filter((p) => !p.archived && p.status !== "completed").length,
-    seats: members.length,
-    storage: live ? stored : 3.2e9,
-  }), [clients, projects, members, stored, live]);
+    seats: members.filter((m) => m.role !== "owner").length,
+    storage: live ? counted?.storage ?? null : 3.2e9,
+    lee: live ? counted?.lee ?? null : 164,
+  }), [clients, projects, members, counted, live]);
   const advice = s ? recommend(plan.id, audience, usage) : null;
   // Paid for an agency plan but the workspace is still a freelancer one (the setup didn't finish).
   const unfinished = !!cur && isAgencyPlan(cur.plan) && !agencyKind && !!s?.owner;
@@ -248,8 +248,9 @@ export function Billing({ onToast }: { onToast: (m: string) => void }) {
             <div className="mt-6 grid gap-x-6 gap-y-4 sm:grid-cols-2">
               <Meter label="Active clients" used={usage.clients} limit={plan.limits.clients} />
               <Meter label="Running projects" used={usage.projects} limit={plan.limits.projects} />
-              {audience === "agency" && <Meter label="Team seats" used={usage.seats} limit={plan.limits.seats} />}
+              {audience === "agency" && <Meter label="Teammates" used={usage.seats} limit={plan.limits.seats} />}
               <Meter label="Storage" used={usage.storage} limit={plan.limits.storageGb * 1e9} fmt={fileSize} />
+              <Meter label="Lee answers this month" used={usage.lee} limit={plan.limits.lee} fmt={(n) => n.toLocaleString("en-IN")} />
             </div>
           )}
 

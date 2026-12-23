@@ -5,7 +5,7 @@ import { demoUpload } from "./demo-live";
 import { isDemo } from "./store";
 import { guessKind, MAX_FILE_BYTES, type FileKind, type ProjectFilesState } from "./project-files";
 
-export type UploadResult = { ok: true; data: ProjectFilesState } | { ok: false; message: string };
+export type UploadResult = { ok: true; data: ProjectFilesState } | { ok: false; message: string; plan?: true };
 
 function put(url: string, file: File, onProgress?: (share: number) => void) {
   return new Promise<boolean>((resolve) => {

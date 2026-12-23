@@ -12,6 +12,10 @@ import { projectFileLink, projectFiles, saveFile, type FileCommand } from "@/lib
 import type { ProjectFile } from "@/data/projects";
 import { dayMonth } from "@/lib/dates";
 import { fileSize, previewable, statusText, studioStatuses, type ProjectFilesState, type StoredProjectFile } from "@/lib/project-files";
+import { planToast, seePlans } from "@/lib/plan-limits";
+import { planUsageAction } from "@/app/actions/project-files";
+import { gbLabel, planOf } from "@/data/billing";
+import { usesServerData } from "@/lib/store";
 import { uploadProjectFile } from "@/lib/project-uploads";
 import { Panel } from "./Forms";
 import { Switch } from "./Widgets";
@@ -29,6 +33,7 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
   const [uploading, setUploading] = useState<Uploading[]>([]);
   const [confirm, setConfirm] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const [room, refreshRoom] = useStorageRoom();
 
   const run = useCallback(async (cmd?: FileCommand) => {
     const r = await projectFiles(projectId, cmd);
@@ -43,8 +48,9 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
       setUploading((u) => [...u, { key, name: file.name, share: 0 }]);
       const r = await uploadProjectFile(projectId, file, { onProgress: (share) => setUploading((u) => u.map((x) => (x.key === key ? { ...x, share } : x))) });
       setUploading((u) => u.filter((x) => x.key !== key));
-      if (r.ok) setState(r.data); else toast.error(r.message);
+      if (r.ok) setState(r.data); else if (r.plan) planToast(r.message); else toast.error(r.message);
     }
+    refreshRoom();
   };
   const open = async (f: StoredProjectFile) => {
     const r = await projectFileLink(projectId, f.id, previewable(f.mime));
@@ -69,6 +75,8 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
         <UploadCloud className="h-6 w-6" /><span className="type-subhead font-medium">Drop files or browse</span><span className="type-footnote">Up to 50 MB each. New files are private until you share them.</span>
       </button>
       <input ref={input} type="file" multiple hidden onChange={(e) => { void add(e.target.files); e.target.value = ""; }} />
+
+      {room && <StorageRoom {...room} />}
 
       {(uploading.length > 0 || state.files.length > 0) && (
         <Panel title="Files" right={waiting ? <span className="tag tag-peach type-footnote rounded-full px-2.5 py-1 font-medium">{waiting} waiting for the client</span> : undefined}>
@@ -95,7 +103,7 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
                     {mayRemove && (confirm === f.id
                       ? <DeleteButton onClick={async () => {
                           setConfirm(null);
-                          if (await run({ op: "remove", id: f.id })) playSound("delete");
+                          if (await run({ op: "remove", id: f.id })) { playSound("delete"); refreshRoom(); }
                         }} />
                       : <DeleteButton iconOnly aria-label={`Delete ${f.name}`} onClick={() => setConfirm(f.id)} />)}
                   </div>
@@ -123,6 +131,34 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
           <p className="type-footnote mt-2 text-muted-foreground">Only the names were saved for these. Upload the files above to keep them with the project.</p>
         </Panel>
       )}
+    </div>
+  );
+}
+
+type Room = { used: number; plan: string };
+
+/** How much of the plan's storage the whole workspace uses, read again after each upload or delete. */
+function useStorageRoom() {
+  const [room, setRoom] = useState<Room | null>(null);
+  const refresh = useCallback(() => {
+    if (usesServerData()) void planUsageAction().then((u) => u && setRoom({ used: u.storage, plan: u.plan }), () => {});
+  }, []);
+  useEffect(refresh, [refresh]);
+  return [room, refresh] as const;
+}
+
+function StorageRoom({ used, plan }: Room) {
+  const { name, limits: { storageGb } } = planOf(plan);
+  const share = Math.min(1, used / (storageGb * 1e9));
+  const low = share >= 0.8;
+  return (
+    <div>
+      <div className="type-footnote flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <span className="text-muted-foreground">Workspace storage</span>
+        <span className="font-medium tabular-nums">{fileSize(used)} of {gbLabel(storageGb)}</span>
+      </div>
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-foreground/[0.08]"><div className={`h-full rounded-full transition-[width] duration-500 ${low ? "bg-destructive" : "bg-ink"}`} style={{ width: `${share * 100}%` }} /></div>
+      {low && <p className="type-footnote mt-2 text-muted-foreground">{share >= 1 ? `${name}'s storage is full, so new files won't save.` : "Almost full."} Delete files you don't need, or <button type="button" onClick={seePlans} className="font-medium text-foreground underline underline-offset-4">see plans</button>.</p>}
     </div>
   );
 }

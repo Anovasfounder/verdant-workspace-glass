@@ -211,6 +211,13 @@
       "when": 1797076735500,
       "tag": "0029_season",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797163135500,
+      "tag": "0030_plan_limits",
+      "breakpoints": true
     }
   ]
 }

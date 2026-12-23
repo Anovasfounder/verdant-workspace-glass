@@ -14,6 +14,7 @@ import {
 } from "@/data/assistant";
 import { leeSnapshot } from "@/data/lee-snapshot";
 import { askLee } from "@/data/lee-client";
+import { seePlans } from "@/lib/plan-limits";
 import { readLeeHistory, saveLeeHistory, type ActionProgress, type LeeMessage } from "@/data/lee-history";
 import { toCard } from "@/data/projects";
 import { useWorkspaceData } from "@/data/workspace";
@@ -427,6 +428,7 @@ function Answer({ msg, onPick, run, who, onLeave, onDone, onActionChange }: {
           )}
           {r.card && <Card card={r.card} who={who} onLeave={onLeave} onDone={onDone} />}
           {r.action && <ActionCard progress={msg.progress ?? { action: r.action, status: "ready", result: null }} onChange={onActionChange} run={run} onDone={onDone} />}
+          {r.plans && <button type="button" onClick={() => { onLeave(); seePlans(); }} className="gloss-btn type-footnote mt-3 flex h-8 items-center gap-1.5 rounded-full px-3 font-medium">See plans<ArrowRight className="h-3.5 w-3.5" /></button>}
           {msg.actionNote && <p className="type-footnote mt-2 text-muted-foreground">{msg.actionNote}</p>}
           {r.prompts && <div className="mt-3 [&>div]:justify-start"><Prompts list={r.prompts} onPick={onPick} /></div>}
           <div className="mt-1 flex items-center text-xs text-muted-foreground">

@@ -6,6 +6,7 @@ import { asUser, dbConfigured } from "@/db/client";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { hit } from "@/lib/rate-limit";
 import { requireDbActor } from "@/server/auth";
+import { planLimitError } from "@/server/plan-access";
 import { cancelMeetingLinks, createMeetingLinks, type MeetingLinks } from "@/server/meeting-links";
 import { configured, dropConnection, isProvider, listConnections, OAuthError, type Provider } from "@/server/oauth";
 
@@ -63,11 +64,13 @@ export async function createMeetingAction(input: unknown): Promise<ActionResult<
   try {
     const { userId } = await requireDbActor();
     if (!hit(`meeting:${userId}`, { limit: 30, windowMs: 10 * 60_000 }).ok) return fail("failed", "You've booked a lot of meetings just now. Wait a few minutes.");
-    const [r] = await asUser(userId, (d) => [d.execute(sql`select app.my_brand() as brand`)] as const);
+    const [, r] = await asUser(userId, (d) => [d.execute(sql`select app.plan_check('meetings')`), d.execute(sql`select app.my_brand() as brand`)] as const);
     const studio = ((r.rows[0] as { brand: { studio?: string } | null } | undefined)?.brand?.studio) ?? "";
     return ok(await createMeetingLinks(userId, { ...parsed.data, studio }));
   } catch (e) {
     if (e instanceof OAuthError) return fail("failed", why[e.kind]);
+    const over = planLimitError(e);
+    if (over) return over;
     console.error("[meetings] create failed", (e as Error)?.name);
     return fail("failed", "Couldn't create the meeting. Try again.");
   }

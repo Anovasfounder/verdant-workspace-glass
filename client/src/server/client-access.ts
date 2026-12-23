@@ -23,7 +23,9 @@ export const DEVICE_COOKIE = "ql_device";
 export const TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 
 export interface DeviceInfo { id: string; status: "pending" | "approved"; code: string | null; label: string; place: string; createdAt: string; lastSeenAt: string | null }
-export interface ClientAccess { token: string | null; createdAt: string | null; devices: DeviceInfo[] }
+export interface ClientAccess { token: string | null; createdAt: string | null; devices: DeviceInfo[];
+  /** Has had a link before, so it can get a new one on any plan (app.limit_portal). */
+  hadLink: boolean }
 export interface AccessRequest extends DeviceInfo { clientId: string; company: string }
 
 const iso = (d: Date | string | null) => (d instanceof Date ? d.toISOString() : d);
@@ -38,12 +40,13 @@ const toDevice = (d: typeof clientDevices.$inferSelect): DeviceInfo => ({
 
 /** The client's active link and the devices that are waiting or allowed through it. */
 export async function getClientAccess(userId: string, clientId: string): Promise<ClientAccess> {
-  const [links, devices] = await asUser(userId, (d) => [
+  const [links, devices, any] = await asUser(userId, (d) => [
     d.select().from(clientLinks).where(and(eq(clientLinks.workspaceId, mine), eq(clientLinks.clientId, clientId), isNull(clientLinks.revokedAt))).orderBy(desc(clientLinks.createdAt)).limit(1),
     d.select().from(clientDevices).where(and(eq(clientDevices.workspaceId, mine), eq(clientDevices.clientId, clientId), liveDevice)).orderBy(desc(clientDevices.createdAt)),
+    d.select({ id: clientLinks.id }).from(clientLinks).where(and(eq(clientLinks.workspaceId, mine), eq(clientLinks.clientId, clientId))).limit(1),
   ] as const);
   const link = (links as (typeof clientLinks.$inferSelect)[])[0];
-  return { token: link?.token ?? null, createdAt: iso(link?.createdAt ?? null), devices: (devices as (typeof clientDevices.$inferSelect)[]).map(toDevice) };
+  return { token: link?.token ?? null, createdAt: iso(link?.createdAt ?? null), devices: (devices as (typeof clientDevices.$inferSelect)[]).map(toDevice), hadLink: (any as unknown[]).length > 0 };
 }
 
 /**

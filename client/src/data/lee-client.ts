@@ -1,6 +1,7 @@
 // The panel's side of Lee's brain: POST /api/lee, turn the answer into an AiReply, and fall back
 // to the built-in keyword answers (data/assistant.ts) when the AI can't answer.
 //   401 (not signed in, e.g. /demo) or 503 (no key on this server) → the built-in answer, as before
+//   402 (the plan's answers for this month are used up) → the same, with "See plans" for the studio
 //   429 (Lee's daily energy is used up) or any failure → the built-in answer with a short note,
 //        and its card button removed, so a real workspace never shows a button that does nothing.
 import type { LeeAction, RawAction } from "@/lib/lee-actions";
@@ -95,6 +96,11 @@ export async function askLee(
       signal,
     });
     if (res.status === 401 || res.status === 503) return fallback();
+    if (res.status === 402) {
+      // The plan's answers for this month are used up. A client just gets the built-in answer.
+      const { message } = (await res.json().catch(() => ({}))) as { message?: string };
+      return message ? { ...withNote(fallback(), message), plans: true } : fallback();
+    }
     if (res.status === 429)
       return withNote(
         fallback(),

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { asUser, dbConfigured } from "@/db/client";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { requireDbActor } from "@/server/auth";
+import { planLimitError } from "@/server/plan-access";
 
 /** The workspace's branding: the name and logo clients see in their portal. */
 export interface Brand { name: string; studio: string; logo: string | null; canEdit: boolean }
@@ -36,6 +37,8 @@ export async function saveBrandAction(input: unknown): Promise<ActionResult<Bran
     const brand = (r.rows[0] as { brand: Brand | null } | undefined)?.brand;
     return brand ? ok(brand) : fail("failed", "Couldn't save your branding.");
   } catch (e) {
+    const over = planLimitError(e);
+    if (over) return over;
     const code = (e as { code?: string; cause?: { code?: string } })?.cause?.code ?? (e as { code?: string })?.code;
     if (code === "42501") return fail("forbidden", "Only the owner or an admin can change the branding.");
     return fail("failed", "Couldn't save your branding. Try again.");

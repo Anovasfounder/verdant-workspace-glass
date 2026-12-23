@@ -15,6 +15,7 @@ import { stageNames } from "@/data/project-stages";
 import type { Member } from "@/data/team";
 import type { ActionResult } from "./action-result";
 import { dayMonth } from "./dates";
+import { planToast } from "./plan-limits";
 import { clientsStore, membersStore, projectsStore } from "./session";
 import { usesServerData } from "./store";
 
@@ -32,7 +33,7 @@ async function commit<T>(change: () => void, save: () => Promise<ActionResult<T>
   if (r.ok) { saved?.(r.data); return true; }
   restore(before);
   if (r.latest !== undefined) saved?.(r.latest);
-  toast.error(r.message);
+  if (r.error === "plan") planToast(r.message); else toast.error(r.message);
   if (r.error === "unauthorized") window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
   return false;
 }
