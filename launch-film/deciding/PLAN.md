@@ -1,6 +1,6 @@
 # Next Quicklee film: plan
 
-**Status: opening rebuilt as version 2, waiting for the owner's verdict.** It covers scenes 1 and 3; see [README.md](README.md). They turned down version 1: too much motion, it looked AI-made, and the synthesised effects were bad. They asked for liquid glass, less motion, and generated voice and sound. The remaining scenes and the length are still proposals.
+**Status: opening recut as version 3, waiting for the owner to pick a voice.** It covers scenes 1 and 3; see [README.md](README.md). Version 1 had too much motion, looked AI-made and had bad synthesised effects. Version 2 (13.6 seconds, a calm voice) was too slow and its voiceover was bad. Faster music is still to be made. The remaining scenes and the length are still proposals.
 
 ## What the owner asked for
 

@@ -24,7 +24,7 @@ canvas{inset:0;width:1920px;height:1080px}
   <div id="bill"><div class="rule"></div><div class="row"><div><b>Kite Labs</b><small>Invoice INV-014</small></div><div class="sum">₹18,500</div><div class="late">6 days late</div></div></div>
   <div id="app"><img alt=""></div><img id="logo" alt="Quicklee">
 </div>
-<script src="assets.js"></script>
+<script src="assets.js"></script><script src="cues.js"></script>
 <script id="scene" type="x">#version 300 es
 precision highp float; uniform sampler2D day,dusk; uniform float night,zoom; out vec4 o;
 void main(){ vec2 p=vec2(gl_FragCoord.x,1080.-gl_FragCoord.y),c=vec2(960,669.6);
@@ -59,18 +59,13 @@ void main(){
   o=vec4(c,1);
 }</script>
 <script>
-const $=i=>document.getElementById(i), T=13.6;
+const $=i=>document.getElementById(i), T=CUES.T, take=CUES.takes[new URLSearchParams(location.search).get('voice')||'tyler'];
 const S=(a,b,t)=>{t=Math.min(1,Math.max(0,(t-a)/(b-a)));return t*t*t*(t*(6*t-15)+10)};   // the only easing in the film
 const gate=(t,a,b,c,d)=>S(a,b,t)*(1-S(c,d,t));
-// Spoken words with the moment each is said, taken from the voice recording's own timings
-const L1=.7-.08, L2=3.95-2.768, L3=6.4-4.4;
-const words=(id,off,list,x)=>{$(id).innerHTML=list.map(([w])=>`<span>${w}</span>`).join(' ');return{el:$(id),sp:[...$(id).children],at:list.map(l=>l[1]+off),x}};
-const lines=[
-  words('l1',L1,[['The',.08],['hardest',.32],['part',.72],['isn’t',1.2],['the',1.48],['work.',1.6]],[3.25,3.7]),
-  words('l2',L2,[['It’s',2.768],['getting',3.04],['paid.',3.4]],[5.75,6.15]),
-  words('l3',L3,[['What',4.4],['if',4.56],['one',4.88],['tab',5.44],['was',5.84],['enough?',6]],[8.75,9.1])];
+const words=(n,id,text,x)=>{$(id).innerHTML=text.split(' ').map(w=>`<span>${w}</span>`).join(' ');return{el:$(id),sp:[...$(id).children],at:take[n].map(w=>w-take[n][0]+CUES.at[n]),x}};
+const lines=[words(0,'l1','The hardest part isn’t the work.',[1.9,2.1]),words(1,'l2','It’s getting paid.',[3.4,3.6]),words(2,'l3','So what if one tab was enough?',[5.65,5.85])];
 // The glass: centre x, centre y, half width, half height, corner
-const G=[[0,960,640,680,122,122],[3.4,4.6,960,590,680,250,64],[5.75,6.75,960,640,620,122,122],[8.6,9.9,960,540,734,464,46],[11.3,12.4,960,610,440,132,132]];
+const G=[[0,960,640,680,122,122],[1.9,2.5,960,590,680,250,64],[3.35,3.9,960,640,680,122,122],[5.6,6.25,960,540,734,464,46],[7.2,7.8,960,610,440,132,132]];
 const box=t=>{let v=G[0].slice(1);for(const[a,b,...n]of G.slice(1)){const k=S(a,b,t);v=v.map((x,i)=>x+(n[i]-x)*k)}return v};
 let gl,draw;
 const load=s=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src=s});
@@ -92,11 +87,11 @@ window.ready=(async()=>{
   window.seek(0);
 })();
 window.seek=t=>{
-  const[x,y,w,h,r]=box(t), logo=S(11.65,12.15,t);
-  draw({box:[x,y,w,h],rad:r,night:gate(t,2.9,5,8.4,10.2),zoom:1+.05*t/T,glass:S(.15,.95,t),white:.74*S(11.3,12.2,t),dark:.26*(1-S(11.3,12.2,t))});
-  for(const l of lines){const out=1-S(...l.x,t);l.el.style.top=(l.el.id=='l2'?y-h+112:y-51)+'px';l.sp.forEach((s,i)=>{const k=S(l.at[i]-.1,l.at[i]+.22,t);s.style.opacity=k*out;s.style.filter=k<1?`blur(${(1-k)*7}px)`:'none'})}
-  $('bill').style.opacity=gate(t,4.45,5,5.55,5.95);$('bill').style.top=(y-h+280)+'px';
-  const a=$('app'),b=14;a.style.cssText=`left:${x-w+b}px;top:${y-h+b}px;width:${2*w-2*b}px;height:${2*h-2*b}px;border-radius:${Math.max(0,r-b)}px;opacity:${gate(t,8.9,9.5,11.2,11.65)}`;
+  const[x,y,w,h,r]=box(t), logo=S(7.42,7.7,t);
+  draw({box:[x,y,w,h],rad:r,night:gate(t,1.8,2.7,5.5,6.4),zoom:1+.05*t/T,glass:S(-.35,.15,t),white:.74*S(7.2,7.75,t),dark:.26*(1-S(7.2,7.75,t))});
+  for(const l of lines){const out=1-S(...l.x,t);l.el.style.top=(l.el.id=='l2'?y-h+112:y-51)+'px';l.sp.forEach((s,i)=>{const k=S(l.at[i]-.06,l.at[i]+.12,t);s.style.opacity=k*out;s.style.filter=k<1?`blur(${(1-k)*7}px)`:'none'})}
+  $('bill').style.opacity=gate(t,2.35,2.7,3.3,3.5);$('bill').style.top=(y-h+280)+'px';
+  const a=$('app'),b=14;a.style.cssText=`left:${x-w+b}px;top:${y-h+b}px;width:${2*w-2*b}px;height:${2*h-2*b}px;border-radius:${Math.max(0,r-b)}px;opacity:${gate(t,5.75,6.05,7.15,7.4)}`;
   $('logo').style.opacity=logo;$('logo').style.top=(y-640*190/700/2)+'px';
 };
 if(!location.search){const f=()=>{$('film').style.transform=`scale(${innerWidth/1920})`};f();onresize=f;ready.then(()=>{const s=performance.now();(function g(n){seek((n-s)/1000%T);requestAnimationFrame(g)})(s)})}
