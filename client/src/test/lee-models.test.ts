@@ -342,6 +342,27 @@ describe("Groq and Cerebras free tiers", () => {
     expect(system).toContain('"tag"');
   });
 
+  test("Groq refuses its own reply (raw line breaks in a table): Lee repairs it and answers at once", async () => {
+    process.env["LEE_MODEL"] = "gemini-busy-r";
+    process.env["GROQ_MODEL"] = "groq-broken";
+    const broken = '```json\n{"tag":"Money","text":"Two are due:\n\n| Client | Amount |\n|---|---|\n| Acme | ₹40,000 |","mood":"done"}\n```';
+    answer = () => ({ status: 400, body: { error: { message: "Failed to generate JSON. Please adjust your prompt. See 'failed_generation' for more details.", type: "invalid_request_error", code: "json_validate_failed", failed_generation: broken } } });
+    const reply = await ask("quick");
+    expect(reply.text).toBe("Two are due:\n\n| Client | Amount |\n|---|---|\n| Acme | ₹40,000 |");
+    expect(seen).toHaveLength(1);
+    const system = seen[0]!.body.messages.find((m) => m.role === "system")?.content ?? "";
+    expect(system).toContain("Never put a real line break inside a string");
+  });
+
+  test("a broken reply that can't be repaired still hands over to the next model", async () => {
+    process.env["LEE_MODEL"] = "gemini-busy-x";
+    process.env["GROQ_MODEL"] = "groq-garbage";
+    process.env["CEREBRAS_MODEL"] = "cb-ok";
+    answer = (b) => (b.model === "groq-garbage" ? { status: 400, body: { error: { message: "Failed to generate JSON", code: "json_validate_failed", failed_generation: "Sure! Here you go: {not json" } } } : { content: good });
+    expect((await ask("quick")).text).toContain("₹40,000");
+    expect(seen.map((x) => x.path)).toEqual(["/groq/chat/completions", "/cerebras/chat/completions"]);
+  });
+
   test("Groq out of free quota (429): Cerebras answers", async () => {
     process.env["LEE_MODEL"] = "gemini-busy-c";
     process.env["GROQ_MODEL"] = "groq-spent";

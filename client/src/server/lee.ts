@@ -70,11 +70,49 @@ const modelFor = (id: string) => {
  * the shape goes into the system prompt for them. Gemini takes the schema natively; DeepSeek's
  * provider adds it itself.
  */
+const JSON_STRINGS =
+  'Inside JSON strings, write every line break as \\n (a backslash then n). Never put a real line break inside a string: lists and tables in "text" are one string, e.g. "Two are due:\\n\\n| Client | Amount |\\n|---|---|\\n| Acme | ₹4,000 |".';
+
+/** Puts raw line breaks and tabs that sit inside JSON strings back as \n and \t. */
+export function escapeRawBreaks(s: string): string {
+  let out = "", inString = false, escaped = false;
+  for (const ch of s) {
+    if (!inString) { if (ch === '"') inString = true; out += ch; continue; }
+    if (escaped) { escaped = false; out += ch; continue; }
+    if (ch === "\\") { escaped = true; out += ch; continue; }
+    if (ch === '"') { inString = false; out += ch; continue; }
+    out += ch === "\n" ? "\\n" : ch === "\t" ? "\\t" : ch === "\r" ? "" : ch;
+  }
+  return out;
+}
+
+/**
+ * Groq refuses a json_object reply it can't parse (400 json_validate_failed) but sends it back
+ * as `failed_generation`. The usual fault is a real line break inside a string (a list or a
+ * table): repair that, check it against the schema and use it, so no other model is needed.
+ */
+export function rescueJson<T>(e: unknown, schema: z.ZodType<T>): T | null {
+  const body = (e as { responseBody?: unknown })?.responseBody;
+  if ((e as { statusCode?: number })?.statusCode !== 400 || typeof body !== "string") return null;
+  let raw: unknown;
+  try { raw = (JSON.parse(body) as { error?: { failed_generation?: unknown } })?.error?.failed_generation; } catch { return null; }
+  if (typeof raw !== "string") return null;
+  const text = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  const start = text.indexOf("{"), end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const parsed = schema.safeParse(JSON.parse(escapeRawBreaks(text.slice(start, end + 1))));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
 const withShape = (system: string, schema: z.ZodType) => {
   try {
-    return `${system}\n\nReply with one JSON object only, no other text, matching this JSON schema:\n${JSON.stringify(z.toJSONSchema(schema))}`;
+    return `${system}\n\nReply with one JSON object only, no other text and no code fences, matching this JSON schema:\n${JSON.stringify(z.toJSONSchema(schema))}\n${JSON_STRINGS}`;
   } catch {
-    return `${system}\n\nReply with one JSON object only, no other text.`;
+    return `${system}\n\nReply with one JSON object only, no other text.\n${JSON_STRINGS}`;
   }
 };
 
@@ -348,6 +386,12 @@ export async function generateShaped<T>(
       return output as T;
     } catch (e) {
       last = e;
+      const saved = isRelay(id) ? rescueJson(e, schema) : null;
+      if (saved) {
+        console.info("[lee] answered", id, pick, `${Date.now() - started}ms`, `try ${tries}`, "repaired");
+        onModel?.(id);
+        return saved;
+      }
       // A model that won't take "minimal" thinking: ask it again straight away with "low".
       if (pick === "quick" && isThinkingLevelError(e) && !noMinimal.has(id)) {
         noMinimal.add(id);
