@@ -13,7 +13,10 @@ export async function GET(request: NextRequest) {
   // Only the admin sign-in saves an /admin destination.
   const admin = flow === "oauth" && adminDestination(saved) === saved;
   const auth = await serverAuth(true, admin ? "admin" : "workspace");
-  let destination = admin ? "/admin?notice=failed" : "/login?notice=invalid-link";
+  let destination = admin ? "/admin?notice=failed" : flow === "recovery" ? "/login?reset=1&notice=reset-link" : "/login?notice=invalid-link";
+  // A reset link carries its session after the #, which never reaches the server. The browser keeps
+  // that part through the redirect, and the page there reads it.
+  if (flow === "recovery" && !code && !tokenHash && !params.has("error")) destination = "/reset-password/link";
 
   if (auth && (flow === "confirm" || flow === "recovery" || flow === "oauth")) {
     const result = tokenHash && flow !== "oauth"

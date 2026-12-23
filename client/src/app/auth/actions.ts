@@ -8,7 +8,7 @@ import { adminDestination, afterLogin, isJoinPath, needsGoogleWorkspaceSetup, se
 import { authCallbackUrl, endSession, serverAuth } from "@/lib/auth-server";
 import { isFounder } from "@/server/founder";
 import { accountExists } from "@/server/account-lookup";
-import type { AuthArea } from "@/lib/supabase";
+import { emailClient, type AuthArea } from "@/lib/supabase";
 import { authLimits, clear, hitAll, retryMessage, type Rule } from "@/lib/rate-limit";
 
 const configurationError = { error: "Sign-in is unavailable until Supabase is configured." };
@@ -255,8 +255,8 @@ export async function completeGoogleSignup(input: unknown, accountId: string, ne
 }
 
 /**
- * Emails a 6-digit reset code. `known` is true when we checked that the account exists,
- * so the screen can say the code was sent rather than "if an account exists".
+ * Emails a reset link and 6-digit code; either works, on any device. `known` is true when we checked that the account exists,
+ * so the screen can say the email was sent rather than "if an account exists".
  */
 export async function requestPasswordReset(email: string) {
   if (typeof email !== "string") return { error: "Enter a valid email address." };
@@ -267,7 +267,7 @@ export async function requestPasswordReset(email: string) {
     [`reset:email:${email.toLowerCase()}`, authLimits.resetPerEmail],
   ]);
   if (blocked) return blocked;
-  const client = await serverAuth(true);
+  const client = emailClient();
   if (!client) return configurationError;
   const callback = await authCallbackUrl("recovery");
   if (!callback) return configurationError;
@@ -279,7 +279,7 @@ export async function requestPasswordReset(email: string) {
     return {
       error: error.code === "over_email_send_rate_limit" || error.status === 429
         ? "Too many emails were sent. Please wait a few minutes and try again."
-        : "We couldn’t send the code. Please try again shortly.",
+        : "We couldn’t send the email. Please try again shortly.",
     };
   }
   return { error: null, known: exists === true };
@@ -304,7 +304,7 @@ export async function verifyResetCode(email: string, code: string) {
     console.warn("[auth] recovery verifyOtp failed", { code: error?.code, status: error?.status });
     return {
       error: error?.code === "otp_expired"
-        ? "That code is wrong or has expired. Check the latest email, or send a new code."
+        ? "That code is wrong, expired or already used (opening the link in the email uses it too). Use the latest email, or send a new one."
         : error?.status === 429
           ? "Too many attempts. Please wait a few minutes and try again."
           : "We couldn’t verify that code. Please try again.",
@@ -314,12 +314,31 @@ export async function verifyResetCode(email: string, code: string) {
   redirect("/reset-password");
 }
 
+/**
+ * Opens the new password screen from an emailed reset link. Supabase puts the session after the # of
+ * the address, which only the browser sees, so /reset-password/link hands it over. Supabase checks it.
+ */
+export async function openResetLink(accessToken: string, refreshToken: string) {
+  const token = z.string().min(1).max(8000);
+  const failed = { error: "expired" };
+  if (!token.safeParse(accessToken).success || !token.safeParse(refreshToken).success) return failed;
+  if (limited([[`verify:ip:${await clientIp()}`, authLimits.verifyPerIp]])) return { error: "busy" };
+  const client = await serverAuth(true);
+  if (!client) return failed;
+  const { data, error } = await client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+  if (error || !data.user) {
+    console.warn("[auth] reset link failed", { code: error?.code, status: error?.status });
+    return error && (!error.status || error.status >= 500) ? { error: "busy" } : failed;
+  }
+  redirect("/reset-password");
+}
+
 export async function updatePassword(password: string) {
   if (!newPassword.safeParse(password).success) return { error: "Use at least 8 characters for your password." };
   const client = await serverAuth(true);
   if (!client) return configurationError;
   const { data } = await client.auth.getUser();
-  if (!data.user) return { error: "Your reset session has expired. Request a new code from the sign-in screen." };
+  if (!data.user) return { error: "Your reset has expired. Choose Forgot password on the sign-in screen to start again." };
   const { error } = await client.auth.updateUser({ password });
   if (error) return { error: error.message };
   return { error: null, next: afterLogin(sessionFromUser(data.user).kind, "") };

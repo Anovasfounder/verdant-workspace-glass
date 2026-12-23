@@ -6,6 +6,7 @@ import styles from "./Auth.module.css";
 import { SideArt } from "@/components/brand/SideArt";
 import { Label, fieldCls } from "@/components/portal/Forms";
 
+/** The entrance is CSS, not Framer: Framer's hides the form until the page's scripts have loaded, which on a slow phone is a blank card. */
 export function AuthShell({
   children,
   title,
@@ -23,27 +24,11 @@ export function AuthShell({
       <main className={`${styles["panel"]} ${styles["form"]}`}>
         <div className="w-full max-w-[440px]">
           <Logo className="mb-6" />
-          <motion.h1
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="type-title-1"
-          >
-            {title}
-          </motion.h1>
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0, transition: { delay: 0.05 } }}
-            className="type-callout mt-2 text-muted-foreground"
-          >
+          <h1 className={`type-title-1 ${styles["rise"]}`}>{title}</h1>
+          <div className={`type-callout mt-2 text-muted-foreground ${styles["rise"]}`}>
             {sub}
-          </motion.div>
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0, transition: { delay: 0.1 } }}
-            className="mt-6"
-          >
-            {children}
-          </motion.div>
+          </div>
+          <div className={`mt-6 ${styles["rise"]}`}>{children}</div>
           {footer && (
             <div className="type-subhead mt-6 text-center text-muted-foreground">
               {footer}
