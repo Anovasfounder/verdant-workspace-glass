@@ -5,6 +5,10 @@ import { Trash2 } from "lucide-react";
 import { forgetLeeFeedback, loadLeeFeedback, type LeeFeedback } from "@/app/actions/founder";
 import { LeeText } from "@/components/portal/LeeText";
 import { SectionHead } from "@/components/portal/Widgets";
+import { LeeThumb } from "@/components/portal/LeeThumb";
+
+const Up = () => <span className="inline-flex align-[-2px]"><LeeThumb size={15} /></span>;
+const Down = () => <span className="inline-flex align-[-2px]"><LeeThumb down size={15} /></span>;
 import { Empty } from "./data";
 import { Card, Kpi, useToast } from "./Kit";
 
@@ -30,18 +34,18 @@ export function LeeAnswersPage() {
   };
   return (
     <div>
-      <SectionHead eyebrow="Lee" title="Lee's answers" sub="What people said about Lee's answers. 👍 keeps only the rating; 👎 keeps the question and answer so you can see what went wrong." />
+      <SectionHead eyebrow="Lee" title="Lee's answers" sub={<>What people said about Lee&apos;s answers. <Up /> keeps only the rating; <Down /> keeps the question and answer so you can see what went wrong.</>} />
       <div className="gap-g grid grid-cols-[minmax(0,1fr)] sm:grid-cols-3">
         <Kpi i={0} label="Helpful, last 30 days" value={pct(up, down)} note={`${up + down} ratings`} />
-        <Kpi i={1} label="👍" value={String(up)} note="last 30 days" />
-        <Kpi i={2} label="👎" value={String(down)} note="last 30 days" />
+        <Kpi i={1} label={<span className="inline-flex items-center gap-1.5"><Up />Helpful</span>} value={String(up)} note="last 30 days" />
+        <Kpi i={2} label={<span className="inline-flex items-center gap-1.5"><Down />Not helpful</span>} value={String(down)} note="last 30 days" />
       </div>
 
       <div className="gap-g mt-[var(--gap)] grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <Card i={1} title="By model" sub="Last 30 days">
           {data.models.length ? (
             <table className="type-subhead w-full">
-              <thead><tr className="text-left text-muted-foreground"><th className="pb-2 font-medium">Model</th><th className="pb-2 text-right font-medium">👍</th><th className="pb-2 text-right font-medium">👎</th><th className="pb-2 text-right font-medium">Helpful</th></tr></thead>
+              <thead><tr className="text-left text-muted-foreground"><th className="pb-2 font-medium">Model</th><th className="pb-2 text-right font-medium" aria-label="Helpful"><Up /></th><th className="pb-2 text-right font-medium" aria-label="Not helpful"><Down /></th><th className="pb-2 text-right font-medium">Helpful</th></tr></thead>
               <tbody>
                 {data.models.map((m) => (
                   <tr key={m.model} className="border-t border-[var(--hairline)]">
