@@ -1,5 +1,6 @@
 import "server-only";
 import { serverAuth } from "@/lib/auth-server";
+import { isFounder } from "./founder";
 import { planEnded } from "./plan-access";
 
 export class ActionAuthError extends Error {
@@ -25,5 +26,14 @@ export async function requireDbActor({ evenIfEnded = false } = {}): Promise<{ us
   // Client-portal logins don't own a workspace; their read-only access comes later.
   if (claims.app_metadata?.["quicklee_client_id"]) throw new ActionAuthError("forbidden");
   if (!evenIfEnded && (await planEnded(claims.sub))) throw new ActionAuthError("forbidden");
+  return { userId: claims.sub };
+}
+
+/** Who is calling a founder console action: the /admin session, never the workspace one. */
+export async function requireFounder(): Promise<{ userId: string }> {
+  const auth = await serverAuth(true, "admin");
+  const claims = (await auth?.auth.getClaims())?.data?.claims;
+  if (!claims?.sub || claims.is_anonymous) throw new ActionAuthError("unauthorized");
+  if (!(await isFounder(claims.sub))) throw new ActionAuthError("forbidden");
   return { userId: claims.sub };
 }

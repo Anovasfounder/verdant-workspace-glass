@@ -10,10 +10,12 @@ import { contentSecurityPolicy, newNonce } from "@/lib/csp";
 //    the signed-in workspace (PAYMENT_PAGES), where Plan & billing opens Razorpay. Razorpay serves
 //    checkout.js and its payment iframe without CORP/CORS/COEP headers, so under COEP the browser
 //    refuses both, and its UPI / netbanking windows need their opener (same-origin-allow-popups).
-// 2. Auth (only on AUTH_PATHS): refresh the Supabase session cookie, and show signed-out visitors
+// 2. Auth (only on AUTH_PATHS and /admin): refresh the Supabase session cookie, and show signed-out visitors
 //    the landing page at `/`.
 
 const PAYMENT_PAGES = /^\/(client|admin)?$/;
+// The founder console has its own session (src/lib/supabase.ts), refreshed the same way.
+const ADMIN_PATH = /^\/admin$/;
 const AUTH_PATHS = /^\/(client|reset-password|signup\/workspace|portal|c(\/.*)?|join(\/.*)?)?$/;
 
 export async function proxy(request: NextRequest) {
@@ -30,7 +32,8 @@ export async function proxy(request: NextRequest) {
   let landing = false;
   const { pathname, searchParams } = request.nextUrl;
 
-  if (AUTH_PATHS.test(pathname)) {
+  const admin = ADMIN_PATH.test(pathname);
+  if (admin || AUTH_PATHS.test(pathname)) {
     const auth = authClient({
       getAll: () => request.cookies.getAll(),
       setAll: (updates, headers) => {
@@ -41,7 +44,7 @@ export async function proxy(request: NextRequest) {
         for (const [key, value] of Object.entries(headers)) response.headers.set(key, value);
         for (const { name, value, options } of updates) response.cookies.set(name, value, options);
       },
-    });
+    }, admin ? "admin" : "workspace");
     const claims = (await auth?.auth.getClaims())?.data?.claims;
     // Signed-out visitors get the landing page at `/`. Links into the workspace (/?sheet=…) still go to sign-in.
     const reading = request.method === "GET" || request.method === "HEAD";

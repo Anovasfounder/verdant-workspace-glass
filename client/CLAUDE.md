@@ -21,6 +21,9 @@ Read `AGENTS.md` (Next.js rules), `PROJECT_GUIDE.md` (what every page, component
 ## What `/` shows
 - Signed out: the landing page (`src/proxy.ts` rewrites `/` to `src/app/home`). Signed in: the workspace. A signed-out deep link such as `/?sheet=leads` still goes to `/login` and back. `/landing` redirects to `/`, `/waitlist` to `/signup`.
 
+## Two sign-ins (workspace and admin)
+- `/login` signs in to the workspace; `/admin` shows its own sign-in (founders only) with its own cookie, `ql-admin-auth`. Pick one with `serverAuth(writable, "admin")` / `verifiedUser("admin")`; the default is the workspace. Founder actions use `requireFounder()`. `endSession(area)` signs out of one area and never fails. A client on a shared portal link leaves with `leavePortalAction`, not `signOut`.
+
 ## Sample data
 - Sample records (`src/data/demo`, plus the seeds in `src/lib/sample-data.ts`) show only on `/demo` routes. The real dashboard (`/`, `/client`) always starts empty, ready for the database. Don't seed real routes with samples.
 - /demo is one shared world: `/demo` (studio) and `/demo/client?as=<client id>` (that client's portal) read and write the same browser data, chats and files included (`src/lib/demo-live.ts`, uploads in IndexedDB via `demo-blobs.ts`). `src/data/demo/story.ts` holds one finished project end to end (Kavya Nair, Bloom Skincare); `mergeStory` adds it once to browsers that already had demo data.

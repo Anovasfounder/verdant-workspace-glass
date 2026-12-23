@@ -1,5 +1,7 @@
 import { useContext } from "react";
 import { motion } from "framer-motion";
+import { usePathname } from "next/navigation";
+import { leavePortalAction } from "@/app/actions/device";
 import { BriefcaseBusiness, Gift, MessageCircle } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { useWorkspaceData } from "@/data/workspace";
@@ -97,8 +99,10 @@ function ClientProfileMenu() {
   const base = usePortalBase();
   const { user } = useWorkspaceData().client;
   const demo = useContext(PortalLive)?.demo;
+  // A browser let in through a shared link has no account to sign out of, only its device cookie.
+  const device = usePathname() === "/portal";
   const name = (s?.kind === "client" ? s.name : user.name) || "Client";
   const org = `${(s?.kind === "client" ? s.workspace : user.company) || "Client portal"} · Client`;
-  return <ProfileMenu name={name} org={org} letter={name[0]?.toUpperCase() ?? "C"} extra={s && s.kind !== "client" ? { label: "Back to my workspace", to: base || "/" } : undefined}
+  return <ProfileMenu name={name} org={org} letter={name[0]?.toUpperCase() ?? "C"} {...(device ? { onSignOut: leavePortalAction } : {})} extra={s && s.kind !== "client" ? { label: "Back to my workspace", to: base || "/" } : undefined}
     actions={[{ label: "Welcome kit", icon: <Gift strokeWidth={1.8} />, onClick: kitUi.open }, ...(demo ? [{ label: "Open the studio side", icon: <BriefcaseBusiness strokeWidth={1.8} />, onClick: () => window.location.assign("/demo") }] : [])]} />;
 }

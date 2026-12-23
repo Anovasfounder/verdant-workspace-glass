@@ -7,8 +7,8 @@ import { requestPasswordReset, signIn, signInWithGoogle } from "@/app/auth/actio
 import { AuthShell, Field, GoogleButton, Input, OrLine, PasswordInput, PrimaryButton } from "@/components/auth/Auth";
 import { VerifyCode } from "@/components/auth/VerifyCode";
 
-export default function Login({ next, invalidLink, google }: { next: string; invalidLink: boolean; google: boolean }) {
-  const [reset, setReset] = useState(false);
+export default function Login({ next, reset: startReset, invalidLink, google }: { next: string; reset: boolean; invalidLink: boolean; google: boolean }) {
+  const [reset, setReset] = useState(startReset);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(invalidLink ? "This sign-in link is invalid or expired. You can sign in, or use Forgot password to get a reset code." : "");

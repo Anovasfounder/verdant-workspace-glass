@@ -1,6 +1,7 @@
 import { PeelFilm } from "./PeelFilm";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { setSound, soundOn } from "@/lib/chime";
 import { useReduceMotionSetting } from "@/lib/motion-pref";
@@ -131,7 +132,7 @@ export function BellMenu({ items, account, label = "Notifications", onSeen, audi
  * `profile` (workspace users only, never clients) swaps the letter for the user's living
  * avatar and makes "My profile" open the profile studio.
  */
-export function ProfileMenu({ name, org, letter, extra, switcher, actions, settings, profile }: { name: string; org: string; letter: string; extra?: { label: string; to: string } | undefined; switcher?: boolean; actions?: { label: string; icon: React.ReactNode; onClick: () => void }[]; /** Show Settings and Go Pro (they open the Settings sheet). */ settings?: boolean; profile?: boolean }) {
+export function ProfileMenu({ name, org, letter, extra, switcher, actions, settings, profile, onSignOut = signOut }: { name: string; org: string; letter: string; extra?: { label: string; to: string } | undefined; switcher?: boolean; actions?: { label: string; icon: React.ReactNode; onClick: () => void }[]; /** Show Settings and Go Pro (they open the Settings sheet). */ settings?: boolean; profile?: boolean; /** Which sign-in this menu ends; the workspace's unless given. */ onSignOut?: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [bye, startSignOut] = useTransition();
   const [signOutError, setSignOutError] = useState("");
@@ -150,8 +151,8 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
     haptic(14);
     setSignOutError("");
     startSignOut(async () => {
-      const result = await signOut();
-      setSignOutError(result.error);
+      // Each sign-out ends in a redirect; only a lost connection gets past it.
+      try { await onSignOut(); } catch (e) { unstable_rethrow(e); setSignOutError("We couldn’t reach Quicklee. Check your connection and try again."); }
     });
   };
   const rows: { Icon: typeof User; label: string; badge?: boolean; muted?: boolean; hint?: string; tag?: string; onClick?: () => void }[] = [

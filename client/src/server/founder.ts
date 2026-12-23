@@ -171,5 +171,5 @@ export async function founderSystem(userId: string): Promise<SystemInfo> {
   };
 }
 
-/** The signed-in Supabase user, checked with Supabase (not just the cookie). */
-export const founderUser = () => verifiedUser();
+/** The user signed in to /admin (its own session, apart from the workspace's), checked with Supabase (not just the cookie). */
+export const founderUser = () => verifiedUser("admin");
