@@ -18,6 +18,7 @@ const Workspaces = lazyNamed(() => import("./Workspaces"), "WorkspacesPage");
 const Growth = lazyNamed(() => import("./Growth"), "GrowthPage");
 const Requests = lazyNamed(() => import("./Requests"), "RequestsPage");
 const Queries = lazyNamed(() => import("./Queries"), "QueriesPage");
+const Seasons = lazyNamed(() => import("./Seasons"), "SeasonsPage");
 const System = lazyNamed(() => import("./System"), "SystemPage");
 
 export const adminSheets: SheetDef[] = [
@@ -27,5 +28,6 @@ export const adminSheets: SheetDef[] = [
   { id: "growth", title: "Growth", eyebrow: "Founder", skeleton: "admin", preload: Growth.preload, render: () => wrap("admin", <Growth.C />) },
   { id: "requests", title: "Requests", eyebrow: "Founder", skeleton: "admin", preload: Requests.preload, render: () => wrap("admin", <Requests.C />) },
   { id: "queries", title: "Queries", eyebrow: "Founder", skeleton: "admin-queries", preload: Queries.preload, render: () => wrap("admin-queries", <Queries.C />) },
+  { id: "seasons", title: "Seasons", eyebrow: "Founder", skeleton: "admin", preload: Seasons.preload, render: () => wrap("admin", <Seasons.C />) },
   { id: "system", title: "System", eyebrow: "Founder", skeleton: "admin", preload: System.preload, render: () => wrap("admin", <System.C />) },
 ];

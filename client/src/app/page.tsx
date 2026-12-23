@@ -6,6 +6,7 @@ import { requirePortalSession } from "@/lib/auth-server";
 import { withMembership, type PortalSearch } from "@/lib/identity";
 import { siteLocked } from "@/lib/site";
 import { portalData } from "@/server/portal";
+import { Season } from "@/components/season/SeasonScene";
 import Home from "./Home";
 
 export const metadata = {
@@ -20,5 +21,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<Por
   const [signedIn, data] = await Promise.all([requirePortalSession("/", search), portalData()]);
   const session = withMembership(signedIn, data?.me);
   if (data?.plan?.ended) return <PlanEnded plan={data.plan} seed={data.workspaceId} />;
-  return <Gate key={session.accountId} session={session} data={data}><Suspense><Notch /><Home /></Suspense></Gate>;
+  return <Gate key={session.accountId} session={session} data={data}><Suspense><Season setting={data?.season}><Notch /><Home /></Season></Suspense></Gate>;
 }

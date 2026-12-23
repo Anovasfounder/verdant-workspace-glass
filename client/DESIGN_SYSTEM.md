@@ -415,3 +415,14 @@ The signed-in workspace user's avatar is a small 3D clay character in the top ba
 ## 21. Empty states and load failures
 
 Use [StateArt and the scene guide](STATE_ART.md) for illustrated empty pages, unmatched searches, missing routes and failed sections. Keep recovery actions visible and inline feedback compact.
+
+
+## 22. Seasonal scenes (workspace home and /demo only)
+
+One canvas behind the first screen of the home page (`components/season/SeasonScene.tsx`, drawn by `lib/season-engine.ts`). Dates, greetings and what goes together: `data/season.ts` (Holi, Eid and Diwali dates are listed to 2030). The founder console's Seasons page picks what shows.
+
+- **The cards are the scenery.** Snow, petals and leaves land on their top edges, rain splashes there, diyas stand on the top row. A new scene should touch the page too, not only fall past it.
+- **It answers the pointer:** snow sweeps off, rain parts around it, lights swing, kites dodge, fireflies gather. Clicks count only on empty space.
+- **Text stays clean:** the canvas is behind everything, and nothing is drawn behind a card. Hanging pieces stay short over the greeting.
+- **Light:** the engine loads after the page has settled, draws at most 60 times a second, halves itself on slow devices, and stops when the tab is hidden, the canvas is scrolled away, or a section or dialog is open. Reduce motion shows no scene.
+- Every scene needs colours for both themes (snow is blue-white on light surfaces). Never put anything on Lee.

@@ -63,7 +63,7 @@ function memberQuery(d: Db) {
  * an invite. Read from the database, never from Supabase metadata.
  */
 export interface Membership { memberId: string; studio: string; owner: boolean }
-export interface WorkspaceData { workspaceId: string; records: import('@/lib/records').Stored[]; projects: ProjectFull[]; clients: ClientProfile[]; members: Member[]; me: Membership | null; /** May open the founder console. */ founder?: boolean; /** The paid plan, if there ever was one. */ plan?: PlanStatus | null }
+export interface WorkspaceData { workspaceId: string; records: import('@/lib/records').Stored[]; projects: ProjectFull[]; clients: ClientProfile[]; members: Member[]; me: Membership | null; /** May open the founder console. */ founder?: boolean; /** The seasonal scene chosen in the founder console. */ season?: import("@/data/season").SeasonSetting; /** The paid plan, if there ever was one. */ plan?: PlanStatus | null }
 
 /** Page load: make sure the workspace exists, then read projects, clients and team. One round trip. */
 export async function loadWorkspace(userId: string, owner: { name: string; email: string; studio: string }): Promise<WorkspaceData> {

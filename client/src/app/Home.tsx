@@ -6,6 +6,7 @@ import { QuickDock } from "@/components/portal/QuickDock";
 import { MobileBar, Sidebar, TopPill } from "@/components/portal/Shell";
 import { ActionStack, Hero, Notifications, Projects, StatGrid } from "@/components/portal/HomeSections";
 import { navigateSheet } from "@/lib/navigate-sheet";
+import { useSeasonGreeting } from "@/components/season/SeasonScene";
 import { SheetProvider, SheetScene } from "@/components/portal/Sheet";
 import { AppFrame } from "@/components/portal/AppFrame";
 import { Tour } from "@/components/portal/Tour";
@@ -87,6 +88,7 @@ const HomeBody = memo(function HomeBody() {
   const live: ActionItem[] = lee.map((a) => ({ id: a.id, kind: a.run.type === "draftProposal" || a.run.type === "openLead" ? "Follow-up" : "Invoice", meta: `Lee · ${a.detail}`, title: a.title, cta: a.cta }));
   const myActions = live.length ? live : actions.filter((a) => can(actionSection[a.kind] ?? "home"));
   const who = actor ?? null;
+  const greeting = useSeasonGreeting();
   const display = useProfile().displayName.trim();
   // Viewing as a teammate shows their name; otherwise the name you chose in My profile.
   const viewing = !!session?.actingAs && session.actingAs !== session.userId;
@@ -111,7 +113,7 @@ const HomeBody = memo(function HomeBody() {
       {/* On wide screens the top bar shares the first row with the greeting instead of taking its own. */}
       <div className="sticky-top frame-top xl:h-0 xl:items-start"><TopPill /></div>
       <div className="mt-[clamp(20px,2vw,48px)] xl:mt-0">
-        <Hero name={name} eyebrow={eyebrow}>
+        <Hero name={name} eyebrow={eyebrow} greeting={greeting}>
           {brief.length
             ? brief.map((b, i) => <span key={i}>{i ? " " : ""}{b}</span>)
             : cards.length || clients.length

@@ -60,9 +60,9 @@ export function StatGrid({ stats }: { stats: Stat[] }) {
  * The page opener. No card: a large greeting set off-centre and left to breathe (Fukinsei,
  * Seijaku). On wide screens the date runs vertically beside it, like a Japanese page.
  */
-export function Hero({ name, eyebrow, children }: { name: string; eyebrow?: string; children?: React.ReactNode }) {
+export function Hero({ name, eyebrow, greeting, children }: { name: string; eyebrow?: string; /** Replaces "Good morning" on a festival. */ greeting?: string | null; children?: React.ReactNode }) {
   const hour = new Date().getHours();
-  const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const greet = greeting ? greeting : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const date = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
   // Greeting and date depend on the visitor's clock; the server renders in UTC, so the
   // text may differ at hydration. That's expected: React keeps the browser's version.
