@@ -1,4 +1,5 @@
 import { createServerClient, type CookieMethodsServer } from "@supabase/ssr";
+import { createClient } from "@supabase/supabase-js";
 
 const url = process.env["NEXT_PUBLIC_SUPABASE_URL"];
 const publishableKey = process.env["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"];
@@ -29,4 +30,14 @@ export function authClient(cookies: CookieMethodsServer, area: AuthArea = "works
       },
     },
   );
+}
+
+/**
+ * For asking Supabase to send a reset email. The cookie client above ties the emailed link to the
+ * browser that asked (PKCE), so it fails on any other device, and people ask on a laptop and open
+ * their email on a phone. A link asked for here works anywhere (see /reset-password/link).
+ */
+export function emailClient() {
+  if (!url || !publishableKey) return null;
+  return createClient(url, publishableKey, { auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 }

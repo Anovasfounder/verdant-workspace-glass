@@ -7,11 +7,16 @@
   pointer-events: none;
   animation: fade-in 1.2s ease both;
 }
+/* The engine sizes the canvas itself, a little larger than the box, so a sliding layout
+ * doesn't reallocate it on every frame. The box clips the spare edge. */
+.season {
+  overflow: hidden;
+  contain: strict;
+}
 .season canvas {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  top: 0;
+  left: 0;
 }
 /* One soft wash of colour from the top, so the scene has a sky. */
 .season-sky {

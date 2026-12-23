@@ -120,6 +120,8 @@ export function startSeason({
 }: SeasonOptions): () => void {
   const c = canvas.getContext("2d");
   if (!c) return () => {};
+  // The box the scene fills. The canvas is sized by hand inside it (see resize).
+  const box = canvas.parentElement ?? canvas;
   const root = document.documentElement;
   const { weather, festival } = scene;
   const strength = scene.strength === "soft" ? 0.5 : 1;
@@ -138,7 +140,8 @@ export function startSeason({
     quality = 1;
   let left = 0,
     right = 0,
-    top = 0; // the page frame, where garlands hang
+    top = 0, // the page frame, where garlands hang
+    hungW = 0; // the frame's width when the garland was last strung
   let ledges: Ledge[] = [];
   let flakes: Bit[] = [],
     drops: Bit[] = [],
@@ -327,6 +330,7 @@ export function startSeason({
 
   function measure() {
     const box = canvas.getBoundingClientRect();
+    for (const l of ledges) if (!l.el.isConnected) cardSize.unobserve(l.el);
     const kept = new Map(ledges.map((l) => [l.el, l]));
     const next: Ledge[] = [];
     for (const el of findLedges()) {
@@ -351,10 +355,17 @@ export function startSeason({
           p[i] = l.pile[Math.min(i, l.pile.length - 1)] ?? 0;
         l.pile = p;
       }
+      const ox = l.x,
+        ow = l.w;
       l.x = b.left - box.left;
       l.y = y;
       l.w = b.width;
       l.h = b.height;
+      // Petals resting on a card ride along when it moves or stretches.
+      if (old && ow && (ox !== l.x || ow !== l.w))
+        for (const t of tumble)
+          if (t.ledge === l) t.x = l.x + (t.x - ox) * (l.w / ow);
+      if (!old) cardSize.observe(el);
       next.push(l);
     }
     // A diya needs room above it: not under another card.
@@ -378,33 +389,66 @@ export function startSeason({
     const l2 = f?.width ? f.left - box.left : 0,
       r2 = f?.width ? f.right - box.left : W,
       t2 = f?.width ? 12 : 0;
-    if (
-      Math.abs(l2 - left) > 1 ||
-      Math.abs(r2 - right) > 1 ||
-      t2 !== top ||
-      !hanging.length
-    ) {
+    if (t2 !== top || !hanging.length) {
       left = l2;
       right = r2;
       top = t2;
       hang();
+    } else if (Math.abs(l2 - left) > 0.5 || Math.abs(r2 - right) > 0.5) {
+      // The frame is sliding (side menu, Lee's pane): stretch the garland with it, every frame,
+      // rather than stringing a new one. It is restrung once the frame settles, if it must.
+      const k = (r2 - l2) / (right - left || 1);
+      for (const h of hanging) h.px = l2 + (h.px - left) * k;
+      for (let i = 0; i < pins.length; i++)
+        pins[i] = l2 + (pins[i]! - left) * k;
+      left = l2;
+      right = r2;
     }
   }
 
+  /*
+   * The side menu and Lee's pane slide the page's width over ~0.4s, so this runs on every frame
+   * of that. It must stay cheap: the canvas is only reallocated when it has to grow (in 256px
+   * steps, clipped by .season), and the pieces already on stage are stretched to the new width
+   * instead of being thrown away and scattered again.
+   */
   function resize() {
-    const w = canvas.clientWidth,
-      h = canvas.clientHeight;
+    const w = box.clientWidth,
+      h = box.clientHeight;
     const d = quality < 1 ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     if (!w || !h || (w === W && h === H && d === dpr)) return;
+    const was = W;
     W = w;
     H = h;
-    dpr = d;
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    fill();
-    hanging = [];
-    measure();
+    const bw = Math.ceil(w / 256) * 256,
+      bh = Math.ceil(h / 256) * 256;
+    if (d !== dpr || bw * d > canvas.width || bh * d > canvas.height) {
+      dpr = d;
+      canvas.width = bw * d;
+      canvas.height = bh * d;
+      canvas.style.width = `${bw}px`;
+      canvas.style.height = `${bh}px`;
+    }
+    if (!was) fill();
+    else if (w !== was) stretch(w / was);
+    follow();
   }
+  /** Keeps what is on stage in place relative to the page's new width. */
+  function stretch(k: number) {
+    for (const list of [flakes, drops, motes, tumble])
+      for (const b of list) if (!b.ledge) b.x *= k;
+    for (const kt of kites) {
+      kt.hx *= k;
+      kt.x *= k;
+    }
+  }
+  /** The layout is moving: read the cards every frame for a moment, so the scene keeps up. */
+  let settleAt = 0;
+  const follow = (s = 0.35) => {
+    settleAt = Math.max(settleAt, age + s);
+  };
+  const cardSize = new ResizeObserver(() => follow());
+  let seenFrame = "";
 
   /* ---------- who is on stage ---------- */
 
@@ -455,6 +499,7 @@ export function startSeason({
     hanging = [];
     pins = [];
     const w = right - left;
+    hungW = w;
     const item = (
       px: number,
       py: number,
@@ -1348,13 +1393,26 @@ export function startSeason({
         fill();
       }
     }
-    if (age > measured + 1.2) {
+    // The frame's edges move when the side menu folds or Lee's pane opens: follow them live.
+    const f = frame?.()?.getBoundingClientRect(),
+      key = f ? `${f.left}|${f.right}|${f.top}` : "";
+    if (key !== seenFrame) {
+      seenFrame = key;
+      follow();
+    }
+    const moving = age < settleAt;
+    if (moving || age > measured + 1.2) {
       measured = age;
       measure();
     }
+    if (!moving && wasMoving && hanging.length) {
+      const w = right - left;
+      if (Math.abs(w - hungW) > hungW * 0.2) hang();
+    }
+    wasMoving = moving;
     pointer(dt);
     plain();
-    c!.clearRect(0, 0, W, H);
+    c!.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
     if (festival === "sankranti") flyKites(dt);
     if (hanging.length) garland(dt);
     if (weather === "snow") snow(dt);
@@ -1377,7 +1435,8 @@ export function startSeason({
     }
     loose(dt);
   }
-  let measured = 0;
+  let measured = 0,
+    wasMoving = false;
 
   /* ---------- running only when it can be seen ---------- */
 
@@ -1403,6 +1462,10 @@ export function startSeason({
     sync();
   });
   const onSize = new ResizeObserver(() => resize());
+  // Layout transitions (the menu's and Lee's gutters) start here: follow the cards right away.
+  const onShift = (e: TransitionEvent) => {
+    if (e.target === root) follow(0.6);
+  };
   const onSeen = new IntersectionObserver(([e]) => {
     onScreen = !!e?.isIntersecting;
     sync();
@@ -1411,8 +1474,9 @@ export function startSeason({
   paint();
   resize();
   onClass.observe(root, { attributes: true, attributeFilter: ["class"] });
-  onSize.observe(canvas);
-  onSeen.observe(canvas);
+  onSize.observe(box);
+  onSeen.observe(box);
+  root.addEventListener("transitionrun", onShift);
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("pointerdown", onDown, { passive: true });
   document.addEventListener("visibilitychange", sync);
@@ -1424,6 +1488,8 @@ export function startSeason({
     onClass.disconnect();
     onSize.disconnect();
     onSeen.disconnect();
+    cardSize.disconnect();
+    root.removeEventListener("transitionrun", onShift);
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerdown", onDown);
     document.removeEventListener("visibilitychange", sync);

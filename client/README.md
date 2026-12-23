@@ -22,7 +22,7 @@ See `PROJECT_GUIDE.md` for what each page and component does, and `CLAUDE.md` fo
 
 1. Copy `.env.example` to `.env.local` in `client`. Set the Supabase project URL and publishable key from your project's Connect dialog. Set `QUICKLEE_SITE_URL` to this app's public origin in each environment.
 2. Enable the Email provider in Supabase Auth. Under URL Configuration, set the Site URL and add `/auth/callback?flow=confirm` and `/auth/callback?flow=recovery` as full redirect URLs for each app origin, such as `http://localhost:3000/auth/callback?flow=confirm`.
-3. The default confirmation and recovery templates use PKCE. Open those email links in the browser that requested them. To support links opened on another device, use the following Supabase email template links and configure mail delivery for your users.
+3. Password reset links work on any device with the default template (`emailClient` in `src/lib/supabase.ts`, then `/reset-password/link`); put `{{ .Token }}` in the template too, since the screen also takes the 6-digit code. The default confirmation template uses PKCE: open that link in the browser that signed up. To support confirmation links on another device, and to stop mail scanners from using up links, use the following Supabase email template links and configure mail delivery for your users.
 
    ```text
    Confirm signup   {{ .RedirectTo }}&token_hash={{ .TokenHash }}
