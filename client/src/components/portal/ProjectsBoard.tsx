@@ -132,20 +132,20 @@ function ProjectCard({ p, i, onOpen }: { p: ProjectFull; i: number; onOpen: () =
   const place = stagePlace(p);
   return (
     <motion.article layout="position" {...reveal(i)}
-      whileHover={{ y: -4 }} className="cursor-pointer nest-card flex flex-col">
+      whileHover={{ y: -4 }} className="nest-card glass bg-glass-strong cursor-pointer">
       <button onClick={onOpen} className="flex flex-1 flex-col text-left">
-        <div className="flex items-start gap-3 px-2 pt-1">
+        <div className="nest-edge flex items-center gap-2 pb-1 pt-pad-sm">
           <GlossIcon name="folder" className="h-11 w-11" />
           <div className="min-w-0 flex-1"><p className="type-headline truncate">{p.name}</p><p className="type-footnote truncate text-muted-foreground">{p.client} · {p.type}</p></div>
-          <span className={`type-caption shrink-0 rounded-full px-2.5 py-1 font-medium ${statusTone[stage.status]}`}>{statusLabel[stage.status]}</span>
+          <span className={`type-footnote shrink-0 rounded-full px-2.5 py-1 font-medium ${statusTone[stage.status]}`}>{statusLabel[stage.status]}</span>
         </div>
-        <NestSlot className="mt-3">
-          <div className="flex items-baseline justify-between"><span className="type-footnote min-w-0 truncate text-muted-foreground"><span className="font-medium text-foreground">{p.stage}</span> · Stage {place.index + 1} of {place.count}</span><span className="display-num text-[22px] leading-none">{progress}%</span></div>
+        <NestSlot>
+          <div className="flex items-baseline justify-between gap-3"><span className="type-footnote min-w-0 truncate text-muted-foreground"><span className="font-medium text-foreground">{p.stage}</span> · Stage {place.index + 1} of {place.count}</span><span className="display-num text-[22px] leading-none">{progress}%</span></div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><motion.div className="bg-progress h-full rounded-full" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ width: `${progress}%`, originX: 0 }} transition={{ delay: 0.2, duration: 0.8, ease }} /></div>
           <div className="type-footnote mt-3 flex items-center justify-between text-muted-foreground"><span className="flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" />Due {p.due}</span><span>{left} revision{left === 1 ? "" : "s"} left</span></div>
         </NestSlot>
       </button>
-      <div className="flex items-center gap-2 px-2 pb-1 pt-3">
+      <div className="nest-edge flex items-center gap-2 pb-pad-sm pt-1">
         <AvatarStack ids={p.team} size={28} />
         <span className="type-footnote ml-auto flex items-center gap-1 text-muted-foreground">{p.files.length} file{p.files.length === 1 ? "" : "s"} · {p.deliverables.length} deliverable{p.deliverables.length === 1 ? "" : "s"}</span>
         <button onClick={onOpen} aria-label={`Open ${p.name}`} className="gloss-btn grid h-9 w-9 place-items-center rounded-full"><ChevronRight className="h-4 w-4" /></button>

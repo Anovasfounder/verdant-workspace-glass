@@ -1,3 +1,4 @@
+import { DocButton } from "./DocButton";
 import { PeelFilm } from "./PeelFilm";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
@@ -321,9 +322,7 @@ export function NewMenu() {
             </li>
           ))}
         </ul>
-        {can("tools") && <motion.button whileTap={{ scale: 0.97 }} onClick={() => go("tools")} className="mt-2 flex h-14 w-full items-center justify-between rounded-[20px] bg-ink px-5 text-ink-foreground">
-          <span className="text-[16px] font-bold tracking-tight">GENERATE A DOC</span><Wand2 className="h-5 w-5 opacity-80" />
-        </motion.button>}
+        {can("tools") && <DocButton onClick={() => go("tools")} />}
       </Pop>
     </div>
   );
