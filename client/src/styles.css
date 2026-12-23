@@ -490,8 +490,8 @@ select.form-field {
 }
 /* Receipt paper with a torn (zig-zag) bottom edge */
 @utility receipt-edge {
-  -webkit-mask: conic-gradient(from -45deg at bottom, transparent 90deg, #000 0) bottom / 14px 7px repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat;
-  mask: conic-gradient(from -45deg at bottom, transparent 90deg, #000 0) bottom / 14px 7px repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - 7px) no-repeat;
+  -webkit-mask: conic-gradient(from -45deg at bottom, transparent 90deg, #000 0) bottom center / 6px 3px repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - 3px) no-repeat;
+  mask: conic-gradient(from -45deg at bottom, transparent 90deg, #000 0) bottom center / 6px 3px repeat-x, linear-gradient(#000 0 0) top / 100% calc(100% - 3px) no-repeat;
 }
 /* Shine sweeping across text. Transform-only: a window slides right while the bright copy
    inside it slides left by the same amount, so the highlight moves without any repaint. */
