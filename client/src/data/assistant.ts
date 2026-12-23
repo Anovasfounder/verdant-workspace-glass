@@ -13,7 +13,7 @@ export type Audience = "freelancer" | "client";
 export type AiCard = { kind: "invoice" | "draft" | "project" | "file"; title: string; meta: string; cta?: string; body?: string; copy?: boolean };
 /** `mood` is how Lee looks once the answer lands (BRAND.md: the mascot always means something). Default "done". */
 /** `action` is something Lee prepared for you to confirm (src/lib/lee-actions.ts); only real AI answers carry one. */
-export type AiReply = { tag: string; text: string; steps?: string[]; card?: AiCard; prompts?: string[]; mood?: LeeMood; action?: LeeAction; /** Offers the plans under the answer. */ plans?: boolean };
+export type AiReply = { tag: string; text: string; steps?: string[]; card?: AiCard; prompts?: string[]; mood?: LeeMood; action?: LeeAction; /** Offers the plans under the answer. */ plans?: boolean; /** Real AI answers only: which model and mode answered (for 👍/👎). */ source?: { model: string; mode: "quick" | "deep" } };
 
 /** The rotating status line while Lee works. */
 export const leeVerbs = ["Scurrying", "Fetching", "Darting through invoices", "Grabbing it", "Bounding"];

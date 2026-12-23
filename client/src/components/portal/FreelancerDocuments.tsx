@@ -190,6 +190,9 @@ export function FreelancerDocumentsPage() {
   useEffect(() => {
     if (want === "new-invoice" && intent.take("new-invoice")) setCreating("invoice");
     if (want === "new-proposal" && intent.take("new-proposal")) setCreating("proposal");
+    // A document number tapped in Lee's answer: show just that one.
+    const number = intent.takeId("find-doc");
+    if (number) { setKind("all"); setStatus("all"); setQ(number); }
   }, [want]);
   useEffect(() => setPage(1), [kind, status, q]);
 

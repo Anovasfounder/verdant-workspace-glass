@@ -39,3 +39,18 @@ describe("Lee's answer format", () => {
     expect(parseLee(Array.from({ length: 60 }, (_, i) => `### H${i}`).join("\n")).length).toBe(24);
   });
 });
+
+import { linkify } from "@/lib/lee-format";
+describe("taps in Lee's answers", () => {
+  test("names (longest first, whole words) and document numbers", () => {
+    expect(linkify("Kite Labs owes INV-014; Kite is fine. Kitesurf no.", ["Kite", "Kite Labs", "Al"])).toEqual([
+      { v: "Kite Labs", label: "Kite Labs" }, { v: " owes " }, { v: "INV-014", doc: true }, { v: "; " }, { v: "Kite", label: "Kite" }, { v: " is fine. Kitesurf no." },
+    ]);
+  });
+  test("names with symbols are matched literally", () => {
+    expect(linkify("Ask A+B (Pvt) now", ["A+B (Pvt)"])).toEqual([{ v: "Ask " }, { v: "A+B (Pvt)", label: "A+B (Pvt)" }, { v: " now" }]);
+  });
+  test("nothing to link: one piece", () => {
+    expect(linkify("All clear.", [])).toEqual([{ v: "All clear." }]);
+  });
+});

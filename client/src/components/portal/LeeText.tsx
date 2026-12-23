@@ -1,22 +1,44 @@
 "use client";
 
-import { Fragment, useMemo } from "react";
+import { createContext, Fragment, useContext, useMemo } from "react";
 import { Lightbulb } from "lucide-react";
-import { isRich, parseLee, type Block, type Inline } from "@/lib/lee-format";
+import { isRich, linkify, parseLee, type Block, type Inline } from "@/lib/lee-format";
 
 // Draws Lee's answer (src/lib/lee-format.ts): paragraphs, bold key facts, a highlight, lists, a
 // small table and a tip. React elements only. `fresh` lets each block fade in once, in order.
+
+/** Things a tap in the answer can open: client and project names, and document numbers. */
+export type LeeLinks = { names: Map<string, () => void>; doc?: (number: string) => void };
+const Links = createContext<LeeLinks | null>(null);
+
+function Linked({ text }: { text: string }) {
+  const links = useContext(Links);
+  if (!links) return <>{text}</>;
+  return (
+    <>
+      {linkify(text, [...links.names.keys()]).map((piece, i) => {
+        const go = piece.label ? links.names.get(piece.label) : piece.doc ? links.doc && (() => links.doc!(piece.v)) : undefined;
+        return go ? (
+          <button key={i} type="button" onClick={go} title={`Open ${piece.v}`}
+            className="lee-link rounded-[4px] underline decoration-foreground/30 decoration-dotted underline-offset-[3px] transition-colors hover:decoration-foreground focus-visible:outline-2">
+            {piece.v}
+          </button>
+        ) : <Fragment key={i}>{piece.v}</Fragment>;
+      })}
+    </>
+  );
+}
 
 function Line({ parts }: { parts: Inline[] }) {
   return (
     <>
       {parts.map((p, i) =>
         p.t === "bold" ? (
-          <strong key={i} className="font-semibold text-foreground">{p.v}</strong>
+          <strong key={i} className="font-semibold text-foreground"><Linked text={p.v} /></strong>
         ) : p.t === "mark" ? (
-          <mark key={i} className="rounded-[6px] bg-primary/15 px-1 py-px font-medium text-foreground [box-decoration-break:clone]">{p.v}</mark>
+          <mark key={i} className="rounded-[6px] bg-primary/15 px-1 py-px font-medium text-foreground [box-decoration-break:clone]"><Linked text={p.v} /></mark>
         ) : (
-          <Fragment key={i}>{p.v}</Fragment>
+          <Linked key={i} text={p.v} />
         ),
       )}
     </>
@@ -88,10 +110,10 @@ function BlockView({ b }: { b: Block }) {
   }
 }
 
-export function LeeText({ text, fresh }: { text: string; fresh?: boolean }) {
+export function LeeText({ text, fresh, links }: { text: string; fresh?: boolean; links?: LeeLinks | null }) {
   const blocks = useMemo(() => parseLee(text), [text]);
-  if (!isRich(blocks)) return null;
   return (
+    <Links.Provider value={links ?? null}>
     <div className="flex flex-col gap-3 text-[14px] leading-relaxed">
       {blocks.map((b, i) => (
         <div key={i} className={fresh ? "lee-phrase" : undefined} style={fresh ? { animationDelay: `${i * 70}ms` } : undefined}>
@@ -99,8 +121,13 @@ export function LeeText({ text, fresh }: { text: string; fresh?: boolean }) {
         </div>
       ))}
     </div>
+    </Links.Provider>
   );
 }
 
-/** True when LeeText draws the answer; a single plain paragraph keeps the word-by-word reveal. */
-export const leeRich = (text: string) => isRich(parseLee(text));
+/**
+ * True when LeeText draws the answer: it has formatting, or something to tap. A single plain
+ * paragraph keeps the word-by-word reveal.
+ */
+export const leeRich = (text: string, links?: LeeLinks | null) =>
+  isRich(parseLee(text)) || (!!links && linkify(text, [...links.names.keys()]).some((p) => p.label || (p.doc && links.doc)));

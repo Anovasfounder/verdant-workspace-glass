@@ -60,6 +60,8 @@ export function ProjectsPage() {
   const [wizard, setWizard] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   useEffect(() => { if (want === "new-project" && intent.take("new-project") && canCreate && !planStops("projects")) setWizard(true); }, [want, canCreate]);
+  // A project name tapped in Lee's answer.
+  useEffect(() => { const id = intent.takeId("open-project"); if (id) setOpenId(id); }, [want]);
 
   const all = list;
   const archivedCount = all.filter((p) => p.archived).length;

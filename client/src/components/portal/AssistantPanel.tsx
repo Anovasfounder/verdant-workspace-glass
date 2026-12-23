@@ -2,7 +2,8 @@ import { playSound } from "@/lib/chime";
 import { AnimatePresence, motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/motion-pref";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ChartNoAxesCombined, Zap, Check, Copy, History as HistoryIcon, LayoutGrid, Maximize2, Menu, MessageSquare, Minimize2, PanelRightOpen, Plus, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChartNoAxesCombined, Zap, Check, Copy, History as HistoryIcon, LayoutGrid, Maximize2, Menu, MessageSquare, Minimize2, PanelRightOpen, Plus, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import { rateLeeAction } from "@/app/actions/lee-feedback";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import {
   aiEntities,
@@ -32,7 +33,9 @@ import { KeyLight, SendOrb } from "./SendOrb";
 import { LeeHistoryPanel } from "./LeeHistoryPanel";
 import { LeeSpeech, ReadReply } from "./LeeSpeech";
 import "./lee-chat.css";
-import { LeeText, leeRich } from "./LeeText";
+import { LeeText, leeRich, type LeeLinks } from "./LeeText";
+import { intent } from "./formIntent";
+import { useAccess } from "./Workspace";
 import { plainLee } from "@/lib/lee-format";
 import { LeeShortcuts } from "./LeeShortcuts";
 import { useSheet } from "./Sheet";
@@ -99,6 +102,17 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
     projects: who === "client" ? [] : mine.map(toCard),
     ...(who === "client" ? {} : { clients, meetings }),
   }), [who, session, data, mine, clients, meetings]);
+  // Client and project names, and document numbers, in Lee's answers open that item (studio only).
+  const { can } = useAccess();
+  const sheet = useSheet();
+  const links: LeeLinks | null = useMemo(() => {
+    if (who === "client") return null;
+    const go = (page: string, want: string) => () => { intent.set(want); close(); sheet.open(page); };
+    const names = new Map<string, () => void>();
+    if (can("clients")) for (const c of clients) for (const n of [c.company, c.name]) if (n && !names.has(n)) names.set(n, go("clients", `open-client:${c.id}`));
+    if (can("projects")) for (const p of mine) if (p.name && !names.has(p.name)) names.set(p.name, go("projects", `open-project:${p.id}`));
+    return { names, ...(can("documents") ? { doc: (n: string) => go("documents", `find-doc:${n}`)() } : {}) };
+  }, [who, can, clients, mine, sheet]); // eslint-disable-line react-hooks/exhaustive-deps
   // What a confirmed action needs; read fresh each time so a card confirmed later still sees today's data.
   const runEnv: RunEnv = {
     real: usesServerData(), clients, meetings, todoKey, todoFallback: data.todos,
@@ -301,12 +315,13 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
           ) : (
             <LeeSpeech key={history.activeId}>
               <div role="log" aria-label="Conversation" className="lee-column mt-auto flex flex-col gap-6">
-                {msgs.map((m) => m.from === "me" ? (
+                {msgs.map((m, i) => m.from === "me" ? (
                   <motion.div key={m.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={spring}
                     className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-[20px] rounded-br-[6px] bg-foreground/[0.075] px-4 py-2.5 text-[14px] leading-relaxed [overflow-wrap:anywhere]">
                     <Highlighted text={m.text} entities={entities} />
                   </motion.div>
-                ) : <Answer key={m.id} msg={m} onPick={ask} run={run} who={who} onLeave={close} onDone={() => reactTo("celebrate")}
+                ) : <Answer key={m.id} msg={m} links={links} question={(() => { const q = msgs[i - 1]; return q?.from === "me" ? q.text : ""; })()}
+                  onRated={(rated) => updateMessage(history.activeId!, m.id, (message) => ({ ...message, rated }))} onPick={ask} run={run} who={who} onLeave={close} onDone={() => reactTo("celebrate")}
                   onActionChange={(progress) => updateMessage(history.activeId!, m.id, (message) => ({ ...message, progress }))} />)}
               </div>
             </LeeSpeech>
@@ -388,7 +403,10 @@ function Highlighted({ text, entities }: { text: string; entities: string[] }) {
   return <>{parts.map((p, i) => (i % 2 ? <span key={i} className="underline decoration-[oklch(0.78_0.16_140)] decoration-2 underline-offset-[5px]">{p}</span> : p))}</>;
 }
 
-function Answer({ msg, onPick, run, who, onLeave, onDone, onActionChange }: {
+function Answer({ msg, links, question, onRated, onPick, run, who, onLeave, onDone, onActionChange }: {
+  links: LeeLinks | null;
+  question: string;
+  onRated: (rated: "up" | "down") => void;
   msg: Extract<LeeMessage, { from: "ai" }>;
   who: Audience;
   onDone: () => void;
@@ -407,7 +425,7 @@ function Answer({ msg, onPick, run, who, onLeave, onDone, onActionChange }: {
     return () => clearTimeout(timer);
   }, [copied]);
   const content = r ? [plainLee(r.text), ...(r.steps ?? []), r.card?.body].filter(Boolean).join("\n") : "";
-  const rich = !!r && leeRich(r.text);
+  const rich = !!r && leeRich(r.text, links);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(content);
@@ -419,7 +437,7 @@ function Answer({ msg, onPick, run, who, onLeave, onDone, onActionChange }: {
       {msg.pending && <div className="type-footnote text-muted-foreground"><Working /></div>}
       {r && (
         <div>
-          {rich ? <LeeText text={r.text} fresh={wasPending} /> : (
+          {rich ? <LeeText text={r.text} fresh={wasPending} links={links} /> : (
             <p className="whitespace-pre-wrap text-[14px] leading-relaxed">
               {wasPending ? <FreshReply text={r.text} /> : r.text}
             </p>
@@ -441,11 +459,43 @@ function Answer({ msg, onPick, run, who, onLeave, onDone, onActionChange }: {
               {copied ? <Check size={15} /> : <Copy size={14} />}
             </button>
             <ReadReply id={msg.id} text={content} fresh={wasPending} />
+            {who !== "client" && r.source && <Rate msg={msg} question={question} onRated={onRated} />}
             {msg.at && <time className="ml-2" dateTime={msg.at}>{new Date(msg.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>}
           </div>
         </div>
       )}
     </motion.div>
+  );
+}
+
+/**
+ * 👍 / 👎 on a real AI answer (drizzle/0031_lee_feedback.sql). 👍 sends only the rating; 👎 also
+ * sends this question and answer to the Quicklee team, as its label says.
+ */
+function Rate({ msg, question, onRated }: { msg: Extract<LeeMessage, { from: "ai" }>; question: string; onRated: (rated: "up" | "down") => void }) {
+  const r = msg.reply!;
+  const [note, setNote] = useState<string | null>(null);
+  const rate = async (helpful: boolean) => {
+    if (msg.rated) return;
+    onRated(helpful ? "up" : "down");
+    const ok = await rateLeeAction({
+      helpful, mode: r.source!.mode, model: r.source!.model, tag: r.tag.slice(0, 40),
+      ...(helpful ? {} : { question: question.slice(0, 1000), answer: [r.text, ...(r.steps ?? []), r.card?.body].filter(Boolean).join("\n").slice(0, 6000) }),
+    });
+    setNote(ok ? (helpful ? "Thanks!" : "Thanks. The Quicklee team will look at this answer.") : "Couldn't send that. Try again later.");
+  };
+  const done = msg.rated;
+  return (
+    <>
+      <button type="button" onClick={() => void rate(true)} disabled={!!done} className="lee-control" title="Helpful" aria-label="Helpful" aria-pressed={done === "up"}>
+        <ThumbsUp size={14} className={done === "up" ? "fill-current text-foreground" : undefined} />
+      </button>
+      <button type="button" onClick={() => void rate(false)} disabled={!!done} className="lee-control"
+        title="Not helpful: sends this question and answer to the Quicklee team so we can fix it" aria-label="Not helpful (sends this question and answer to the Quicklee team)" aria-pressed={done === "down"}>
+        <ThumbsDown size={14} className={done === "down" ? "fill-current text-foreground" : undefined} />
+      </button>
+      {note && <span role="status" className="ml-1 truncate">{note}</span>}
+    </>
   );
 }
 

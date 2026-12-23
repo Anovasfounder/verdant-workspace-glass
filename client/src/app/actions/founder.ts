@@ -87,3 +87,31 @@ export async function setSeason(data: SeasonSetting): Promise<boolean> {
     return false;
   }
 }
+
+export type LeeFeedback = {
+  models: { model: string; up: number; down: number }[];
+  down: { id: number; model: string; mode: "quick" | "deep"; tag: string; question: string; answer: string; at: string; studio: string; person: string }[];
+};
+
+/** Lee's 👍/👎: per model for 30 days, and the latest 👎 answers. Founders only (checked in the database). */
+export async function loadLeeFeedback(): Promise<LeeFeedback | null> {
+  try {
+    const { userId } = await requireFounder();
+    const [result] = await asUser(userId, (d) => [d.execute<{ data: LeeFeedback }>(sql`select app.founder_lee_feedback() as data`)]);
+    return result.rows[0]?.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Deletes one 👎 once it's been looked at. */
+export async function forgetLeeFeedback(id: number): Promise<boolean> {
+  try {
+    const { userId } = await requireFounder();
+    const feedback = z.number().int().positive().parse(id);
+    await asUser(userId, (d) => [d.execute(sql`select app.founder_lee_forget(${feedback})`)]);
+    return true;
+  } catch {
+    return false;
+  }
+}

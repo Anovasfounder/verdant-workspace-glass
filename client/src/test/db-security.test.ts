@@ -382,4 +382,16 @@ describe.skipIf(!sql)("plan limits", () => {
     await as(u, ...buy("pro", 60));
     expect((await as(u, q`select app.lee_take() as v`))[0]![0]!["v"]).toMatchObject({ ok: false, plan: "pro" });
   });
+
+  it("takes 👍/👎 on Lee's answers but lets nobody read them except founders", async () => {
+    await as(userA, q`select app.lee_rate(true, 'quick', 'groq/x', 'Money', 'ignored', 'ignored')`, q`select app.lee_rate(false, 'deep', 'groq/x', 'Plan', 'What now?', 'Do this.')`);
+    // A 👎 needs the question it's about.
+    await expect(as(userA, q`select app.lee_rate(false, 'quick', 'groq/x', '', null, null)`)).rejects.toThrow();
+    await expect(as(userA, q`select app.lee_rate(true, 'slow', 'groq/x', '', null, null)`)).rejects.toThrow();
+    await expect(as(userB, q`select * from app.lee_feedback`)).rejects.toThrow();
+    await expect(as(userA, q`select app.founder_lee_feedback()`)).rejects.toThrow();
+    await expect(as(userA, q`select app.founder_lee_forget(1)`)).rejects.toThrow();
+    // Signed out: refused.
+    await expect((async () => await sql!`select app.lee_rate(true, 'quick', 'groq/x', '', null, null)`)()).rejects.toThrow();
+  });
 });

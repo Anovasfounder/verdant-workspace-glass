@@ -116,3 +116,30 @@ export function plainLee(md: string): string {
     })
     .join("\n");
 }
+
+/** A document number such as INV-014 or PRO-008. */
+export const DOC_NUMBER = /\b[A-Z]{2,4}-\d{2,6}\b/;
+
+export type Piece = { v: string; label?: string; doc?: boolean };
+
+/**
+ * Splits text into pieces, marking the names Lee mentions (clients, projects; whole words,
+ * longest first, at least 3 letters) and document numbers, so the panel can make them taps.
+ */
+export function linkify(text: string, labels: string[]): Piece[] {
+  const names = [...new Set(labels.map((l) => l.trim()).filter((l) => l.length >= 3))].sort((a, b) => b.length - a.length);
+  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const alts = [...names.map((n) => `(?<![\\p{L}\\p{N}])${escape(n)}(?![\\p{L}\\p{N}])`), DOC_NUMBER.source];
+  const re = new RegExp(alts.map((a) => `(${a})`).join("|"), "gu");
+  const out: Piece[] = [];
+  let at = 0;
+  for (let m = re.exec(text); m; m = re.exec(text)) {
+    if (m.index > at) out.push({ v: text.slice(at, m.index) });
+    const hit = m[0];
+    const name = names.find((n) => n === hit);
+    out.push(name ? { v: hit, label: name } : { v: hit, doc: true });
+    at = m.index + hit.length;
+  }
+  if (at < text.length) out.push({ v: text.slice(at) });
+  return out;
+}

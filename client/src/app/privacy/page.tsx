@@ -61,6 +61,11 @@ export default function Page() {
         improve their products. DeepSeek is based in China and processes requests on its own servers there. Don’t ask Lee about anything
         you wouldn’t want processed that way. We’ll update this page when that changes.
       </p>
+      <p>
+        Under each answer you can mark it helpful or not helpful. Helpful keeps only the rating and which AI model answered.
+        Not helpful also sends us that question and Lee’s answer, so we can see what went wrong and fix it. Only the Quicklee team
+        can read it, and we delete it once we’ve looked at it.
+      </p>
 
       <h2>Who processes data for us</h2>
       <ul>

@@ -107,8 +107,8 @@ export async function askLee(
         "I'm out of energy for a bit, so here's a quick answer from your records.",
       );
     if (!res.ok) throw new Error(String(res.status));
-    const { reply } = (await res.json()) as { reply: Wire };
-    return fromWire(reply, prepare);
+    const { reply, model, mode } = (await res.json()) as { reply: Wire; model?: string; mode?: "quick" | "deep" };
+    return { ...fromWire(reply, prepare), ...(model ? { source: { model, mode: mode === "deep" ? "deep" : "quick" } } : {}) };
   } catch {
     return withNote(
       fallback(),

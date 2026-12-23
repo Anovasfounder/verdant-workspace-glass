@@ -316,7 +316,7 @@ type Turn = { role: "user" | "assistant"; content: string };
  */
 export async function generateShaped<T>(
   pick: LeeRequest["model"],
-  { schema, system, messages, limits }: { schema: z.ZodType<T>; system: string; messages: Turn[]; limits?: { per: number; total: number } },
+  { schema, system, messages, limits, onModel }: { schema: z.ZodType<T>; system: string; messages: Turn[]; limits?: { per: number; total: number }; onModel?: ((id: string) => void) | undefined },
 ): Promise<T> {
   const now = Date.now();
   const models = modelsFor(pick);
@@ -344,6 +344,7 @@ export async function generateShaped<T>(
       });
       // Which model answered, how fast, and after how many tries. Never the question or answer.
       console.info("[lee] answered", id, pick, `${Date.now() - started}ms`, `try ${tries}`);
+      onModel?.(id);
       return output as T;
     } catch (e) {
       last = e;
@@ -374,8 +375,9 @@ export function whyFailed(e: unknown): string {
   return `${message}${notJson}`.replace(/\s+/g, " ").trim();
 }
 
-export async function askLee(req: LeeRequest): Promise<LeeReply> {
+export async function askLee(req: LeeRequest, onModel?: (id: string) => void): Promise<LeeReply> {
   const output = await generateShaped(req.model, {
+    onModel,
     schema: reply,
     system: persona(req.who, req.model),
     messages: [

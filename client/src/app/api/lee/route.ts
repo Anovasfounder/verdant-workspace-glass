@@ -59,7 +59,10 @@ export async function POST(request: Request) {
   if (taken && !taken.ok) return json(402, { error: "plan_limit", ...("user" in who ? { message: limitMessage("lee", taken.plan) } : {}) });
 
   try {
-    return json(200, { reply: await askLee(parsed.data) });
+    // Which model answered goes back with the reply, so 👍/👎 can say which one it was.
+    let model = "";
+    const reply = await askLee(parsed.data, (id) => (model = id));
+    return json(200, { reply, model, mode: parsed.data.model });
   } catch (e) {
     if (taken) await returnLee(who);
     if (isQuotaError(e)) return json(429, { error: "tired" });

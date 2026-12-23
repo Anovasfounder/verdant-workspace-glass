@@ -97,7 +97,12 @@ export function ClientsPage({ top }: { top: ReactNode }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<{ id: string; tab: ClientTab } | null>(null);
   const [adding, setAdding] = useState(false);
-  useEffect(() => { if (want === "new-client" && intent.take("new-client")) setAdding(true); }, [want]);
+  useEffect(() => {
+    if (want === "new-client" && intent.take("new-client")) setAdding(true);
+    // A client name tapped in Lee's answer.
+    const id = intent.takeId("open-client");
+    if (id) setOpen({ id, tab: "overview" });
+  }, [want]);
   const shown = useMemo(() => list.filter((c) => (filter === "all" || c.status === filter) && `${c.name} ${c.company}`.toLowerCase().includes(q.toLowerCase())), [list, filter, q]);
   const [page, setPage] = useState(1);
   useEffect(() => setPage(1), [filter, q]);
