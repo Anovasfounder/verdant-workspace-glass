@@ -21,6 +21,7 @@ export const adminNav: { id: string; label: string; gloss: GlossName }[] = [
   { id: "growth", label: "Growth", gloss: "megaphone" },
   { id: "requests", label: "Requests", gloss: "todo" },
   { id: "queries", label: "Queries", gloss: "chat" },
+  { id: "seasons", label: "Seasons", gloss: "wand" },
   { id: "system", label: "System", gloss: "pulse" },
 ];
 

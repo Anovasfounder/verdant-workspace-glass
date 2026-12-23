@@ -84,6 +84,7 @@ Quicklee's own view of its customers. Page `app/admin/page.tsx` → `Admin.tsx`;
 - **Access:** only accounts in `app.founders` (add one with `node scripts/add-founder.mjs <email>`). Signed out → `/login`; anyone else gets "not found". Every founder database function checks it again. The profile menu shows "Founder console" to founders only.
 - **What it may show:** studio, owner name and email, counts, money totals and support requests. Never client names, documents or messages (the privacy page says so).
 - **Sections:** Pulse, `workspaces` (health score from the last 30 days), `growth` (sign-ups per week, activation funnel), `requests` ("Feature idea" requests with a stage), `queries` (support inbox: replies, internal notes, resolve). `revenue`, `payments` and `system` are empty states until billing and monitoring exist.
+- **Seasons** (`?sheet=seasons`): the scene behind every workspace home. Automatic (by date, each season and festival can be switched off), a chosen weather + festival pair, or Off. Saved by `setSeason` in `app.site_season` (`drizzle/0029_season.sql`); see DESIGN_SYSTEM.md §22.
 - **Active days** come from `app.activity`, filled by `portalData()` from when 0022 was applied.
 - **Support:** requests are `app.records` (bucket `tickets`); replies, notes and our status are in `app.support_messages` / `app.support_state`. The sender reads and answers them in Settings → Support (`app/actions/support.ts`).
 
