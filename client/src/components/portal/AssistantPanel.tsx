@@ -32,6 +32,8 @@ import { KeyLight, SendOrb } from "./SendOrb";
 import { LeeHistoryPanel } from "./LeeHistoryPanel";
 import { LeeSpeech, ReadReply } from "./LeeSpeech";
 import "./lee-chat.css";
+import { LeeText, leeRich } from "./LeeText";
+import { plainLee } from "@/lib/lee-format";
 import { LeeShortcuts } from "./LeeShortcuts";
 import { useSheet } from "./Sheet";
 import { FullScreenChat } from "./FullScreenChat";
@@ -404,7 +406,8 @@ function Answer({ msg, onPick, run, who, onLeave, onDone, onActionChange }: {
     const timer = window.setTimeout(() => setCopied(false), 1500);
     return () => clearTimeout(timer);
   }, [copied]);
-  const content = r ? [r.text, ...(r.steps ?? []), r.card?.body].filter(Boolean).join("\n") : "";
+  const content = r ? [plainLee(r.text), ...(r.steps ?? []), r.card?.body].filter(Boolean).join("\n") : "";
+  const rich = !!r && leeRich(r.text);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(content);
@@ -416,9 +419,11 @@ function Answer({ msg, onPick, run, who, onLeave, onDone, onActionChange }: {
       {msg.pending && <div className="type-footnote text-muted-foreground"><Working /></div>}
       {r && (
         <div>
-          <p className="whitespace-pre-wrap text-[14px] leading-relaxed">
-            {wasPending ? <FreshReply text={r.text} /> : r.text}
-          </p>
+          {rich ? <LeeText text={r.text} fresh={wasPending} /> : (
+            <p className="whitespace-pre-wrap text-[14px] leading-relaxed">
+              {wasPending ? <FreshReply text={r.text} /> : r.text}
+            </p>
+          )}
           {r.steps && (
             <ol className="mt-3 flex flex-col gap-2">
               {r.steps.map((s, i) => (

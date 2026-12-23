@@ -1,3 +1,4 @@
+import { plainLee } from "@/lib/lee-format";
 import {
   ArrowUpRight,
   LayoutGrid,
@@ -93,7 +94,7 @@ export function LeeHistoryPanel({
                   </span>
                   {last?.from === "ai" && (
                     <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                      {last.pending ? "Lee is thinking…" : last.reply?.text}
+                      {last.pending ? "Lee is thinking…" : plainLee(last.reply?.text ?? "")}
                     </span>
                   )}
                 </span>

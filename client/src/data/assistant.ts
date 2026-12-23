@@ -52,7 +52,7 @@ function freelancerReply(q: string, { data, projects }: AiContext): AiReply {
     if (!late) return { tag: "Money", mood: "celebrate", text: "Nobody owes you money right now. Nice." };
     return {
       tag: "Money",
-      text: `${inr(open)} is waiting across ${requests.length} invoice${requests.length === 1 ? "" : "s"}. ${late.client} ${late.status === "overdue" ? "is late" : "is next"} on ${late.invoice}, so chase that one first.`,
+      text: `**${inr(open)}** is waiting across ${requests.length} invoice${requests.length === 1 ? "" : "s"}. ${late.status === "overdue" ? `==${late.client} is late on ${late.invoice}==` : `${late.client} is next on ${late.invoice}`}, so chase that one first.${requests.length > 1 ? `\n\n| Client | Invoice | Amount | Due |\n|---|---|---|---|\n${[...requests].sort((a, b) => Number(b.status === "overdue") - Number(a.status === "overdue")).slice(0, 6).map((r) => `| ${r.client} | ${r.invoice} | ${inr(r.amount)} | ${r.status === "overdue" ? "Overdue" : r.due} |`).join("\n")}` : ""}`,
       card: { kind: "invoice", title: `${late.invoice} · ${late.client}`, meta: `${inr(late.amount)} · ${late.status === "overdue" ? "was due" : "due"} ${late.due}`, cta: "Send reminder" },
     };
   }
