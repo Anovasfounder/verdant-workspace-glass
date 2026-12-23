@@ -3,6 +3,7 @@
 // One document viewer for both sides. The studio edits, sends, reminds, records signatures and
 // payments; the client reads, signs (only when the document needs a signature), asks for
 // changes, declines or pays. Every action goes through the shared paper trail (pipeline-store).
+import { useBusiness } from "@/lib/business";
 import { AnimatePresence, motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/motion-pref";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -128,6 +129,9 @@ function Sections({ d, editing, look }: { d: PDoc; editing: boolean; look: PTemp
 
 export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing: boolean }) {
   const t = totals(d);
+  // Without GST there is only a total. While editing, the switch shows unless the studio said it doesn't charge GST.
+  const { gst } = useBusiness();
+  const showGst = d.gstRate > 0 || (editing && gst !== false);
   const invoiceMethods = methodsStore.use();
   const stamp = stampFor[d.stage];
   const look = d.template ?? "modern";
@@ -218,8 +222,8 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
             {editing && <tr className="doc-noprint"><td colSpan={2} className="pt-2"><button type="button" onClick={() => pipe.edit(d.id, { lines: [...d.lines, { id: `ln-${Date.now()}`, label: "New item", amount: 0 }] })} className="flex items-center gap-1 text-[12px] font-medium text-[oklch(0.5_0.15_150)]"><Plus className="h-3.5 w-3.5" />Add a line</button></td></tr>}
           </tbody>
           <tfoot className="text-[12.5px]">
-            <tr><td className="doc-muted pt-3">Subtotal</td><td className="pt-3 text-right tabular-nums">{inr(t.sub)}</td></tr>
-            <tr><td className="doc-muted">{editing ? <label className="flex items-center gap-2"><input type="checkbox" checked={d.gstRate > 0} onChange={(e) => pipe.edit(d.id, { gstRate: e.target.checked ? 0.18 : 0 })} />GST 18%</label> : `GST ${Math.round(d.gstRate * 100)}%`}</td><td className="text-right tabular-nums">{inr(t.gst)}</td></tr>
+            {showGst && <><tr><td className="doc-muted pt-3">Subtotal</td><td className="pt-3 text-right tabular-nums">{inr(t.sub)}</td></tr>
+            <tr><td className="doc-muted">{editing ? <label className="flex items-center gap-2"><input type="checkbox" checked={d.gstRate > 0} onChange={(e) => pipe.edit(d.id, { gstRate: e.target.checked ? 0.18 : 0 })} />GST 18%</label> : `GST ${Math.round(d.gstRate * 100)}%`}</td><td className="text-right tabular-nums">{inr(t.gst)}</td></tr></>}
             <tr className={`text-[16px] font-semibold ${look === "bold" ? "doc-total-bold" : look === "corporate" ? "doc-total-fill" : look === "executive" ? "doc-total-line" : ""}`}><td className={look === "bold" || look === "corporate" ? "py-2 pl-2" : "pt-2"}>{d.kind === "receipt" ? "Paid" : "Total"}</td><td className={`text-right tabular-nums ${look === "bold" || look === "corporate" ? "py-2 pr-2" : "pt-2"}`}>{inr(t.total)}</td></tr>
           </tfoot>
         </table>

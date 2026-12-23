@@ -4,13 +4,15 @@
 // another revision round), so the studio bills it in one short form instead of building an
 // invoice by hand. It makes an invoice (labelled "Payment request"), sends it, and the client
 // sees it in their portal's Payments with the "Pay with" ways picked here.
+import { GstField } from "./GstField";
+import { useBusiness } from "@/lib/business";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { AnimatePresence } from "framer-motion";
 import { IndianRupee, Send } from "lucide-react";
 import { totals } from "@/data/pipeline";
 import { useClientsWithProjects } from "@/lib/session";
 import { publishDocuments, pipe } from "@/lib/pipeline-store";
-import { Chips, GhostBtn, InkBtn, Label, Modal, QuickPicks, ToggleRow, fieldCls } from "./Forms";
+import { Chips, GhostBtn, InkBtn, Label, Modal, QuickPicks, fieldCls } from "./Forms";
 import { PayOptions, useInvoiceMethods } from "./PayOptions";
 
 /* ---------- open it from anywhere (quick dock, a client's page) ---------- */
@@ -39,7 +41,7 @@ function QuickPayRequest({ clientId, onClose }: { clientId: string; onClose: () 
   const c = clients.find((x) => x.id === id);
   const [what, setWhat] = useState("");
   const [amount, setAmount] = useState("");
-  const [gst, setGst] = useState(true);
+  const [gst, setGst] = useState(useBusiness().gst === true);
   const [due, setDue] = useState("7");
   const methods = useInvoiceMethods();
   const [payTo, setPayTo] = useState<string[] | null>(null);
@@ -79,10 +81,10 @@ function QuickPayRequest({ clientId, onClose }: { clientId: string; onClose: () 
             <input autoFocus value={what} onChange={(e) => setWhat(e.target.value)} maxLength={120} placeholder={project ? `e.g. Wishlist page for ${project}` : "e.g. Wishlist page"} className={fieldCls} />
             <QuickPicks items={reasons} value={reasons.find((r) => r === what)} onPick={(r) => setWhat(r)} />
           </Label>
-          <Label label="Amount" hint={value > 0 ? `${inr(t.total)} with GST` : "Before GST"}>
+          <Label label="Amount" hint={!gst ? undefined : value > 0 ? `${inr(t.total)} with GST` : "Before GST"}>
             <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 9))} placeholder="15000" className={`${fieldCls} tabular-nums`} />
           </Label>
-          <ToggleRow label="Add GST (18%)" hint={gst && value > 0 ? `${inr(t.gst)} GST` : "Turn off if you're not GST registered"} on={gst} onChange={setGst} />
+          <GstField hint={gst && value > 0 ? `${inr(t.gst)} GST` : undefined} on={gst} onChange={setGst} />
           <Label group label="Due"><Chips items={dueIn} value={due} onChange={setDue} /></Label>
           <PayOptions methods={methods} value={picked} onChange={setPayTo} />
           <button type="submit" hidden />

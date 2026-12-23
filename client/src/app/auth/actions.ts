@@ -1,5 +1,6 @@
 "use server";
 
+import { MAX_SERVICES, SERVICE_LENGTH } from "@/data/business";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { z } from "zod";
@@ -64,7 +65,7 @@ const workspaceProfileSchema = z.object({
   kind: z.enum(["freelancer", "agency"]),
   workspace: z.string().trim().min(2).max(120),
   size: z.string().max(24),
-  services: z.array(z.string().max(40)).max(12),
+  services: z.array(z.string().trim().min(1).max(SERVICE_LENGTH)).max(MAX_SERVICES),
 });
 
 const signupSchema = workspaceProfileSchema.extend({

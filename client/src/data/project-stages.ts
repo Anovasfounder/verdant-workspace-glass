@@ -39,6 +39,8 @@ export const stageTemplates: { id: string; label: string; stages: string[] }[] =
 const templateForType: Record<string, string> = {
   Website: "website", "Web app": "app", "Mobile app": "app", "E-commerce": "store",
   Branding: "brand", "UI/UX design": "brand", Marketing: "marketing",
+  // The suggested services (data/onboarding.ts), which become project types.
+  "Web design": "website", Development: "app", "Mobile apps": "app", "UI/UX": "brand", SEO: "marketing", Content: "marketing",
 };
 
 /** The suggested stages for a project type. */

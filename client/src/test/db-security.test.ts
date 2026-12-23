@@ -161,6 +161,29 @@ describe.skipIf(!sql)("teammate invites (RLS)", () => {
     expect(hidden).toEqual([]);
   });
 
+  it("shows everyone the business settings but lets only the owner and admins change them", async () => {
+    const row = (previous: string | null, revision: string, gst: boolean) => JSON.stringify([{ bucket: "business", id: "single", previous, revision, payload: { gst } }]);
+    const first = crypto.randomUUID();
+    await expect(as(mate, q`select app.write_records(${row(null, first, false)}::jsonb)`)).rejects.toThrow();
+    await as(owner, q`select app.write_records(${row(null, first, true)}::jsonb)`);
+    const [seen] = await as(mate, q`select payload from app.read_records() where bucket='business'`);
+    expect(seen).toEqual([{ payload: { gst: true } }]);
+    await expect(as(mate, q`select app.write_records(${row(first, crypto.randomUUID(), false)}::jsonb)`)).rejects.toThrow();
+  });
+
+  it("puts the saved services on the public page, and the page's own until then", async () => {
+    const save = (bucket: string, payload: unknown, previous: string | null = null, revision: string = crypto.randomUUID()) =>
+      as(owner, q`select app.write_records(${JSON.stringify([{ bucket, id: "single", previous, revision, payload }])}::jsonb)`);
+    const slug = `studio-${crypto.randomUUID().slice(0, 8)}`;
+    const shown = async () => (await q`select app.public_page(${slug}, false) as page`)[0]!["page"].services;
+    await as(owner, q`select app.claim_page(${slug})`);
+    await save("marketing", { page: { published: true, services: ["Old list"] } });
+    expect(await shown()).toEqual(["Old list"]);
+    const [[row]] = (await as(owner, q`select revision from app.read_records() where bucket='business'`)) as { revision: string }[][];
+    await save("business", { gst: true, services: ["Video editing"] }, row!.revision);
+    expect(await shown()).toEqual(["Video editing"]);
+  });
+
   it("keeps personal tasks private from other members", async () => {
     const change = JSON.stringify([{ bucket: "profile", id: "single", revision: crypto.randomUUID(),
       payload: { todos: [{ id: "task", text: "Review contract", done: false }] } }]);

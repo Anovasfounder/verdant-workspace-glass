@@ -1,3 +1,6 @@
+import { GstField } from "./GstField";
+import { GST_RATE } from "@/data/business";
+import { useBusiness } from "@/lib/business";
 import { StateArt } from "@/components/brand/StateArt";
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { useReducedMotion } from "@/lib/motion-pref";
@@ -74,6 +77,7 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
   const [contact, setContact] = useState("");
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
+  const [gst, setGst] = useState(useBusiness().gst === true);
   const [due, setDue] = useState(7);
   const [sign, setSign] = useState(true);
   const methods = useInvoiceMethods();
@@ -102,7 +106,7 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
     const d = pipe.create({
       ...(recipient?{clientId:recipient}:{}),kind, client, contact: contact || client, title: title || (kind === "nda" ? "Mutual NDA" : kindName[kind]),
       lines: kind === "nda" ? [] : kind === "invoice" ? [{ label: title || "Work completed", amount: value }] : draftLines(title || "project", value),
-      needsSignature: signedKind(kind) && sign,
+      needsSignature: signedKind(kind) && sign, gstRate: gst && kind !== "nda" ? GST_RATE : 0,
       ...(kind === "invoice" ? { payTo: picked } : {}),
       ...(kind === "invoice" ? { due: new Date(Date.now() + due * 86_400_000).toISOString() } : kind === "proposal" ? { due: new Date(Date.now() + 14 * 86_400_000).toISOString() } : {}),
     }, kind === "proposal" || kind === "contract" ? "lee" : "you");
@@ -126,8 +130,9 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
           <Label label={kind === "invoice" ? "For" : "Project"}><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={kind === "invoice" ? "Design milestone" : "Online store"} className={fieldCls} /></Label>
-          {kind !== "nda" && <Label label="Amount" hint="Before GST · Lee splits it into phases"><input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} placeholder="50000" className={fieldCls} /></Label>}
+          {kind !== "nda" && <Label label="Amount" hint={[gst && "Before GST", kind !== "invoice" && "Lee splits it into phases"].filter(Boolean).join(" · ") || undefined}><input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} placeholder="50000" className={fieldCls} /></Label>}
         </div>
+        {kind !== "nda" && <GstField on={gst} onChange={setGst} />}
         {kind === "invoice" && <Label group label="Due in"><Chips items={[{ id: "0", label: "On receipt" }, { id: "7", label: "7 days" }, { id: "15", label: "15 days" }, { id: "30", label: "30 days" }]} value={String(due)} onChange={(v) => setDue(Number(v))} /></Label>}
         {signedKind(kind) ? (
           <label className="capsule flex items-center gap-3 rounded-[18px] px-4 py-3 text-[13px]">

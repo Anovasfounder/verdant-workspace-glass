@@ -1,5 +1,6 @@
 ﻿import { adObjectives, adPlatforms, adStages, contentGoals, contentStages, formats, platforms, playbookSections } from "@/data/marketing";
 import { templateKinds } from "@/data/templates";
+import { MAX_SERVICES, SERVICE_LENGTH } from "@/data/business";
 import { z } from "zod";
 import { supportTopics, integrationName, automations, retiredAutomationIds, retiredIntegrationIds } from "@/data/settings";
 
@@ -181,6 +182,9 @@ const shapes = {
       .optional(),
     hidden: z.array(key).max(2000).optional(),
   }),
+  business: z
+    .object({ services: z.array(z.string().trim().min(1).max(SERVICE_LENGTH)).max(MAX_SERVICES), gst: z.boolean() })
+    .partial(),
   methods: z
     .array(
       z.object({
@@ -258,6 +262,7 @@ export const writes = z
         "automations",
         "methods",
         "marketing",
+        "business",
       ].includes(item.bucket);
       const result =
         item.payload === null

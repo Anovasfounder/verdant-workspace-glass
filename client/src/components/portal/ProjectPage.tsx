@@ -3,12 +3,14 @@
 // A project's own page, laid out like the client page (ClientPage): a menu on the left, the
 // section in the middle and, on the right, the deadline, money and people at a glance. Overview
 // opens with "what's next", built only from what the project's record actually says.
+import { typeChoices } from "@/data/business";
+import { useServices } from "@/lib/business";
 import { SideBrand, SideCard, SideNav } from "./SideNav";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertCircle, Archive, ArchiveRestore, ArrowLeft, ArrowRight, Check, CheckCircle2, Crown, FileText, IndianRupee, LayoutGrid, Link2, ListChecks, Lock, Paperclip, PencilLine, Users, Workflow, X } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
-import { milestoneAmounts, projectTypes, quoteTotals, statusLabel, type ProjectFull, type ProjectPatch, type ProjectStatus } from "@/data/projects";
+import { milestoneAmounts, quoteTotals, statusLabel, type ProjectFull, type ProjectPatch, type ProjectStatus } from "@/data/projects";
 import { draftProblems, draftToStages, projectProgress, savedStageDetails, stageDetailsFor, stageDraft, stagePlace, type StageDraft } from "@/data/project-stages";
 import { roles } from "@/data/team";
 import { canAssignProjectTeam, canDeleteProject, canEditProject, canSee } from "@/lib/access";
@@ -295,6 +297,7 @@ function ProjectEditor({ p, initialTab, onClose, onSaved }: { p: ProjectFull; in
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const stale = version !== p.version;
   const problems = stages ? draftProblems(stages) : [];
+  const services = useServices();
   const ok = !!f.name.trim() && !!f.clientId && (!p.dueDate || !!f.dueDate) && (!f.startDate || !f.dueDate || f.startDate <= f.dueDate) && !problems.length;
   const save = async () => {
     if (!ok || busy || stale) return;
@@ -328,7 +331,7 @@ function ProjectEditor({ p, initialTab, onClose, onSaved }: { p: ProjectFull; in
       {tab === "stages" ? <ProjectStageFields draft={stages ?? stageDraft(p)} onChange={setStages} disabled={busy || stale} /> : <div className="space-y-6">
         <Label label="Project name"><input autoFocus value={f.name} onChange={(e) => set("name", e.target.value)} className={fieldCls} /></Label>
         <Label label="Client"><select value={f.clientId} onChange={(e) => set("clientId", e.target.value)} className={fieldCls}>{clients.map((c) => <option key={c.id} value={c.id}>{c.company} · {c.name}</option>)}</select></Label>
-        <Label group label="Type"><Chips items={projectTypes} value={f.type} onChange={(v) => set("type", v)} /></Label>
+        <Label group label="Type"><Chips items={typeChoices(services, f.type)} value={f.type} onChange={(v) => set("type", v)} /></Label>
         <Label label="Project status" hint="The whole project. Each stage has its own status under Stages.">
           <select value={f.status} onChange={(e) => set("status", e.target.value as ProjectStatus)} className={fieldCls}>
             {(Object.keys(statusLabel) as ProjectStatus[]).map((s) => <option key={s} value={s}>{statusLabel[s]}</option>)}

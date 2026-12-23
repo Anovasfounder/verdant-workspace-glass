@@ -1,10 +1,13 @@
+import { GstField } from "./GstField";
+import { typeChoices } from "@/data/business";
+import { useBusiness, useServices } from "@/lib/business";
 import { StateArt } from "@/components/brand/StateArt";
 import { PeelFilm } from "./PeelFilm";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, ChevronRight, Crown, FileText, Link2, Paperclip, Plus, Search, Sparkles, UploadCloud, UserPlus, Users, X } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { milestoneAmounts, projectTypes, quoteTotals, statusLabel, type LineItem, type PayMilestone, type Priority, type ProjectFile, type ProjectFull, type ProjectStatus } from "@/data/projects";
+import { milestoneAmounts, quoteTotals, statusLabel, type LineItem, type PayMilestone, type Priority, type ProjectFile, type ProjectFull, type ProjectStatus } from "@/data/projects";
 import { newProjectStages, stageDetailsFor, stageListOk, stagePlace, stageProgress, stagesForType } from "@/data/project-stages";
 import type { ClientProfile } from "@/data/clients";
 import { roles } from "@/data/team";
@@ -84,7 +87,7 @@ export function ProjectsPage() {
           ["In progress", String(live), "Active or in review"],
           ["Open", String(dueSoon), "Not completed yet"],
           ["Revisions left", String(list.reduce((s, p) => s + Math.max(0, p.commitments.revisions - p.commitments.revisionsUsed), 0)), "Across all projects"],
-          money ? ["Contract value", inr(value), "Incl. GST"] : ["Team", String(new Set(list.flatMap((p) => p.team)).size || 1), "People on these projects"],
+          money ? ["Contract value", inr(value), list.some((p) => p.quote.gst) ? "Incl. GST" : "Everything quoted"] : ["Team", String(new Set(list.flatMap((p) => p.team)).size || 1), "People on these projects"],
         ].map(([k, v, n], i) => (
           <motion.div key={k} {...reveal(i)} className="widget">
             <div className="widget-inner @container p-4"><p className="type-footnote text-muted-foreground">{k}</p><p className="display-num mt-1 text-[26px] leading-none"><span className="block whitespace-nowrap text-[length:min(1em,20cqi)]">{v}</span></p><p className="type-footnote mt-1.5 text-muted-foreground">{n}</p></div>
@@ -176,24 +179,26 @@ const presets: { id: string; label: string; rows: [string, number][] }[] = [
 const toMilestones = (rows: [string, number][]): PayMilestone[] => rows.map(([label, share], k) => ({ id: uid("ms"), label, share, due: "", status: k === 0 ? "due" : "upcoming" }));
 const steps = ["Client", "Basics", "Scope", "Commitments", "Quote", "Files & team", "Review"];
 
-function blank(): Draft {
+function blank(gst: boolean, type: string): Draft {
   return {
-    clientId: "", newClient: null, name: "", type: "Website", brief: "", start: "", due: "", priority: "medium", status: "planning",
+    clientId: "", newClient: null, name: "", type, brief: "", start: "", due: "", priority: "medium", status: "planning",
     deliverables: [], requirements: [], links: [], tags: [],
     revisions: 3, extraRevisionRate: 2500, responseHours: 24, supportDays: 14, channel: "WhatsApp + email", meetings: "Weekly call",
-    items: [{ id: uid("q"), label: "Design", qty: 1, rate: 25000 }, { id: uid("q"), label: "Development", qty: 1, rate: 40000 }], gst: true, discount: 0,
+    items: [{ id: uid("q"), label: "Design", qty: 1, rate: 25000 }, { id: uid("q"), label: "Development", qty: 1, rate: 40000 }], gst, discount: 0,
     milestones: toMilestones(presets[1]!.rows), paymentTerms: "Net 7", files: [], blobs: {}, team: [], lead: null, sendToClient: true,
-    stages: stagesForType("Website"), stagesEdited: false,
+    stages: stagesForType(type), stagesEdited: false,
   };
 }
 
 function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated: (p: ProjectFull) => void }) {
   const { agency, actor } = useAccess();
   const clients = useClientsWithProjects();
+  const { gst } = useBusiness();
+  const types = typeChoices(useServices());
   const [d, setD] = useState<Draft>(() => {
     // Started from a won lead: client, name, brief and the proposal's prices are filled in.
     const pre = takeProjectPrefill();
-    const base = blank();
+    const base = blank(gst === true, types.includes("Website") ? "Website" : types[0]!);
     if (!pre) return base;
     const known = clients.find((c) => c.company.toLowerCase() === pre.client.company.toLowerCase());
     return {
@@ -312,10 +317,11 @@ function StepClient({ d, set, clients }: StepProps & { clients: ClientProfile[] 
 }
 
 function StepBasics({ d, set }: StepProps) {
+  const types = typeChoices(useServices(), d.type);
   return (
     <div className="space-y-6">
       <Label label="Project name"><input autoFocus value={d.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Online store" className={fieldCls} /></Label>
-      <Label group label="Type"><Chips items={projectTypes} value={d.type} onChange={(v) => { set("type", v); if (!d.stagesEdited) set("stages", stagesForType(v)); }} /></Label>
+      <Label group label="Type"><Chips items={types} value={d.type} onChange={(v) => { set("type", v); if (!d.stagesEdited) set("stages", stagesForType(v)); }} /></Label>
       <Label label="Brief" hint="What are we making, and why?"><textarea rows={3} value={d.brief} onChange={(e) => set("brief", e.target.value)} placeholder="A fast online store with UPI checkout and order tracking…" className={areaCls} /></Label>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-6 sm:grid-cols-2">
         <Label label="Start date"><input type="date" value={d.start} onChange={(e) => set("start", e.target.value)} className={fieldCls} /></Label>
@@ -433,8 +439,8 @@ function StepQuote({ d, set }: StepProps) {
             </div>
           ))}
         </div>
-        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-[var(--hairline)] pt-4 sm:grid-cols-2">
-          <div className="flex items-center justify-between gap-3"><span className="type-subhead">Add GST (18%)</span><Switch on={d.gst} onChange={(v) => set("gst", v)} label="GST" /></div>
+        <div className="mt-4 space-y-3 border-t border-[var(--hairline)] pt-4">
+          <GstField on={d.gst} onChange={(v) => set("gst", v)} />
           <label className="flex items-center justify-between gap-3"><span className="type-subhead">Discount ₹</span><input type="number" min={0} step={500} value={d.discount} onChange={(e) => set("discount", Math.max(0, +e.target.value))} className={`${fieldCls} max-w-[140px]`} /></label>
         </div>
         <div className="type-footnote mt-4 space-y-1 text-muted-foreground">

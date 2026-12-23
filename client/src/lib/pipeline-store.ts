@@ -8,11 +8,14 @@ import {
 } from "@/data/pipeline";
 import type { Lead } from "@/data/leads";
 import { persisted, usesServerData } from "./store";
-import { clientsStore, methodsStore, storeKeys } from "./session";
+import { businessStore, clientsStore, methodsStore, storeKeys } from "./session";
+import { GST_RATE } from "@/data/business";
 
 export const pipelineStore = persisted<Pipeline>(storeKeys.pipeline, emptyPipeline, { shared: true });
 export const usePipeline = () => pipelineStore.use();
 const now = () => new Date().toISOString();
+/** GST for a new document that doesn't say: only studios that charge GST add it (Settings → Business). */
+const usualGst = () => (businessStore.get().gst ? GST_RATE : 0);
 const apply = (fn: (p: Pipeline) => Pipeline) => pipelineStore.set(fn);
 
 /** A clock that ticks once a minute, for "2m ago" labels and overdue checks. */
@@ -58,12 +61,12 @@ export const pipe = {
   saveLead: (l: Lead) => apply((p) => updateLead(p, l.id, l)),
   draftProposal(leadId: string): PDoc | null {
     let made: PDoc | null = null;
-    apply((p) => { const [next, d] = proposalFromLead(p, leadId, now()); made = d; return next; });
+    apply((p) => { const [next, d] = proposalFromLead(p, leadId, now(), usualGst()); made = d; return next; });
     return made;
   },
   create(draft: DocDraft, who: "you" | "lee" = "you"): PDoc {
     let made: PDoc | null = null;
-    apply((p) => { const [next, d] = createDoc(p, draft, now(), who); made = d; return next; });
+    apply((p) => { const [next, d] = createDoc(p, { ...draft, gstRate: draft.gstRate ?? (draft.kind === "nda" ? 0 : usualGst()) }, now(), who); made = d; return next; });
     return made!;
   },
   edit: (id: string, patch: Parameters<typeof editDoc>[2]) => apply((p) => editDoc(p, id, patch)),

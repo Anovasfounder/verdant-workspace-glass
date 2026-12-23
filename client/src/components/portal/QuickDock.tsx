@@ -1,3 +1,4 @@
+import { useBusiness } from "@/lib/business";
 import { AnimatePresence, motion, useIsPresent, usePresenceData } from "framer-motion";
 import { useReducedMotion } from "@/lib/motion-pref";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -277,11 +278,12 @@ function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () =>
 }
 
 function CalcPanel({ onClose }: { onClose: () => void }) {
+  const noGst = useBusiness().gst === false;
   const [mode, setMode] = useState<"calc" | "gst">("calc");
   const [expr, setExpr] = useState("");
   const [res, setRes] = useState<string | null>(null);
   const [gstFrom, setGstFrom] = useState("");
-  const keys = ["C", "÷", "×", "⌫", "7", "8", "9", "−", "4", "5", "6", "+", "1", "2", "3", "=", "0", ".", "%", "Add GST"];
+  const keys = ["C", "÷", "×", "⌫", "7", "8", "9", "−", "4", "5", "6", "+", "1", "2", "3", "=", "0", ".", "%", ...(noGst ? [] : ["Add GST"])];
   const calc = (e: string) => {
     const safe = e.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
     if (!/^[\d+\-*/.%() ]*$/.test(safe) || !safe) return null;
@@ -298,8 +300,8 @@ function CalcPanel({ onClose }: { onClose: () => void }) {
   const preview = res ?? calc(expr);
   return (
     <Panel title={mode === "gst" ? "GST" : "Calculator"} sub={mode === "gst" ? "Add or take out GST" : "Quick math"} onClose={onClose}>
-      <Segmented id="calc-mode" size="sm" fill className="mx-4 mt-4 shrink-0" value={mode} onChange={setMode}
-        items={[{ id: "calc", label: "Calculator" }, { id: "gst", label: "GST" }]} />
+      {!noGst && <Segmented id="calc-mode" size="sm" fill className="mx-4 mt-4 shrink-0" value={mode} onChange={setMode}
+        items={[{ id: "calc", label: "Calculator" }, { id: "gst", label: "GST" }]} />}
       {mode === "gst" ? <GstCard key={gstFrom} initial={gstFrom} /> : (
         <>
           <div className="mx-4 mt-3 shrink-0 rounded-[22px] capsule px-4 py-3 text-right">

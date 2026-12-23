@@ -1,3 +1,5 @@
+import { GstField } from "./GstField";
+import { useBusiness } from "@/lib/business";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -246,6 +248,7 @@ function pickProject(list: ProjectFull[], tool: DocTool): ProjectFull | undefine
 function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
   const session = useSession();
   const studio = session?.workspace ?? "";
+  const charges = useBusiness().gst;
   const pipeline = usePipeline();
   const clients = clientsStore.use();
   const projects = useMyProjects();
@@ -264,7 +267,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
   const [projectId, setProjectId] = useState(() => pickProject(theirProjects, tool)?.id ?? "");
   const project = theirProjects.find((x) => x.id === projectId) ?? null;
 
-  const seed = () => seedDraft(tool, { party, project, lead: lead ?? null, studio });
+  const seed = () => seedDraft(tool, { party, project, lead: lead ?? null, studio, gst: charges });
   const [draft, setDraft] = useState<ToolDraft>(seed);
   const [plan, setPlan] = useState<RetainerPlan>(() => defaultRetainer(project));
   const [template, setTemplate] = useState<PTemplate>("corporate");
@@ -289,7 +292,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
     setWho(recipient);
     setProjectId(nextProject?.id ?? "");
     setPlan(defaultRetainer(nextProject ?? null));
-    setDraft(seedDraft(tool, { party: nextParty, project: nextProject ?? null, lead: l, studio }));
+    setDraft(seedDraft(tool, { party: nextParty, project: nextProject ?? null, lead: l, studio, gst: charges }));
     setDocId(null);
     setSavedSig("");
     setSavedAt(null);
@@ -301,7 +304,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
   const setRetainer = (next: RetainerPlan) => {
     touch();
     setPlan(next);
-    const parts = retainerParts(next, project?.deliverables ?? []);
+    const parts = retainerParts(next, project?.deliverables ?? [], draft.gst);
     setDraft((d) => ({ ...d, lines: parts.lines, sections: [...parts.sections, ...d.sections.filter((s) => !parts.sections.some((x) => x.heading === s.heading))] }));
   };
 
@@ -498,7 +501,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
             <p className="type-footnote text-muted-foreground">No milestone is due. Add a line only for additional work.</p>
           )}
           <LinesEditor lines={draft.lines} onChange={(l) => patch({ lines: l })} title={draft.title || tool.name} />
-          <ToggleRow label="Add 18% GST" hint={draft.gst ? `₹${inr(sum.sub)} + ₹${inr(sum.gst)} GST` : "Amounts are final"} on={draft.gst} onChange={(gst) => patch({ gst })} />
+          <GstField hint={draft.gst ? `₹${inr(sum.sub)} + ₹${inr(sum.gst)} GST` : "Amounts are final"} on={draft.gst} onChange={(gst) => patch({ gst })} />
           {tool.due && <Label group label={tool.due.label}><Chips items={tool.due.days.map((d) => ({ id: String(d), label: d === 0 ? "On receipt" : `${d} days` }))} value={String(draft.dueDays ?? tool.due.initial)} onChange={(v) => patch({ dueDays: Number(v) })} /></Label>}
           {tool.kind === "invoice" && <PayOptions methods={methods} value={pickedPay} onChange={(ids) => { touch(); setPayTo(ids); }} />}
         </Block>

@@ -1,10 +1,12 @@
+import { setBusiness, useServices } from "@/lib/business";
+import { ServicePicker } from "./ServicePicker";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Building2, Check, CircleCheck, Download, Loader2, Sparkles, Users } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { becomeAgencyAction, billingAction, cancelRenewalAction } from "@/app/actions/billing";
 import { storageUsedAction } from "@/app/actions/project-files";
 import { audienceOf, choice, isAgencyPlan, planForTeam, planOf, recommend, type Advice, type BillingState, type CurrentPlan, type Usage } from "@/data/billing";
-import { SERVICES, TEAM_SIZES } from "@/data/onboarding";
+import { TEAM_SIZES } from "@/data/onboarding";
 import { GST_NOTE, GST_REGISTERED, SITE_PLANS, YEAR_MONTHS, chargeOf, yearlyTotal, type Audience, type Cycle, type SitePlan } from "@/data/pricing";
 import { demoPayments } from "@/data/settings";
 import { passSeed, setPlanBadge } from "@/lib/plan-badge";
@@ -332,7 +334,7 @@ export function Billing({ onToast }: { onToast: (m: string) => void }) {
 function AgencySetup({ s, live, finishOnly, onChange, onClose }: { s: BillingState; live: boolean; finishOnly: boolean; onChange?: (() => Promise<unknown>) | undefined; onClose: () => void }) {
   const session = useSession();
   const [step, setStep] = useState<"details" | "plan" | "done">("details");
-  const [f, setF] = useState({ workspace: session?.workspace ?? "", size: TEAM_SIZES[0] as string, services: (session?.services ?? []).filter((x) => (SERVICES as readonly string[]).includes(x)) });
+  const [f, setF] = useState({ workspace: session?.workspace ?? "", size: TEAM_SIZES[0] as string, services: useServices() });
   const [planId, setPlanId] = useState(planForTeam(TEAM_SIZES[0]));
   const [cycle, setCycle] = useState<Cycle>("monthly");
   const [saving, setSaving] = useState(false);
@@ -348,7 +350,8 @@ function AgencySetup({ s, live, finishOnly, onChange, onClose }: { s: BillingSta
     if (!live) { setSaving(false); setStep("done"); return; }
     const r = await becomeAgencyAction({ workspace: f.workspace.trim(), size: f.size as (typeof TEAM_SIZES)[number], services: f.services }).catch(() => ({ error: "Couldn't save your agency. Try again." }));
     setSaving(false);
-    if ("error" in r) setError(r.error); else setStep("done");
+    if ("error" in r) setError(r.error);
+    else { setBusiness({ services: f.services }); setStep("done"); }
     if ("error" in r) void onChange?.();
   };
   const next = async () => {
@@ -395,7 +398,7 @@ function AgencySetup({ s, live, finishOnly, onChange, onClose }: { s: BillingSta
           <Label label="Agency name"><input className={fieldCls} value={f.workspace} maxLength={120} onChange={(e) => setF({ ...f, workspace: e.target.value })} placeholder="Pixel & Co." /></Label>
           <Label group label="Team size" hint="Including you"><Segmented id="agency-size" fill value={f.size} onChange={(v) => setF({ ...f, size: v })} items={TEAM_SIZES.map((x) => ({ id: x, label: x }))} /></Label>
           <Label group label="What does the agency offer?" hint="Shown on your public page">
-            <Chips multi items={SERVICES} value={f.services as (typeof SERVICES)[number][]} onChange={(x) => setF({ ...f, services: f.services.includes(x) ? f.services.filter((y) => y !== x) : [...f.services, x] })} />
+            <ServicePicker value={f.services} onChange={(services) => setF({ ...f, services })} />
           </Label>
           {error && <p role="alert" className="type-footnote rounded-[10px] bg-destructive/10 px-4 py-3 text-destructive">{error}</p>}
         </div>

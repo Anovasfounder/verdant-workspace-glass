@@ -227,7 +227,7 @@ export function createDoc(p: Pipeline, draft: DocDraft, now: string, who: PWho =
 }
 
 /** Lee turns a lead into a priced proposal and moves the lead to "Proposal". */
-export function proposalFromLead(p: Pipeline, leadId: string, now: string): [Pipeline, PDoc | null] {
+export function proposalFromLead(p: Pipeline, leadId: string, now: string, gstRate?: number): [Pipeline, PDoc | null] {
   const lead = p.leads.find((l) => l.id === leadId);
   if (!lead) return [p, null];
   const existing = p.docs.find((d) => d.leadId === leadId && d.kind === "proposal" && d.stage !== "void" && d.stage !== "declined");
@@ -235,6 +235,7 @@ export function proposalFromLead(p: Pipeline, leadId: string, now: string): [Pip
   const [next, doc] = createDoc(p, {
     kind: "proposal", title: lead.need, client: lead.company === "—" ? lead.name : lead.company, contact: lead.name,
     lines: draftLines(lead.need, lead.value), leadId, due: addDays(now, 14),
+    ...(gstRate !== undefined ? { gstRate } : {}),
   }, now, "lee");
   return [updateLead(next, leadId, { stage: "proposal", next: "Send the proposal" }), doc];
 }

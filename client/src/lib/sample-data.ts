@@ -16,4 +16,5 @@ export const sampleStoreSeeds: Record<string, unknown> = {
   [storeKeys.tickets]: seedTickets,
   [storeKeys.pipeline]: demoPipeline,
   [storeKeys.methods]: demoWorkspace.money.methods,
+  [storeKeys.business]: { services: demoWorkspace.marketing.page.services, gst: true },
 };

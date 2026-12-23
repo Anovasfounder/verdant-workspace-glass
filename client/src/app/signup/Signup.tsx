@@ -9,12 +9,12 @@ import { completeGoogleSignup, signInWithGoogle, signUp } from "@/app/auth/actio
 import { AuthShell, Field, GoogleButton, Input, OrLine, PasswordInput, PrimaryButton, passwordScore } from "@/components/auth/Auth";
 import { VerifyCode } from "@/components/auth/VerifyCode";
 import { Segmented } from "@/components/portal/Widgets";
-import { Chips, Options } from "@/components/portal/Forms";
-import { SERVICES, TEAM_SIZES } from "@/data/onboarding";
+import { Options } from "@/components/portal/Forms";
+import { ServicePicker } from "@/components/portal/ServicePicker";
+import { TEAM_SIZES } from "@/data/onboarding";
 
 
 type Kind = "freelancer" | "agency";
-const services = SERVICES;
 const sizes = TEAM_SIZES;
 
 type SignupProps = {
@@ -129,8 +129,8 @@ export default function Signup({ googleEnabled, googleAccount }: SignupProps) {
             <form onSubmit={(e) => { e.preventDefault(); if (okWorkspace && !busy) next(); }} className="flex flex-col gap-5">
               <Field label={f.kind === "agency" ? "Agency name" : "Studio or business name"}><Input value={f.workspace} onChange={(e) => set({ workspace: e.target.value })} placeholder={f.kind === "agency" ? "Pixel & Co." : `${f.name.split(" ")[0] || "Your"} Studio`} /></Field>
               {f.kind === "agency" && <Field group label="Team size"><Segmented id="signup-size" fill value={f.size} onChange={(v) => set({ size: v })} items={sizes.map((s) => ({ id: s, label: s }))} /></Field>}
-              <Field group label="What do you offer?" hint="Fills in your public page. Pick any">
-                <Chips multi items={services} value={f.services as (typeof services)[number][]} onChange={(s) => set({ services: f.services.includes(s) ? f.services.filter((x) => x !== s) : [...f.services, s] })} />
+              <Field group label="What do you offer?" hint="Pick any, or add your own">
+                <ServicePicker value={f.services} onChange={(services) => set({ services })} />
               </Field>
               {error && <p role="alert" className="type-footnote rounded-[10px] bg-destructive/10 px-4 py-3 text-destructive">{error}</p>}
               <Nav onBack={() => go(1)} onNext={next} ok={okWorkspace} submit last busy={busy} />
