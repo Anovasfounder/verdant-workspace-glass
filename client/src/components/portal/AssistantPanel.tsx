@@ -2,7 +2,8 @@ import { playSound } from "@/lib/chime";
 import { AnimatePresence, motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/motion-pref";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ChartNoAxesCombined, Zap, Check, Copy, History as HistoryIcon, LayoutGrid, Maximize2, Menu, MessageSquare, Minimize2, PanelRightOpen, Plus, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChartNoAxesCombined, Zap, Check, Copy, History as HistoryIcon, LayoutGrid, Maximize2, Menu, MessageSquare, Minimize2, PanelRightOpen, Plus, X } from "lucide-react";
+import { LeeThumb } from "./LeeThumb";
 import { rateLeeAction } from "@/app/actions/lee-feedback";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import {
@@ -488,11 +489,11 @@ function Rate({ msg, question, onRated }: { msg: Extract<LeeMessage, { from: "ai
   return (
     <>
       <button type="button" onClick={() => void rate(true)} disabled={!!done} className="lee-control" title="Helpful" aria-label="Helpful" aria-pressed={done === "up"}>
-        <ThumbsUp size={14} className={done === "up" ? "fill-current text-foreground" : undefined} />
+        <span className={done === "up" ? "text-foreground" : undefined}><LeeThumb on={done === "up"} /></span>
       </button>
       <button type="button" onClick={() => void rate(false)} disabled={!!done} className="lee-control"
         title="Not helpful: sends this question and answer to the Quicklee team so we can fix it" aria-label="Not helpful (sends this question and answer to the Quicklee team)" aria-pressed={done === "down"}>
-        <ThumbsDown size={14} className={done === "down" ? "fill-current text-foreground" : undefined} />
+        <span className={done === "down" ? "text-foreground" : undefined}><LeeThumb down on={done === "down"} /></span>
       </button>
       {note && <span role="status" className="ml-1 truncate">{note}</span>}
     </>
