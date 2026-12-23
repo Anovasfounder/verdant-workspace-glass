@@ -84,7 +84,8 @@ export function Attachment({
     if (saving && ready) saveBlob(ready.url, file.name);
     if (saving && (ready || plain.state === "failed")) setSaving(false);
   }, [saving, ready, plain.state, file.name]);
-  const download = file.url + "&download=1";
+  // Sample files on /demo have their own address; the server's takes a download flag.
+  const download = file.url.startsWith("/api/") ? file.url + "&download=1" : file.url;
   const src = sealed ? (ready?.inline ? ready.url : null) : file.url;
   const failed =
     broken ||

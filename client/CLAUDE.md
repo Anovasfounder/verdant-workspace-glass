@@ -23,6 +23,13 @@ Read `AGENTS.md` (Next.js rules), `PROJECT_GUIDE.md` (what every page, component
 
 ## Sample data
 - Sample records (`src/data/demo`, plus the seeds in `src/lib/sample-data.ts`) show only on `/demo` routes. The real dashboard (`/`, `/client`) always starts empty, ready for the database. Don't seed real routes with samples.
+- /demo is one shared world: `/demo` (studio) and `/demo/client?as=<client id>` (that client's portal) read and write the same browser data, chats and files included (`src/lib/demo-live.ts`, uploads in IndexedDB via `demo-blobs.ts`). `src/data/demo/story.ts` holds one finished project end to end (Kavya Nair, Bloom Skincare); `mergeStory` adds it once to browsers that already had demo data.
+
+## A project from lead to handover
+- Each step offers the next: signed + pack signed → "Set up the project" (`needsProject`, `src/lib/project-start.ts`) → stages (`withStatus` moves on) → the next payment (`paymentReady`: due, date come, or far enough) → "Write the handover note" (`intent "new-handover:<project>"`, `handoverFor`) → Complete.
+- An invoice with `projectId` + `milestoneId` marks that project payment paid when it is paid. Finishing a requested change uses a revision round (`countRound`).
+- The client's bell and "Latest updates" are worked out from their documents and files (`src/data/client-activity.ts`, `src/lib/client-feed.ts`). `files-api.ts` is the one way to reach project files, real or demo.
+- Never run text as code (`Function`, `eval`): the CSP blocks it in production. Sums go through `src/lib/calculate.ts`.
 
 ## Database (Neon) and auth (Supabase)
 - Supabase does sign-in only. Projects, clients and the team live in **Neon Postgres** once `DATABASE_URL` is set; without it the portal keeps them in the browser, as before.
@@ -98,7 +105,7 @@ Read `AGENTS.md` (Next.js rules), `PROJECT_GUIDE.md` (what every page, component
 - Upload = `prepareProjectUploadAction` (signed upload link) → browser PUT (`src/lib/project-uploads.ts`) → `finishProjectUploadAction` (checks the stored size, then saves). Status per file: private / shared / review, and the client's answer approved / changes (+ note).
 - `projects.portal_shared` is the wizard's **Share in client portal** switch (also in the Files tab); `app.client_view` and `app.portal_files` leave hidden projects out. Not in `schema.ts` on purpose (hand-written migration, read only through the functions).
 - Removed files (and a deleted project's) land in `app.storage_trash`; `app.take_trash()` hands the keys to the server to delete from storage.
-- UI: `ProjectFilesLive` (`src/components/portal/ProjectFiles.tsx`) in the project's Files tab; the wizard uploads picked files once the project is saved; the client's Deliveries in `ClientProjects.tsx` load live files (`portalFilesAction`, every 30s). /demo keeps its samples.
+- UI: `ProjectFilesLive` (`src/components/portal/ProjectFiles.tsx`) in the project's Files tab; the wizard uploads picked files once the project is saved; the client's Deliveries in `ClientProjects.tsx` load live files (`usePortalFiles`, every 30s). Approving a version ends the wait on older ones with the same name (`withoutOldVersions`).
 - Settings → Subscription's Storage meter reads `app.storage_used()` (`drizzle/0020_storage_usage.sql`: project files + chat attachments) on real workspaces.
 
 ## Tools: styles, export, branding, writing with Lee

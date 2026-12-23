@@ -23,6 +23,9 @@ const shapes = {
     next: str,
     added: str,
     note: str.optional(),
+    email: z.string().max(320).optional(),
+    phone: z.string().max(40).optional(),
+    clientId: key.optional(),
     addedAt: z.string().max(40).optional(),
   }),
   docs: z.object({
@@ -36,6 +39,8 @@ const shapes = {
     leadId: key.optional(),
     reminder: z.object({ at: str, note: z.string().max(1000).optional() }).optional(),
     parentId: key.optional(),
+    projectId: key.optional(),
+    milestoneId: key.optional(),
     stage: z.enum([
       "draft",
       "sent",

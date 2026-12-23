@@ -9,7 +9,7 @@ import {
   setProjectTeamAction, setRequirementAction, updateClientAction, updateMemberAction, updateProjectAction,
 } from "@/app/actions/data";
 import type { ClientProfile } from "@/data/clients";
-import type { ProjectFull, ProjectPatch } from "@/data/projects";
+import { settleMilestone, type ProjectFull, type ProjectPatch } from "@/data/projects";
 import { stageNames } from "@/data/project-stages";
 import type { Member } from "@/data/team";
 import type { ActionResult } from "./action-result";
@@ -79,6 +79,20 @@ export function updateProject(id: string, patch: ProjectPatch, guard: boolean | 
     if (patch.clientId !== undefined) next.client = clientsStore.get().find((c) => c.id === patch.clientId)?.company ?? p.client;
     return next;
   }), () => updateProjectAction(id, patch, version), putProject);
+}
+
+/**
+ * Marks a project's payment paid after its invoice was paid. Quiet on purpose: someone who may
+ * confirm money but not edit projects still confirms the payment, and the project keeps its status.
+ */
+export async function markMilestonePaid(projectId: string, milestoneId: string) {
+  const p = projectsStore.get().find((x) => x.id === projectId);
+  if (!p) return;
+  const milestones = settleMilestone(p.milestones, milestoneId);
+  if (milestones === p.milestones) return;
+  if (!usesServerData()) return editProject(projectId, (x) => ({ ...x, milestones }));
+  const r = await updateProjectAction(projectId, { milestones }).catch(() => null);
+  if (r?.ok) putProject(r.data);
 }
 
 export function toggleRequirement(projectId: string, requirementId: string) {

@@ -137,7 +137,7 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
         {signedKind(kind) ? (
           <label className="capsule flex items-center gap-3 rounded-[18px] px-4 py-3 text-[13px]">
             <input type="checkbox" checked={sign} onChange={(e) => setSign(e.target.checked)} className="h-4 w-4 accent-[oklch(0.6_0.15_150)]" />
-            <span>Client signs it<span className="block text-[11.5px] text-muted-foreground">With a one-time code. Turn off for a read-only document.</span></span>
+            <span>Client signs it<span className="block text-[11.5px] text-muted-foreground">In their portal, with their name and the date. Turn off for a read-only document.</span></span>
           </label>
         ) : kind === "invoice" ? <PayOptions methods={methods} value={picked} onChange={(ids) => { setTouchedPay(true); setPayTo(ids); }} /> : null}
         <button type="submit" hidden />
@@ -266,7 +266,7 @@ export function FreelancerDocumentsPage() {
             <p className="border-b border-border/70 px-1 py-3 text-[13px] text-muted-foreground">Latest from clients</p>
             <ul className="grid grid-cols-1 divide-y divide-border/60 md:grid-cols-3 md:divide-x md:divide-y-0">{latest.map((h) => (
               <li key={h.d.id + h.at}><button type="button" onClick={() => docOpener.open(h.d.id)} className="flex w-full items-center gap-3 px-1 py-3 text-left md:px-4">
-                <span className="min-w-0 flex-1"><span className="block truncate text-[14px]"><span className="font-medium">{h.d.number}</span> <span className="text-muted-foreground">{h.text.replace(" by client", "").toLowerCase()}</span></span><span className="block text-[12px] text-muted-foreground">{h.d.client} · {ago(h.at, now)}</span></span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-[14px]"><span className="font-medium">{h.d.number}</span> <span className="text-muted-foreground">{h.text.replace(" by client", "").replace(/^./, (x) => x.toLowerCase())}</span></span><span className="block text-[12px] text-muted-foreground">{h.d.client} · {ago(h.at, now)}</span></span>
                 <Thumb kind={thumbFor(h.d)} />
               </button></li>))}
             </ul>

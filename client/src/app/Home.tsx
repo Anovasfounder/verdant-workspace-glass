@@ -21,10 +21,11 @@ import type { ActionItem } from "@/data/home";
 import { runAction, useNow, usePipeline } from "@/lib/pipeline-store";
 import { homeStats } from "@/data/home-stats";
 import { useNotifications } from "@/lib/activity-feed";
+import { isDemo } from "@/lib/store";
 import { daysUntil, timeAgo } from "@/lib/dates";
 
 const sheetLabel: Record<string, string> = { documents: "Documents", money: "Money", chats: "Chats", clients: "Clients" };
-import { clientsStore } from "@/lib/session";
+import { clientsStore, projectsStore } from "@/lib/session";
 import { useSheet } from "@/components/portal/Sheet";
 import { intent } from "@/components/portal/formIntent";
 import { Briefcase, FileText, FolderKanban } from "lucide-react";
@@ -61,7 +62,7 @@ const HomeBody = memo(function HomeBody() {
   const { stats, actions, notices: sampleNotices } = useWorkspaceData().home;
   // A real account's notifications are what its clients did (the same list as the bell).
   const notes = useNotifications();
-  const liveNotices = !stats.length;
+  const liveNotices = !stats.length || isDemo();
   const notices = useMemo(() => (liveNotices
     ? notes.list.map((h) => ({ id: h.id, text: `${h.subject} ${h.verb}`, time: timeAgo(h.at), tone: h.tone, meta: sheetLabel[h.sheet] ?? "Clients" }))
     : sampleNotices), [liveNotices, notes.list, sampleNotices]);
@@ -83,7 +84,8 @@ const HomeBody = memo(function HomeBody() {
   const myStats = liveStats.filter((s) => can(statSection[s.id] ?? "home"));
   // Lee's live to-dos from the paperwork come first; the button does the thing (send, remind, draft).
   const { open } = useSheet();
-  const lee = useMemo(() => (can("documents") ? nextActions(trail, now).slice(0, 5) : []), [trail, now, can]);
+  const deals = projectsStore.use();
+  const lee = useMemo(() => (can("documents") ? nextActions(trail, now, deals).slice(0, 5) : []), [trail, now, can, deals]);
   const live: ActionItem[] = lee.map((a) => ({ id: a.id, kind: a.run.type === "draftProposal" || a.run.type === "openLead" ? "Follow-up" : "Invoice", meta: `Lee · ${a.detail}`, title: a.title, cta: a.cta }));
   const myActions = live.length ? live : actions.filter((a) => can(actionSection[a.kind] ?? "home"));
   const who = actor ?? null;

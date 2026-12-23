@@ -3,12 +3,13 @@
 // synced across tabs, so a contract signed in the client portal shows up in the studio at once.
 import { useSyncExternalStore } from "react";
 import {
-  afterClientSigned, claimPaid, confirmClaim, declineDoc, dismissClaim, duplicateDoc, shareDoc, editDoc, emptyPipeline, markSigned, nudgeDoc, payDoc, proposalFromLead, requestChanges, sendDoc, signDoc, updateLead, viewDoc, voidDoc, createDoc,
+  afterClientSigned, claimPaid, confirmClaim, declineDoc, dismissClaim, duplicateDoc, shareDoc, editDoc, emptyPipeline, markSigned, nudgeDoc, payDoc, proposalFromLead, requestChanges, linkInvoice, sendDoc, signDoc, updateLead, viewDoc, voidDoc, createDoc,
   totals, type DocDraft, type NextAction, type PDoc, type PayVia, type Pipeline,
 } from "@/data/pipeline";
 import type { Lead } from "@/data/leads";
 import { persisted, usesServerData } from "./store";
 import { businessStore, clientsStore, methodsStore, storeKeys } from "./session";
+import { markMilestonePaid } from "./data-actions";
 import { GST_RATE } from "@/data/business";
 
 export const pipelineStore = persisted<Pipeline>(storeKeys.pipeline, emptyPipeline, { shared: true });
@@ -26,8 +27,9 @@ export const useNow = () => useSyncExternalStore((f) => { clockSubs.add(f); retu
 
 function deliveryProblem(d: PDoc) {
   if (d.kind === "invoice" && totals(d).total <= 0) return "Add a positive invoice amount first";
+  const known = d.clientId || (!usesServerData() && clientsStore.get().some((c) => c.company.trim().toLowerCase() === d.client.trim().toLowerCase()));
+  if (!known) return d.leadId ? `Add ${d.contact.split(" ")[0]} as a client first, so they can open it` : "Choose a portal recipient first";
   if (!usesServerData()) return "";
-  if (!d.clientId) return "Choose a portal recipient first";
   const client = clientsStore.get().find((c) => c.id === d.clientId);
   const permission = d.kind === "invoice" || d.kind === "receipt" ? "payments" : "documents";
   if (!client?.portal?.enabled || !client.portal.permissions.includes(permission))
@@ -52,7 +54,13 @@ export function publishDocuments(ids: string[]) {
   if (!ids.length) return;
   const at = now();
   apply((trail) => ids.reduce((next, id) => sendDoc(next, id, at), trail));
-  toast.show(usesServerData() ? "Saving to the client portal…" : "Published in the demo");
+  toast.show(usesServerData() ? "Saving to the client portal…" : "Sent to the client's portal");
+}
+
+/** After an invoice is paid: the project payment it asked for is paid too. */
+function settle(id: string) {
+  const d = pipelineStore.get().docs.find((x) => x.id === id);
+  if (d?.stage === "paid" && d.projectId && d.milestoneId) void markMilestonePaid(d.projectId, d.milestoneId);
 }
 
 export const pipe = {
@@ -84,11 +92,12 @@ export const pipe = {
   markSigned: (id: string) => apply((p) => markSigned(p, id, now())),
   changes: (id: string, note: string) => apply((p) => requestChanges(p, id, note, now())),
   decline: (id: string, reason: string) => apply((p) => declineDoc(p, id, reason, now())),
-  pay: (id: string, via: PayVia, who: "client" | "you" = "client") => apply((p) => payDoc(p, id, via, now(), who)),
+  pay: (id: string, via: PayVia, who: "client" | "you" = "client") => { apply((p) => payDoc(p, id, via, now(), who)); settle(id); },
   void: (id: string) => apply((p) => voidDoc(p, id, now())),
   claimPaid: (id: string, claim: Parameters<typeof claimPaid>[2]) => apply((p) => claimPaid(p, id, claim, now())),
   afterClientSigned: (id: string) => apply((p) => afterClientSigned(p, id, now())),
-  confirmClaim: (id: string) => apply((p) => confirmClaim(p, id, now())),
+  confirmClaim: (id: string) => { apply((p) => confirmClaim(p, id, now())); settle(id); },
+  linkInvoice: (id: string, projectId: string, milestoneId: string) => { apply((p) => linkInvoice(p, id, projectId, milestoneId)); settle(id); },
   dismissClaim: (id: string) => apply((p) => dismissClaim(p, id, now())),
   share: (id: string, clientId: string) => apply((p) => shareDoc(p, id, clientId, now())),
   duplicate(id: string): PDoc | null {
@@ -128,6 +137,7 @@ export function runAction(a: NextAction, go: (sheet: string) => void) {
     case "nudgeAll": toast.show(pipe.remind(r.ids), undo); return;
     case "open": go("documents"); docOpener.open(r.id); return;
     case "draftProposal": { const d = pipe.draftProposal(r.leadId); if (d) { go("documents"); docOpener.open(d.id); toast.show("Lee drafted the proposal. Check it and send", undo); } return; }
+    case "startProject": void import("./project-start").then((m) => { m.prefillProject(r.proposalId); go("projects"); }); return;
     case "openLead": leadOpener.open(r.leadId); go("leads"); return;
   }
 }

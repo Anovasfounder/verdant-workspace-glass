@@ -16,7 +16,8 @@ import { clientsStore, reviewsStore, methodsStore } from "@/lib/session";
 import type { Lead } from "@/data/leads";
 import type { Review } from "@/data/marketing";
 import { pipe, pipelineStore, usePipeline } from "@/lib/pipeline-store";
-import { persisted, usesServerData } from "@/lib/store";
+import { isDemo, persisted, usesServerData } from "@/lib/store";
+import { demoChats, demoThreads } from "@/lib/demo-live";
 
 /** When the bell was last opened, and notification ids cleared on Home. Per account. */
 export const notifState = persisted<{ seen: string; dismissed: string[] }>("quicklee-notifications", { seen: "", dismissed: [] });
@@ -128,14 +129,17 @@ function startPolling() {
   return () => { if (--users === 0) { stop?.(); stop = undefined; } };
 }
 
-/** Everything that happened, newest first. Live accounts only; /demo keeps its samples. */
+/** Everything that happened, newest first. On /demo it reads the sample paper trail and chats in this browser. */
 export function useHappenings(): Happening[] {
   const live = usesServerData();
   const clients = clientsStore.use();
   const trail = usePipeline();
-  const threads = useSyncExternalStore(subscribe, () => unread, () => unread);
+  const inbox = useSyncExternalStore(subscribe, () => unread, () => unread);
+  const chats = demoChats.use();
+  const demo = isDemo();
+  const threads = useMemo(() => (demo ? demoThreads(chats) : inbox), [demo, chats, inbox]);
   useEffect(() => (live ? startPolling() : undefined), [live]);
-  return useMemo(() => (live ? happenings(trail, clients, threads) : []), [live, trail, clients, threads]);
+  return useMemo(() => (live || demo ? happenings(trail, clients, threads) : []), [live, demo, trail, clients, threads]);
 }
 
 /** Notifications for the bell and Home, with unread worked out from the last time the bell was opened. */

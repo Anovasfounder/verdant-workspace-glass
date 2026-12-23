@@ -1,3 +1,4 @@
+import { calculate } from "@/lib/calculate";
 import { useBusiness } from "@/lib/business";
 import { AnimatePresence, motion, useIsPresent, usePresenceData } from "framer-motion";
 import { useReducedMotion } from "@/lib/motion-pref";
@@ -284,20 +285,15 @@ function CalcPanel({ onClose }: { onClose: () => void }) {
   const [res, setRes] = useState<string | null>(null);
   const [gstFrom, setGstFrom] = useState("");
   const keys = ["C", "÷", "×", "⌫", "7", "8", "9", "−", "4", "5", "6", "+", "1", "2", "3", "=", "0", ".", "%", ...(noGst ? [] : ["Add GST"])];
-  const calc = (e: string) => {
-    const safe = e.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
-    if (!/^[\d+\-*/.%() ]*$/.test(safe) || !safe) return null;
-    try { const v = Function(`"use strict";return (${safe.replace(/%/g, "/100")})`)() as number; return Number.isFinite(v) ? String(Math.round(v * 100) / 100) : null; } catch { return null; }
-  };
   const press = (k: string) => {
     if (k === "C") { setExpr(""); setRes(null); return; }
     if (k === "⌫") { setRes(null); setExpr((x) => x.slice(0, -1)); return; }
-    if (k === "=") { const v = calc(expr); if (v) { setRes(v); setExpr(v); } return; }
+    if (k === "=") { const v = calculate(expr); if (v) { setRes(v); setExpr(v); } return; }
     // Hands the current figure to the GST card, which can add or take out GST at any rate.
-    if (k === "Add GST") { const v = calc(expr); setGstFrom(v && Number(v) > 0 ? v : ""); setMode("gst"); return; }
+    if (k === "Add GST") { const v = calculate(expr); setGstFrom(v && Number(v) > 0 ? v : ""); setMode("gst"); return; }
     setExpr((x) => res !== null && /^\d$/.test(k) ? k : x + k); setRes(null);
   };
-  const preview = res ?? calc(expr);
+  const preview = res ?? calculate(expr);
   return (
     <Panel title={mode === "gst" ? "GST" : "Calculator"} sub={mode === "gst" ? "Add or take out GST" : "Quick math"} onClose={onClose}>
       {!noGst && <Segmented id="calc-mode" size="sm" fill className="mx-4 mt-4 shrink-0" value={mode} onChange={setMode}

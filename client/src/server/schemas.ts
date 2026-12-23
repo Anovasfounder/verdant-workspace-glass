@@ -94,6 +94,9 @@ export const projectPatch = z.strictObject({
   startDate: isoDay.nullable(),
   dueDate: isoDay,
   archived: z.boolean(),
+  links: list(link, 30),
+  commitments,
+  milestones: list(milestone, 20).refine((ms) => !ms.length || ms.reduce((s, m) => s + m.share, 0) === 100, "Milestones must add up to 100%"),
 }).partial().refine((p) => Object.keys(p).length > 0, "Nothing to change");
 
 export const projectTeam = z.strictObject({ team: list(id, 50), lead: id.nullable() })

@@ -8,7 +8,7 @@ import { GlossIcon } from "@/components/brand/GlossIcon";
 import { Check, Download, FileText, Loader2, MessageSquareText, UploadCloud } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { projectFileLinkAction, projectFilesAction } from "@/app/actions/project-files";
+import { projectFileLink, projectFiles, saveFile, type FileCommand } from "@/lib/files-api";
 import type { ProjectFile } from "@/data/projects";
 import { dayMonth } from "@/lib/dates";
 import { fileSize, previewable, statusText, studioStatuses, type ProjectFilesState, type StoredProjectFile } from "@/lib/project-files";
@@ -30,8 +30,8 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
   const [confirm, setConfirm] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
-  const run = useCallback(async (cmd?: Parameters<typeof projectFilesAction>[1]) => {
-    const r = await projectFilesAction(projectId, cmd);
+  const run = useCallback(async (cmd?: FileCommand) => {
+    const r = await projectFiles(projectId, cmd);
     if (r.ok) { setState(r.data); setError(null); } else if (cmd) toast.error(r.message); else setError(r.message);
     return r.ok;
   }, [projectId]);
@@ -47,9 +47,10 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
     }
   };
   const open = async (f: StoredProjectFile) => {
-    const r = await projectFileLinkAction(projectId, f.id, previewable(f.mime));
+    const r = await projectFileLink(projectId, f.id, previewable(f.mime));
     if (!r.ok) return void toast.error(r.message);
-    window.open(r.data, "_blank", "noopener,noreferrer");
+    if (previewable(f.mime) || /^https:/.test(r.data)) window.open(r.data, "_blank", "noopener,noreferrer");
+    else saveFile(r.data, f.name);
   };
 
   if (error) return <p className="type-footnote text-muted-foreground">{error}</p>;

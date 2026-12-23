@@ -36,7 +36,7 @@ export function DocumentsPage({ top, freelancer }: { top: React.ReactNode; freel
     ...docsForClient(p, company).map((d): Row => {
       const a = clientAction(d);
       return { id: d.id, name: `${d.title}`, kind: toKind(d.kind), doc: d,
-        meta: `${d.number} · ${shortDate(d.created)}${d.kind !== "nda" ? ` · ₹${inr(totalOf(d))}` : ""}${a === "pay" && isOverdue(d, now) ? " · overdue" : ""}`,
+        meta: `${d.number} · ${shortDate(d.created)}${d.kind !== "nda" && totalOf(d) > 0 ? ` · ₹${inr(totalOf(d))}` : ""}${a === "pay" && isOverdue(d, now) ? " · overdue" : ""}`,
         status: a === "sign" || a === "pay" ? "waiting" : d.claim && d.stage !== "paid" ? "confirming" : d.stage === "paid" ? "paid" : d.stage === "signed" ? "accepted" : d.stage === "declined" ? "declined" : d.stage === "changes" ? "changes" : "shared" };
     }),
     ...data.clientDocs.filter((f) => f.kind === "file").map((f): Row => ({ id: f.id, name: f.name, kind: "file", meta: `${f.date} · ${f.size}`, status: "shared", file: f })),

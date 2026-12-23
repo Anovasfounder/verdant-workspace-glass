@@ -12,7 +12,8 @@ import type { ClientProfile } from "@/data/clients";
 import type { ActionResult } from "@/lib/action-result";
 import { setClientPortal } from "@/lib/data-actions";
 import { timeAgo } from "@/lib/dates";
-import { usesServerData } from "@/lib/store";
+import { isDemo, usesServerData } from "@/lib/store";
+import { demoPortalUrl } from "@/lib/demo-live";
 import type { AccessRequest, ClientAccess, DeviceInfo } from "@/server/client-access";
 import { GhostBtn, InkBtn, Panel } from "./Forms";
 import { haptic } from "./Sheet";
@@ -48,7 +49,12 @@ export function PortalLinkPanel({ c }: { c: ClientProfile }) {
   usePoll(load, 5000, server);
 
   if (!server) {
-    return <Panel title="Portal link"><p className="type-footnote text-muted-foreground">Share links work once the database is connected. Sample data on /demo can't be shared.</p></Panel>;
+    return isDemo() ? (
+      <Panel title="Portal link">
+        <p className="type-footnote text-muted-foreground">This is sample data, so there's no link to send. Open {c.name.split(" ")[0]}'s portal here to see exactly what they see.</p>
+        <a href={demoPortalUrl(c.id)} target="_blank" rel="noopener" className="type-subhead mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 font-medium text-ink-foreground"><Link2 className="h-4 w-4" />Open {c.name.split(" ")[0]}'s portal</a>
+      </Panel>
+    ) : <Panel title="Portal link"><p className="type-footnote text-muted-foreground">Share links work once the database is connected.</p></Panel>;
   }
 
   const run = async <T,>(work: () => Promise<ActionResult<T>>, done?: (data: T) => void) => {

@@ -1,5 +1,6 @@
 import { playSound } from "@/lib/chime";
 import { Attachment } from "./Attachment";
+import { LinkText } from "./LinkText";
 import { ChatProblem, MessageEditor, MessageMenu } from "./MessageActions";
 import { bubbleIn, threadReveal, useArrivals, useStickToBottom } from "./chatMotion";
 import { ChatSkeleton } from "./Skeleton";
@@ -7,7 +8,7 @@ import { useLiveChat,asChat } from "@/lib/live-chat";
 import { useSession } from "@/lib/session";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, CheckCheck, Clock, Download, Eye, FileText, Lock, Mail, Phone, PenLine, Wallet } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, Clock, Download, Eye, FileText, Flag, Lock, Mail, Phone, PenLine, Wallet } from "lucide-react";
 import { EncryptionNotice, noticeIndex } from "./EncryptionNotice";
 import { quickReplies, type CMsg } from "@/data/clientMessages";
 import { useWorkspaceData } from "@/data/workspace";
@@ -37,9 +38,9 @@ function Bubble({ m, last, arrived, edit }: { m: CMsg; last: boolean; arrived: b
   else if(m.attachment) body=<div className="min-w-0 max-w-full rounded-[22px] bg-surface-2 p-3 shadow-soft"><Attachment file={m.attachment}/>{m.text!==m.attachment.name&&<p>{m.text}</p>}</div>;
   else if (m.kind === "payment") body = (
     <div className={`money-tile w-[min(300px,80vw)] overflow-hidden rounded-[22px] p-4 ${me ? "rounded-br-md" : "rounded-bl-md"}`}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] opacity-70">Payment request · {m.invoice}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.1em] opacity-70">{me ? "Payment" : "Payment request"}{m.invoice ? ` · ${m.invoice}` : ""}</p>
       <p className="display-num mt-1 text-[32px] leading-none">₹{inr(m.amount ?? 0)}</p>
-      <p className="mt-1 text-[12.5px] font-medium">{m.title}</p>
+      <p className="mt-1 text-[12.5px] font-medium">{m.title ?? m.text}</p>
       <motion.button whileTap={{ scale: 0.95 }} onClick={() => open("payments")} className="mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-ink text-[13px] font-medium text-ink-foreground"><Wallet className="h-4 w-4" />Open & pay</motion.button>
     </div>
   );
@@ -62,14 +63,20 @@ function Bubble({ m, last, arrived, edit }: { m: CMsg; last: boolean; arrived: b
   else if (m.kind === "revision") body = (
     <div className={`w-[min(380px,80vw)] rounded-[22px] p-4 ${me ? "rounded-br-md bg-ink text-ink-foreground" : "rounded-bl-md bg-surface-2 shadow-soft"}`}>
       <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] opacity-70"><PenLine className="h-3.5 w-3.5" />Revision{m.round?" #"+m.round:""}</p>
-      <p className="mt-1.5 text-[13.5px] leading-snug">{m.text}</p>
+      <p className="mt-1.5 whitespace-pre-wrap break-words text-[13.5px] leading-snug"><LinkText text={m.text} /></p>
       <div className="mt-3 flex gap-1">{["requested", "in progress", "done"].map((s, i) => {
         const at = ["requested", "in progress", "done"].indexOf(m.status ?? "requested");
         return <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= at ? "bg-[oklch(0.72_0.17_150)]" : "bg-current opacity-20"}`} />; })}</div>
       <p className="mt-1.5 text-[11px] capitalize opacity-70">{m.status}</p>
     </div>
   );
-  else body = <p className={`whitespace-pre-wrap break-words rounded-[22px] px-4 py-2.5 text-[14px] leading-relaxed ${me ? "bg-success rounded-br-md text-primary-foreground" : "rounded-bl-md bg-surface-2 shadow-soft"}`}>{m.text}</p>;
+  else if (m.kind === "update") body = (
+    <div className={`rounded-[22px] bg-accent/70 px-4 py-3 text-accent-foreground ${me ? "rounded-br-md" : "rounded-bl-md"}`}>
+      <p className="type-footnote flex items-center gap-1.5 font-semibold"><Flag className="h-3.5 w-3.5" />Project update</p>
+      <p className="mt-1 whitespace-pre-wrap break-words text-[14px] leading-relaxed"><LinkText text={m.text} /></p>
+    </div>
+  );
+  else body = <p className={`whitespace-pre-wrap break-words rounded-[22px] px-4 py-2.5 text-[14px] leading-relaxed ${me ? "bg-success rounded-br-md text-primary-foreground" : "rounded-bl-md bg-surface-2 shadow-soft"}`}><LinkText text={m.text} /></p>;
 
   const enter = bubbleIn(me, arrived);
   const menu = edit && !editing && !m.pending && (
@@ -101,7 +108,7 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
   const canRevise=live?.permissions.includes("revisions");
   const chat=useLiveChat(cid??null,true);
   const [local, setMsgs] = useState(messages);
-  const msgs:CMsg[]=cid?chat.messages.map(m=>({...asChat(m,true,cid),kind:m.attachment?"file":m.kind==="revision"?"revision":"text",status:m.done?"done":"requested",day:dayLabel(m.sent)})):local;
+  const msgs:CMsg[]=cid?chat.messages.map(m=>({...asChat(m,true,cid),kind:m.attachment?"file":m.kind==="revision"||m.kind==="update"?m.kind:m.kind==="payment"&&m.amount?"payment":"text",status:m.done?"done":"requested",day:dayLabel(m.sent)})):local;
   const [filter, setFilter] = useState<Filter>("all");
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(false);
@@ -140,7 +147,7 @@ function Conversation({ chatWith }: { chatWith: { name: string; studio: string; 
   let lastDay = "";
   const lastMine = [...list].reverse().find((m) => m.from === "me")?.id;
   const note = noticeIndex(list);
-  const notice = (since: boolean) => cid && <li key={`e2e-${since}`} className="self-center"><EncryptionNotice chat={cid} portal other={chatWith.studio} since={since} /></li>;
+  const notice = (since: boolean) => cid && !live?.demo && <li key={`e2e-${since}`} className="self-center"><EncryptionNotice chat={cid} portal other={chatWith.studio} since={since} /></li>;
   const thread = (full: boolean) => (
     <section className={`flex min-h-0 flex-col overflow-hidden bg-pane ${full ? "h-full" : "h-[calc(100dvh-180px)] min-h-[440px] rounded-[30px] shadow-[0_0_0_1px_var(--hairline),0_20px_40px_-30px_oklch(0.2_0_0/0.14)] lg:h-full"}`}>
 

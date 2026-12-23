@@ -1,4 +1,5 @@
 import { GstField } from "./GstField";
+import { intent } from "./formIntent";
 import { useBusiness } from "@/lib/business";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -54,6 +55,13 @@ export function ToolsPage({ top }: { top: ReactNode }) {
   const [group, setGroup] = useState<(typeof groups)[number]>("All");
   const [q, setQ] = useState("");
   const [active, setActive] = useState<DocTool | null>(null);
+  // A finished project opens its handover note here, already on that project.
+  const [forProject, setForProject] = useState<string | null>(null);
+  const want = intent.use();
+  useEffect(() => {
+    const id = intent.takeId("new-handover");
+    if (id) { setForProject(id); setActive(docTools.find((t) => t.id === "handover") ?? null); }
+  }, [want]);
   const p = usePipeline();
   const now = useNow();
   const anchor = useRef<HTMLDivElement>(null);
@@ -77,12 +85,12 @@ export function ToolsPage({ top }: { top: ReactNode }) {
       <div ref={anchor} className="scroll-mt-6" />
       <AnimatePresence mode="wait" initial={false}>
         {active ? (
-          <motion.div key={active.id} {...tabSwap}>
+          <motion.div key={`${active.id}-${forProject ?? ""}`} {...tabSwap}>
             {!can("money") && (active.id === "receipt" || active.id === "invoice") ? (
               <><ToolHeader tool={active} onBack={() => setActive(null)} sub="Money access required" /><Empty>Ask the owner to enable Money to manage payments.</Empty></>
             ) : active.flow === "receipt" ? <ReceiptTool tool={active} onBack={() => setActive(null)} onMakeInvoice={() => setActive(docTools.find((t) => t.id === "invoice")!)} />
               : active.flow === "reminder" ? <ReminderTool tool={active} onBack={() => setActive(null)} />
-              : <Generator tool={active} onBack={() => setActive(null)} />}
+              : <Generator tool={active} forProject={forProject} onBack={() => { setForProject(null); setActive(null); }} />}
           </motion.div>
         ) : (
           <motion.div key="list" {...tabSwap}>
@@ -245,7 +253,7 @@ function pickProject(list: ProjectFull[], tool: DocTool): ProjectFull | undefine
 
 /* ---------- the generator ---------- */
 
-function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
+function Generator({ tool, forProject, onBack }: { tool: DocTool; forProject: string | null; onBack: () => void }) {
   const session = useSession();
   const studio = session?.workspace ?? "";
   const charges = useBusiness().gst;
@@ -256,7 +264,8 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
   const leads = tool.fromLead ? pipeline.leads.filter((l) => l.stage !== "won" && l.stage !== "lost") : [];
 
   // Who: a client ("c:<id>"), an open lead ("l:<id>"), someone new ("new").
-  const [who, setWho] = useState(() => (clients[0] ? `c:${clients[0].id}` : leads[0] ? `l:${leads[0].id}` : "new"));
+  const asked = forProject ? projects.find((x) => x.id === forProject) : undefined;
+  const [who, setWho] = useState(() => (asked && clients.some((c) => c.id === asked.clientId) ? `c:${asked.clientId}` : clients[0] ? `c:${clients[0].id}` : leads[0] ? `l:${leads[0].id}` : "new"));
   const [fresh, setFresh] = useState({ company: "", contact: "", email: "" });
   const client = who.startsWith("c:") ? clients.find((c) => c.id === who.slice(2)) : undefined;
   const lead = who.startsWith("l:") ? leads.find((l) => l.id === who.slice(2)) : undefined;
@@ -264,7 +273,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
     : lead ? { company: lead.company === "—" ? lead.name : lead.company, contact: lead.name, leadId: lead.id }
     : fresh.company.trim() ? { company: fresh.company.trim(), contact: fresh.contact.trim() || fresh.company.trim(), ...(fresh.email.trim() ? { email: fresh.email.trim() } : {}) } : null;
   const theirProjects = useMemo(() => (client ? projects.filter((x) => x.clientId === client.id && !x.archived) : []), [client, projects]);
-  const [projectId, setProjectId] = useState(() => pickProject(theirProjects, tool)?.id ?? "");
+  const [projectId, setProjectId] = useState(() => (theirProjects.find((x) => x.id === forProject) ?? pickProject(theirProjects, tool))?.id ?? "");
   const project = theirProjects.find((x) => x.id === projectId) ?? null;
 
   const seed = () => seedDraft(tool, { party, project, lead: lead ?? null, studio, gst: charges });
@@ -332,6 +341,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
     lines: tool.money ? lines : [], gstRate, terms, needsSignature, intro: draft.intro, sections: draft.sections, template,
     ...(party?.clientId ? { clientId: party.clientId } : {}),
     ...(party?.leadId && tool.kind === "proposal" ? { leadId: party.leadId } : {}),
+    ...(tool.id === "handover" && project ? { projectId: project.id } : {}),
     ...(due ? { due } : {}),
     ...(tool.kind === "invoice" ? { payTo: pickedPay } : {}),
     ...(party && (party.email || party.address || party.gstin) ? { billTo: { ...(party.email ? { email: party.email } : {}), ...(party.address ? { address: party.address } : {}), ...(party.gstin ? { gstin: party.gstin } : {}) } } : {}),

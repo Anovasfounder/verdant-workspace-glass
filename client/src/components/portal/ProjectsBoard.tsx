@@ -8,14 +8,14 @@ import { ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, ChevronRight, Cr
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { milestoneAmounts, quoteTotals, statusLabel, type LineItem, type PayMilestone, type Priority, type ProjectFile, type ProjectFull, type ProjectStatus } from "@/data/projects";
-import { newProjectStages, stageDetailsFor, stageListOk, stagePlace, stageProgress, stagesForType } from "@/data/project-stages";
+import { newProjectStages, stageDetailsFor, stageListOk, stagePlace, stageProgress, stagesForType, stagesForWork } from "@/data/project-stages";
 import type { ClientProfile } from "@/data/clients";
 import { roles } from "@/data/team";
 import { canCreateProject, canSee } from "@/lib/access";
 import { createProject, newId } from "@/lib/data-actions";
 import { dayMonth, todayIso } from "@/lib/dates";
 import { membersStore, useClientsWithProjects } from "@/lib/session";
-import { uid, usesServerData } from "@/lib/store";
+import { isDemo, uid, usesServerData } from "@/lib/store";
 import { uploadProjectFile } from "@/lib/project-uploads";
 import { fileKinds, guessKind, MAX_FILE_BYTES } from "@/lib/project-files";
 import { toast } from "sonner";
@@ -24,7 +24,8 @@ import { takeProjectPrefill } from "./projectPrefill";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, Slider, StepBody, StepRail, TermsSlider, areaCls, fieldCls, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
 import { NestSlot, Pager, SectionHead, Segmented, Switch, Toast } from "./Widgets";
-import { paginate } from "@/data/pipeline";
+import { paginate, totalOf } from "@/data/pipeline";
+import { pipe, pipelineStore } from "@/lib/pipeline-store";
 import { StageListInput } from "./StageListInput";
 import { AvatarStack, MemberAvatar, useAccess, useMyProjects } from "./Workspace";
 import { reveal } from "./reveal";
@@ -125,7 +126,7 @@ export function ProjectsPage() {
 }
 
 function ProjectCard({ p, i, onOpen }: { p: ProjectFull; i: number; onOpen: () => void }) {
-  const left = p.commitments.revisions - p.commitments.revisionsUsed;
+  const left = Math.max(0, p.commitments.revisions - p.commitments.revisionsUsed);
   const stage = stageDetailsFor(p, p.stage);
   const progress = stageProgress(stage);
   const place = stagePlace(p);
@@ -195,16 +196,21 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
   const clients = useClientsWithProjects();
   const { gst } = useBusiness();
   const types = typeChoices(useServices());
+  const started = useRef<ReturnType<typeof takeProjectPrefill> | undefined>(undefined);
+  if (started.current === undefined) started.current = takeProjectPrefill();
   const [d, setD] = useState<Draft>(() => {
     // Started from a won lead: client, name, brief and the proposal's prices are filled in.
-    const pre = takeProjectPrefill();
+    const pre = started.current;
     const base = blank(gst === true, types.includes("Website") ? "Website" : types[0]!);
     if (!pre) return base;
     const known = clients.find((c) => c.company.toLowerCase() === pre.client.company.toLowerCase());
     return {
-      ...base, name: pre.name, brief: pre.brief,
-      ...(known ? { clientId: known.id } : { newClient: { name: pre.client.name, company: pre.client.company, email: "", phone: "" } }),
-      ...(pre.items.length ? { items: pre.items.map((x) => ({ id: uid("q"), label: x.label, qty: 1, rate: x.amount })) } : {}),
+      ...base, name: pre.name, brief: pre.brief, stages: stagesForWork(pre.name, base.type),
+      ...(pre.revisions !== undefined ? { revisions: pre.revisions } : {}),
+      ...(known ? { clientId: known.id } : { newClient: { name: pre.client.name, company: pre.client.company, email: pre.client.email, phone: pre.client.phone } }),
+      ...(pre.items.length ? { items: pre.items.map((x) => ({ id: uid("q"), label: x.label, qty: 1, rate: x.amount })), deliverables: pre.items.map((x) => x.label) } : {}),
+      // The proposal and its advance invoice are half and half, so the project starts the same way.
+      ...(pre.proposalId ? { milestones: toMilestones(presets[0]!.rows) } : {}),
     };
   });
   const [busy, setBusy] = useState<string | false>(false);
@@ -235,12 +241,15 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
       commitments: { revisions: d.revisions, revisionsUsed: 0, extraRevisionRate: d.extraRevisionRate, responseHours: d.responseHours, supportDays: d.supportDays, channel: d.channel, meetings: d.meetings },
       quote: { items: d.items, gst: d.gst, discount: d.discount }, milestones: d.milestones.map((m) => ({ ...m, due: fmtDate(m.due) })), paymentTerms: d.paymentTerms,
       // On a real workspace the files go to storage after the project is saved; only names stay here otherwise.
-      files: usesServerData() ? [] : d.files, team, lead: d.lead && team.includes(d.lead) ? d.lead : team[0] ?? null, createdAt: fmtDate(todayIso()),
+      files: usesServerData() || isDemo() ? [] : d.files, team, lead: d.lead && team.includes(d.lead) ? d.lead : team[0] ?? null, createdAt: fmtDate(todayIso()),
     };
     setBusy("Creating…");
     const saved = await createProject(p, newClient, d.sendToClient);
     if (!saved) return setBusy(false);
-    if (usesServerData()) {
+    const from = started.current?.proposalId;
+    const advance = from ? pipelineStore.get().docs.find((x) => x.parentId === from && x.kind === "invoice" && x.stage !== "void") : undefined;
+    if (advance && p.milestones[0] && totalOf(advance) === milestoneAmounts(quoteTotals(p.quote).total, p.milestones.map((m) => m.share))[0]) pipe.linkInvoice(advance.id, p.id, p.milestones[0].id);
+    if (usesServerData() || isDemo()) {
       const picked = d.files.filter((f) => d.blobs[f.id]);
       for (const [i, f] of picked.entries()) {
         setBusy(`Uploading ${i + 1} of ${picked.length}…`);
@@ -475,7 +484,7 @@ const size = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.ma
 function StepFiles({ d, set, agency }: StepProps & { agency: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const members = membersStore.use().filter((m) => m.role !== "owner");
-  const live = usesServerData();
+  const live = usesServerData() || isDemo();
   const add = (files: FileList | null) => {
     if (!files) return;
     const picked = [...files].filter((f) => !live || (f.size > 0 && f.size <= MAX_FILE_BYTES)).map((file) => ({ file, entry: { id: uid("f"), name: file.name, kind: guessKind(file.name), size: size(file.size) } }));

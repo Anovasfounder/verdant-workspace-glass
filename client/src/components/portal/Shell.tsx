@@ -11,7 +11,7 @@ import { SideBrand, SideCard, SideNav } from "./SideNav";
 import { quickPay } from "./QuickPayRequest";
 import { BellMenu, NewMenu, ProfileMenu, SearchMenu } from "./TopMenus";
 import { useAccess } from "./Workspace";
-import { useSignedInMember } from "@/lib/session";
+import { projectsStore, useSignedInMember } from "@/lib/session";
 import { useMyName } from "@/lib/profile";
 import { useAvatarContext } from "@/components/avatar/engine";
 import { Lee, Wordmark } from "@/components/brand/Brand";
@@ -19,6 +19,7 @@ import { isOverdue, nextActions } from "@/data/pipeline";
 import { pipe, pipelineStore, runAction, toast, useNow, usePipeline } from "@/lib/pipeline-store";
 import { intent } from "./Forms";
 import { useNotifications } from "@/lib/activity-feed";
+import { isDemo } from "@/lib/store";
 import { timeAgo } from "@/lib/dates";
 import type { Activity } from "@/data/activity";
 
@@ -116,7 +117,7 @@ function QuickActions({ go }: { go: (id: string) => void }) {
   const { can } = useAccess();
   const p = usePipeline();
   const now = useNow();
-  const ideas = nextActions(p, now).slice(0, 3);
+  const ideas = nextActions(p, now, projectsStore.use()).slice(0, 3);
   const late = p.docs.filter((d) => isOverdue(d, now));
   const start = (sheet: string, want?: string) => { setOpen(false); if (want) intent.set(want); go(sheet); };
   const tiles = [
@@ -166,9 +167,10 @@ export function TopPill({ inSheet = false }: { inSheet?: boolean }) {
   const me = useSignedInMember(); // who signed in (not who they're viewing as)
   const { activity } = useWorkspaceData();
   const { current } = useSheet();
-  // /demo shows its sample activity; a real account shows what its clients actually did.
+  // What clients actually did, on a real account and on /demo.
   const notes = useNotifications();
-  const bell: Activity[] = activity.freelancer.length ? activity.freelancer
+  const sample = !isDemo() && activity.freelancer.length > 0;
+  const bell: Activity[] = sample ? activity.freelancer
     : notes.list.map((h) => ({ id: h.id, subject: h.subject, verb: h.verb, time: timeAgo(h.at), icon: h.icon, thumb: h.thumb, sheet: h.sheet, unread: notes.isUnread(h) }));
   useAvatarContext("pay", inSheet && current === "money");
   const name = useMyName() || "You";
@@ -181,7 +183,7 @@ export function TopPill({ inSheet = false }: { inSheet?: boolean }) {
       <SearchMenu items={activity.search} hotkey={inSheet || current === null} />
       <NewMenu />
       <RefreshButton />
-      <BellMenu items={bell} account={session?.email ?? ""} {...(activity.freelancer.length ? {} : { onSeen: notes.markSeen })} />
+      <BellMenu items={bell} account={session?.email ?? ""} {...(sample ? {} : { onSeen: notes.markSeen })} />
       <ProfileMenu profile name={name} org={org} letter={name[0]?.toUpperCase() ?? "A"} switcher={session?.kind === "agency"} settings extra={session?.founder ? { label: "Founder console", to: "/admin" } : undefined} />
     </motion.div>
   );
