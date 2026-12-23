@@ -62,6 +62,12 @@ export function portalDestination(path: PortalPath, search: PortalSearch) {
   return typeof sheet === "string" && /^[a-z-]{1,40}$/.test(sheet) ? `${path}?sheet=${sheet}` : path;
 }
 
+/** Where admin sign-in lands: the founder console, on the section that was asked for. Never anywhere else. */
+export function adminDestination(next: unknown) {
+  const sheet = typeof next === "string" ? /^\/admin\?sheet=([a-z-]{1,40})$/.exec(next)?.[1] : undefined;
+  return portalDestination("/admin", { sheet });
+}
+
 /** A teammate invite page: /join/<43-character token>. */
 const JOIN_RE = /^\/join\/[A-Za-z0-9_-]{43}$/;
 export const isJoinPath = (path: string) => typeof path === "string" && JOIN_RE.test(path);
@@ -70,7 +76,7 @@ export function afterLogin(kind: AccountKind, next: string) {
   const home = kind === "client" ? "/client" : "/";
   if (typeof next !== "string") return home;
   if (isJoinPath(next)) return kind === "client" ? home : next;
-  const match = /^(\/client|\/admin|\/)(?:\?sheet=([a-z-]{1,40}))?$/.exec(next);
+  const match = /^(\/client|\/)(?:\?sheet=([a-z-]{1,40}))?$/.exec(next);
   if (!match || (kind === "client" && match[1] !== "/client")) return home;
   return portalDestination(match[1] as PortalPath, { sheet: match[2] });
 }

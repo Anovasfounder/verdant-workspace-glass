@@ -50,10 +50,19 @@ export function useStickToBottom(box: RefObject<HTMLElement | null>, last: strin
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const on = () => { near.current = el.scrollHeight - el.scrollTop - el.clientHeight < 160; };
+    // Only scrolling up leaves the newest message; content growing underneath doesn't count.
+    let top = el.scrollTop;
+    const on = () => {
+      const close = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
+      if (close || el.scrollTop < top - 2) near.current = close;
+      top = el.scrollTop;
+    };
+    // Pictures load after the messages and push the newest one out of view: stay with it.
+    const grown = () => { if (near.current) el.scrollTop = el.scrollHeight; };
     el.addEventListener("scroll", on, { passive: true });
-    return () => el.removeEventListener("scroll", on);
-  }, [box]);
+    el.addEventListener("load", grown, true);
+    return () => { el.removeEventListener("scroll", on); el.removeEventListener("load", grown, true); };
+  }, [box, ready]);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el || !ready) return;

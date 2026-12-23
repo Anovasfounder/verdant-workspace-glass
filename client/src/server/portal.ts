@@ -6,6 +6,7 @@ import { serverAuth } from "@/lib/auth-server";
 import { sessionFromUser } from "@/lib/identity";
 import { loadWorkspace, type WorkspaceData } from "./data";
 import { isFounder } from "./founder";
+import { readSeason } from "./season";
 import { planStatus } from "./plan-access";
 
 /**
@@ -22,10 +23,10 @@ export async function portalData(): Promise<WorkspaceData | null> {
   if (!c?.sub || c.is_anonymous) return null; // requirePortalSession redirects to sign-in
   const session = sessionFromUser({ id: c.sub, email: c.email, user_metadata: c.user_metadata ?? {}, app_metadata: c.app_metadata ?? {} } as User);
   if (session.kind === "client") return null;
-  const [workspace, founder, plan] = await Promise.all([loadWorkspace(c.sub, { name: session.name, email: session.email, studio: session.workspace }), isFounder(c.sub), planStatus(c.sub)]);
+  const [workspace, founder, plan, season] = await Promise.all([loadWorkspace(c.sub, { name: session.name, email: session.email, studio: session.workspace }), isFounder(c.sub), planStatus(c.sub), readSeason()]);
   // Out of time: the page shows how to renew, and none of the work is sent to the browser.
   if (plan?.ended) return { ...workspace, records: [], projects: [], clients: [], members: [], founder, plan };
   // Counts this as an active day for the founder console. Never worth failing the page over.
   await asUser(c.sub, (d) => [d.execute(sql`select app.touch_activity()`)]).catch(() => {});
-  return { ...workspace, founder, plan };
+  return { ...workspace, founder, plan, season };
 }

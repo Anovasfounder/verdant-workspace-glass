@@ -1,3 +1,5 @@
+import { calculate } from "@/lib/calculate";
+import { useBusiness } from "@/lib/business";
 import { AnimatePresence, motion, useIsPresent, usePresenceData } from "framer-motion";
 import { useReducedMotion } from "@/lib/motion-pref";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -131,10 +133,9 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
         data-lee-split={!phone && open === "chat" ? "" : undefined}>
         <LeeBotProvider>
           {phone && (
-            <button ref={mobileLauncher} data-tour="lee" type="button" onClick={showLee} aria-expanded={open === "ai" || open === "chat"} aria-keyshortcuts="Alt+L"
-              className="pop-glass fixed bottom-20 left-1/2 z-[72] flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full px-3.5 text-sm font-semibold">
+            <button ref={mobileLauncher} data-tour="lee" type="button" aria-label="Ask Lee" onClick={showLee} aria-expanded={open === "ai" || open === "chat"} aria-keyshortcuts="Alt+L"
+              className="pop-glass fixed bottom-20 right-4 z-[72] grid size-12 place-items-center rounded-full">
               {open === "ai" || open === "chat" ? <span className="size-9" /> : <LeeBot mood="idle" size={36} />}
-              Ask Lee
             </button>
           )}
           <AssistantPanel key={historyKey} who={audience} todoKey={accountKey} historyKey={historyKey} full={phone} open={open === "ai" || open === "chat"}
@@ -277,29 +278,25 @@ function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () =>
 }
 
 function CalcPanel({ onClose }: { onClose: () => void }) {
+  const noGst = useBusiness().gst === false;
   const [mode, setMode] = useState<"calc" | "gst">("calc");
   const [expr, setExpr] = useState("");
   const [res, setRes] = useState<string | null>(null);
   const [gstFrom, setGstFrom] = useState("");
-  const keys = ["C", "÷", "×", "⌫", "7", "8", "9", "−", "4", "5", "6", "+", "1", "2", "3", "=", "0", ".", "%", "Add GST"];
-  const calc = (e: string) => {
-    const safe = e.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-");
-    if (!/^[\d+\-*/.%() ]*$/.test(safe) || !safe) return null;
-    try { const v = Function(`"use strict";return (${safe.replace(/%/g, "/100")})`)() as number; return Number.isFinite(v) ? String(Math.round(v * 100) / 100) : null; } catch { return null; }
-  };
+  const keys = ["C", "÷", "×", "⌫", "7", "8", "9", "−", "4", "5", "6", "+", "1", "2", "3", "=", "0", ".", "%", ...(noGst ? [] : ["Add GST"])];
   const press = (k: string) => {
     if (k === "C") { setExpr(""); setRes(null); return; }
     if (k === "⌫") { setRes(null); setExpr((x) => x.slice(0, -1)); return; }
-    if (k === "=") { const v = calc(expr); if (v) { setRes(v); setExpr(v); } return; }
+    if (k === "=") { const v = calculate(expr); if (v) { setRes(v); setExpr(v); } return; }
     // Hands the current figure to the GST card, which can add or take out GST at any rate.
-    if (k === "Add GST") { const v = calc(expr); setGstFrom(v && Number(v) > 0 ? v : ""); setMode("gst"); return; }
+    if (k === "Add GST") { const v = calculate(expr); setGstFrom(v && Number(v) > 0 ? v : ""); setMode("gst"); return; }
     setExpr((x) => res !== null && /^\d$/.test(k) ? k : x + k); setRes(null);
   };
-  const preview = res ?? calc(expr);
+  const preview = res ?? calculate(expr);
   return (
     <Panel title={mode === "gst" ? "GST" : "Calculator"} sub={mode === "gst" ? "Add or take out GST" : "Quick math"} onClose={onClose}>
-      <Segmented id="calc-mode" size="sm" fill className="mx-4 mt-4 shrink-0" value={mode} onChange={setMode}
-        items={[{ id: "calc", label: "Calculator" }, { id: "gst", label: "GST" }]} />
+      {!noGst && <Segmented id="calc-mode" size="sm" fill className="mx-4 mt-4 shrink-0" value={mode} onChange={setMode}
+        items={[{ id: "calc", label: "Calculator" }, { id: "gst", label: "GST" }]} />}
       {mode === "gst" ? <GstCard key={gstFrom} initial={gstFrom} /> : (
         <>
           <div className="mx-4 mt-3 shrink-0 rounded-[22px] capsule px-4 py-3 text-right">

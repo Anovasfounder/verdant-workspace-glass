@@ -1,3 +1,4 @@
+import { useBusiness } from "@/lib/business";
 import { PeelFilm } from "./PeelFilm";
 import { motion } from "framer-motion";
 import { WelcomeKitPanel } from "./WelcomeKit";
@@ -6,6 +7,8 @@ import { useState, type KeyboardEvent } from "react";
 import { portalPermissions, type ClientProfile, type ClientDetails, type ClientStatus, type PortalAccess, type PortalPermission } from "@/data/clients";
 import type { Tint } from "@/data/home";
 import { newId } from "@/lib/data-actions";
+import { useClientsFull } from "@/lib/plan-limits";
+import { PlanNote } from "./PlanNote";
 import { Chips, EnterHint, GhostBtn, InkBtn, Label, Modal, Options, Panel, Question, QuickPicks, StepBody, StepRail, TermsSlider, ToggleRow, areaCls, fieldCls } from "./Forms";
 import { Switch } from "./Widgets";
 
@@ -31,10 +34,12 @@ const roles = ["Owner", "Founder", "Marketing head", "Manager", "Operations"];
 /** Create a client in short steps, one or two questions each (Tally style), then review. */
 export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c: ClientProfile) => Promise<void> }) {
   const [saving, setSaving] = useState(false);
+  const full = useClientsFull();
+  const noGst = useBusiness().gst === false;
   const [at, setAt] = useState(0);
   const [f, setF] = useState<Form>({
     name: "", contactRole: "Owner", company: "", email: "", phone: "", whatsapp: "", sameWa: true, city: "", website: "",
-    industry: "", source: "Referral", status: "active", contacts: [], notes: "", tags: [],
+    industry: "", source: "Referral", status: full ? "lead" : "active", contacts: [], notes: "", tags: [],
     gstin: "", pan: "", line: "", state: "Maharashtra", pin: "", currency: "INR", paymentTerms: "Net 7", preferredChannel: "WhatsApp",
     portal: { enabled: true, email: "", permissions: ["projects", "approve", "revisions", "documents", "payments", "messages"] },
   });
@@ -46,7 +51,7 @@ export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c:
   const portalEmail = f.portal.email || f.email;
   const first = f.name.trim().split(/\s+/)[0] || "them";
   const valid = [!!f.name.trim(), emailOk, !!f.company.trim(), gstOk && panOk && pinOk, !f.portal.enabled || (/^\S+@\S+\.\S+$/.test(portalEmail) && f.portal.permissions.length > 0), true, true];
-  const hint = ["Add their name to continue", "A valid email is needed", "Add the company name", "Check GSTIN (15 chars), PAN (10 chars) and PIN (6 digits)", "Portal settings need an email and one permission", "", ""][at];
+  const hint = ["Add their name to continue", "A valid email is needed", "Add the company name", `Check ${noGst ? "" : "GSTIN (15 chars), "}PAN (10 chars) and PIN (6 digits)`, "Portal settings need an email and one permission", "", ""][at];
   const last = at === steps.length - 1;
   const next = () => valid[at] && !last && setAt(at + 1);
   /** Enter in a one-line field moves on, like Tally. */
@@ -88,6 +93,7 @@ export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c:
               { id: "active" as ClientStatus, label: "A client", hint: "You're already working together", icon: <Briefcase /> },
               { id: "lead" as ClientStatus, label: "A lead", hint: "Still talking, no project yet", icon: <Sparkles /> },
             ]} />
+            {full && f.status === "active" && <PlanNote text={full} />}
             <Label label="Full name"><input autoFocus value={f.name} onChange={(e) => set("name", e.target.value)} placeholder="Asha Rao" className={fieldCls} /></Label>
             <Label label="Their role">
               <input value={f.contactRole} onChange={(e) => set("contactRole", e.target.value)} placeholder="Owner, Marketing head…" className={fieldCls} />
@@ -120,7 +126,7 @@ export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c:
             <Label group label="Currency"><Chips items={["INR", "USD", "EUR", "GBP"] as const} value={f.currency} onChange={(v) => set("currency", v)} /></Label>
             <Label label="Payment terms" hint="Days they get to pay an invoice"><TermsSlider value={f.paymentTerms} onChange={(v) => set("paymentTerms", v)} /></Label>
             <div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-6 sm:grid-cols-2">
-              <Label label="GSTIN" hint={f.gstin && !gstOk ? <span className="text-destructive">15 characters</span> : "Optional"}><input value={f.gstin} maxLength={15} onChange={(e) => set("gstin", e.target.value.toUpperCase().replace(/\s/g, ""))} placeholder="27ABCDE1234F1Z5" className={`${fieldCls} tabular-nums uppercase`} /></Label>
+              {!noGst && <Label label="GSTIN" hint={f.gstin && !gstOk ? <span className="text-destructive">15 characters</span> : "Optional"}><input value={f.gstin} maxLength={15} onChange={(e) => set("gstin", e.target.value.toUpperCase().replace(/\s/g, ""))} placeholder="27ABCDE1234F1Z5" className={`${fieldCls} tabular-nums uppercase`} /></Label>}
               <Label label="PAN" hint={f.pan && !panOk ? <span className="text-destructive">10 characters</span> : "Optional"}><input value={f.pan} maxLength={10} onChange={(e) => set("pan", e.target.value.toUpperCase().replace(/\s/g, ""))} placeholder="ABCDE1234F" className={`${fieldCls} tabular-nums uppercase`} /></Label>
               <Label label="Billing address" hint="Optional" className="sm:col-span-2"><input value={f.line} onChange={(e) => set("line", e.target.value)} placeholder="Unit 4, Baner Road" className={fieldCls} /></Label>
               <Label label="City"><input value={f.city} onChange={(e) => set("city", e.target.value)} placeholder="Pune" className={fieldCls} /></Label>

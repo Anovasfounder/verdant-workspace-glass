@@ -4,6 +4,8 @@ import type { PDoc } from "@/data/pipeline";
 import { documentShareLinks } from "@/lib/document-links";
 import { useSync } from "@/lib/records";
 import { toast } from "@/lib/pipeline-store";
+import { demoPortalUrl } from "@/lib/demo-live";
+import { isDemo } from "@/lib/store";
 
 export function DocumentShare({ doc, email }: { doc: PDoc; email: string }) {
   const { cloud, saving, failed } = useSync();
@@ -21,7 +23,7 @@ export function DocumentShare({ doc, email }: { doc: PDoc; email: string }) {
     return () => { current = false; };
   }, [id, clientId, cloud, saving, failed, attempt]);
 
-  if (!cloud) return <p className="text-xs text-muted-foreground">Demo only. Open the sample client portal in this browser to see its documents.</p>;
+  if (!cloud) return isDemo() && clientId ? <a href={`${demoPortalUrl(clientId)}&sheet=${doc.kind === "invoice" || doc.kind === "receipt" ? "payments" : "documents"}`} target="_blank" rel="noopener" className="text-xs font-medium underline underline-offset-4">See it in {doc.contact.split(" ")[0]}'s portal</a> : null;
   if (failed) return <p role="alert">Save failed. Reload to verify the document before sharing.</p>;
   if (!clientId) return null;
   if (saving || link === undefined) return <p role="status">Checking portal access…</p>;

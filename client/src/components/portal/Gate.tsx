@@ -62,7 +62,7 @@ export function Gate({ session, seeds, data, device, children }: { session: Sess
       },
     }}>
       {children}
-      {fromServer && <Toaster position="bottom-center" closeButton />}
+      {(fromServer || seeds) && <Toaster position="bottom-center" closeButton />}
       {fromServer && kind !== "client" && <AccessRequestPrompts />}
       {fromServer && kind !== "client" && <NotificationAlerts />}
       {data?.plan && <PlanWatch plan={data.plan} />}

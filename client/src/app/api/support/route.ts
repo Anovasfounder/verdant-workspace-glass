@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { asUser } from "@/db/client";
-import { requireDbActor } from "@/server/auth";
+import { requireDbActor, requireFounder } from "@/server/auth";
 import { limitAll } from "@/server/rate-limit-shared";
 import {
   choices,
@@ -99,14 +99,23 @@ export async function POST(request: Request) {
 export async function GET(request: Request) {
   const id = z.uuid().safeParse(new URL(request.url).searchParams.get("file"));
   if (!id.success) return fail("Attachment unavailable.", 404);
-  const actor = await requireDbActor({ evenIfEnded: true }).catch(() => null);
-  if (!actor) return fail("Sign in to download this file.", 401);
-  const [result] = await asUser(actor.userId, (d) => [
-    d.execute<{ filename: string; data: string }>(
-      sql`select * from app.support_file(${id.data}::uuid)`,
-    ),
-  ]);
-  const file = result.rows[0];
+  // The same link is used in Settings → Support and in the founder console, which have separate
+  // sign-ins. The database decides whether either of them may read this file.
+  const read = async (userId: string) => {
+    const [result] = await asUser(userId, (d) => [
+      d.execute<{ filename: string; data: string }>(
+        sql`select * from app.support_file(${id.data}::uuid)`,
+      ),
+    ]);
+    return result.rows[0];
+  };
+  const member = await requireDbActor({ evenIfEnded: true }).catch(() => null);
+  let file = member ? await read(member.userId) : undefined;
+  if (!file) {
+    const founder = await requireFounder().catch(() => null);
+    if (!member && !founder) return fail("Sign in to download this file.", 401);
+    if (founder) file = await read(founder.userId);
+  }
   if (!file) return fail("Attachment unavailable.", 404);
   return new Response(new Uint8Array(Buffer.from(file.data, "base64")), {
     headers: {

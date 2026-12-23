@@ -80,7 +80,7 @@ export function useStudioThreads(fetch: () => Promise<ActionResult<ThreadData[]>
 }
 
 /** Set by DevicePortal: this client portal talks to the studio for real. */
-export const PortalLive = createContext<{ permissions: string[] } | null>(null);
+export const PortalLive = createContext<{ permissions: string[]; /** /demo/client: the same screens over the sample data in this browser. */ demo?: boolean } | null>(null);
 export const usePortalLive = () => useContext(PortalLive);
 
 /** The client's conversation, for a device allowed in through a portal link. */

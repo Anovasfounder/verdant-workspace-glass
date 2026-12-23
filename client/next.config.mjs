@@ -1,3 +1,13 @@
+import { createHmac } from "node:crypto";
+
+// Server action ids come from this key. Left alone, Next.js makes a new key every so often, and a tab
+// opened before that deploy can no longer save anything. A key worked out from a secret we already
+// have stays the same from one deploy to the next. Read at build time only.
+if (process.env.SUPABASE_SECRET_KEY) {
+  process.env.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY ||= createHmac("sha256", process.env.SUPABASE_SECRET_KEY)
+    .update("quicklee-server-actions").digest("base64");
+}
+
 const sheetRoutes = ["projects", "leads", "chats", "marketing", "clients", "documents", "money", "tools", "team", "settings", "profile", "client/projects", "client/documents", "client/payments", "client/messages", "client/meetings"];
 
 // Security headers on every response. Set per page in src/proxy.ts instead: the

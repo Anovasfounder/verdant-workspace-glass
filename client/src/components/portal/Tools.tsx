@@ -1,3 +1,6 @@
+import { GstField } from "./GstField";
+import { intent } from "./formIntent";
+import { useBusiness } from "@/lib/business";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -20,11 +23,11 @@ import {
   type DocDraft, type PDoc, type PSection, type PTemplate, type PayVia,
 } from "@/data/pipeline";
 import {
-  docTemplates, docTools, defaultRetainer, retainerParts, seedDraft,
+  docTemplates, docTools, defaultRetainer, retainerParts, seedDraft, invoiceFor, openPayments, paymentDraft, suggestedPayment,
   type DocTool, type Party, type RetainerPlan, type ToolDraft, type ToolGroup,
 } from "@/data/tools";
 import type { ClientProfile } from "@/data/clients";
-import type { ProjectFull } from "@/data/projects";
+import { milestoneBill, type ProjectFull } from "@/data/projects";
 import { inr } from "./useCountUp";
 import { DeleteButton } from "./DeleteButton";
 import { SearchBox } from "./SearchBox";
@@ -52,6 +55,13 @@ export function ToolsPage({ top }: { top: ReactNode }) {
   const [group, setGroup] = useState<(typeof groups)[number]>("All");
   const [q, setQ] = useState("");
   const [active, setActive] = useState<DocTool | null>(null);
+  // A finished project opens its handover note here, already on that project.
+  const [forProject, setForProject] = useState<string | null>(null);
+  const want = intent.use();
+  useEffect(() => {
+    const id = intent.takeId("new-handover");
+    if (id) { setForProject(id); setActive(docTools.find((t) => t.id === "handover") ?? null); }
+  }, [want]);
   const p = usePipeline();
   const now = useNow();
   const anchor = useRef<HTMLDivElement>(null);
@@ -75,12 +85,12 @@ export function ToolsPage({ top }: { top: ReactNode }) {
       <div ref={anchor} className="scroll-mt-6" />
       <AnimatePresence mode="wait" initial={false}>
         {active ? (
-          <motion.div key={active.id} {...tabSwap}>
+          <motion.div key={`${active.id}-${forProject ?? ""}`} {...tabSwap}>
             {!can("money") && (active.id === "receipt" || active.id === "invoice") ? (
               <><ToolHeader tool={active} onBack={() => setActive(null)} sub="Money access required" /><Empty>Ask the owner to enable Money to manage payments.</Empty></>
             ) : active.flow === "receipt" ? <ReceiptTool tool={active} onBack={() => setActive(null)} onMakeInvoice={() => setActive(docTools.find((t) => t.id === "invoice")!)} />
               : active.flow === "reminder" ? <ReminderTool tool={active} onBack={() => setActive(null)} />
-              : <Generator tool={active} onBack={() => setActive(null)} />}
+              : <Generator tool={active} forProject={forProject} onBack={() => { setForProject(null); setActive(null); }} />}
           </motion.div>
         ) : (
           <motion.div key="list" {...tabSwap}>
@@ -243,9 +253,10 @@ function pickProject(list: ProjectFull[], tool: DocTool): ProjectFull | undefine
 
 /* ---------- the generator ---------- */
 
-function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
+function Generator({ tool, forProject, onBack }: { tool: DocTool; forProject: string | null; onBack: () => void }) {
   const session = useSession();
   const studio = session?.workspace ?? "";
+  const charges = useBusiness().gst;
   const pipeline = usePipeline();
   const clients = clientsStore.use();
   const projects = useMyProjects();
@@ -253,7 +264,8 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
   const leads = tool.fromLead ? pipeline.leads.filter((l) => l.stage !== "won" && l.stage !== "lost") : [];
 
   // Who: a client ("c:<id>"), an open lead ("l:<id>"), someone new ("new").
-  const [who, setWho] = useState(() => (clients[0] ? `c:${clients[0].id}` : leads[0] ? `l:${leads[0].id}` : "new"));
+  const asked = forProject ? projects.find((x) => x.id === forProject) : undefined;
+  const [who, setWho] = useState(() => (asked && clients.some((c) => c.id === asked.clientId) ? `c:${asked.clientId}` : clients[0] ? `c:${clients[0].id}` : leads[0] ? `l:${leads[0].id}` : "new"));
   const [fresh, setFresh] = useState({ company: "", contact: "", email: "" });
   const client = who.startsWith("c:") ? clients.find((c) => c.id === who.slice(2)) : undefined;
   const lead = who.startsWith("l:") ? leads.find((l) => l.id === who.slice(2)) : undefined;
@@ -261,10 +273,13 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
     : lead ? { company: lead.company === "—" ? lead.name : lead.company, contact: lead.name, leadId: lead.id }
     : fresh.company.trim() ? { company: fresh.company.trim(), contact: fresh.contact.trim() || fresh.company.trim(), ...(fresh.email.trim() ? { email: fresh.email.trim() } : {}) } : null;
   const theirProjects = useMemo(() => (client ? projects.filter((x) => x.clientId === client.id && !x.archived) : []), [client, projects]);
-  const [projectId, setProjectId] = useState(() => pickProject(theirProjects, tool)?.id ?? "");
+  const [projectId, setProjectId] = useState(() => (theirProjects.find((x) => x.id === forProject) ?? pickProject(theirProjects, tool))?.id ?? "");
   const project = theirProjects.find((x) => x.id === projectId) ?? null;
 
-  const seed = () => seedDraft(tool, { party, project, lead: lead ?? null, studio });
+  // Invoices: the project payment this one asks for, so paying it marks that payment paid.
+  const firstPayment = (x: ProjectFull | null) => (tool.id === "invoice" && x?.milestones.length ? suggestedPayment(x, pipelineStore.get().docs) : undefined);
+  const [paymentId, setPaymentId] = useState(() => firstPayment(project) ?? "");
+  const seed = () => seedDraft(tool, { party, project, lead: lead ?? null, studio, gst: charges, paymentId: firstPayment(project) });
   const [draft, setDraft] = useState<ToolDraft>(seed);
   const [plan, setPlan] = useState<RetainerPlan>(() => defaultRetainer(project));
   const [template, setTemplate] = useState<PTemplate>("corporate");
@@ -276,6 +291,9 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
   const [dirty, setDirty] = useState(false);
   const [savedSig, setSavedSig] = useState("");
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  // The invoice that already covers the picked payment, or, for other work, the one that was sent.
+  const taken = tool.id !== "invoice" || !project ? undefined : project.milestones.filter((m) => m.status !== "paid" && (!paymentId || m.id === paymentId))
+    .flatMap((m) => { const doc = invoiceFor(pipeline.docs, project.id, m.id, docId); return doc && (paymentId || doc.stage !== "draft") ? [{ label: m.label, doc }] : []; })[0];
   const touch = () => setDirty(true);
   const patch = (x: Partial<ToolDraft>) => { touch(); setDraft((d) => ({ ...d, ...x })); };
 
@@ -289,7 +307,8 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
     setWho(recipient);
     setProjectId(nextProject?.id ?? "");
     setPlan(defaultRetainer(nextProject ?? null));
-    setDraft(seedDraft(tool, { party: nextParty, project: nextProject ?? null, lead: l, studio }));
+    setDraft(seedDraft(tool, { party: nextParty, project: nextProject ?? null, lead: l, studio, gst: charges, paymentId: firstPayment(nextProject ?? null) }));
+    setPaymentId(firstPayment(nextProject ?? null) ?? "");
     setDocId(null);
     setSavedSig("");
     setSavedAt(null);
@@ -301,7 +320,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
   const setRetainer = (next: RetainerPlan) => {
     touch();
     setPlan(next);
-    const parts = retainerParts(next, project?.deliverables ?? []);
+    const parts = retainerParts(next, project?.deliverables ?? [], draft.gst);
     setDraft((d) => ({ ...d, lines: parts.lines, sections: [...parts.sections, ...d.sections.filter((s) => !parts.sections.some((x) => x.heading === s.heading))] }));
   };
 
@@ -329,6 +348,8 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
     lines: tool.money ? lines : [], gstRate, terms, needsSignature, intro: draft.intro, sections: draft.sections, template,
     ...(party?.clientId ? { clientId: party.clientId } : {}),
     ...(party?.leadId && tool.kind === "proposal" ? { leadId: party.leadId } : {}),
+    ...((tool.id === "handover" || tool.id === "invoice") && project ? { projectId: project.id } : {}),
+    ...(tool.id === "invoice" && project && paymentId ? { milestoneId: paymentId } : {}),
     ...(due ? { due } : {}),
     ...(tool.kind === "invoice" ? { payTo: pickedPay } : {}),
     ...(party && (party.email || party.address || party.gstin) ? { billTo: { ...(party.email ? { email: party.email } : {}), ...(party.address ? { address: party.address } : {}), ...(party.gstin ? { gstin: party.gstin } : {}) } } : {}),
@@ -370,6 +391,7 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
       lines: dd.lines.map((l, i) => ({ id: cur!.lines[i]?.id ?? `ln-${i}-${Date.now().toString(36)}`, label: l.label, amount: Math.max(0, Math.round(l.amount)) })),
       intro: dd.intro?.trim() ?? "", sections: cleanSections(dd.sections), template, billTo: dd.billTo ?? {},
       ...(dd.clientId ? { clientId: dd.clientId } : {}), ...(dd.due ? { due: dd.due } : {}), ...(dd.payTo ? { payTo: dd.payTo } : {}),
+      ...(dd.projectId ? { projectId: dd.projectId, milestoneId: dd.milestoneId ?? "" } : {}),
     });
     setSavedSig(sig); setSavedAt(new Date().toISOString());
     return pipelineStore.get().docs.find((d) => d.id === cur!.id) ?? null;
@@ -494,11 +516,21 @@ function Generator({ tool, onBack }: { tool: DocTool; onBack: () => void }) {
 
       {tool.money && (
         <Block n={++n} title="Price" hint={sum.sub ? `Total ₹${inr(sum.total)}` : undefined}>
-          {tool.id === "invoice" && !!project?.milestones.length && !project.milestones.some((m) => m.status === "due") && (
-            <p className="type-footnote text-muted-foreground">No milestone is due. Add a line only for additional work.</p>
+          {tool.id === "invoice" && project && !!project.milestones.length && (
+            <Label label="Asks for" hint={paymentId ? "Paying it marks this payment paid" : undefined}>
+              <select value={paymentId} onChange={(e) => {
+                const id = e.target.value;
+                setPaymentId(id);
+                patch(paymentDraft(project, id) ?? { title: project.name, lines: [] });
+              }} className={fieldCls}>
+                {openPayments(project, pipeline.docs, docId).map((m) => <option key={m.id} value={m.id}>{m.label} · {m.share}% · ₹{inr(milestoneBill(project, m.id))}</option>)}
+                <option value="">Extra work, not a project payment</option>
+              </select>
+            </Label>
           )}
+          {taken && <p className="type-footnote text-muted-foreground">{taken.label} is already on {taken.doc.number}{taken.doc.stage === "draft" ? ", a draft" : ""}. <button type="button" onClick={() => docOpener.open(taken.doc.id)} className="font-medium text-foreground underline underline-offset-2">Open it</button></p>}
           <LinesEditor lines={draft.lines} onChange={(l) => patch({ lines: l })} title={draft.title || tool.name} />
-          <ToggleRow label="Add 18% GST" hint={draft.gst ? `₹${inr(sum.sub)} + ₹${inr(sum.gst)} GST` : "Amounts are final"} on={draft.gst} onChange={(gst) => patch({ gst })} />
+          <GstField hint={draft.gst ? `₹${inr(sum.sub)} + ₹${inr(sum.gst)} GST` : "Amounts are final"} on={draft.gst} onChange={(gst) => patch({ gst })} />
           {tool.due && <Label group label={tool.due.label}><Chips items={tool.due.days.map((d) => ({ id: String(d), label: d === 0 ? "On receipt" : `${d} days` }))} value={String(draft.dueDays ?? tool.due.initial)} onChange={(v) => patch({ dueDays: Number(v) })} /></Label>}
           {tool.kind === "invoice" && <PayOptions methods={methods} value={pickedPay} onChange={(ids) => { touch(); setPayTo(ids); }} />}
         </Block>

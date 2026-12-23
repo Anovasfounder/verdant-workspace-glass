@@ -41,6 +41,9 @@ function Tip({ x, y, w, children }: { x: number; y: number; w: number; children:
   );
 }
 
+/** Marks arrive in reading order; the last one starts by 0.32s however many there are. */
+const vizDelay = (i: number, n: number) => `${(i * Math.min(0.04, 0.32 / Math.max(1, n - 1))).toFixed(3)}s`;
+
 /* ---------- Line + area (one series, optional dashed goal line) ---------- */
 
 export function LineChart({ data, labels, format, height = 220, goal, goalLabel, axisFormat = format, label }: {
@@ -83,10 +86,10 @@ export function LineChart({ data, labels, format, height = 220, goal, goalLabel,
             <line x1={padL} x2={w - padR} y1={y(goal)} y2={y(goal)} strokeDasharray="4 4" style={{ stroke: "var(--muted-foreground)", opacity: 0.6 }} />
             {goalLabel && <text x={w - padR} y={y(goal) - 6} textAnchor="end" className="fill-muted-foreground text-[11px] font-medium">{goalLabel}</text>}
           </>}
-          <path d={`${line} L${x(lastI)},${y(0)} L${x(0)},${y(0)} Z`} fill={`url(#${gid})`} />
-          <path d={line} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ stroke: "var(--primary)" }} className="viz-draw" />
+          <path d={`${line} L${x(lastI)},${y(0)} L${x(0)},${y(0)} Z`} fill={`url(#${gid})`} className="viz-fade" />
+          <path d={line} fill="none" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" style={{ stroke: "var(--primary)" }} pathLength={1} className="viz-draw" />
           {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={padT} y2={padT + ih} style={{ stroke: "var(--muted-foreground)", opacity: 0.35 }} />}
-          <circle cx={x(hover ?? lastI)} cy={y(data[hover ?? lastI]!)} r={5} strokeWidth={2} style={{ fill: "var(--primary)", stroke: "var(--mark-ring)" }} />
+          <circle cx={x(hover ?? lastI)} cy={y(data[hover ?? lastI]!)} r={5} strokeWidth={2} className="viz-fade" style={{ fill: "var(--primary)", stroke: "var(--mark-ring)" }} />
         </svg>
       )}
       {hover !== null && w > 0 && (
@@ -132,9 +135,9 @@ export function Columns({ data, labels, format, height = 180, label, axisFormat 
             const on = hover === i;
             return (
               <g key={i}>
-                <path d={d} style={{ fill: i === lastI ? "var(--primary)" : "var(--seq-2)", opacity: hover === null || on ? 1 : 0.55 }} className="transition-opacity" />
+                <path d={d} style={{ fill: i === lastI ? "var(--primary)" : "var(--seq-2)", opacity: hover === null || on ? 1 : 0.55, animationDelay: vizDelay(i, data.length) }} className="viz-rise transition-opacity" />
                 {(data.length <= 12 || i % 2 === lastI % 2) && <text x={cx} y={height - 8} textAnchor="middle" className="fill-muted-foreground text-[11px]">{labels[i]}</text>}
-                {i === lastI && <text x={cx} y={y0 - 7} textAnchor="middle" className="fill-foreground text-[11px] font-semibold [font-feature-settings:'tnum']">{axisFormat(v)}</text>}
+                {i === lastI && <text x={cx} y={y0 - 7} textAnchor="middle" className="viz-fade fill-foreground text-[11px] font-semibold [font-feature-settings:'tnum']">{axisFormat(v)}</text>}
                 {/* hit target: the whole band */}
                 <rect x={padL + band * i} y={padT} width={band} height={ih} fill="transparent" tabIndex={0} aria-label={`${labels[i]}: ${format(v)}`}
                   onPointerEnter={() => setHover(i)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} className="cursor-pointer outline-none" />
@@ -185,7 +188,7 @@ export function Bridge({ steps, format, height = 240, label }: { steps: BridgeSt
             const next = bars[i + 1];
             return (
               <g key={s.label} opacity={hover === null || hover === i ? 1 : 0.55} className="transition-opacity">
-                <rect x={cx - bw / 2} y={yTop} width={bw} height={h} rx={4} style={{ fill: fill(s.kind), opacity: s.kind === "total" ? 0.86 : 1 }} />
+                <rect x={cx - bw / 2} y={yTop} width={bw} height={h} rx={4} className={s.kind === "down" ? "viz-drop" : "viz-rise"} style={{ fill: fill(s.kind), opacity: s.kind === "total" ? 0.86 : 1, animationDelay: vizDelay(i, steps.length) }} />
                 {s.kind === "total" && <path d={`M${cx - bw / 2 - 3},${padT + ih - 10} l${bw + 6},-6 M${cx - bw / 2 - 3},${padT + ih - 4} l${bw + 6},-6`} strokeWidth={3} style={{ stroke: "var(--surface)" }} />}
                 {next && <line x1={cx + bw / 2} x2={cx + band - bw / 2} y1={y(b.to)} y2={y(b.to)} strokeDasharray="2 3" style={{ stroke: "var(--muted-foreground)", opacity: 0.5 }} />}
                 <text x={cx} y={yTop - 8} textAnchor="middle" className="fill-foreground text-[12px] font-semibold [font-feature-settings:'tnum']">{s.kind === "down" ? "−" : s.kind === "up" ? "+" : ""}{format(s.value)}</text>
@@ -280,7 +283,7 @@ export function HBars({ items, format, color = "var(--s1)", label }: { items: { 
           <span className="type-subhead truncate">{it.label}</span>
           <span className="type-subhead font-semibold [font-feature-settings:'tnum']">{format(it.value)}{it.note && <span className="type-footnote ml-2 font-normal text-muted-foreground">{it.note}</span>}</span>
           <span className="col-span-2 h-2 overflow-hidden rounded-full bg-pane">
-            <span className="block h-full rounded-full" style={{ width: `${(it.value / max) * 100}%`, background: color }} />
+            <span className="viz-grow block h-full rounded-full" style={{ width: `${(it.value / max) * 100}%`, background: color, animationDelay: vizDelay(i, items.length) }} />
           </span>
         </li>
       ))}

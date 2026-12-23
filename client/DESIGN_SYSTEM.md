@@ -279,7 +279,7 @@ The thread is the product. It should read like a professional messenger, not a f
 
 ## 12. Layout
 
-- **App frame** (`AppFrame.tsx` + `frame.css` + `SideNav.tsx`, tablet and up), matching the client page, used by the workspace, the client portal and the founder console: a floating side menu (`SideNav`): the dock's glass with a double rounded rim, GlossLine icons, the Quicklee lockup (the studio's own mark in the client portal, with "Powered by" Quicklee below) and a fold button, folded by default below 1280px, and one `--surface` panel with 28px corners, 12px from the edges, holding the page and the top bar. Phones are unchanged. A client's page and a project's page use the same `SideNav` (`page` prop), with GlossLine icons in the menu and on list rows; lucide stays for small button and inline icons. Loading parts use `BlockSkeleton`, whole sections their own `Skeleton` layout.
+- **App frame** (`AppFrame.tsx` + `frame.css` + `SideNav.tsx`, tablet and up), matching the client page, used by the workspace, the client portal and the founder console: a floating side menu (`SideNav`): the dock's glass with a double rounded rim, GlossLine icons, the Quicklee lockup (the studio's own mark in the client portal, with "Powered by" Quicklee below) and a fold button, folded by default below 1280px (below 700px of height, which includes zooming in, its card gives way to the sections; no blur or held animations inside the menu, so zooming always redraws it), and one `--surface` panel with 28px corners, 12px from the edges, holding the page and the top bar. Phones are unchanged. A client's page and a project's page use the same `SideNav` (`page` prop), with GlossLine icons in the menu and on list rows; lucide stays for small button and inline icons. Loading parts use `BlockSkeleton`, whole sections their own `Skeleton` layout.
 - **Page frame:** sections sit in the sheet with fluid side padding, content capped at 1760px. Home pages cap at 1960px.
 - **Grids:** 12 columns; preferred splits 7/5 and 8/4 (asymmetry, Fukinsei). 3-up for equal items. `gap-g` between cards. Single-column mobile grids use `grid-cols-[minmax(0,1fr)]`.
 - **Headers:** every section starts with `SectionHead`. The page title sits at the same height on every section.
@@ -298,6 +298,10 @@ The thread is the product. It should read like a professional messenger, not a f
 - `html`/`body` clip sideways (`overflow-x: clip`) and keep a stable scrollbar gutter, so nothing can widen or shift the page.
 - Sheets scroll without a visible scrollbar, so a list that grows past one screen never narrows the cards.
 - `Segmented` keeps every option reachable when it overflows: the picked option scrolls into view, the wheel scrolls it sideways, arrow keys/Home/End move between options, and the edges fade.
+- **A figure that changes** carries on from the one on screen (`CountUp`); it never restarts from ₹0.
+- **Charts draw in once**, when they mount: `viz-draw` (lines trace), `viz-rise` / `viz-drop` (bars grow from their baseline), `viz-grow` (horizontal bars), `viz-fade` (fills and labels). New data doesn't replay it.
+- **A signature given just now** writes itself on (`doc-sign-on` with `useJustSigned`), on the paper and, on phones, in the "Signed" card. Reopening the document shows it still. Line drawing and this reveal are the exceptions to transform and opacity only. Any entrance on document paper is switched off under `.print-root`, or the PDF would replay it.
+- Recipes and which library suits what: `.claude/skills/motion-toolbox/SKILL.md`.
 - Respect `prefers-reduced-motion`: no loops, no parallax.
 
 ---
@@ -415,3 +419,14 @@ The signed-in workspace user's avatar is a small 3D clay character in the top ba
 ## 21. Empty states and load failures
 
 Use [StateArt and the scene guide](STATE_ART.md) for illustrated empty pages, unmatched searches, missing routes and failed sections. Keep recovery actions visible and inline feedback compact.
+
+
+## 22. Seasonal scenes (workspace home and /demo only)
+
+One canvas behind the first screen of the home page (`components/season/SeasonScene.tsx`, drawn by `lib/season-engine.ts`). Dates, greetings and what goes together: `data/season.ts` (Holi, Eid and Diwali dates are listed to 2030). The founder console's Seasons page picks what shows.
+
+- **The cards are the scenery.** Snow, petals and leaves land on their top edges, rain splashes there, diyas stand on the top row. A new scene should touch the page too, not only fall past it.
+- **It answers the pointer:** snow sweeps off, rain parts around it, lights swing, kites dodge, fireflies gather. Clicks count only on empty space.
+- **Text stays clean:** the canvas is behind everything, and nothing is drawn behind a card. Hanging pieces stay short over the greeting.
+- **Light:** the engine loads after the page has settled, draws at most 60 times a second, halves itself on slow devices, and stops when the tab is hidden, the canvas is scrolled away, or a section or dialog is open. Reduce motion shows no scene.
+- Every scene needs colours for both themes (snow is blue-white on light surfaces). Never put anything on Lee.

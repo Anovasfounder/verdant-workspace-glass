@@ -3,6 +3,7 @@
 // app_user (the same role the app uses). Run: DATABASE_URL_TEST=... bun run test
 import { describe, expect, it } from "bun:test";
 import { neon } from "@neondatabase/serverless";
+import { allPlans } from "@/data/billing";
 
 const url = process.env["DATABASE_URL_TEST"];
 const sql = url ? neon(url) : null;
@@ -22,6 +23,13 @@ const q = (strings: TemplateStringsArray, ...values: unknown[]) => sql!(strings,
 const project = (id: string, client: string) => q`
   insert into projects (workspace_id, id, client_id, name, type, commitments, quote)
   values (app.workspace_id(), ${id}, ${client}, 'Store', 'Website', '{}'::jsonb, '{"items":[],"gst":false,"discount":0}'::jsonb)`;
+
+/** Puts the caller's workspace on a paid plan the way a real purchase does (live keys). */
+const buy = (plan: string, days = 0) => {
+  const id = `order_${crypto.randomUUID().replaceAll("-", "")}`;
+  const paid = [{ id: `pay_${id}`, amount: 100, at: Math.floor(Date.now() / 1000) - days * 86_400, receipt: null }];
+  return [q`select app.billing_start(${id}, ${plan}, 'monthly', 100, false, null)`, q`select app.billing_apply(${id}, 'paid', null, ${JSON.stringify(paid)}::jsonb)`] as const;
+};
 
 describe.skipIf(!sql)("database security (RLS)", () => {
   it("runs as a role that cannot bypass RLS", async () => {
@@ -102,7 +110,7 @@ describe.skipIf(!sql)("teammate invites (RLS)", () => {
   const hash = `hash-${tag}`;
 
   it("lets an owner add a teammate only as not-yet-joined", async () => {
-    await as(owner, q`select app.ensure_workspace('Cara', ${`cara-${tag}@example.com`}, 'Cara Studio')`,
+    await as(owner, q`select app.ensure_workspace('Cara', ${`cara-${tag}@example.com`}, 'Cara Studio')`, ...buy("studio"),
       q`insert into members (workspace_id, id, name, email, role, title) values (app.workspace_id(), 'm-mate', 'Mo', ${mateEmail}, 'designer', 'Designer')`);
     await expect(as(owner, q`insert into members (workspace_id, id, name, email, role, title, status) values (app.workspace_id(), 'm-active', 'A', 'a@x.in', 'designer', 'D', 'active')`)).rejects.toThrow();
     await expect(as(owner, q`update members set status = 'active' where id = 'm-mate'`)).rejects.toThrow();
@@ -159,6 +167,29 @@ describe.skipIf(!sql)("teammate invites (RLS)", () => {
     await as(owner,q`update members set sections='{}' where id='m-mate'`);
     const [hidden]=await as(mate,q`select * from app.read_records()`);
     expect(hidden).toEqual([]);
+  });
+
+  it("shows everyone the business settings but lets only the owner and admins change them", async () => {
+    const row = (previous: string | null, revision: string, gst: boolean) => JSON.stringify([{ bucket: "business", id: "single", previous, revision, payload: { gst } }]);
+    const first = crypto.randomUUID();
+    await expect(as(mate, q`select app.write_records(${row(null, first, false)}::jsonb)`)).rejects.toThrow();
+    await as(owner, q`select app.write_records(${row(null, first, true)}::jsonb)`);
+    const [seen] = await as(mate, q`select payload from app.read_records() where bucket='business'`);
+    expect(seen).toEqual([{ payload: { gst: true } }]);
+    await expect(as(mate, q`select app.write_records(${row(first, crypto.randomUUID(), false)}::jsonb)`)).rejects.toThrow();
+  });
+
+  it("puts the saved services on the public page, and the page's own until then", async () => {
+    const save = (bucket: string, payload: unknown, previous: string | null = null, revision: string = crypto.randomUUID()) =>
+      as(owner, q`select app.write_records(${JSON.stringify([{ bucket, id: "single", previous, revision, payload }])}::jsonb)`);
+    const slug = `studio-${crypto.randomUUID().slice(0, 8)}`;
+    const shown = async () => (await q`select app.public_page(${slug}, false) as page`)[0]!["page"].services;
+    await as(owner, q`select app.claim_page(${slug})`);
+    await save("marketing", { page: { published: true, services: ["Old list"] } });
+    expect(await shown()).toEqual(["Old list"]);
+    const [[row]] = (await as(owner, q`select revision from app.read_records() where bucket='business'`)) as { revision: string }[][];
+    await save("business", { gst: true, services: ["Video editing"] }, row!.revision);
+    expect(await shown()).toEqual(["Video editing"]);
   });
 
   it("keeps personal tasks private from other members", async () => {
@@ -219,7 +250,7 @@ describe.skipIf(!sql)("document delivery", () => {
     const cid = `recipient-${tag}`;
     const hash = crypto.randomUUID(), device = crypto.randomUUID();
     await as(owner,
-      q`select app.ensure_workspace('Owner', 'owner@example.org', 'Studio')`,
+      q`select app.ensure_workspace('Owner', 'owner@example.org', 'Studio')`, ...buy("pro"),
       q`insert into clients(workspace_id,id,name,company,portal)
         values(app.workspace_id(),${cid},'Test','Agency','{"enabled":true,"permissions":["documents"]}')`,
       q`insert into client_links(workspace_id,id,client_id,token,token_hash,created_by)
@@ -243,5 +274,112 @@ describe.skipIf(!sql)("document delivery", () => {
     expect(await read()).toMatchObject([{ stage: "signed", signedBy: "Test Signer" }]);
     await as(owner, q`update client_links set revoked_at=now() where id='link'`);
     expect(await read()).toEqual([]);
+  });
+});
+
+describe.skipIf(!sql)("plan limits", () => {
+  const over = (what: string) => new RegExp(`plan_limit:${what}:`);
+  const client = (id: string, status = "active") => q`insert into clients (workspace_id, id, name, company, status) values (app.workspace_id(), ${`${id}-${tag}`}, 'N', 'C', ${status}::client_status)`;
+  const work = (id: string, c: string) => project(`${id}-${tag}`, `${c}-${tag}`);
+  const mate = (id: string) => q`insert into members (workspace_id, id, name, email, role, title) values (app.workspace_id(), ${id}, 'M', ${`${id}@x.in`}, 'designer', 'D')`;
+  const link = (id: string, c: string) => q`insert into client_links (workspace_id, id, client_id, token, token_hash, created_by) values (app.workspace_id(), ${id}, ${`${c}-${tag}`}, 't', ${`${id}-${tag}`}, app.user_id())`;
+  const record = (bucket: string, id: string) => q`select app.write_records(${JSON.stringify([{ bucket, id, previous: null, revision: crypto.randomUUID(), payload: { id } }])}::jsonb)`;
+  const file = (id: string, size: number) => q`select app.project_files(${JSON.stringify({ op: "add", project: `p1-${tag}`, id, name: "a.png", size, kind: "design", key: id })}::jsonb)`;
+  const studio = async (name: string) => { const id = crypto.randomUUID(); await as(id, q`select app.ensure_workspace(${name}, ${`${name}-${tag}@example.com`}, ${name})`); return id; };
+
+  it("has the same numbers as the pricing page", async () => {
+    for (const { id, limits: l } of allPlans) {
+      const [row] = await sql!`select clients, projects, seats, storage::text, lee, portal, meetings, brand from app.plan_limits(${id})`;
+      expect(row).toEqual({ clients: l.clients, projects: l.projects, seats: l.seats, storage: String(l.storageGb * 1e9), lee: l.lee, portal: l.portal, meetings: l.meetings, brand: l.brand });
+    }
+    expect(await sql!`select clients from app.plan_limits('no-such-plan')`).toEqual([{ clients: 3 }]);
+  });
+
+  it("holds Starter to 3 active clients and 2 running projects, however they become active", async () => {
+    const u = await studio("Starter");
+    await as(u, client("a"), client("b"), client("c"), client("d", "lead"));
+    await expect(as(u, client("e"))).rejects.toThrow(over("clients"));
+    await expect(as(u, q`update clients set status = 'active' where id = ${`d-${tag}`}`)).rejects.toThrow(over("clients"));
+    await as(u, q`update clients set status = 'past' where id = ${`a-${tag}`}`, q`update clients set status = 'active' where id = ${`d-${tag}`}`);
+    await as(u, work("p1", "b"), work("p2", "b"));
+    await expect(as(u, work("p3", "b"))).rejects.toThrow(over("projects"));
+    await as(u, q`update projects set archived_at = now() where id = ${`p1-${tag}`}`, work("p3", "b"));
+    await expect(as(u, q`update projects set archived_at = null where id = ${`p1-${tag}`}`)).rejects.toThrow(over("projects"));
+    await as(u, q`update projects set status = 'completed' where id = ${`p2-${tag}`}`);
+    await as(u, q`update projects set archived_at = null where id = ${`p1-${tag}`}`);
+    await expect(as(u, q`update projects set status = 'active' where id = ${`p2-${tag}`}`)).rejects.toThrow(over("projects"));
+    // What it already has can still be worked on.
+    await as(u, q`update projects set name = 'New name', status = 'review' where id = ${`p1-${tag}`}`);
+  });
+
+  it("keeps teammates, portals, meetings and branding to the plans that have them", async () => {
+    const u = await studio("Solo");
+    await as(u, client("s1"));
+    await expect(as(u, mate("m1"))).rejects.toThrow(over("seats"));
+    await expect(as(u, link("l1", "s1"))).rejects.toThrow(over("portal"));
+    await expect(as(u, record("meetings", "mt1"))).rejects.toThrow(over("meetings"));
+    await expect(as(u, q`select app.plan_check('meetings')`)).rejects.toThrow(over("meetings"));
+    await expect(as(u, q`select app.set_brand('Other', null)`)).rejects.toThrow(over("brand"));
+    await as(u, record("leads", "ld1"));
+
+    await as(u, ...buy("pro"));
+    await as(u, link("l1", "s1"), record("meetings", "mt1"));
+    for (let i = 0; i < 5; i++) await as(u, client(`more${i}`));
+    await expect(as(u, mate("m1"))).rejects.toThrow(over("seats"));
+    await expect(as(u, q`select app.set_brand('Other', null)`)).rejects.toThrow(over("brand"));
+
+    await as(u, ...buy("studio"));
+    await as(u, q`select app.set_brand('Other', null)`);
+    for (let i = 0; i < 10; i++) await as(u, mate(`t${i}`));
+    await expect(as(u, mate("t10"))).rejects.toThrow(over("seats"));
+    // Taking the brand off, and a new link for a client who had one, need no plan.
+    await as(u, q`select app.set_brand('', null)`, q`update client_links set revoked_at = now() where id = 'l1'`, link("l2", "s1"));
+  });
+
+  it("counts test purchases only while the server says it runs on test keys", async () => {
+    const u = await studio("Tester");
+    const id = `order_${crypto.randomUUID().replaceAll("-", "")}`;
+    await as(u, client("k1"), q`select app.billing_start(${id}, 'pro', 'monthly', 100, true, null)`,
+      q`select app.billing_apply(${id}, 'paid', null, ${JSON.stringify([{ id: `pay_${id}`, amount: 100, at: Math.floor(Date.now() / 1000), receipt: null }])}::jsonb)`);
+    await expect(as(u, link("k-l1", "k1"))).rejects.toThrow(over("portal"));
+    await as(u, q`select set_config('app.test_keys', '1', true)`, link("k-l1", "k1"));
+  });
+
+  it("refuses files that don't fit, for the studio and for a client's device", async () => {
+    const u = await studio("Files"), device = `dev-${crypto.randomUUID()}`;
+    await as(u, ...buy("pro"), client("f1"), q`update clients set portal = '{"enabled":true,"permissions":["messages"]}' where id = ${`f1-${tag}`}`, q`insert into projects (workspace_id, id, client_id, name, type, commitments, quote) values (app.workspace_id(), ${`p1-${tag}`}, ${`f1-${tag}`}, 'S', 'W', '{}'::jsonb, '{"items":[]}'::jsonb)`, link("f-l1", "f1"));
+    await sql!`select app.request_device(${`f-l1-${tag}`}, 'f-dev', ${device}, '1234', 'Test', '')`;
+    await expect(Promise.resolve(sql!`select app.storage_check(10, ${device})`)).rejects.toThrow(); // not allowed in yet
+    await as(u, q`update client_devices set status = 'approved', pair_code = null where id = 'f-dev'`);
+    for (let i = 0; i < 39; i++) await as(u, file(crypto.randomUUID(), 5e8));
+    await sql!`select app.storage_check(500000000, ${device})`;
+    await as(u, q`select app.storage_check(500000000)`);
+    await as(u, file(crypto.randomUUID(), 5e8));
+    await expect(as(u, file(crypto.randomUUID(), 1))).rejects.toThrow(over("storage"));
+    await expect(as(u, q`select app.storage_check(1)`)).rejects.toThrow(over("storage"));
+    await expect(Promise.resolve(sql!`select app.storage_check(1, ${device})`)).rejects.toThrow(over("storage"));
+    const [[usage]] = await as(u, q`select app.plan_usage() as v`) as [[{ v: unknown }]];
+    expect(usage.v).toEqual({ plan: "pro", storage: 2e10, lee: 0 });
+  });
+
+  it("gives each workspace its month of Lee answers, clients included, and stops there", async () => {
+    const u = await studio("Lee"), other = await studio("Quiet");
+    const take = async () => ((await as(u, q`select app.lee_take() as v`))[0]![0]!["v"]) as { ok: boolean; used: number; limit: number };
+    for (let i = 1; i <= 20; i++) expect(await take()).toMatchObject({ ok: true, used: i, limit: 20 });
+    expect(await take()).toMatchObject({ ok: false, used: 20 });
+    await as(u, q`select app.lee_return()`);
+    expect(await take()).toMatchObject({ ok: true, used: 20 });
+    expect((await as(other, q`select app.lee_take() as v`))[0]![0]!["v"]).toMatchObject({ ok: true, used: 1 });
+    await as(u, ...buy("pro"));
+    expect(await take()).toMatchObject({ ok: true, used: 21, limit: 500 });
+    await expect(as(crypto.randomUUID(), q`select app.lee_take()`)).rejects.toThrow();
+    await expect(Promise.resolve(sql!`select app.lee_take('no-such-device')`)).rejects.toThrow();
+    await expect(as(u, q`update app.lee_use set used = 0`)).rejects.toThrow();
+  });
+
+  it("gives no Lee answers once paid time has run out", async () => {
+    const u = await studio("Lapsed");
+    await as(u, ...buy("pro", 60));
+    expect((await as(u, q`select app.lee_take() as v`))[0]![0]!["v"]).toMatchObject({ ok: false, plan: "pro" });
   });
 });

@@ -84,7 +84,7 @@ export function SideNav({ items, active, onOpen, brand, mark, card, foot, back, 
           <nav data-tour={page ? undefined : "dock"} aria-label={page ? "Page sections" : "Sections"} className="side-scroll">
             <ul className={`flex flex-col ${open ? "gap-1.5" : "gap-2"}`}>
               {items.map(({ id, label, gloss, badge }, i) => (
-                <motion.li key={id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.035 * i, duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
+                <li key={id} className="side-item" style={{ animationDelay: `${0.035 * i}s` }}>
                   <button type="button" onClick={() => onOpen(id)} title={open ? undefined : label} aria-label={label} aria-current={active === id ? "page" : undefined}
                     className={`type-callout group relative flex h-11 items-center gap-3.5 rounded-[14px] text-left transition-colors ${open ? "w-full px-2.5" : "mx-auto w-11 justify-center"} ${active === id ? "font-medium text-foreground" : "text-foreground/75 hover:bg-foreground/[0.04] hover:text-foreground"}`}>
                     {active === id && <motion.span layoutId={pill} className="absolute inset-0 rounded-[14px] bg-foreground/[0.08] shadow-[inset_0_0_0_1px_var(--border)]" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
@@ -92,7 +92,7 @@ export function SideNav({ items, active, onOpen, brand, mark, card, foot, back, 
                     {open && <span className="relative flex-1 truncate">{label}</span>}
                     {open && !!badge && <span className="type-footnote relative grid h-5 min-w-5 place-items-center rounded-full bg-foreground/[0.08] px-1.5 font-medium tabular-nums">{badge}</span>}
                   </button>
-                </motion.li>
+                </li>
               ))}
             </ul>
           </nav>

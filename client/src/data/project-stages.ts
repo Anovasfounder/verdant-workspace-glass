@@ -39,12 +39,27 @@ export const stageTemplates: { id: string; label: string; stages: string[] }[] =
 const templateForType: Record<string, string> = {
   Website: "website", "Web app": "app", "Mobile app": "app", "E-commerce": "store",
   Branding: "brand", "UI/UX design": "brand", Marketing: "marketing",
+  // The suggested services (data/onboarding.ts), which become project types.
+  "Web design": "website", Development: "app", "Mobile apps": "app", "UI/UX": "brand", SEO: "marketing", Content: "marketing",
 };
+
+// Studios name their own services ("Online stores", "Landing pages"), so the words decide when the name is new.
+const templateWords: [RegExp, string][] = [
+  [/store|shop|commerce|catalog/i, "store"],
+  [/landing|website|\bsites?\b|\bweb pages?\b/i, "website"],
+  [/\bapps?\b|portal|dashboard|platform|software/i, "app"],
+  [/brand|logo|identity/i, "brand"],
+  [/marketing|\bads?\b|social|\bseo\b|campaign/i, "marketing"],
+];
+const templateFor = (text: string) => templateForType[text] ?? templateWords.find(([re]) => re.test(text))?.[1];
+const stagesOf = (id = "simple") => [...stageTemplates.find((t) => t.id === id)!.stages];
+
+/** The suggested stages for a signed piece of work: what it is called says more than the service it falls under. */
+export const stagesForWork = (name: string, type: string) => stagesOf(templateFor(name) ?? templateFor(type));
 
 /** The suggested stages for a project type. */
 export function stagesForType(type: string) {
-  const id = templateForType[type] ?? "simple";
-  return [...stageTemplates.find((t) => t.id === id)!.stages];
+  return stagesOf(templateFor(type));
 }
 
 /** Stage status words, as the studio picks them (the project-level words fit projects, not steps). */
@@ -152,6 +167,19 @@ export function stageDraft(project: StagedProject): StageDraft {
     return { key: name, name, status, progress, tasks };
   });
   return { rows, current: project.stage };
+}
+
+/**
+ * Sets a stage's status. Finishing the current stage moves the project on to the next one that
+ * isn't done yet and starts it, so the client never reads that a finished stage is still current.
+ */
+export function withStatus(draft: StageDraft, key: string, status: ProjectStatus): StageDraft {
+  const rows = draft.rows.map((r) => (r.key === key ? { ...r, status } : r));
+  if (status !== "completed" || key !== draft.current) return { ...draft, rows };
+  const at = rows.findIndex((r) => r.key === key);
+  const next = rows.slice(at + 1).find((r) => r.status !== "completed") ?? rows.find((r) => r.status !== "completed");
+  if (!next) return { ...draft, rows };
+  return { current: next.key, rows: rows.map((r) => (r.key === next.key && r.status === "planning" ? { ...r, status: "active" } : r)) };
 }
 
 /** What a draft saves as: the current stage's name and every stage with its position. */

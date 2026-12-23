@@ -5,6 +5,9 @@ import { Check, Download, Eye, Paperclip, PenLine, Sparkles, Wallet } from "luci
 import { useRevisionRequest } from "@/lib/portal-revision";
 import { Hero, SecLabel, rise } from "./HomeSections";
 import { useSheet } from "./Sheet";
+import { FilePick } from "./FilePick";
+import { usePortalLive } from "./useMessages";
+import { usePortalFiles } from "@/lib/files-api";
 import { GhostBtn, InkBtn, Label, areaCls } from "./Forms";
 import { CountUp, inr } from "./useCountUp";
 import { useWorkspaceData, type ClientProjectSummary, type MilestoneStep, type SharedFile } from "@/data/workspace";
@@ -15,6 +18,7 @@ import { kitUi } from "@/lib/welcome";
 import { clientsStore, useSession } from "@/lib/session";
 import { downloadStandIn } from "@/lib/download";
 import { docOpener, usePipeline } from "@/lib/pipeline-store";
+import { useClientFeed } from "@/lib/client-feed";
 import { clientAction, docsForClient } from "@/data/pipeline";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -24,7 +28,7 @@ export function Hello({ name, company }: { name: string; company: string }) {
   const { actions, amountDue, project, milestones, user } = useWorkspaceData().client;
   const studio = user.freelancer || "Your studio";
   const stage = milestones.find((m) => m.current)?.name;
-  const waiting = actions.length;
+  const waiting = actions.length + useClientFeed().review.length;
   return (
     <Hero name={name} eyebrow={`${company} · Client portal`}>
       <p>{waiting ? <>You have <span className="font-semibold text-foreground">{waiting} thing{waiting === 1 ? "" : "s"}</span> to look at.</>
@@ -33,7 +37,7 @@ export function Hello({ name, company }: { name: string; company: string }) {
         : <>{studio} hasn't shared a project yet. It shows up here once they do.</>}</p>
       {project && <p className="mt-3 flex items-start gap-2.5 text-foreground/75">
         <Sparkles className="mt-[0.2em] h-[1em] w-[1em] shrink-0 text-primary" />
-        <span>{project.name}{stage ? <> is in <b className="font-semibold text-primary">{stage}</b></> : project.progress >= 100 ? " is complete" : " is under way"}{project.due ? <>, due <b className="font-semibold text-primary">{project.due}</b></> : ""}.</span>
+        <span>{project.name}{stage ? <> is in <b className="font-semibold text-primary">{stage}</b></> : project.progress >= 100 ? " is complete" : " is under way"}{project.due && project.progress < 100 ? <>, due <b className="font-semibold text-primary">{project.due}</b></> : ""}.</span>
       </p>}
       <KitPill />
     </Hero>
@@ -56,26 +60,30 @@ function KitPill() {
 
 export function CurrentProject({ p, steps }: { p: ClientProjectSummary; steps: MilestoneStep[] }) {
   const [sheet, setSheet] = useState(false);
-  const [approved, setApproved] = useState(false);
   const [sent, setSent] = useState(false);
-  const [cele, setCele] = useState<Celebration | null>(null);
+  const { open } = useSheet();
   const { clientProjects, client } = useWorkspaceData();
-  const latest = clientProjects.deliverables.find((d) => d.status === "review") ?? clientProjects.deliverables[0];
+  // Work waiting for an answer first, else the newest thing shared.
+  const [shared] = usePortalFiles(!!usePortalLive());
+  const files = (shared ?? []).filter((f) => !clientProjects.openId || f.projectId === clientProjects.openId);
+  const work = files.length ? files : clientProjects.deliverables;
+  const latest = work.find((d) => d.status === "review") ?? work[0];
   const studio = clientProjects.project?.lead.split(" ")[0] || client.user.freelancer || "Your studio";
   const canApprove = latest?.status === "review";
-  const approve = () => { if (approved || !latest) return; setApproved(true); setCele({ kind: "approve", title: `Sealed · ${latest.name} approved`, body: `${studio} has your go-ahead.` }); };
   const current = steps.findIndex((s) => s.current);
-  const left = p.revisionsIncluded - p.revisionsUsed - (sent ? 1 : 0);
+  const left = p.revisionsIncluded - p.revisionsUsed;
+  const extra = p.revisionsIncluded > 0 && left <= 0;
+  const [picked, setPicked] = useState<File[]>([]);
   const rev = useRevisionRequest();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const dates = [p.start && `Started ${p.start}`, p.due && `Due ${p.due}`].filter(Boolean).join(" · ");
+  const dates = [p.start && `Started ${p.start}`, p.due && p.progress < 100 && `Due ${p.due}`].filter(Boolean).join(" · ");
   return (
     <motion.section {...rise(4)} className="nest-card glass relative h-full bg-glass-strong">
       <div className="p-pad">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="t-xs font-medium uppercase tracking-[0.1em] text-muted-foreground">Current project</p>
+          <p className="t-xs font-medium uppercase tracking-[0.1em] text-muted-foreground">{p.progress >= 100 ? "Completed project" : "Current project"}</p>
           <h2 className="t-lg mt-1 truncate font-semibold">{p.name}</h2>
           {dates && <p className="t-sm text-muted-foreground">{dates}</p>}
         </div>
@@ -106,19 +114,16 @@ export function CurrentProject({ p, steps }: { p: ClientProjectSummary; steps: M
             <div className="min-w-0">
               <p className="type-footnote text-muted-foreground">{latest ? "Latest delivery" : "Deliveries"}</p>
               <p className="type-headline text-sheen truncate">{latest?.name ?? "Nothing to review yet"}</p>
-              <p className="type-footnote text-muted-foreground">{p.revisionsIncluded ? `${p.revisionsIncluded - left} of ${p.revisionsIncluded} change rounds used` : `${studio} shares work here when it's ready`}</p>
+              <p className="type-footnote text-muted-foreground">{p.revisionsIncluded ? `${Math.min(p.revisionsUsed, p.revisionsIncluded)} of ${p.revisionsIncluded} change rounds used${p.revisionsUsed > p.revisionsIncluded ? `, ${p.revisionsUsed - p.revisionsIncluded} extra` : ""}` : `${studio} shares work here when it's ready`}</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            {latest && <ActionPill label="Preview" icon={<Eye className="h-4 w-4" />} />}
-            {rev.send && <ActionPill label={!p.revisionsIncluded || left > 0 ? "Request a change" : "No change rounds left"} icon={<PenLine className="h-4 w-4" />} onClick={() => setSheet(true)} disabled={p.revisionsIncluded > 0 && left <= 0} />}
-            {(canApprove || approved) && <ActionPill tone="primary" label={approved ? "Approved" : "Approve"} icon={<Check className="h-4 w-4" strokeWidth={3} />} onClick={approve} />}
-            <Celebrate c={cele} onDone={() => setCele(null)} />
+            {latest && !canApprove && <ActionPill label="See the work" icon={<Eye className="h-4 w-4" />} onClick={() => open("projects")} />}
+            {rev.send && <ActionPill label={extra ? "Ask for an extra round" : "Request a change"} icon={<PenLine className="h-4 w-4" />} onClick={() => setSheet(true)} />}
+            {canApprove && <ActionPill tone="primary" label="Review and approve" icon={<Check className="h-4 w-4" strokeWidth={3} />} onClick={() => open("projects")} />}
           </div>
         </div>
-        {sent && (rev.live
-          ? <p className="type-footnote text-muted-foreground">Sent to {studio}. <span className="font-medium text-primary">Their reply comes in Messages.</span></p>
-          : <p className="type-footnote text-muted-foreground">Revision status: <span className="font-medium text-primary">Requested</span> → Accepted → In progress → Delivered → Approved</p>)}
+        {sent && <p className="type-footnote text-muted-foreground">Sent to {studio}. <span className="font-medium text-primary">Their reply comes in Messages.</span></p>}
       </NestSlot>
 
       <AnimatePresence>
@@ -130,15 +135,15 @@ export function CurrentProject({ p, steps }: { p: ClientProjectSummary; steps: M
                 const text = String(new FormData(e.currentTarget).get("text") ?? "").trim();
                 if (!text || !rev.send || busy) return;
                 setBusy(true); setError("");
-                const ok = await rev.send(text);
+                const ok = await rev.send(extra ? `Extra round · ${text}` : text, picked);
                 setBusy(false);
                 if (!ok) { setError("Couldn't send that. Check your connection and try again."); return; }
-                setSent(true); setSheet(false);
+                setSent(true); setPicked([]); setSheet(false);
               }} className="form-card w-full rounded-[20px] p-5">
-              <Label label="Request a change" hint={`${left} round${left === 1 ? "" : "s"} left`}><textarea name="text" autoFocus required rows={3} placeholder={`What should ${studio} change?`} className={areaCls} /></Label>
+              <Label label="Request a change" hint={extra ? `${studio} sends a payment request first` : p.revisionsIncluded ? `${left} round${left === 1 ? "" : "s"} left` : undefined}><textarea name="text" autoFocus required rows={3} placeholder={`What should ${studio} change?`} className={areaCls} /></Label>
+              <div className="mt-3"><FilePick files={picked} onChange={setPicked} disabled={busy} /></div>
               {error && <p role="alert" className="type-footnote mt-2 text-destructive">{error}</p>}
               <div className="mt-4 flex items-center gap-2">
-                {!rev.live && <GhostBtn><Paperclip className="h-4 w-4" /> Attach</GhostBtn>}
                 <span className="flex-1" />
                 <GhostBtn onClick={() => setSheet(false)}>Cancel</GhostBtn>
                 <InkBtn type="submit" disabled={busy}>{busy ? "Sending…" : "Send request"}</InkBtn>

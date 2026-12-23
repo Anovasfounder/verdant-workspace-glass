@@ -4,6 +4,7 @@ import { ComingSoon } from "@/components/ComingSoon";
 import { Lee } from "@/components/brand/Brand";
 import { MenuLens } from "@/components/MenuLens";
 import { MotionRoot } from "@/components/MotionRoot";
+import { NewVersion } from "@/components/NewVersion";
 import { ThemeToggle } from "@/components/portal/ThemeToggle";
 import { ConfirmHost } from "@/components/portal/ConfirmDialog";
 import { TrustedTypesBoot } from "@/components/TrustedTypesBoot";
@@ -45,6 +46,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
           <MenuLens />
           <MotionRoot>{children}</MotionRoot>
           <ConfirmHost />
+          <NewVersion />
         </>}
       </body>
     </html>

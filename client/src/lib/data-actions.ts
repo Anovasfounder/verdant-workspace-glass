@@ -4,16 +4,18 @@
 // On /demo (and before the database is connected) the change stays in the browser.
 import { playSound } from "@/lib/chime";
 import { toast } from "sonner";
+import { unstable_isUnrecognizedActionError as isOldTab } from "next/navigation";
 import {
   deleteClientAction, createClientAction, createMemberAction, createProjectAction, deleteMemberAction, deleteProjectAction,
   setProjectTeamAction, setRequirementAction, updateClientAction, updateMemberAction, updateProjectAction,
 } from "@/app/actions/data";
 import type { ClientProfile } from "@/data/clients";
-import type { ProjectFull, ProjectPatch } from "@/data/projects";
+import { settleMilestone, type ProjectFull, type ProjectPatch } from "@/data/projects";
 import { stageNames } from "@/data/project-stages";
 import type { Member } from "@/data/team";
 import type { ActionResult } from "./action-result";
 import { dayMonth } from "./dates";
+import { planToast } from "./plan-limits";
 import { clientsStore, membersStore, projectsStore } from "./session";
 import { usesServerData } from "./store";
 
@@ -27,11 +29,11 @@ async function commit<T>(change: () => void, save: () => Promise<ActionResult<T>
   change();
   if (!usesServerData()) return true;
   let r: ActionResult<T>;
-  try { r = await save(); } catch { r = { ok: false, error: "failed", message: "Couldn't reach the server. Check your connection." }; }
+  try { r = await save(); } catch (e) { r = { ok: false, error: "failed", message: isOldTab(e) ? "Not saved. Quicklee was updated: reload the page, then try again." : "Couldn't reach the server. Check your connection." }; }
   if (r.ok) { saved?.(r.data); return true; }
   restore(before);
   if (r.latest !== undefined) saved?.(r.latest);
-  toast.error(r.message);
+  if (r.error === "plan") planToast(r.message); else toast.error(r.message);
   if (r.error === "unauthorized") window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
   return false;
 }
@@ -79,6 +81,20 @@ export function updateProject(id: string, patch: ProjectPatch, guard: boolean | 
     if (patch.clientId !== undefined) next.client = clientsStore.get().find((c) => c.id === patch.clientId)?.company ?? p.client;
     return next;
   }), () => updateProjectAction(id, patch, version), putProject);
+}
+
+/**
+ * Marks a project's payment paid after its invoice was paid. Quiet on purpose: someone who may
+ * confirm money but not edit projects still confirms the payment, and the project keeps its status.
+ */
+export async function markMilestonePaid(projectId: string, milestoneId: string) {
+  const p = projectsStore.get().find((x) => x.id === projectId);
+  if (!p) return;
+  const milestones = settleMilestone(p.milestones, milestoneId);
+  if (milestones === p.milestones) return;
+  if (!usesServerData()) return editProject(projectId, (x) => ({ ...x, milestones }));
+  const r = await updateProjectAction(projectId, { milestones }).catch(() => null);
+  if (r?.ok) putProject(r.data);
 }
 
 export function toggleRequirement(projectId: string, requirementId: string) {

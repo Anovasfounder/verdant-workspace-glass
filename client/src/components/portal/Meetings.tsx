@@ -15,6 +15,7 @@ import { automationsStore, clientsStore, meetingZonesStore, meetingsStore } from
 import { useConnections, useOAuthState, refreshConnections } from "@/lib/connections";
 import { cancelMeetingAction } from "@/app/actions/meetings";
 import { makeMeeting } from "@/lib/book-meeting";
+import { planStops } from "@/lib/plan-limits";
 import { uid, usesServerData } from "@/lib/store";
 import { DockPanel } from "./DockPanel";
 import { Chips, InkBtn, Label, QuickPicks, areaCls, fieldCls, intent } from "./Forms";
@@ -54,6 +55,8 @@ export function MeetingsPanel({ onClose }: { onClose: () => void }) {
   const heldToday = dayGrid(list, now).slots.length;
   const thisMonth = history.filter((m) => effectiveStatus(m, now) === "done" && new Date(m.start).getMonth() === now.getMonth() && new Date(m.start).getFullYear() === now.getFullYear()).length;
 
+  const schedule = () => { if (!planStops("meetings")) setView("new"); };
+
   useEffect(() => { if (!flash) return; const t = setTimeout(() => setFlash(null), 2600); return () => clearTimeout(t); }, [flash]);
 
   return (
@@ -74,14 +77,14 @@ export function MeetingsPanel({ onClose }: { onClose: () => void }) {
             <div className={`${view === "today" ? "mt-4" : "mt-3"} flex shrink-0 items-center gap-2 px-4`}>
               <Segmented id="meetings-view" size="sm" fill className="min-w-0 flex-1" value={view} onChange={(v) => setView(v)}
                 items={[{ id: "today", label: "Today" }, { id: "upcoming", label: <>Upcoming <span className="tabular-nums opacity-60">{upcoming.length}</span></> }, { id: "history", label: <>History <span className="tabular-nums opacity-60">{history.length}</span></> }]} />
-              <motion.button whileTap={{ scale: 0.94 }} onClick={() => { haptic(); setView("new"); }} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-semibold text-ink-foreground">
+              <motion.button whileTap={{ scale: 0.94 }} onClick={() => { haptic(); schedule(); }} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-semibold text-ink-foreground">
                 <CalendarPlus className="h-4 w-4" />Schedule
               </motion.button>
             </div>
             <AnimatePresence>
               {flash && <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mx-4 mt-3 overflow-hidden"><span className="capsule-done flex items-center gap-2 rounded-[14px] px-3 py-2 text-[12.5px] font-medium"><Check className="h-3.5 w-3.5" strokeWidth={3} />{flash}</span></motion.p>}
             </AnimatePresence>
-            {view === "today" ? <Today list={list} now={now} onNew={() => setView("new")} /> : view === "upcoming" ? <Upcoming list={upcoming} now={now} onNew={() => setView("new")} /> : <History list={history} now={now} />}
+            {view === "today" ? <Today list={list} now={now} onNew={schedule} /> : view === "upcoming" ? <Upcoming list={upcoming} now={now} onNew={schedule} /> : <History list={history} now={now} />}
           </motion.div>
         )}
       </AnimatePresence>

@@ -2,11 +2,13 @@ import { StateArt } from "@/components/brand/StateArt";
 import { useRevisionRequest } from "@/lib/portal-revision";
 import { AnimatePresence, motion } from "framer-motion";
 import { tabSwap } from "./reveal";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { BellRing, Check, Download, FileText, Loader2, MessageCircle, PenLine, Send, X } from "lucide-react";
 import { toast as notify } from "sonner";
-import { portalFileAnswerAction, portalFileLinkAction, portalFilesAction } from "@/app/actions/project-files";
+import { portalFileAnswer, portalFileLink, saveFile, usePortalFiles } from "@/lib/files-api";
+import { portalProject } from "@/lib/portal-project";
+import { FilePick } from "./FilePick";
 import { fileSize, previewable, type PortalFile } from "@/lib/project-files";
 import { dayMonth } from "@/lib/dates";
 import { usePortalLive } from "./useMessages";
@@ -112,9 +114,11 @@ function Countdown({ onRemind, reminded }: { onRemind: () => void; reminded: boo
   return (
     <Widget i={2} innerClassName="p-5">
       <div className="flex items-start justify-between gap-3">
-        {left === null
+        {project.progress >= 100
+          ? <div><p className="text-[13px] text-muted-foreground">Launch</p><p className="type-title-2 mt-1">Delivered</p>{project.due && <p className="mt-1 text-[13px] text-muted-foreground">Planned for {project.due}</p>}</div>
+          : left === null
           ? <div><p className="text-[13px] text-muted-foreground">Launch</p><p className="type-title-2 mt-1">No date set yet</p><p className="mt-1 text-[13px] text-muted-foreground">{project.lead.split(" ")[0] || "Your studio"} will share it here.</p></div>
-          : <div><p className="text-[13px] text-muted-foreground">{project.progress >= 100 ? "Launched" : left < 0 ? "Launch was due" : "Launch in"}</p>
+          : <div><p className="text-[13px] text-muted-foreground">{left < 0 ? "Launch was due" : "Launch in"}</p>
           <p className="display-num text-[64px] leading-[0.9]">{left < 0 ? -left : days}<span className="ml-1 text-[18px] font-semibold tracking-normal text-muted-foreground">day{(left < 0 ? -left : days) === 1 ? "" : "s"}{left < 0 ? " ago" : ""}</span></p>
           <p className="mt-1 text-[13px] text-muted-foreground">{project.due}</p></div>}
         <div className="relative"><Ring value={project.progress} size={92} stroke={10} /><span className="absolute inset-0 grid place-items-center text-[17px] font-bold">{project.progress}%</span></div>
@@ -123,7 +127,7 @@ function Countdown({ onRemind, reminded }: { onRemind: () => void; reminded: boo
         {project.nextCall && <EventRow color="oklch(0.78 0.15 70)" title="Next call" sub={project.nextCall}
           right={<motion.button whileTap={{ scale: 0.85 }} onClick={onRemind} aria-label="Remind me" className={`grid h-9 w-9 place-items-center rounded-full ${reminded ? "bg-success text-primary-foreground" : "gloss-btn"}`}>
             <motion.span animate={reminded ? { rotate: [0, 18, -14, 8, 0] } : {}} transition={{ duration: 0.6 }}><BellRing className="h-4 w-4" /></motion.span></motion.button>} />}
-        {project.due && <EventRow color="oklch(0.62 0.13 150)" title="Goes live" sub={project.due} />}
+        {project.due && project.progress < 100 && <EventRow color="oklch(0.62 0.13 150)" title="Goes live" sub={project.due} />}
       </div>
       <button onClick={() => open("messages")} className="mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-medium text-ink-foreground"><MessageCircle className="h-4 w-4" />Message {project.lead.split(" ")[0] || "your studio"}</button>
     </Widget>
@@ -154,7 +158,7 @@ function FileScreen({ d, file, big }: { d: Deliverable; file: NonNullable<Delive
   useEffect(() => {
     if (!image) return;
     let on = true;
-    void portalFileLinkAction(d.id, true).then((r) => { if (on && r.ok) setSrc(r.data); });
+    void portalFileLink(d.id, true).then((r) => { if (on && r.ok) setSrc(r.data); });
     return () => { on = false; };
   }, [d.id, image]);
   const ext = d.name.includes(".") ? d.name.split(".").pop()!.slice(0, 5).toUpperCase() : "FILE";
@@ -168,15 +172,21 @@ function FileScreen({ d, file, big }: { d: Deliverable; file: NonNullable<Delive
 }
 
 async function download(d: Deliverable) {
-  const r = await portalFileLinkAction(d.id);
+  const r = await portalFileLink(d.id);
   if (!r.ok) return void notify.error(r.message);
-  window.location.assign(r.data);
+  saveFile(r.data, d.name);
 }
 
 function Lightbox({ d, onClose, onApprove, onChanges, onSendChanges }: { d: Deliverable; onClose: () => void; onApprove: () => Promise<void>; onChanges: () => void; onSendChanges?: (note: string) => Promise<boolean> }) {
   const [approving, setApproving] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  useEffect(() => {
+    // Closes this view, not the page under it.
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopImmediatePropagation(); onClose(); } };
+    window.addEventListener("keydown", esc, true);
+    return () => window.removeEventListener("keydown", esc, true);
+  }, [onClose]);
   const send = async () => {
     if (!onSendChanges || !note?.trim()) return;
     setSending(true);
@@ -184,7 +194,7 @@ function Lightbox({ d, onClose, onApprove, onChanges, onSendChanges }: { d: Deli
     setSending(false);
   };
   return createPortal(
-    <motion.div className="fixed inset-0 z-[85] flex items-end justify-center p-3 sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div role="dialog" aria-modal="true" aria-label={d.name} className="fixed inset-0 z-[85] flex items-end justify-center p-3 sm:items-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <div className="modal-scrim absolute inset-0" onClick={onClose} />
       <motion.div layoutId={`deliv-${d.id}`} transition={springy} className="relative w-full max-w-[640px] rounded-[34px] bg-background p-3">
         <div className="relative">
@@ -256,62 +266,48 @@ function Deliverables({ items, onOpen }: { items: Deliverable[]; onOpen: (d: Del
   );
 }
 
-/* ---------- Revisions: tokens you spend ---------- */
-const steps = ["Requested", "Accepted", "In progress", "Delivered"];
+/* ---------- Revisions: rounds in the contract ---------- */
 function Revisions({ asking, setAsking, onSent }: { asking: boolean; setAsking: (v: boolean) => void; onSent: () => void }) {
   const { project } = useClientProject();
-  const [used, setUsed] = useState(project.revisionsUsed);
+  const studio = project.lead.split(" ")[0] || "Your studio";
   const [kind, setKind] = useState("Design");
   const [text, setText] = useState("");
-  const [stage, setStage] = useState(-1);
-  useEffect(() => { if (stage < 0 || stage >= 1) return; const t = setTimeout(() => setStage(1), 1600); return () => clearTimeout(t); }, [stage]);
-  const left = project.revisionsIncluded - used;
+  const [files, setFiles] = useState<File[]>([]);
+  const used = project.revisionsUsed;
+  const left = Math.max(0, project.revisionsIncluded - used);
   const rev = useRevisionRequest();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // No rounds set in the contract: changes can still be asked for, without a count.
+  const counted = project.revisionsIncluded > 0;
+  const extra = counted && left === 0;
   const send = async () => {
     if (text.trim().length < 3 || !rev.send || busy) return;
     setBusy(true); setError("");
-    const ok = await rev.send(`${kind}: ${text.trim()}`);
+    const ok = await rev.send(`${extra ? "Extra round · " : ""}${kind}: ${text.trim()}`, files);
     setBusy(false);
     if (!ok) { setError("Couldn't send that. Check your connection and try again."); return; }
-    setUsed((u) => u + 1); setText(""); setAsking(false);
-    if (!rev.live) setStage(0); // the sample shows a made-up progress; a real request is answered in Messages
+    setText(""); setFiles([]); setAsking(false);
     onSent();
   };
-  // No rounds set in the contract: changes can still be asked for, without a count.
-  const counted = project.revisionsIncluded > 0;
   if (!counted && !rev.send) return null;
   return (
     <Widget i={4} innerClassName="p-5">
       <div className="flex items-center justify-between"><p className="text-[15px] font-semibold">{counted ? "Revisions" : "Changes"}</p>{counted && <p className="text-[12px] text-muted-foreground">{left} of {project.revisionsIncluded} left</p>}</div>
       {!counted && <p className="type-footnote mt-1 text-muted-foreground">Ask for a change and your studio gets it in Messages.</p>}
-      {counted && <div className="mt-4 flex items-center gap-3">
-        {Array.from({ length: project.revisionsIncluded }).map((_, i) => {
-          const spent = i < used;
-          return (
-            <motion.span key={i} layout animate={spent ? { scale: 0.86, opacity: 0.45 } : { scale: 1, opacity: 1 }} transition={springy}
-              className={`grid h-14 w-14 place-items-center rounded-[18px] text-[15px] font-bold ${spent ? "bg-muted text-muted-foreground line-through" : "money-tile"}`}>#{i + 1}</motion.span>
-          );
-        })}
-        <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-muted-foreground">Each request uses one round. Extra rounds are charged as per the contract.</p>
+      {counted && <div className="mt-4 flex flex-wrap items-center gap-3">
+        {Array.from({ length: Math.min(6, project.revisionsIncluded) }).map((_, i) => (
+          <span key={i} className={`grid h-14 w-14 place-items-center rounded-[18px] text-[15px] font-bold ${i < used ? "scale-[0.86] bg-muted text-muted-foreground line-through opacity-60" : "money-tile"}`}>#{i + 1}</span>
+        ))}
+        <p className="min-w-[160px] flex-1 text-[12.5px] leading-snug text-muted-foreground">{extra ? `Your included rounds are used. You can still ask: ${studio} sends a payment request before starting an extra round.` : `A round is used when ${studio} finishes a change you asked for.`}</p>
       </div>}
-      {stage >= 0 && (
-        <div className="mt-4 flex items-center gap-1">
-          {steps.map((s, i) => (
-            <div key={s} className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <motion.span className="h-1.5 rounded-full" animate={{ background: i <= stage ? "oklch(0.68 0.15 150)" : "oklch(0.92 0.002 260)" }} transition={{ delay: 0.15 * i }} />
-              <span className={`truncate text-[10.5px] ${i <= stage ? "font-medium" : "text-muted-foreground"}`}>{s}</span>
-            </div>
-          ))}
-        </div>
-      )}
       <AnimatePresence initial={false} mode="wait">
-        {asking ? (
+        {asking && rev.send ? (
           <motion.div key="form" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
             <div className="mt-4 space-y-4 px-px pb-px">
               <Label group label="What kind of change?"><Chips items={["Design", "Text", "Feature", "Bug"]} value={kind} onChange={setKind} /></Label>
               <Label label="Describe it"><textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder={`What ${kind.toLowerCase()} change do you need?`} className={areaCls} /></Label>
+              <FilePick files={files} onChange={setFiles} disabled={busy} label="Attach a screenshot or file" />
               <div className="flex flex-wrap items-center gap-2">
                 <GhostBtn onClick={() => setAsking(false)}>Cancel</GhostBtn>
                 <div className="flex-[1_1_200px]">
@@ -325,8 +321,8 @@ function Revisions({ asking, setAsking, onSent }: { asking: boolean; setAsking: 
         ) : !rev.send ? (
           <p key="off" className="type-footnote mt-4 text-muted-foreground">Change requests are off in this portal. To ask for a change, message your studio.</p>
         ) : (
-          <motion.button key="btn" initial={{ opacity: 0 }} animate={{ opacity: 1 }} whileTap={{ scale: 0.97 }} disabled={counted && left <= 0} onClick={() => setAsking(true)}
-            className="gloss-btn mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full text-[13px] font-medium disabled:opacity-50"><PenLine className="h-4 w-4" />{!counted || left > 0 ? "Request a change" : "No included rounds left"}</motion.button>
+          <motion.button key="btn" initial={{ opacity: 0 }} animate={{ opacity: 1 }} whileTap={{ scale: 0.97 }} onClick={() => setAsking(true)}
+            className="gloss-btn mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full text-[13px] font-medium"><PenLine className="h-4 w-4" />{extra ? "Ask for an extra round" : "Request a change"}</motion.button>
         )}
       </AnimatePresence>
     </Widget>
@@ -350,17 +346,13 @@ export function ProjectsPage() {
 
 function ProjectView() {
   const { project, phases, deliverables, requirements } = useClientProject();
+  const { all, openId } = useWorkspaceData().clientProjects;
   const lead = project.lead.split(" ")[0] || "your studio";
   const live = usePortalLive();
-  const [items, setItems] = useState(deliverables);
-  // A live portal shows the files the studio shared (checked again every 30 seconds).
-  useEffect(() => {
-    if (!live) return;
-    const pull = async () => { if (!document.hidden) { const files = await portalFilesAction(); if (files) setItems(files.map(toDeliverable)); } };
-    void pull();
-    const timer = setInterval(() => void pull(), 30_000);
-    return () => clearInterval(timer);
-  }, [live]);
+  // Files the studio shared; the demo's oldest project also has hand-made sample deliveries.
+  const [files, setFiles] = usePortalFiles(!!live);
+  const [samples, setSamples] = useState(deliverables);
+  const items = useMemo(() => [...(files ?? []).filter((f) => !openId || f.projectId === openId).map(toDeliverable), ...samples], [files, samples, openId]);
   const [open, setOpen] = useState<Deliverable | null>(null);
   const [asking, setAsking] = useState(false);
   const [reminded, setReminded] = useState(false);
@@ -369,17 +361,25 @@ function ProjectView() {
   const approve = async (id: string) => {
     const d = items.find((x) => x.id === id);
     if (d?.status !== "review") return;
-    if (live) {
-      const r = await portalFileAnswerAction(id, "approve");
+    if (d.file) {
+      const r = await portalFileAnswer(id, "approve");
       if (!r.ok) return void notify.error(r.message);
-      setItems(r.data.map(toDeliverable));
-    } else setItems((l) => l.map((x) => (x.id === id ? { ...x, status: "approved" } : x)));
+      setFiles(r.data);
+    } else setSamples((l) => l.map((x) => (x.id === id ? { ...x, status: "approved" } : x)));
     setCele({ kind: "approve", title: `Sealed · ${d?.name ?? "delivery"} approved`, body: `${lead} has your go-ahead. Thank you for the quick sign-off.` });
     setTimeout(() => setOpen(null), 1300);
   };
   return (
     <>
       <SectionHead eyebrow={`Built by ${project.freelancer}`} title={project.name} sub={[`${project.progress}% done`, project.start && `started ${project.start}`, project.due && `launch ${project.due}`].filter(Boolean).join(" · ")} />
+      {all && (
+        <div className="-my-1 mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Your projects">
+          {all.map((x) => (
+            <button key={x.id} type="button" aria-pressed={x.id === openId} onClick={() => { haptic(); portalProject.set(x.id); }}
+              className={`type-subhead flex h-10 items-center gap-1.5 rounded-full px-4 font-medium ${x.id === openId ? "bg-ink text-ink-foreground" : "capsule"}`}>{x.done && <Check className="h-3.5 w-3.5" />}{x.name}</button>
+          ))}
+        </div>
+      )}
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         {phases.length > 0 && <div className="flex min-w-0 flex-col gap-5">
           <Journey />
@@ -390,15 +390,15 @@ function ProjectView() {
         </div>}
         <div className="flex min-w-0 flex-col gap-5">
           <Countdown reminded={reminded} onRemind={() => { haptic(); setReminded((r) => !r); if (!reminded) setToast("We'll remind you an hour before"); }} />
-          <Revisions asking={asking} setAsking={setAsking} onSent={() => setToast(`Change request sent to ${lead}. Their reply comes in Messages.`)} />
+          <Revisions asking={asking} setAsking={setAsking} onSent={() => setToast(`Sent to ${lead}. You'll find it, and the reply, in Messages.`)} />
           <Deliverables items={items} onOpen={setOpen} />
         </div>
       </div>
       <AnimatePresence>{open && <Lightbox d={items.find((x) => x.id === open.id) ?? open} onClose={() => setOpen(null)} onApprove={() => approve(open.id)} onChanges={() => { setOpen(null); setAsking(true); }}
-        {...(live ? { onSendChanges: async (note: string) => {
-          const r = await portalFileAnswerAction(open.id, "changes", note);
+        {...(open.file ? { onSendChanges: async (note: string) => {
+          const r = await portalFileAnswer(open.id, "changes", note);
           if (!r.ok) { notify.error(r.message); return false; }
-          setItems(r.data.map(toDeliverable));
+          setFiles(r.data);
           setToast(`Sent to ${lead}. You'll see the new version here.`);
           return true;
         } } : {})} />}</AnimatePresence>

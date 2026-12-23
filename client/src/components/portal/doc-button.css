@@ -1,0 +1,153 @@
+/* "Generate a doc" (DocButton.tsx). Radii are concentric: menu 28 − 10 = 18 (phone sheet 34 − 12 = 22), tray = button − 6. */
+.doc-btn {
+  --r: 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 72px;
+  margin-top: 8px;
+  padding: 6px 6px 6px 16px;
+  border-radius: var(--r);
+  text-align: left;
+  color: var(--ink-foreground);
+  background: var(--ink);
+  transition: transform 0.14s ease-out;
+}
+@media (min-width: 640px) {
+  .doc-btn {
+    --r: 18px;
+  }
+}
+.doc-btn:active {
+  transform: scale(0.975);
+}
+.doc-btn:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+/* The tray is dark in both themes, so the paper always stands out. */
+.doc-tray {
+  position: relative;
+  flex: none;
+  width: 104px;
+  height: 100%;
+  overflow: hidden;
+  border-radius: calc(var(--r) - 6px);
+  background: linear-gradient(180deg, #17181b, #34363c);
+  box-shadow:
+    inset 0 2px 5px #0009,
+    inset 0 0 0 1px #ffffff1f;
+}
+.doc-sheet {
+  --x: 0px;
+  --y: 0px;
+  --tilt: 0deg;
+  position: absolute;
+  left: 50%;
+  top: 11px;
+  width: 40px;
+  height: 56px;
+  margin-left: -20px;
+  padding: 7px 6px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #fff, #eceef2);
+  box-shadow: 0 2px 7px #0007;
+  transform-origin: 50% 100%;
+  transform: translate(var(--x), var(--y)) rotate(var(--tilt));
+  transition: transform 0.38s cubic-bezier(0.2, 0.85, 0.22, 1);
+}
+.doc-sheet i {
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  margin-bottom: 4px;
+  border-radius: 2px;
+  background: #c3c7cf;
+}
+.doc-sheet i:first-child {
+  width: 58%;
+  height: 4px;
+  background: var(--doc);
+}
+.doc-sheet i:nth-child(3) {
+  width: 74%;
+}
+.doc-sheet svg {
+  display: block;
+  width: 25px;
+  overflow: visible;
+}
+.doc-sheet path {
+  fill: none;
+  stroke: #2f62d9;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+}
+.doc-sheet[data-doc="invoice"] {
+  --doc: #ef9445;
+  --x: -21px;
+  --y: 7px;
+  --tilt: -11deg;
+}
+.doc-sheet[data-doc="contract"] {
+  --doc: #9a7be8;
+  --x: 21px;
+  --y: 7px;
+  --tilt: 11deg;
+}
+.doc-sheet[data-doc="proposal"] {
+  --doc: #2fa866;
+}
+
+@media (hover: hover) {
+  .doc-btn:hover [data-doc="invoice"] {
+    --x: -27px;
+    --y: 3px;
+    --tilt: -16deg;
+  }
+  .doc-btn:hover [data-doc="contract"] {
+    --x: 27px;
+    --y: 3px;
+    --tilt: 16deg;
+  }
+  .doc-btn:hover [data-doc="proposal"] {
+    --y: -5px;
+  }
+}
+
+/* Once, as the menu opens: the sheets come up out of the tray, then the front one is signed. */
+@media (prefers-reduced-motion: no-preference) {
+  .doc-sheet {
+    animation: doc-up 0.46s cubic-bezier(0.2, 0.85, 0.22, 1) 0.14s backwards;
+  }
+  .doc-sheet[data-doc="contract"] {
+    animation-delay: 0.19s;
+  }
+  .doc-sheet[data-doc="proposal"] {
+    animation-delay: 0.25s;
+  }
+  .doc-sheet path {
+    animation: doc-sign 0.6s ease-in-out 0.62s backwards;
+  }
+  .doc-btn:hover .doc-sheet path {
+    animation: doc-resign 0.6s ease-in-out 0.12s backwards;
+  }
+}
+@keyframes doc-up {
+  from {
+    transform: translate(0, 62px);
+  }
+}
+@keyframes doc-sign {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes doc-resign {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

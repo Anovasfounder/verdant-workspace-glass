@@ -14,15 +14,17 @@ import { usePortalLive } from "./useMessages";
 function useOpenDocs() {
   const trail = usePipeline();
   const company = useWorkspaceData().client.user.company;
-  const live = !!usePortalLive();
+  const portal = usePortalLive();
+  const live = !!portal && !portal.demo;
   return (live ? trail.docs : docsForClient(trail, company)).filter((d) => (d.stage === "sent" || d.stage === "viewed") && !d.claim);
 }
 
-/** Opens a waiting document where it is read, signed or paid. */
+/** Opens a waiting document where it is read, signed or paid, and a file where it is approved. */
 export function useOpenWaiting() {
   const { open } = useSheet();
   return (id: string) => {
     haptic();
+    if (id.startsWith("file:")) { open("projects"); return; }
     docOpener.open(id);
     open("documents");
   };

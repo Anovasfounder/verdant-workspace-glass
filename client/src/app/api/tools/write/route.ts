@@ -15,6 +15,7 @@ export async function POST(request: Request) {
   try {
     return json(200, { written: await writeDocument(gate.data) });
   } catch (e) {
+    await gate.giveBack();
     if (isQuotaError(e)) return json(429, { error: "tired" });
     console.error("[doc-writer] failed", (e as Error)?.name, (e as Error)?.message?.slice(0, 200));
     return json(502, { error: "failed" });

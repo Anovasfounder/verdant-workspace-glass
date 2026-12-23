@@ -24,6 +24,8 @@ import type { LeadSource } from "@/data/leads";
 import type { Member } from "@/data/team";
 import { canSee } from "@/lib/access";
 import { makeMeeting } from "@/lib/book-meeting";
+import { limitMessage, planOf } from "@/data/billing";
+import { currentPlan } from "@/lib/plan-badge";
 import { sealMessage, syncChatKeys } from "@/lib/e2e/chat-keys";
 import { pingChat } from "@/lib/live-chat";
 import { MAX_MESSAGE } from "@/lib/messages";
@@ -242,6 +244,9 @@ export async function runAction(a: LeeAction, env: RunEnv): Promise<RunResult> {
         return { ok: true, note: "Added to your to-do list." };
       }
       case "meeting": {
+        const plan = currentPlan();
+        if (plan && !planOf(plan).limits.meetings)
+          return { ok: false, message: limitMessage("meetings", plan) };
         const c = env.clients.find((x) => x.id === a.clientId);
         if (!c)
           return {

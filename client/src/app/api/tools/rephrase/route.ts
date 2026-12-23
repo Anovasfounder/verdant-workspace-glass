@@ -15,9 +15,10 @@ export async function POST(request: Request) {
   try {
     const { text } = await rephrase(gate.data);
     const clean = text.trim().replace(/^["“]|["”]$/g, "");
-    if (!clean) return json(502, { error: "failed" });
+    if (!clean) { await gate.giveBack(); return json(502, { error: "failed" }); }
     return json(200, { text: clean });
   } catch (e) {
+    await gate.giveBack();
     if (isQuotaError(e)) return json(429, { error: "tired" });
     console.error("[rephrase] failed", (e as Error)?.name, (e as Error)?.message?.slice(0, 200));
     return json(502, { error: "failed" });

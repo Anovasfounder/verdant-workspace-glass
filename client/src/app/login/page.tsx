@@ -8,5 +8,5 @@ export const metadata = {
 
 export default async function Page({ searchParams }: { searchParams: Promise<PortalSearch> }) {
   const search = await searchParams;
-  return <Login next={typeof search["next"] === "string" ? search["next"] : ""} invalidLink={search["notice"] === "invalid-link"} google={process.env["QUICKLEE_GOOGLE_AUTH"] === "true"} />;
+  return <Login next={typeof search["next"] === "string" ? search["next"] : ""} reset={search["reset"] === "1"} invalidLink={search["notice"] === "invalid-link"} google={process.env["QUICKLEE_GOOGLE_AUTH"] === "true"} />;
 }

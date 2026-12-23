@@ -1,7 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import type { User } from "@supabase/supabase-js";
 import { actorOf } from "@/lib/session";
-import { afterLogin, googleWorkspaceSetupPath, isJoinPath, needsGoogleWorkspaceSetup, portalDestination, sessionFromUser, withMembership } from "@/lib/identity";
+import { adminDestination, afterLogin, googleWorkspaceSetupPath, isJoinPath, needsGoogleWorkspaceSetup, portalDestination, sessionFromUser, withMembership } from "@/lib/identity";
+import { isSessionCookie } from "@/lib/supabase";
 import { persisted, setAccountScope } from "@/lib/store";
 import { GSTIN_RE, PAN_RE } from "@/components/portal/ClientForm";
 import { seedMembers } from "@/data/demo/records";
@@ -90,6 +91,17 @@ describe("authenticated identity", () => {
       expect(afterLogin("freelancer", next)).toBe("/");
     }
     expect(portalDestination("/client", { sheet: ["documents", "payments"] })).toBe("/client");
+  });
+
+  it("keeps the founder console and the workspace apart", () => {
+    // Workspace sign-in never leads to /admin, and admin sign-in never leads anywhere else.
+    expect(afterLogin("freelancer", "/admin")).toBe("/");
+    expect(adminDestination("/admin?sheet=queries")).toBe("/admin?sheet=queries");
+    for (const next of ["", "/", "/client", "//example.com", "/admin/x", "/admin?sheet=../x", null]) expect(adminDestination(next)).toBe("/admin");
+    expect(isSessionCookie("admin", "ql-admin-auth.1")).toBe(true);
+    expect(isSessionCookie("admin", "sb-abc-auth-token")).toBe(false);
+    expect(isSessionCookie("workspace", "sb-abc-auth-token.0")).toBe(true);
+    expect(isSessionCookie("workspace", "ql-admin-auth")).toBe(false);
   });
 
   it("keeps legacy demo state and each account's browser records independent", () => {

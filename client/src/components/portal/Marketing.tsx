@@ -1,3 +1,5 @@
+import { navigateSheet } from "@/lib/navigate-sheet";
+import { useCanEditBusiness, useServices } from "@/lib/business";
 import { BlockSkeleton } from "./Skeleton";
 import { AnimatePresence, motion } from "framer-motion";
 import { tabSwap } from "./reveal";
@@ -219,6 +221,7 @@ function LivePage({ onToast }: { onToast: (m: string) => void }) {
   const studio = useSession()?.workspace || "Your studio";
   const m = marketingStore.use();
   const page = m.page ?? emptyPage;
+  const services = useServices();
   const live = usesServerData();
   const st = usePageStats();
   const leads = usePipeline().leads;
@@ -264,7 +267,7 @@ function LivePage({ onToast }: { onToast: (m: string) => void }) {
         <div className="mt-4"><BlockSkeleton rows={2} label="Loading your page" /></div>
       ) : ready ? (
         <>
-          {page.services.length > 0 && <div className="mt-4 flex flex-wrap gap-1.5">{page.services.map((x) => <span key={x} className="rounded-full px-3 py-1 text-[12px] shadow-[inset_0_0_0_1px_var(--hairline)]">{x}</span>)}</div>}
+          {services.length > 0 && <div className="mt-4 flex flex-wrap gap-1.5">{services.map((x) => <span key={x} className="rounded-full px-3 py-1 text-[12px] shadow-[inset_0_0_0_1px_var(--hairline)]">{x}</span>)}</div>}
           <div className="mt-4 flex items-end justify-between gap-4 rounded-[22px] bg-muted/50 p-4">
             <div><p className="display-num text-[34px] leading-none">{total}</p><p className="text-[12px] text-muted-foreground">page view{total === 1 ? "" : "s"} this week · {enquiries} enquir{enquiries === 1 ? "y" : "ies"}</p></div>
             <div className="flex h-14 items-end gap-1">
@@ -295,9 +298,8 @@ function PageForm({ studio, page, slug, onSaved, onCancel }: { studio: string; p
   const [link, setLink] = useState(slug ?? (toSlug(studio).length >= 3 ? toSlug(studio) : ""));
   const [tagline, setTagline] = useState(page.tagline);
   const [city, setCity] = useState(page.city);
-  // Before the page is first set up, start from the services picked at sign-up.
-  const picked = useSession()?.services ?? [];
-  const [services, setServices] = useState((page.services.length || slug ? page.services : picked).join(", "));
+  const services = useServices();
+  const canEdit = useCanEditBusiness();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const valid = slugRe.test(link);
@@ -308,8 +310,7 @@ function PageForm({ studio, page, slug, onSaved, onCancel }: { studio: string; p
     setBusy(false);
     if (!r.ok) { setError(r.message); return; }
     haptic(14);
-    const list = [...new Set(services.split(",").map((x) => x.trim().slice(0, 40)).filter(Boolean))].slice(0, 12);
-    onSaved({ slug: link, tagline: tagline.trim().slice(0, 160), city: city.trim().slice(0, 80), services: list, published: slug ? page.published : true }, link);
+    onSaved({ slug: link, tagline: tagline.trim().slice(0, 160), city: city.trim().slice(0, 80), services: services.slice(0, 12), published: slug ? page.published : true }, link);
   };
   return (
     <div className="mt-4 space-y-4 px-px pb-px">
@@ -318,7 +319,9 @@ function PageForm({ studio, page, slug, onSaved, onCancel }: { studio: string; p
         <input value={link} maxLength={40} onChange={(e) => { setLink(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")); setError(null); }} placeholder="your-studio" className={fieldCls} />
       </Label>
       <Label label="One line about what you do"><input value={tagline} maxLength={160} onChange={(e) => setTagline(e.target.value)} placeholder="Websites and online stores for small businesses" className={fieldCls} /></Label>
-      <Label label="Services" hint="Separate with commas"><input value={services} maxLength={500} onChange={(e) => setServices(e.target.value)} placeholder="Websites, Branding, SEO" className={fieldCls} /></Label>
+      <Label group label="Services" hint={canEdit ? <button type="button" onClick={() => { intent.set("settings:business"); navigateSheet("settings", { replace: false }); }} className="font-semibold text-foreground underline-offset-4 hover:underline">{services.length ? "Edit in Settings" : "Add in Settings"}</button> : undefined}>
+        {services.length ? <div className="flex flex-wrap gap-1.5">{services.map((x) => <span key={x} className="rounded-full px-3 py-1 text-[12px] shadow-[inset_0_0_0_1px_var(--hairline)]">{x}</span>)}</div> : <p className="type-footnote text-muted-foreground">None yet</p>}
+      </Label>
       <Label label="City" hint="Optional"><input value={city} maxLength={80} onChange={(e) => setCity(e.target.value)} placeholder="Pune" className={fieldCls} /></Label>
       <div className="flex gap-2">{onCancel && <GhostBtn onClick={onCancel}>Cancel</GhostBtn>}<span className="flex-1" /><InkBtn onClick={save} disabled={!valid || busy}><Check className="h-4 w-4" strokeWidth={3} />{busy ? "Saving…" : slug ? "Save" : "Publish page"}</InkBtn></div>
     </div>

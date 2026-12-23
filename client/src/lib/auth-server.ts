@@ -1,9 +1,9 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { authClient } from "./supabase";
+import { authClient, isSessionCookie, type AuthArea } from "./supabase";
 import { googleWorkspaceSetupPath, needsGoogleWorkspaceSetup, portalDestination, sessionFromUser, type PortalSearch } from "./identity";
 
-export async function serverAuth(writable = false) {
+export async function serverAuth(writable = false, area: AuthArea = "workspace") {
   const jar = await cookies();
   return authClient({
     getAll: () => jar.getAll(),
@@ -12,11 +12,25 @@ export async function serverAuth(writable = false) {
         for (const { name, value, options } of updates) jar.set(name, value, options);
       }
     },
-  });
+  }, area);
 }
 
-export async function verifiedUser() {
-  const auth = await serverAuth();
+/**
+ * Signs this browser out of one area. Never fails: a session that already ended, or Supabase being
+ * unreachable, must not keep someone signed in here, so the cookies go whatever Supabase answers.
+ */
+export async function endSession(area: AuthArea) {
+  try {
+    await (await serverAuth(true, area))?.auth.signOut({ scope: "local" });
+  } catch (e) {
+    console.warn("[auth] sign out", (e as Error)?.message?.slice(0, 200));
+  }
+  const jar = await cookies();
+  for (const { name } of jar.getAll()) if (isSessionCookie(area, name)) jar.delete(name);
+}
+
+export async function verifiedUser(area: AuthArea = "workspace") {
+  const auth = await serverAuth(false, area);
   const { data } = (await auth?.auth.getUser()) ?? { data: null };
   return data?.user && !data.user.is_anonymous ? data.user : null;
 }

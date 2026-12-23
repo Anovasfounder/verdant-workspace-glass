@@ -1,3 +1,6 @@
+import { GstField } from "./GstField";
+import { GST_RATE } from "@/data/business";
+import { useBusiness } from "@/lib/business";
 import { StateArt } from "@/components/brand/StateArt";
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { useReducedMotion } from "@/lib/motion-pref";
@@ -74,6 +77,7 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
   const [contact, setContact] = useState("");
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
+  const [gst, setGst] = useState(useBusiness().gst === true);
   const [due, setDue] = useState(7);
   const [sign, setSign] = useState(true);
   const methods = useInvoiceMethods();
@@ -102,7 +106,7 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
     const d = pipe.create({
       ...(recipient?{clientId:recipient}:{}),kind, client, contact: contact || client, title: title || (kind === "nda" ? "Mutual NDA" : kindName[kind]),
       lines: kind === "nda" ? [] : kind === "invoice" ? [{ label: title || "Work completed", amount: value }] : draftLines(title || "project", value),
-      needsSignature: signedKind(kind) && sign,
+      needsSignature: signedKind(kind) && sign, gstRate: gst && kind !== "nda" ? GST_RATE : 0,
       ...(kind === "invoice" ? { payTo: picked } : {}),
       ...(kind === "invoice" ? { due: new Date(Date.now() + due * 86_400_000).toISOString() } : kind === "proposal" ? { due: new Date(Date.now() + 14 * 86_400_000).toISOString() } : {}),
     }, kind === "proposal" || kind === "contract" ? "lee" : "you");
@@ -126,13 +130,14 @@ export function NewDoc({ start, onClose }: { start: PKind; onClose: () => void }
         </div>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
           <Label label={kind === "invoice" ? "For" : "Project"}><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={kind === "invoice" ? "Design milestone" : "Online store"} className={fieldCls} /></Label>
-          {kind !== "nda" && <Label label="Amount" hint="Before GST · Lee splits it into phases"><input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} placeholder="50000" className={fieldCls} /></Label>}
+          {kind !== "nda" && <Label label="Amount" hint={[gst && "Before GST", kind !== "invoice" && "Lee splits it into phases"].filter(Boolean).join(" · ") || undefined}><input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, ""))} placeholder="50000" className={fieldCls} /></Label>}
         </div>
+        {kind !== "nda" && <GstField on={gst} onChange={setGst} />}
         {kind === "invoice" && <Label group label="Due in"><Chips items={[{ id: "0", label: "On receipt" }, { id: "7", label: "7 days" }, { id: "15", label: "15 days" }, { id: "30", label: "30 days" }]} value={String(due)} onChange={(v) => setDue(Number(v))} /></Label>}
         {signedKind(kind) ? (
           <label className="capsule flex items-center gap-3 rounded-[18px] px-4 py-3 text-[13px]">
             <input type="checkbox" checked={sign} onChange={(e) => setSign(e.target.checked)} className="h-4 w-4 accent-[oklch(0.6_0.15_150)]" />
-            <span>Client signs it<span className="block text-[11.5px] text-muted-foreground">With a one-time code. Turn off for a read-only document.</span></span>
+            <span>Client signs it<span className="block text-[11.5px] text-muted-foreground">In their portal, with their name and the date. Turn off for a read-only document.</span></span>
           </label>
         ) : kind === "invoice" ? <PayOptions methods={methods} value={picked} onChange={(ids) => { setTouchedPay(true); setPayTo(ids); }} /> : null}
         <button type="submit" hidden />
@@ -261,7 +266,7 @@ export function FreelancerDocumentsPage() {
             <p className="border-b border-border/70 px-1 py-3 text-[13px] text-muted-foreground">Latest from clients</p>
             <ul className="grid grid-cols-1 divide-y divide-border/60 md:grid-cols-3 md:divide-x md:divide-y-0">{latest.map((h) => (
               <li key={h.d.id + h.at}><button type="button" onClick={() => docOpener.open(h.d.id)} className="flex w-full items-center gap-3 px-1 py-3 text-left md:px-4">
-                <span className="min-w-0 flex-1"><span className="block truncate text-[14px]"><span className="font-medium">{h.d.number}</span> <span className="text-muted-foreground">{h.text.replace(" by client", "").toLowerCase()}</span></span><span className="block text-[12px] text-muted-foreground">{h.d.client} · {ago(h.at, now)}</span></span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-[14px]"><span className="font-medium">{h.d.number}</span> <span className="text-muted-foreground">{h.text.replace(" by client", "").replace(/^./, (x) => x.toLowerCase())}</span></span><span className="block text-[12px] text-muted-foreground">{h.d.client} · {ago(h.at, now)}</span></span>
                 <Thumb kind={thumbFor(h.d)} />
               </button></li>))}
             </ul>

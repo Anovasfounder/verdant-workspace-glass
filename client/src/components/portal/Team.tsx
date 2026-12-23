@@ -8,6 +8,7 @@ import { roleOrder, roles, sectionList, type Member, type Role, type SectionId }
 import { defaultSections } from "@/lib/access";
 import { addMember, newId, removeMember, saveMember } from "@/lib/data-actions";
 import { membersStore, projectsStore, useViewAs } from "@/lib/session";
+import { planStops } from "@/lib/plan-limits";
 import { usesServerData } from "@/lib/store";
 import type { MemberInvite } from "@/server/team-invites";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, fieldCls } from "./Forms";
@@ -36,7 +37,7 @@ export function TeamPage() {
   return (
     <>
       <SectionHead eyebrow={session?.workspace ?? "Agency"} title="Team" sub={`${active} active · ${members.length - active} not joined yet · ${projects.length} project${projects.length === 1 ? "" : "s"}`}
-        right={<button onClick={() => { haptic(); setInviting(true); }} className="type-subhead flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><UserPlus className="h-4 w-4" /> Add member</button>} />
+        right={<button onClick={() => { haptic(); if (!planStops("seats")) setInviting(true); }} className="type-subhead flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><UserPlus className="h-4 w-4" /> Add member</button>} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-12">
         <motion.section {...reveal(0)} className="widget lg:col-span-5">

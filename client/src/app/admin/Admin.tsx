@@ -11,10 +11,11 @@ import { adminSheets } from "@/components/admin/sheets";
 import { AppFrame } from "@/components/portal/AppFrame";
 import { SheetProvider, SheetScene } from "@/components/portal/Sheet";
 import type { Billing, Overview, SystemInfo, Ticket } from "@/data/admin";
+import type { SeasonSetting } from "@/data/season";
 import { navigateSheet } from "@/lib/navigate-sheet";
 import "@/components/admin/admin.css";
 
-export default function Admin({ overview, tickets, billing, system }: { overview: Overview; tickets: Ticket[]; billing: Billing | null; system: SystemInfo }) {
+export default function Admin({ overview, tickets, billing, system, season }: { overview: Overview; tickets: Ticket[]; billing: Billing | null; system: SystemInfo; season: SeasonSetting }) {
   const sheet = useSearchParams().get("sheet");
   const [inbox, setInbox] = useState(tickets);
   const [queriesFailed, setQueriesFailed] = useState(false);
@@ -29,7 +30,7 @@ export default function Admin({ overview, tickets, billing, system }: { overview
   const reading = sheet === "queries" || sheet === "requests";
   useSupportRefresh(refreshQueries, true, reading ? 15000 : 60000);
   return (
-    <FounderData.Provider value={{ overview, tickets: inbox, billing, system, refreshQueries, queriesFailed }}>
+    <FounderData.Provider value={{ overview, tickets: inbox, billing, system, season, refreshQueries, queriesFailed }}>
     <SheetProvider current={sheet ?? null} onNavigate={navigateSheet} sheets={adminSheets} toolbar={<AdminTopPill />}>
       <div className="admin-viz min-h-screen overflow-x-clip">
         <AppFrame />

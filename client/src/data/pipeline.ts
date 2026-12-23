@@ -32,6 +32,9 @@ export interface PDoc {
   /** The person who signs or pays. */
   contact: string;
   leadId?: string;
+  /** Invoices: the project payment this one asks for (paying it marks that payment paid). Handover notes: the project they close. */
+  projectId?: string;
+  milestoneId?: string;
   /** The studio's latest reminder, shown in the client's portal until they act. */
   reminder?: { at: string; note?: string };
   /** The document this one came from: a contract from its proposal, a receipt from its invoice. */
@@ -162,7 +165,7 @@ export function leeInsight(d: PDoc, now: string): string | null {
   if (d.kind === "invoice" && late > 0) return `${late} day${late === 1 ? "" : "s"} late. A short, friendly nudge today usually gets it paid this week.`;
   if (d.stage === "changes") return `${d.contact.split(" ")[0]} asked for changes: “${d.note ?? ""}”. Edit and resend — it goes back as a new version.`;
   if (d.stage === "viewed" && d.needsSignature && d.views >= 3) return `Opened ${d.views}× but not signed. That usually means a question — offer a quick call.`;
-  if (d.stage === "draft") return d.kind === "invoice" ? "Ready to send. The client can pay by UPI straight from the link." : "Ready to send. The client signs from the link with a one-time code.";
+  if (d.stage === "draft") return d.kind === "invoice" ? "Ready to send. The client can pay by UPI straight from the link." : "Ready to send. The client signs it in their portal.";
   if (d.kind === "proposal" && d.stage === "signed") return "Accepted. Lee drafted the contract and advance invoice — send them together.";
   return null;
 }
@@ -188,7 +191,11 @@ export function ago(iso: string, now: string) {
 
 /* ---------- making documents ---------- */
 
-export interface DocDraft { clientId?: string; kind: PKind; title: string; client: string; contact: string; lines: { label: string; amount: number }[]; gstRate?: number; due?: string; leadId?: string; parentId?: string; needsSignature?: boolean; terms?: string[]; payTo?: string[]; tool?: string; intro?: string; sections?: PSection[]; template?: PTemplate; billTo?: PBillTo }
+/** The handover note that closes a project, if one is written. Notes saved before they were tied to a project match by client and title. */
+export const handoverFor = (docs: PDoc[], project: { id: string; name: string; clientId: string }) =>
+  docs.find((d) => d.tool === "handover" && d.stage !== "void" && (d.projectId ? d.projectId === project.id : d.clientId === project.clientId && d.title.includes(project.name)));
+
+export interface DocDraft { clientId?: string; kind: PKind; title: string; client: string; contact: string; lines: { label: string; amount: number }[]; gstRate?: number; due?: string; leadId?: string; parentId?: string; projectId?: string; milestoneId?: string; needsSignature?: boolean; terms?: string[]; payTo?: string[]; tool?: string; intro?: string; sections?: PSection[]; template?: PTemplate; billTo?: PBillTo }
 
 /** Sections without a heading or items are dropped; blank items too. */
 export const cleanSections = (list: PSection[] = []) =>
@@ -216,6 +223,7 @@ export function createDoc(p: Pipeline, draft: DocDraft, now: string, who: PWho =
     ...(draft.due ? { due: draft.due } : {}),
     ...(draft.leadId ? { leadId: draft.leadId } : {}),
     ...(draft.parentId ? { parentId: draft.parentId } : {}),
+    ...(draft.projectId && (draft.kind === "invoice" || draft.tool === "handover") ? { projectId: draft.projectId, ...(draft.kind === "invoice" && draft.milestoneId ? { milestoneId: draft.milestoneId } : {}) } : {}),
     ...(draft.kind === "invoice" && draft.payTo?.length ? { payTo: [...new Set(draft.payTo)] } : {}),
     ...(draft.tool ? { tool: draft.tool } : {}),
     ...(draft.intro?.trim() ? { intro: draft.intro.trim() } : {}),
@@ -227,7 +235,7 @@ export function createDoc(p: Pipeline, draft: DocDraft, now: string, who: PWho =
 }
 
 /** Lee turns a lead into a priced proposal and moves the lead to "Proposal". */
-export function proposalFromLead(p: Pipeline, leadId: string, now: string): [Pipeline, PDoc | null] {
+export function proposalFromLead(p: Pipeline, leadId: string, now: string, gstRate?: number): [Pipeline, PDoc | null] {
   const lead = p.leads.find((l) => l.id === leadId);
   if (!lead) return [p, null];
   const existing = p.docs.find((d) => d.leadId === leadId && d.kind === "proposal" && d.stage !== "void" && d.stage !== "declined");
@@ -235,6 +243,8 @@ export function proposalFromLead(p: Pipeline, leadId: string, now: string): [Pip
   const [next, doc] = createDoc(p, {
     kind: "proposal", title: lead.need, client: lead.company === "—" ? lead.name : lead.company, contact: lead.name,
     lines: draftLines(lead.need, lead.value), leadId, due: addDays(now, 14),
+    ...(lead.clientId ? { clientId: lead.clientId } : {}),
+    ...(gstRate !== undefined ? { gstRate } : {}),
   }, now, "lee");
   return [updateLead(next, leadId, { stage: "proposal", next: "Send the proposal" }), doc];
 }
@@ -249,7 +259,7 @@ const log = (d: PDoc, at: string, who: PWho, text: string): PDoc => ({ ...d, his
 const put = (p: Pipeline, d: PDoc): Pipeline => ({ ...p, docs: p.docs.map((x) => (x.id === d.id ? d : x)) });
 const find = (p: Pipeline, id: string) => p.docs.find((d) => d.id === id);
 
-export type DocPatch = Partial<Pick<PDoc, "title" | "lines" | "gstRate" | "due" | "terms" | "contact" | "needsSignature" | "intro" | "sections" | "template" | "client" | "clientId" | "billTo" | "payTo">>;
+export type DocPatch = Partial<Pick<PDoc, "title" | "lines" | "gstRate" | "due" | "terms" | "contact" | "needsSignature" | "intro" | "sections" | "template" | "client" | "clientId" | "billTo" | "payTo" | "projectId" | "milestoneId">>;
 /** Edits a draft (or a document the client asked to change). A portal recipient, once set, never changes. Empty optional fields are removed. */
 export function editDoc(p: Pipeline, id: string, patch: DocPatch): Pipeline {
   const d = find(p, id);
@@ -262,6 +272,8 @@ export function editDoc(p: Pipeline, id: string, patch: DocPatch): Pipeline {
   if (next.sections && !next.sections.length) delete next.sections;
   if (next.payTo && (d.kind !== "invoice" || !next.payTo.length)) delete next.payTo;
   if (!next.due) delete next.due;
+  if (!next.projectId) delete next.projectId;
+  if (!next.milestoneId || d.kind !== "invoice") delete next.milestoneId;
   return put(p, next);
 }
 
@@ -392,6 +404,13 @@ export function shareDoc(p: Pipeline, id: string, clientId: string, now: string)
   return put(p, log({ ...d, clientId }, now, "you", d.stage === "draft" ? "Linked portal recipient" : "Shared in the client portal"));
 }
 
+/** Ties an invoice to the project payment it asks for (made before the project existed, like the advance). */
+export function linkInvoice(p: Pipeline, id: string, projectId: string, milestoneId: string): Pipeline {
+  const d = find(p, id);
+  if (!d || d.kind !== "invoice" || d.stage === "void" || d.milestoneId) return p;
+  return put(p, { ...d, projectId, milestoneId });
+}
+
 /** The studio marks a document signed outside the app (paper or email). */
 export function markSigned(p: Pipeline, id: string, now: string): Pipeline {
   const d = find(p, id);
@@ -469,11 +488,27 @@ export type Run =
   | { type: "nudgeAll"; ids: string[] }
   | { type: "open"; id: string }
   | { type: "draftProposal"; leadId: string }
-  | { type: "openLead"; leadId: string };
+  | { type: "openLead"; leadId: string }
+  | { type: "startProject"; proposalId: string };
 export interface NextAction { id: string; tone: "urgent" | "money" | "ready" | "follow"; title: string; detail: string; cta: string; run: Run }
 
+/** The little a deal needs to know about a project to tell whether its work has been set up. */
+export type DealProject = { clientId: string; name: string; startDate?: string | undefined };
+
+/** A signed proposal whose paperwork is done but whose project nobody has set up yet. */
+export function needsProject(p: Pipeline, prop: PDoc, projects: DealProject[], now: string) {
+  if (prop.kind !== "proposal" || prop.stage !== "signed") return false;
+  if (Date.parse(now) - Date.parse(prop.signedAt ?? prop.created) > 45 * DAY) return false;
+  const pack = packFor(p, prop.id);
+  if (pack.some((d) => d.stage === "draft" || (d.kind === "contract" && d.needsSignature && d.stage !== "signed"))) return false;
+  if (prop.projectId || pack.some((d) => d.projectId)) return false;
+  const client = prop.clientId ?? pack.find((d) => d.clientId)?.clientId;
+  const signed = (prop.signedAt ?? prop.created).slice(0, 10);
+  return !projects.some((x) => x.name === prop.title || (!!client && x.clientId === client && (x.startDate ?? "") >= signed));
+}
+
 /** The studio's to-do list, worked out from the paper trail. Most urgent first. */
-export function nextActions(p: Pipeline, now: string): NextAction[] {
+export function nextActions(p: Pipeline, now: string, projects?: DealProject[]): NextAction[] {
   const out: NextAction[] = [];
   for (const d of p.docs.filter((x) => x.kind === "invoice" && x.claim && (x.stage === "sent" || x.stage === "viewed"))) {
     out.push({ id: `claim-${d.id}`, tone: "money", title: `${d.client} reported a payment`, detail: `${d.number} · ₹${totalOf(d).toLocaleString("en-IN")}`, cta: "Review", run: { type: "open", id: d.id } });
@@ -485,6 +520,7 @@ export function nextActions(p: Pipeline, now: string): NextAction[] {
   for (const prop of p.docs.filter((d) => d.kind === "proposal" && d.stage === "signed")) {
     const pack = packFor(p, prop.id).filter((d) => d.stage === "draft");
     if (pack.length) out.push({ id: `pack-${prop.id}`, tone: "ready", title: `${prop.client} said yes`, detail: `Send ${pack.map((d) => kindName[d.kind].toLowerCase()).join(" + ")}`, cta: "Send pack", run: { type: "sendPack", ids: pack.map((d) => d.id) } });
+    else if (projects && needsProject(p, prop, projects, now)) out.push({ id: `project-${prop.id}`, tone: "ready", title: `Set up ${prop.client}'s project`, detail: "Signed. Scope and prices are filled in", cta: "Set up", run: { type: "startProject", proposalId: prop.id } });
   }
   for (const d of p.docs.filter((x) => x.stage === "changes")) out.push({ id: `chg-${d.id}`, tone: "follow", title: `${d.client} asked for changes`, detail: `${d.number} · “${d.note ?? ""}”`, cta: "Revise", run: { type: "open", id: d.id } });
   for (const d of p.docs.filter((x) => x.stage === "viewed" && x.needsSignature && x.views >= 2)) out.push({ id: `view-${d.id}`, tone: "follow", title: `${d.contact.split(" ")[0]} opened ${d.number} ${d.views}×`, detail: "Not signed yet", cta: "Nudge", run: { type: "nudge", id: d.id } });

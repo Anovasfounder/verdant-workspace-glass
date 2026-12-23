@@ -76,12 +76,13 @@ export function deviceSession(v: ClientView): Session {
   return { accountId: `portal-${v.client.id}`, kind: "client", name: v.client.name, email: v.client.email, workspace: v.client.company, userId: null, actingAs: null, clientId: v.client.id };
 }
 
-export function toClientWorkspace(v: ClientView, now = new Date()): WorkspaceData {
+/** `picked`: the project the client chose to look at; without one, the project being worked on. */
+export function toClientWorkspace(v: ClientView, now = new Date(), picked = ""): WorkspaceData {
   const studio = v.brand?.name || v.studio || "Your studio";
   const meetings = v.meetings ?? [];
   const nextMeeting = meetings.filter((m) => m.status === "scheduled" && new Date(m.start).getTime() + m.minutes * 60_000 > now.getTime())
     .sort((a, b) => a.start.localeCompare(b.start))[0];
-  const p = v.projects.find((x) => x.status !== "completed") ?? v.projects[0] ?? null;
+  const p = v.projects.find((x) => x.id === picked) ?? v.projects.find((x) => x.status !== "completed") ?? v.projects[0] ?? null;
   const summary = p && {
     name: p.name, progress: projectProgress(p),
     start: dayMonth(p.startDate) || dayMonth(p.createdAt), due: dayMonth(p.dueDate),
@@ -133,6 +134,7 @@ export function toClientWorkspace(v: ClientView, now = new Date()): WorkspaceDat
       phases,
       ...(p?.stageDetails && { requirements }),
       deliverables: [],
+      ...(p && v.projects.length > 1 ? { all: v.projects.map(({ id, name, status }) => ({ id, name, done: status === "completed" })), openId: p.id } : {}),
     },
     // Messages are loaded live by the Messages sheet (useLiveChat); this names who they're with.
     clientMessages: {

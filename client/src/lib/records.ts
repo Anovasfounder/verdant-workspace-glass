@@ -28,6 +28,7 @@ const mapping: Record<string, string> = {
   [storeKeys.methods]: "methods",
   [storeKeys.marketing]: "marketing",
   [storeKeys.reviews]: "reviews",
+  [storeKeys.business]: "business",
 };
 const pipeline = ["leads", "docs", "payments", "counters"];
 const many = new Set(["leads", "docs", "payments", "meetings", "reviews"]);
