@@ -298,6 +298,10 @@ The thread is the product. It should read like a professional messenger, not a f
 - `html`/`body` clip sideways (`overflow-x: clip`) and keep a stable scrollbar gutter, so nothing can widen or shift the page.
 - Sheets scroll without a visible scrollbar, so a list that grows past one screen never narrows the cards.
 - `Segmented` keeps every option reachable when it overflows: the picked option scrolls into view, the wheel scrolls it sideways, arrow keys/Home/End move between options, and the edges fade.
+- **A figure that changes** carries on from the one on screen (`CountUp`); it never restarts from ₹0.
+- **Charts draw in once**, when they mount: `viz-draw` (lines trace), `viz-rise` / `viz-drop` (bars grow from their baseline), `viz-grow` (horizontal bars), `viz-fade` (fills and labels). New data doesn't replay it.
+- **A signature given just now** writes itself on (`doc-sign-on` with `useJustSigned`), on the paper and, on phones, in the "Signed" card. Reopening the document shows it still. Line drawing and this reveal are the exceptions to transform and opacity only. Any entrance on document paper is switched off under `.print-root`, or the PDF would replay it.
+- Recipes and which library suits what: `.claude/skills/motion-toolbox/SKILL.md`.
 - Respect `prefers-reduced-motion`: no loops, no parallax.
 
 ---

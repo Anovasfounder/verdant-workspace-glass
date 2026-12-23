@@ -129,8 +129,16 @@ function Sections({ d, editing, look }: { d: PDoc; editing: boolean; look: PTemp
   );
 }
 
+/** True once this document gets signed while it is open; false for one that was already signed. */
+export function useJustSigned(d: PDoc) {
+  const opened = useRef({ id: d.id, signed: !!d.signedBy });
+  if (opened.current.id !== d.id) opened.current = { id: d.id, signed: !!d.signedBy };
+  return !!d.signedBy && !opened.current.signed;
+}
+
 export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing: boolean }) {
   const t = totals(d);
+  const justSigned = useJustSigned(d);
   // Without GST there is only a total. While editing, the switch shows unless the studio said it doesn't charge GST.
   const { gst } = useBusiness();
   const showGst = d.gstRate > 0 || (editing && gst !== false);
@@ -241,7 +249,7 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
       {d.needsSignature ? (
         <section className="doc-keep mt-9 grid grid-cols-2 gap-6 text-[11.5px]">
           <div><p className="doc-script text-[24px] leading-none">{studio.split(" ")[0] || "Studio"}</p><p className="doc-rule mt-1 border-t pt-1.5 doc-muted">For {studio || "the studio"}</p></div>
-          <div>{d.signedBy ? <><p className="doc-script text-[24px] leading-none text-[oklch(0.35_0.1_250)]">{d.signedBy.replace(" (offline)", "")}</p><p className="doc-rule mt-1 border-t pt-1.5 doc-muted">Signed {d.signedAt ? shortDate(d.signedAt) : ""}{d.signedBy.includes("offline") ? " · on paper" : " · e-signed"}</p></>
+          <div>{d.signedBy ? <><p className={`doc-script text-[24px] leading-none text-[oklch(0.35_0.1_250)] ${justSigned ? "doc-sign-on" : ""}`}>{d.signedBy.replace(" (offline)", "")}</p><p className="doc-rule mt-1 border-t pt-1.5 doc-muted">Signed {d.signedAt ? shortDate(d.signedAt) : ""}{d.signedBy.includes("offline") ? " · on paper" : " · e-signed"}</p></>
             : <><p className="flex h-6 items-end gap-1 text-[11px] text-[oklch(0.6_0.15_60)]"><PenLine className="h-3.5 w-3.5" />Signature needed</p><p className="doc-rule mt-1 border-t border-dashed pt-1.5 doc-muted">For {d.client}</p></>}</div>
         </section>
       ) : d.kind === "invoice" ? (

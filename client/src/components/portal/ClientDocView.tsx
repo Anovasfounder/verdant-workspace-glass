@@ -16,7 +16,7 @@ import { currentGeneration, isDemo } from "@/lib/store";
 import { pingChat } from "@/lib/live-chat";
 import { sendPortalFile } from "@/lib/portal-proof";
 import { respondToDocument, portalTopic, type ClaimInput, type DocOp } from "@/app/actions/documents";
-import { Paper, printDoc } from "./DocPaper";
+import { Paper, printDoc, useJustSigned } from "./DocPaper";
 import { usePortalLive } from "./useMessages";
 import { SlideToAct } from "./SlideToAct";
 import { useSheet } from "./Sheet";
@@ -73,6 +73,7 @@ export type Respond = ReturnType<typeof useRespond>;
 function View({ d, now, studio, signer, respond }: { d: PDoc; now: string; studio: string; signer: string; respond: Respond }) {
   const act = clientAction(d);
   const t = totals(d);
+  const justSigned = useJustSigned(d);
   const isInvoice = d.kind === "invoice";
   const hasSteps = isInvoice || d.needsSignature;
   const finished = d.stage === "signed" || d.stage === "paid" || d.stage === "declined" || d.stage === "changes" || !!d.claim;
@@ -114,7 +115,7 @@ function View({ d, now, studio, signer, respond }: { d: PDoc; now: string; studi
                 {!hasSteps ? <ReadOnly d={d} />
                   : at === 0 ? <Review d={d} onNext={() => setStep(1)} respond={respond} />
                   : at === 1 ? (isInvoice ? <Pay d={d} studio={studio} respond={respond} onBack={() => setStep(0)} /> : <Sign d={d} signer={signer} respond={respond} onBack={() => setStep(0)} />)
-                  : <Outcome d={d} studio={studio} onPayAgain={() => setStep(1)} />}
+                  : <Outcome d={d} studio={studio} justSigned={justSigned} onPayAgain={() => setStep(1)} />}
               </motion.div>
             </AnimatePresence>
           </div>
@@ -413,7 +414,7 @@ export function TellPaid({ d, studio, methods, canAttach, respond, onBack }: { d
 }
 
 /* ---------- step 3, and documents with nothing to do ---------- */
-function Outcome({ d, studio, onPayAgain }: { d: PDoc; studio: string; onPayAgain: () => void }) {
+function Outcome({ d, studio, justSigned, onPayAgain }: { d: PDoc; studio: string; justSigned: boolean; onPayAgain: () => void }) {
   const p = usePipeline();
   const receipt = d.stage === "paid" ? p.docs.find((x) => x.kind === "receipt" && x.parentId === d.id) : undefined;
   const who = studio || "Your studio";
@@ -437,6 +438,8 @@ function Outcome({ d, studio, onPayAgain }: { d: PDoc; studio: string; onPayAgai
         <div><p className="type-headline">{paid ? "Paid" : "Signed"}</p>
           <p className="type-subhead text-muted-foreground">{paid ? (d.paidAt ? `Confirmed ${shortDate(d.paidAt)}` : "Confirmed") : `${d.signedBy ? `By ${d.signedBy.replace(" (offline)", "")}` : ""}${d.signedAt ? ` on ${shortDate(d.signedAt)}` : ""}`}</p></div>
       </div>
+      {/* Phones don't show the paper beside this, so the signature is shown here. */}
+      {!paid && d.signedBy && <p className="mb-4 border-b border-border pb-3 lg:hidden"><span className={`doc-script block text-[28px] leading-tight [overflow-wrap:anywhere] ${justSigned ? "doc-sign-on" : ""}`}>{d.signedBy.replace(" (offline)", "")}</span></p>}
       {receipt ? <Primary onClick={() => docOpener.open(receipt.id)}>Open receipt {receipt.number}</Primary> : <Primary onClick={printDoc}><Download className="h-4 w-4" />Download a copy</Primary>}
     </>
   );
