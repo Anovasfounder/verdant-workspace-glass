@@ -10,14 +10,18 @@
 @property --side { syntax: "<length>"; inherits: true; initial-value: 104px; }
 @property --lee-space { syntax: "<length>"; inherits: true; initial-value: 0px; }
 html:root { transition: --side 0.36s cubic-bezier(0.22, 1, 0.36, 1), --lee-space 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
-/* The menu's labels and icons fade into their new places. Two names, so each switch replays it. */
-.side-core[data-open="true"] > * { animation: side-open 0.36s ease both; }
-.side-core[data-open="false"] > * { animation: side-folded 0.36s ease both; }
+/* The menu's labels and icons fade into their new places. Two names, so each switch replays it.
+ * `backwards`, never `both`/`forwards`: a finished animation must let go of the menu. Held on, it
+ * keeps the list on its own GPU layer, which the browser can fail to redraw after a zoom. */
+.side-core[data-open="true"] > * { animation: side-open 0.36s ease backwards; }
+.side-core[data-open="false"] > * { animation: side-folded 0.36s ease backwards; }
+.side-item { animation: side-item 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@keyframes side-item { from { opacity: 0; transform: translateX(-10px); } }
 @keyframes side-open { from { opacity: 0; } }
 @keyframes side-folded { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   html:root { transition: none; }
-  .side-core[data-open] > * { animation: none; }
+  .side-core[data-open] > *, .side-item { animation: none; }
 }
 
 @media (min-width: 768px) {
@@ -39,6 +43,8 @@ html:root { transition: --side 0.36s cubic-bezier(0.22, 1, 0.36, 1), --lee-space
   .app-side { display: block; position: fixed; inset: 12px auto 12px 10px; z-index: 65; width: calc(var(--side) - 20px); }
   /* Two concentric rims: the dock's glass outside, a hairline card inside. */
   .side-shell { height: 100%; padding: 5px; }
+  /* The menu sits on a plain background, so there is nothing to blur: no live blur layer here. */
+  .app-side .side-shell { backdrop-filter: none; -webkit-backdrop-filter: none; }
   .app-side.is-page { position: static; flex-shrink: 0; width: calc(var(--side) - 10px); height: 100%; margin-left: 10px; padding-block: 12px; }
   .is-page .side-core { padding-bottom: 6px; }
   .side-core { overflow: hidden; display: flex; flex-direction: column; gap: 18px; height: 100%; padding: 20px 10px 0; border: 1px solid var(--border); border-radius: 20px; }
@@ -88,6 +94,11 @@ html:root { transition: --side 0.36s cubic-bezier(0.22, 1, 0.36, 1), --lee-space
   .side-scroll ul { gap: clamp(3px, calc((100dvh - 700px) / 16), 6px); }
   .side-scroll li > button { height: 40px; }
   .side-core { gap: 12px; }
+}
+/* Very short screens (or zoomed in): the sections come first, so the card goes and the list shows it scrolls. */
+@media (max-height: 700px) {
+  .app-side-card { display: none; }
+  .side-scroll { scrollbar-width: thin; }
 }
 
 /* Lee docked on the right: the frame makes room for the pane. */
