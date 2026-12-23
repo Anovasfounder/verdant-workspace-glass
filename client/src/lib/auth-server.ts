@@ -45,6 +45,12 @@ export async function requirePortalSession(path: "/" | "/client", search: Portal
   return session;
 }
 
+/** Where Google sends people back to in Quicklee's own Google sign-in (src/server/google-signin.ts). */
+export async function googleReturnUrl() {
+  const origin = process.env["QUICKLEE_SITE_URL"] || (await headers()).get("origin");
+  return origin ? new URL("/auth/google", origin).href : null;
+}
+
 export async function authCallbackUrl(flow: "confirm" | "recovery" | "oauth") {
   const origin = process.env["QUICKLEE_SITE_URL"] || (await headers()).get("origin");
   if (!origin) return null;

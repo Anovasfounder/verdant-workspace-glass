@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { adminDestination, afterLogin, isJoinPath, needsGoogleWorkspaceSetup, sessionFromUser } from "@/lib/identity";
-import { authCallbackUrl, endSession, serverAuth } from "@/lib/auth-server";
+import { authCallbackUrl, endSession, googleReturnUrl, serverAuth } from "@/lib/auth-server";
+import { GOOGLE_COOKIE, GOOGLE_PATH, googleAuthUrl, newTicket, ownGoogleSignIn } from "@/server/google-signin";
 import { isFounder } from "@/server/founder";
 import { accountExists } from "@/server/account-lookup";
 import { emailClient, type AuthArea } from "@/lib/supabase";
@@ -359,10 +360,20 @@ async function googleSignIn(area: AuthArea, destination: string) {
   if (blocked) return blocked;
   const client = await serverAuth(true, area);
   if (!client) return configurationError;
+  const jar = await cookies();
+  // Quicklee's own Google redirect, so Google's screen names quicklee.pro, not Supabase's address.
+  if (ownGoogleSignIn()) {
+    const back = await googleReturnUrl();
+    if (!back) return configurationError;
+    const ticket = newTicket(area, destination);
+    jar.set(GOOGLE_COOKIE, JSON.stringify(ticket), {
+      httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: GOOGLE_PATH, maxAge: 600,
+    });
+    redirect(googleAuthUrl(ticket, back));
+  }
   const callback = await authCallbackUrl("oauth");
   if (!callback) return configurationError;
   // Keep the OAuth redirect URL static for the Supabase allowlist.
-  const jar = await cookies();
   jar.set("quicklee-auth-next", destination, {
     httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/auth/callback", maxAge: 600,
   });
