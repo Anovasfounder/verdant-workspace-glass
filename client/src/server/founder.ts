@@ -108,11 +108,13 @@ function services(): Service[] {
     },
     {
       id: "gemini",
-      label: "Lee (Gemini → AgentRouter → DeepSeek)",
-      ok: ["GOOGLE_GENERATIVE_AI_API_KEY", "AGENTROUTER_API_KEY", "DEEPSEEK_API_KEY"].some((k) => has(k)),
+      label: "Lee (free tiers first, DeepSeek last)",
+      ok: ["GOOGLE_GENERATIVE_AI_API_KEY", "GROQ_API_KEY", "CEREBRAS_API_KEY", "AGENTROUTER_API_KEY", "DEEPSEEK_API_KEY"].some((k) => has(k)),
       note: (() => {
         const on = [
           has("GOOGLE_GENERATIVE_AI_API_KEY") && "Gemini (free)",
+          has("GROQ_API_KEY") && "Groq (free)",
+          has("CEREBRAS_API_KEY") && "Cerebras (free)",
           has("AGENTROUTER_API_KEY") && "AgentRouter (credits)",
           has("DEEPSEEK_API_KEY") && "DeepSeek (paid)",
         ].filter(Boolean);

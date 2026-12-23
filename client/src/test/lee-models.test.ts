@@ -18,7 +18,10 @@ let answer: (b: Body) => Reply = () => ({ content: "{}" });
 /** Gemini calls: the model id from the path, and what to answer. */
 const geminiSeen: string[] = [];
 let gemini: (model: string) => Reply = () => ({ status: 500, body: {} });
-const ENV = ["DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "GOOGLE_GENERATIVE_AI_API_KEY", "GOOGLE_BASE_URL", "LEE_MODEL", "LEE_MODEL_DEEP", "AGENTROUTER_API_KEY", "AGENTROUTER_BASE_URL", "AGENTROUTER_MODEL"];
+type GeminiBody = { generationConfig?: { thinkingConfig?: { thinkingLevel?: string } } };
+let lastGeminiBody: GeminiBody | null = null;
+const ENV = ["DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "GOOGLE_GENERATIVE_AI_API_KEY", "GOOGLE_BASE_URL", "LEE_MODEL", "LEE_MODEL_DEEP", "AGENTROUTER_API_KEY", "AGENTROUTER_BASE_URL", "AGENTROUTER_MODEL",
+  "GROQ_API_KEY", "GROQ_BASE_URL", "GROQ_MODEL", "CEREBRAS_API_KEY", "CEREBRAS_BASE_URL", "CEREBRAS_MODEL"];
 let server: ReturnType<typeof Bun.serve>;
 const saved = { ...process.env };
 
@@ -36,6 +39,7 @@ beforeAll(() => {
       const g = /\/models\/([^:]+):generateContent$/.exec(path);
       if (g) {
         geminiSeen.push(g[1]!);
+        lastGeminiBody = (await req.json()) as GeminiBody;
         const r = gemini(g[1]!);
         if ("content" in r)
           return Response.json({
@@ -55,8 +59,11 @@ beforeAll(() => {
   process.env["DEEPSEEK_BASE_URL"] = `http://localhost:${server.port}`;
   process.env["GOOGLE_BASE_URL"] = `http://localhost:${server.port}`;
   // DeepSeek alone until the mixed tests at the end add the Gemini key.
-  for (const k of ["GOOGLE_GENERATIVE_AI_API_KEY", "LEE_MODEL", "LEE_MODEL_DEEP", "AGENTROUTER_API_KEY", "AGENTROUTER_MODEL"]) delete process.env[k];
+  for (const k of ["GOOGLE_GENERATIVE_AI_API_KEY", "LEE_MODEL", "LEE_MODEL_DEEP", "AGENTROUTER_API_KEY", "AGENTROUTER_MODEL",
+    "GROQ_API_KEY", "GROQ_MODEL", "CEREBRAS_API_KEY", "CEREBRAS_MODEL"]) delete process.env[k];
   process.env["AGENTROUTER_BASE_URL"] = `http://localhost:${server.port}/ar`;
+  process.env["GROQ_BASE_URL"] = `http://localhost:${server.port}/groq`;
+  process.env["CEREBRAS_BASE_URL"] = `http://localhost:${server.port}/cerebras`;
 });
 afterAll(() => {
   server.stop(true);
@@ -108,6 +115,18 @@ describe("Lee on DeepSeek", () => {
     const line = lines.find((l) => l.startsWith("[lee] answered"));
     expect(line).toMatch(/^\[lee\] answered deepseek-v4-flash quick \d+ms try 1$/);
     expect(line).not.toContain("owes");
+  });
+
+  test("failure reasons: provider text and non-JSON bodies, never a JSON body", async () => {
+    const { whyFailed } = await import("@/server/lee");
+    expect(whyFailed({ message: "Invalid JSON response", responseBody: "<html>Blocked</html>" })).toBe(
+      "Invalid JSON response | body: <html>Blocked</html>",
+    );
+    expect(whyFailed({ message: "Type validation failed", responseBody: '{"choices":[{"message":{"content":"Acme owes"}}]}' })).toBe(
+      "Type validation failed",
+    );
+    expect(whyFailed({ message: 'Type validation failed: Value: {"text":"Acme owes you"}.' })).toBe("Type validation failed:");
+    expect(whyFailed(null)).toBe("");
   });
 
   test("Deep: V4 Pro thinking hard", async () => {
@@ -255,5 +274,80 @@ describe("AgentRouter between Gemini and DeepSeek", () => {
     expect(seen.map((x) => x.body.model)).toEqual(["ar-model-refused", "deepseek-v4-flash"]);
     delete process.env["LEE_MODEL"];
     delete process.env["AGENTROUTER_MODEL"];
+  });
+});
+
+describe("Gemini thinking levels", () => {
+  beforeAll(() => { process.env["GOOGLE_GENERATIVE_AI_API_KEY"] = "g-test"; delete process.env["AGENTROUTER_API_KEY"]; });
+
+  test("a model that refuses minimal thinking is asked again with low, and remembered", async () => {
+    process.env["LEE_MODEL"] = "gemini-9.9-flash";
+    const levels: string[] = [];
+    gemini = () => {
+      const level = lastGeminiBody?.generationConfig?.thinkingConfig?.thinkingLevel ?? "";
+      levels.push(level);
+      return level.toLowerCase() === "minimal"
+        ? { status: 400, body: { error: { code: 400, message: "Thinking level MINIMAL is not supported for this model. Please retry with other thinking level.", status: "INVALID_ARGUMENT" } } }
+        : { content: good };
+    };
+    expect((await ask("quick")).text).toContain("₹40,000");
+    expect(levels.map((l) => l.toLowerCase())).toEqual(["minimal", "low"]);
+    // Next question goes straight to low.
+    levels.length = 0;
+    await ask("quick");
+    expect(levels.map((l) => l.toLowerCase())).toEqual(["low"]);
+    delete process.env["LEE_MODEL"];
+  });
+});
+
+describe("Groq and Cerebras free tiers", () => {
+  beforeAll(() => {
+    process.env["GOOGLE_GENERATIVE_AI_API_KEY"] = "g-test";
+    process.env["GROQ_API_KEY"] = "gq-test";
+    process.env["CEREBRAS_API_KEY"] = "cb-test";
+    delete process.env["AGENTROUTER_API_KEY"];
+  });
+  afterAll(() => {
+    for (const k of ["GROQ_API_KEY", "CEREBRAS_API_KEY", "GROQ_MODEL", "CEREBRAS_MODEL", "LEE_MODEL"]) delete process.env[k];
+  });
+
+  test("order: Gemini, Groq, Cerebras, then DeepSeek", async () => {
+    const { modelsFor } = await import("@/server/lee");
+    expect(modelsFor("quick")).toEqual([
+      "gemini-3.6-flash",
+      "groq/openai/gpt-oss-120b",
+      "cerebras/gpt-oss-120b",
+      "deepseek-v4-flash",
+    ]);
+    process.env["GROQ_MODEL"] = "qwen-x";
+    delete process.env["CEREBRAS_API_KEY"];
+    expect(modelsFor("quick")).toEqual(["gemini-3.6-flash", "groq/qwen-x", "deepseek-v4-flash"]);
+    process.env["CEREBRAS_API_KEY"] = "cb-test";
+  });
+
+  test("Gemini busy: Groq answers, with the reply shape in its system prompt", async () => {
+    process.env["LEE_MODEL"] = "gemini-busy-g";
+    process.env["GROQ_MODEL"] = "groq-ok";
+    gemini = () => ({ status: 503, body: { error: { code: 503, message: "high demand", status: "UNAVAILABLE" } } });
+    answer = () => ({ content: good });
+    expect((await ask("quick")).text).toContain("₹40,000");
+    expect(seen).toHaveLength(1);
+    const { path, auth, body } = seen[0]!;
+    expect(path).toBe("/groq/chat/completions");
+    expect(auth).toBe("Bearer gq-test");
+    expect(body.model).toBe("groq-ok");
+    expect(body.response_format).toEqual({ type: "json_object" });
+    const system = body.messages.find((m) => m.role === "system")?.content ?? "";
+    expect(system).toContain("matching this JSON schema");
+    expect(system).toContain('"tag"');
+  });
+
+  test("Groq out of free quota (429): Cerebras answers", async () => {
+    process.env["LEE_MODEL"] = "gemini-busy-c";
+    process.env["GROQ_MODEL"] = "groq-spent";
+    process.env["CEREBRAS_MODEL"] = "cb-ok";
+    answer = (b) => (b.model === "groq-spent" ? { status: 429, body: { error: { message: "Rate limit reached" } } } : { content: good });
+    expect((await ask("quick")).text).toContain("₹40,000");
+    expect(seen.map((x) => x.path)).toEqual(["/groq/chat/completions", "/cerebras/chat/completions"]);
   });
 });

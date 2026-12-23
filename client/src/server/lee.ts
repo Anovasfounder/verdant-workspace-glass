@@ -13,14 +13,38 @@ import { z } from "zod";
 // person's Confirm runs the same code the buttons use (src/lib/lee-actions.ts), in the browser
 // (chat messages must be sealed there).
 //
-// Three providers, one list: Gemini (free tier) first, then AgentRouter (the owner's sign-up
-// credits, an OpenAI-compatible relay), then DeepSeek (prepaid) last. A model whose provider has
-// no key is left out, so Lee spends nothing until a paid provider is given credit.
+// One list across providers, cheapest first: Gemini (free tier), then the free OpenAI-compatible
+// tiers in RELAYS (Groq, Cerebras, then AgentRouter), then DeepSeek (prepaid) last. A model whose
+// provider has no key is left out, so Lee spends nothing until a paid provider is given credit.
 
 const hasGoogle = () => !!process.env["GOOGLE_GENERATIVE_AI_API_KEY"];
 const hasDeepSeek = () => !!process.env["DEEPSEEK_API_KEY"];
-const hasAgentRouter = () => !!process.env["AGENTROUTER_API_KEY"];
-export const leeConfigured = () => hasGoogle() || hasAgentRouter() || hasDeepSeek();
+
+/**
+ * OpenAI-compatible providers, in the order Lee tries them after Gemini. Their model ids are
+ * written "<prefix><model>" in the lists (e.g. groq/openai/gpt-oss-120b); each one's own
+ * models come from <NAME>_MODEL (comma-separated, ids exactly as the provider lists them).
+ * <NAME>_BASE_URL overrides the address (tests use a local stand-in).
+ */
+const RELAYS = [
+  { name: "groq", env: "GROQ", url: "https://api.groq.com/openai/v1", models: "openai/gpt-oss-120b" },
+  { name: "cerebras", env: "CEREBRAS", url: "https://api.cerebras.ai/v1", models: "gpt-oss-120b" },
+  { name: "agentrouter", env: "AGENTROUTER", url: "https://agentrouter.org/v1", models: "deepseek-v3.1" },
+] as const;
+type Relay = (typeof RELAYS)[number];
+
+const relayOf = (id: string): Relay | undefined => RELAYS.find((r) => id.startsWith(`${r.name}/`));
+const hasRelayKey = (r: Relay) => !!process.env[`${r.env}_API_KEY`];
+const relayModels = (r: Relay) =>
+  list(process.env[`${r.env}_MODEL`] || r.models).map((id) => `${r.name}/${id}`);
+const relay = (r: Relay) =>
+  createOpenAICompatible({
+    name: r.name,
+    baseURL: process.env[`${r.env}_BASE_URL`] || r.url,
+    apiKey: process.env[`${r.env}_API_KEY`] ?? "",
+  });
+
+export const leeConfigured = () => hasGoogle() || RELAYS.some(hasRelayKey) || hasDeepSeek();
 
 // The providers read their keys from env. The *_BASE_URL variables are only for tests (a local
 // stand-in server); production uses the real APIs.
@@ -29,29 +53,30 @@ const deepseek = () =>
 const google = () =>
   createGoogleGenerativeAI(process.env["GOOGLE_BASE_URL"] ? { baseURL: process.env["GOOGLE_BASE_URL"] } : {});
 
-// AgentRouter model ids are written "agentrouter/<model>" in the lists.
-const AR = "agentrouter/";
-const agentRouter = () =>
-  createOpenAICompatible({
-    name: "agentrouter",
-    baseURL: process.env["AGENTROUTER_BASE_URL"] || "https://agentrouter.org/v1",
-    apiKey: process.env["AGENTROUTER_API_KEY"] ?? "",
-  });
-
-const isAgentRouter = (id: string) => id.startsWith(AR);
+const isRelay = (id: string) => !!relayOf(id);
 const isDeepSeek = (id: string) => id.startsWith("deepseek");
-const hasKeyFor = (id: string) =>
-  isAgentRouter(id) ? hasAgentRouter() : isDeepSeek(id) ? hasDeepSeek() : hasGoogle();
-const modelFor = (id: string) =>
-  isAgentRouter(id)
-    ? agentRouter().chatModel(id.slice(AR.length))
-    : isDeepSeek(id)
-      ? deepseek()(id)
-      : google()(id);
+const hasKeyFor = (id: string) => {
+  const r = relayOf(id);
+  return r ? hasRelayKey(r) : isDeepSeek(id) ? hasDeepSeek() : hasGoogle();
+};
+const modelFor = (id: string) => {
+  const r = relayOf(id);
+  if (r) return relay(r).chatModel(id.slice(r.name.length + 1));
+  return isDeepSeek(id) ? deepseek()(id) : google()(id);
+};
 
-/** AgentRouter's models (AGENTROUTER_MODEL, comma-separated; ids as AgentRouter lists them). */
-const agentRouterModels = () =>
-  list(process.env["AGENTROUTER_MODEL"] || "deepseek-v3.1").map((id) => AR + id);
+/**
+ * The OpenAI-compatible providers only get "reply in JSON" (json_object) without the shape, so
+ * the shape goes into the system prompt for them. Gemini takes the schema natively; DeepSeek's
+ * provider adds it itself.
+ */
+const withShape = (system: string, schema: z.ZodType) => {
+  try {
+    return `${system}\n\nReply with one JSON object only, no other text, matching this JSON schema:\n${JSON.stringify(z.toJSONSchema(schema))}`;
+  } catch {
+    return `${system}\n\nReply with one JSON object only, no other text.`;
+  }
+};
 
 export const leeRequest = z.object({
   question: z.string().trim().min(1).max(1000),
@@ -206,9 +231,9 @@ const list = (v: string) =>
  * busy, slow, or an answer that doesn't fit the shape), Lee tries the next.
  * - LEE_MODEL (quick) and LEE_MODEL_DEEP (deep, defaults to LEE_MODEL) are comma-separated
  *   lists that may mix Gemini and DeepSeek ids. Default: gemini-3.6-flash.
- * - Unless a list already names an AgentRouter / DeepSeek model, these are added after it:
- *   AgentRouter's models (AGENTROUTER_MODEL, default deepseek-v3.1), then DeepSeek as the paid
- *   backstop (quick deepseek-v4-flash; deep deepseek-v4-pro, then deepseek-v4-flash).
+ * - Unless a list already names a provider's models, these are added after it, in this order:
+ *   each relay's models (GROQ_MODEL, CEREBRAS_MODEL, AGENTROUTER_MODEL), then DeepSeek as the
+ *   paid backstop (quick deepseek-v4-flash; deep deepseek-v4-pro, then deepseek-v4-flash).
  * - Models whose provider has no key are dropped.
  */
 export const modelsFor = (m: LeeRequest["model"]) => {
@@ -218,7 +243,7 @@ export const modelsFor = (m: LeeRequest["model"]) => {
   const backstop = m === "deep" ? ["deepseek-v4-pro", "deepseek-v4-flash"] : ["deepseek-v4-flash"];
   const all = [
     ...base,
-    ...(base.some(isAgentRouter) ? [] : agentRouterModels()),
+    ...RELAYS.flatMap((r) => (base.some((id) => relayOf(id) === r) ? [] : relayModels(r))),
     ...(base.some(isDeepSeek) ? [] : backstop),
   ];
   return all.filter(hasKeyFor);
@@ -238,13 +263,22 @@ export const deepseekOptions = (id: string, m: LeeRequest["model"]): DeepSeekLan
  * Gemini: Quick thinks as little as it can (free-tier Gemini can be slow; a quick answer that
  * thinks "low" timed out in production), Deep a bit more. Only Gemini 3+ takes thinkingLevel.
  */
+/**
+ * Gemini models that refused "minimal" thinking (gemini-3.7-flash and 3.8-flash answer 400
+ * "Thinking level MINIMAL is not supported"). They get "low" from then on (per server instance).
+ */
+const noMinimal = new Set<string>();
+export const isThinkingLevelError = (e: unknown) =>
+  (e as { statusCode?: number })?.statusCode === 400 &&
+  /thinking level/i.test((e as Error)?.message ?? "");
+
 const providerOptions = (id: string, m: LeeRequest["model"]) => {
   if (isDeepSeek(id)) return { providerOptions: { deepseek: deepseekOptions(id, m) } };
   if (/^gemini-(?:[3-9]|flash|pro)/.test(id))
     return {
       providerOptions: {
         google: {
-          thinkingConfig: { thinkingLevel: m === "deep" ? "medium" : "minimal" },
+          thinkingConfig: { thinkingLevel: m === "deep" ? "medium" : noMinimal.has(id) ? "low" : "minimal" },
         } satisfies GoogleLanguageModelOptions,
       },
     };
@@ -268,7 +302,9 @@ export async function generateShaped<T>(
   const { per, total } = limits ?? (pick === "deep" ? { per: 35_000, total: 50_000 } : { per: 25_000, total: 40_000 });
   let last: unknown = null;
   let tries = 0;
-  for (const id of fresh.length ? fresh : models) {
+  const queue = [...(fresh.length ? fresh : models)];
+  for (let i = 0; i < queue.length; i++) {
+    const id = queue[i]!;
     const left = total - (Date.now() - now);
     if (left < 4_000) break;
     tries += 1;
@@ -277,7 +313,7 @@ export async function generateShaped<T>(
       const { output } = await generateText({
         model: modelFor(id),
         output: Output.object({ schema }),
-        system,
+        system: isRelay(id) ? withShape(system, schema) : system,
         messages,
         maxRetries: 0,
         abortSignal: AbortSignal.timeout(Math.min(per, left)),
@@ -288,17 +324,31 @@ export async function generateShaped<T>(
       return output as T;
     } catch (e) {
       last = e;
+      // A model that won't take "minimal" thinking: ask it again straight away with "low".
+      if (pick === "quick" && isThinkingLevelError(e) && !noMinimal.has(id)) {
+        noMinimal.add(id);
+        queue.splice(i + 1, 0, id);
+      }
       // Out of quota: skip this model for a while. Busy, slow or failing: try the next one.
       if (isQuotaError(e)) tiredUntil.set(id, now + TIRED_MS);
-      console.warn(
-        "[lee] model gave way",
-        id,
-        (e as Error)?.name,
-        (e as { statusCode?: number })?.statusCode ?? "",
-      );
+      console.warn("[lee] model gave way", id, (e as Error)?.name, (e as { statusCode?: number })?.statusCode ?? "", whyFailed(e));
     }
   }
   throw last;
+}
+
+/**
+ * A short reason for the log: the provider's error text, and the start of a reply body that
+ * isn't JSON (an HTML block page, a plain-text refusal). Never a JSON body, which could hold the
+ * model's answer.
+ */
+export function whyFailed(e: unknown): string {
+  const o = e as { message?: string; responseBody?: string };
+  const body = typeof o?.responseBody === "string" ? o.responseBody.trim() : "";
+  const notJson = body && !body.startsWith("{") && !body.startsWith("[") ? ` | body: ${body.slice(0, 120)}` : "";
+  // "Type validation failed: Value: {…}" carries the model's reply: keep only what comes before it.
+  const message = (o?.message ?? "").split(/\bValue:/)[0]!.slice(0, 160);
+  return `${message}${notJson}`.replace(/\s+/g, " ").trim();
 }
 
 export async function askLee(req: LeeRequest): Promise<LeeReply> {
