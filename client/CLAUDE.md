@@ -11,6 +11,9 @@ Read `AGENTS.md` (Next.js rules), `PROJECT_GUIDE.md` (what every page, component
 ## Deployment notes
 - Deploy the Next.js project with the root directory set to `client/`. Source paths below are relative to that directory.
 - Images and other static files go in `public/`.
+- `vercel.json` runs the server functions in Singapore (`sin1`), next to the Neon database. Move both together or every query crosses the world.
+- **Tabs left open across a deploy:** `next.config.mjs` derives a fixed server action key from `SUPABASE_SECRET_KEY`, so action ids stay the same between builds and old tabs keep saving. Renaming, moving or removing an action still breaks them: `NewVersion` (root layout) then asks for a reload.
+- Plan features in `src/data/pricing.ts` list only what the app really does.
 
 ## Icons
 - All icons follow the GlossLine system: `.claude/skills/glossline-icons/SKILL.md` (use it for any "icon: <keyword>" request). How icons are used in the app: `DESIGN_SYSTEM.md` §19.

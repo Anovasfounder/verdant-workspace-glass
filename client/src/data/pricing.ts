@@ -43,17 +43,17 @@ export const SITE_PLANS: Record<Audience, SitePlan[]> = {
     { id: "starter", name: "Starter", tag: "For your first clients", monthly: 0,
       features: ["3 active clients", "2 projects at a time", "GST documents & invoices", "20 Lee answers a month", "1 GB storage"], limits: { clients: 3, projects: 2, seats: 1, storageGb: 1, lee: 20 } },
     { id: "pro", name: "Pro", tag: "For full-time freelancers", monthly: 799, pick: true, base: "Everything in Starter, plus",
-      features: ["Unlimited clients & projects", "Client portal & welcome kit", "Connections & automations", "Meeting scheduler", "500 Lee answers a month", "20 GB storage"], limits: { clients: null, projects: null, seats: 1, storageGb: 20, lee: 500 } },
+      features: ["Unlimited clients & projects", "Client portal & welcome kit", "Meetings with Google Calendar & Meet", "500 Lee answers a month", "20 GB storage"], limits: { clients: null, projects: null, seats: 1, storageGb: 20, lee: 500 } },
     { id: "pro-plus", name: "Pro Plus", tag: "For busy solo studios", monthly: 1499, base: "Everything in Pro, plus",
-      features: ["1,500 Lee answers a month", "5,000 automation runs a month", "100 GB storage", "Your brand name and logo on the portal"], limits: { clients: null, projects: null, seats: 1, storageGb: 100, lee: 1500 } },
+      features: ["1,500 Lee answers a month", "100 GB storage", "Your brand name and logo on the portal"], limits: { clients: null, projects: null, seats: 1, storageGb: 100, lee: 1500 } },
   ],
   agency: [
     { id: "studio", name: "Studio", tag: "For small teams", monthly: 2499, base: "Everything in Pro Plus, plus",
       features: ["Up to 10 teammates", "Roles, access & view-as", "Shared pipeline and inbox", "2,000 Lee answers a month", "100 GB storage"], limits: { clients: null, projects: null, seats: 10, storageGb: 100, lee: 2000 } },
     { id: "agency", name: "Agency", tag: "For growing agencies", monthly: 4999, pick: true, base: "Everything in Studio, plus",
-      features: ["Up to 25 teammates", "5,000 Lee answers a month", "15,000 automation runs a month", "250 GB storage"], limits: { clients: null, projects: null, seats: 25, storageGb: 250, lee: 5000 } },
+      features: ["Up to 25 teammates", "5,000 Lee answers a month", "250 GB storage"], limits: { clients: null, projects: null, seats: 25, storageGb: 250, lee: 5000 } },
     { id: "scale", name: "Scale", tag: "For large client books", monthly: 9999, base: "Everything in Agency, plus",
-      features: ["Up to 60 teammates", "12,000 Lee answers a month", "50,000 automation runs a month", "1 TB storage"], limits: { clients: null, projects: null, seats: 60, storageGb: 1000, lee: 12000 } },
+      features: ["Up to 60 teammates", "12,000 Lee answers a month", "1 TB storage"], limits: { clients: null, projects: null, seats: 60, storageGb: 1000, lee: 12000 } },
   ],
 };
 
@@ -82,10 +82,9 @@ export const COMPARE: Record<Audience, CompareGroup[]> = {
       ["Clients pay by UPI or bank transfer", false, true, true],
       ["Paid, due and late at a glance", true, true, true],
     ] },
-    { title: "Lee & automations", rows: [
+    { title: "Lee & connections", rows: [
       ["Lee answers a month", "20", "500", "1,500"],
-      ["Connections & automations", false, true, true],
-      ["Automation runs a month", false, "1,000", "5,000"],
+      ["Google Calendar & Meet", false, true, true],
     ] },
     { title: "Limits", rows: [
       ["Storage", "1 GB", "20 GB", "100 GB"],
@@ -108,9 +107,9 @@ export const COMPARE: Record<Audience, CompareGroup[]> = {
       ["GST documents & invoices", true, true, true],
       ["Clients pay by UPI or bank transfer", true, true, true],
     ] },
-    { title: "Lee & automations", rows: [
+    { title: "Lee & connections", rows: [
       ["Lee answers a month", "2,000", "5,000", "12,000"],
-      ["Automation runs a month", "5,000", "15,000", "50,000"],
+      ["Google Calendar & Meet", true, true, true],
     ] },
     { title: "Limits", rows: [
       ["Storage", "100 GB", "250 GB", "1 TB"],

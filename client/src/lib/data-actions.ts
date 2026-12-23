@@ -4,6 +4,7 @@
 // On /demo (and before the database is connected) the change stays in the browser.
 import { playSound } from "@/lib/chime";
 import { toast } from "sonner";
+import { unstable_isUnrecognizedActionError as isOldTab } from "next/navigation";
 import {
   deleteClientAction, createClientAction, createMemberAction, createProjectAction, deleteMemberAction, deleteProjectAction,
   setProjectTeamAction, setRequirementAction, updateClientAction, updateMemberAction, updateProjectAction,
@@ -27,7 +28,7 @@ async function commit<T>(change: () => void, save: () => Promise<ActionResult<T>
   change();
   if (!usesServerData()) return true;
   let r: ActionResult<T>;
-  try { r = await save(); } catch { r = { ok: false, error: "failed", message: "Couldn't reach the server. Check your connection." }; }
+  try { r = await save(); } catch (e) { r = { ok: false, error: "failed", message: isOldTab(e) ? "Not saved. Quicklee was updated: reload the page, then try again." : "Couldn't reach the server. Check your connection." }; }
   if (r.ok) { saved?.(r.data); return true; }
   restore(before);
   if (r.latest !== undefined) saved?.(r.latest);
