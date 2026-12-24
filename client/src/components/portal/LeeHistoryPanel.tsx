@@ -2,6 +2,7 @@ import { plainLee } from "@/lib/lee-format";
 import {
   ArrowUpRight,
   Check,
+  Clock,
   Undo2,
   LayoutGrid,
   MessageSquare,
@@ -9,10 +10,16 @@ import {
   SquarePen,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { searchLeeThreads, type LeeHistory } from "@/data/lee-history";
 import { useIsPhone } from "./FullScreenChat";
 import { useLeeDone } from "@/lib/lee-activity";
+import { closeLeeJob, refreshLeeJobs, useLeeJobs } from "@/lib/lee-later";
+import { checkText, jobWhen, type LeeJob } from "@/data/lee-jobs";
+
+const jobState: Record<LeeJob["status"], string> = {
+  waiting: "Waiting", shown: "Ready in Lee's chat", done: "Done", skipped: "Not needed", cancelled: "Cancelled",
+};
 
 const doneWhen = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
@@ -31,7 +38,9 @@ export function LeeHistoryPanel({
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState<"chats" | "done">("chats");
+  const [tab, setTab] = useState<"chats" | "done" | "later">("chats");
+  const jobs = useLeeJobs();
+  useEffect(() => { if (tab === "later") void refreshLeeJobs(); }, [tab]);
   const done = useLeeDone(doneKey);
   const phone = useIsPhone();
   const search = query.trim();
@@ -54,14 +63,45 @@ export function LeeHistoryPanel({
         </button>
       </div>
       <div role="tablist" aria-label="Show" className="mb-3 flex shrink-0 gap-1 rounded-full bg-foreground/[0.055] p-1">
-        {(["chats", "done"] as const).map((t) => (
+        {(["chats", "done", "later"] as const).map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
             className="h-8 flex-1 rounded-full text-[13px] font-medium text-muted-foreground aria-selected:bg-surface aria-selected:text-foreground aria-selected:shadow-sm">
-            {t === "chats" ? "Chats" : "Done by Lee"}
+            {t === "chats" ? "Chats" : t === "done" ? "Done by Lee" : "Later"}
           </button>
         ))}
       </div>
-      {tab === "done" ? (
+      {tab === "later" ? (
+        <ul aria-label="Later" className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain">
+          {jobs.map((j) => {
+            const open = j.status === "waiting" || j.status === "shown";
+            const check = checkText(j.job.check);
+            return (
+              <li key={j.id} className="flex items-start gap-2.5 rounded-2xl px-2 py-2">
+                <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ${open ? "bg-primary/15 text-primary" : "bg-foreground/[0.06] text-muted-foreground"}`}>
+                  {j.status === "done" ? <Check size={13} strokeWidth={2.6} /> : <Clock size={13} />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className={`block text-sm ${open ? "font-medium" : "text-muted-foreground"}`}>{j.summary}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
+                    {jobWhen(j.due)}{check ? `, ${check}` : ""} · {jobState[j.status]}{j.note ? `: ${j.note}` : ""}
+                  </span>
+                </span>
+                {open && (
+                  <button type="button" onClick={() => void closeLeeJob(j.id, "cancelled")} aria-label={`Cancel: ${j.summary}`}
+                    className="shrink-0 rounded-full px-2.5 py-1 text-xs font-medium text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground">
+                    Cancel
+                  </button>
+                )}
+              </li>
+            );
+          })}
+          {!jobs.length && (
+            <li className="px-2 py-4 text-sm text-muted-foreground">
+              Ask Lee to do something later, like &ldquo;remind Acme on Friday if they still haven&rsquo;t paid&rdquo;. It shows up here, and on the day Lee checks again and asks you first.
+            </li>
+          )}
+        </ul>
+      ) : tab === "done" ? (
         <ul aria-label="Done by Lee" className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain">
           {done.map((d) => (
             <li key={d.id} className="flex items-start gap-2.5 rounded-2xl px-2 py-2">

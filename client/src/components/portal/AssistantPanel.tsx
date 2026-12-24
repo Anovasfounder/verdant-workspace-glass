@@ -18,7 +18,7 @@ import {
 import { leeSnapshot } from "@/data/lee-snapshot";
 import { askLee } from "@/data/lee-client";
 import { seePlans } from "@/lib/plan-limits";
-import { readLeeHistory, saveLeeHistory, type ActionProgress, type LeeMessage, type PlanProgress } from "@/data/lee-history";
+import { readLeeHistory, saveLeeHistory, type ActionProgress, type LaterProgress, type LeeMessage, type PlanProgress } from "@/data/lee-history";
 import { toCard } from "@/data/projects";
 import { useWorkspaceData } from "@/data/workspace";
 import { automationsStore, clientsStore, meetingsStore, useActor, useSession } from "@/lib/session";
@@ -27,6 +27,8 @@ import { preparePlan, prepareAction, reachesClient, runAction, runPlan, type Lee
 import { activityKey, logLeeDone, markLeeUndone } from "@/lib/lee-activity";
 import { pipelineStore } from "@/lib/pipeline-store";
 import { useBusiness } from "@/lib/business";
+import { closeLeeJob, dueWork, prepareLater, saveLater, type DueCard, type LaterDraft } from "@/lib/lee-later";
+import { checkText, dueAt, jobWhen, type World } from "@/data/lee-jobs";
 import { cleanOff } from "@/data/lee-skills";
 import { usesServerData } from "@/lib/store";
 import { areaCls, fieldCls } from "./Forms";
@@ -108,7 +110,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
   const actor = useActor();
   const leeOff = cleanOff(useBusiness().leeOff);
   const { can } = useAccess();
-  const leads = pipelineStore.use().leads;
+  const { leads, docs } = pipelineStore.use();
   const doneKey = activityKey(historyKey);
   const conns = useConnections();
   const autos = automationsStore.use();
@@ -142,6 +144,42 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
     const undo = r.undo;
     return undo ? { ...r, undo: async () => { const back = await undo(); if (back) markLeeUndone(doneKey, logged); return back; } } : r;
   };
+  // Jobs for later (step 4): a little after the page opens, every 5 minutes and when the tab comes
+  // back, due jobs are re-checked; the ones still needed open here as cards to confirm.
+  const world = useRef<World>({ docs, leads, projects: mine });
+  world.current = { docs, leads, projects: mine };
+  const deliver = useRef<(cards: DueCard[]) => void>(() => {});
+  deliver.current = (cards) => {
+    if (!cards.length) return;
+    const tid = crypto.randomUUID();
+    const messages = cards.flatMap(({ job, action }): LeeMessage[] => {
+      const id = `job-${job.id}`;
+      const check = checkText(job.job.check).replace(/^if /, "");
+      return [
+        { id: `${id}-q`, from: "me", text: `Reminder I set: ${job.summary}` },
+        { id, from: "ai", pending: false, ms: 0, at: new Date().toISOString(), reply: {
+          tag: "Reminder", mood: "done", action, job: job.id,
+          text: `It's time for what you asked me on ${new Date(job.created).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}.${check ? ` I checked: **${check}**.` : ""} Here it is ready. Check it and confirm, or cancel it.`,
+        } },
+      ];
+    });
+    setHistory((saved) => ({ activeId: tid, threads: [{ id: tid, title: `Reminder: ${cards[0]!.job.summary}`, messages }, ...saved.threads] }));
+    setView("thread");
+    onChat();
+  };
+  useEffect(() => {
+    if (who === "client" || !usesServerData()) return;
+    let busy = false;
+    const look = () => {
+      if (busy || document.visibilityState !== "visible") return;
+      busy = true;
+      void dueWork(world.current).then((cards) => deliver.current(cards)).finally(() => { busy = false; });
+    };
+    const first = window.setTimeout(look, 8000);
+    const every = window.setInterval(look, 5 * 60_000);
+    document.addEventListener("visibilitychange", look);
+    return () => { window.clearTimeout(first); window.clearInterval(every); document.removeEventListener("visibilitychange", look); };
+  }, [who]);
   const entities = useMemo(() => aiEntities(data), [data]);
 
   useEffect(() => {
@@ -224,7 +262,8 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
     const env = { clients, actor, projects: mine, leads, meetings, off: leeOff };
     const prepare = (raw: Parameters<typeof prepareAction>[0]) => (who === "client" ? null : prepareAction(raw, env));
     const plan = (raws: Parameters<typeof preparePlan>[0]) => (who === "client" ? null : preparePlan(raws, env));
-    askLee({ question: t, who, snapshot: leeSnapshot(who, ctx), history: turns, ...(who !== "client" && leeOff.length ? { off: leeOff } : {}) }, ctrl.signal, () => aiReply(t, who, ctx), prepare, plan).then((reply) => {
+    const laterPrep = (raw: Parameters<typeof prepareLater>[0]) => (who === "client" ? null : prepareLater(raw, { ...env, docs }));
+    askLee({ question: t, who, snapshot: leeSnapshot(who, ctx), history: turns, ...(who !== "client" && leeOff.length ? { off: leeOff } : {}) }, ctrl.signal, () => aiReply(t, who, ctx), prepare, plan, laterPrep).then((reply) => {
       requests.current.delete(id);
       if (ctrl.signal.aborted) return;
       playSound("victory");
@@ -347,7 +386,13 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
                 ) : <Answer key={m.id} msg={m} links={links} question={(() => { const q = msgs[i - 1]; return q?.from === "me" ? q.text : ""; })()}
                   next={m.id === lastId && !busy ? nextQuestions : undefined}
                   onRated={(rated) => updateMessage(history.activeId!, m.id, (message) => ({ ...message, rated }))} onPick={ask} run={run} who={who} onLeave={close} onDone={() => reactTo("celebrate")}
-                  onActionChange={(progress) => updateMessage(history.activeId!, m.id, (message) => ({ ...message, progress }))}
+                  onActionChange={(progress) => {
+                    updateMessage(history.activeId!, m.id, (message) => ({ ...message, progress }));
+                    // A card from a due job closes that job once it's confirmed or cancelled.
+                    const job = m.from === "ai" ? m.reply?.job : undefined;
+                    if (job && (progress.status === "done" || progress.status === "cancelled")) void closeLeeJob(job, progress.status);
+                  }}
+                  onLaterChange={(later) => updateMessage(history.activeId!, m.id, (message) => ({ ...message, later }))}
                   onPlanChange={(plan) => updateMessage(history.activeId!, m.id, (message) => ({ ...message, plan }))} />)}
               </div>
             </LeeSpeech>
@@ -429,7 +474,7 @@ function Highlighted({ text, entities }: { text: string; entities: string[] }) {
   return <>{parts.map((p, i) => (i % 2 ? <span key={i} className="underline decoration-[oklch(0.78_0.16_140)] decoration-2 underline-offset-[5px]">{p}</span> : p))}</>;
 }
 
-function Answer({ msg, next, links, question, onRated, onPick, run, who, onLeave, onDone, onActionChange, onPlanChange }: {
+function Answer({ msg, next, links, question, onRated, onPick, run, who, onLeave, onDone, onActionChange, onPlanChange, onLaterChange }: {
   links: LeeLinks | null;
   question: string;
   onRated: (rated: "up" | "down") => void;
@@ -443,6 +488,7 @@ function Answer({ msg, next, links, question, onRated, onPick, run, who, onLeave
   onLeave: () => void;
   onActionChange: (progress: ActionProgress) => void;
   onPlanChange: (plan: PlanProgress) => void;
+  onLaterChange: (later: LaterProgress) => void;
 }) {
   const r = msg.reply;
   // Only a mounted pending turn gets the reveal. History opens fully readable.
@@ -479,6 +525,7 @@ function Answer({ msg, next, links, question, onRated, onPick, run, who, onLeave
             </ol>
           )}
           {r.card && <Card card={r.card} who={who} onLeave={onLeave} onDone={onDone} />}
+          {r.later && <LaterCard progress={msg.later ?? { draft: r.later, status: "ready" }} onChange={onLaterChange} />}
           {r.plan && <PlanCard progress={msg.plan ?? { steps: r.plan, status: "ready", states: r.plan.map(() => "waiting"), notes: r.plan.map(() => null) }} onChange={onPlanChange} run={run} onDone={onDone} />}
           {r.action && <ActionCard progress={msg.progress ?? { action: r.action, status: "ready", result: null }} onChange={onActionChange} run={run} onDone={onDone} />}
           {r.plans && <button type="button" onClick={() => { onLeave(); seePlans(); }} className="gloss-btn type-footnote mt-3 flex h-8 items-center gap-1.5 rounded-full px-3 font-medium">See plans<ArrowRight className="h-3.5 w-3.5" /></button>}
@@ -690,6 +737,60 @@ function ActionCard({ progress, onChange, run, onDone }: { progress: ActionProgr
               {state === "busy" ? "Working…" : actionCta[a.type]}
             </button>
             <button onClick={() => onChange({ ...progress, status: "cancelled", result: null })} disabled={state === "busy"} className="type-footnote h-8 rounded-full px-3 font-medium text-muted-foreground hover:text-foreground">Cancel</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Something to do on a later date (step 4): when, the condition, and the message or to-do, all
+ * editable. Saving stores it (a message sealed in this browser first); on the day, Lee checks the
+ * condition again and brings the card back here to confirm. Nothing is sent when it's saved.
+ */
+function LaterCard({ progress, onChange }: { progress: LaterProgress; onChange: (p: LaterProgress) => void }) {
+  const { draft: d, status, error } = progress;
+  const ready = status === "ready";
+  const set = (patch: Partial<LaterDraft>) => onChange({ draft: { ...d, ...patch }, status });
+  const due = dueAt(d.date, d.time);
+  const check = checkText(d.check);
+  const save = async () => {
+    onChange({ draft: d, status: "busy" });
+    const r = await saveLater(d, usesServerData());
+    onChange(r.ok ? { draft: d, status: "saved" } : { draft: d, status: "ready", error: r.message });
+  };
+  return (
+    <div className="mt-4">
+      <StepHead a={d.action} />
+      <p className="type-footnote mt-2 rounded-[18px] bg-foreground/[0.04] px-3.5 py-2.5">
+        <span className="font-medium">{due ? jobWhen(due.toISOString()) : "Pick a day"}</span>{check ? `, ${check}` : ""}. Lee checks again then and asks you before doing anything.
+      </p>
+      {ready && (
+        <fieldset className="mt-3 space-y-2">
+          <div className="flex gap-2">
+            <input type="date" value={d.date} onChange={(e) => set({ date: e.target.value })} aria-label="Day" className={`${fieldCls} type-footnote h-10 min-w-0 flex-1`} />
+            <input type="time" value={d.time} onChange={(e) => set({ time: e.target.value })} aria-label="Time" className={`${fieldCls} type-footnote h-10 !w-32 shrink-0`} />
+          </div>
+          <StepFields a={d.action} edit={(patch) => set({ action: { ...d.action, ...patch } as LaterDraft["action"] })} />
+        </fieldset>
+      )}
+      {error && <p role="status" className="type-footnote mt-2 text-destructive">{error}</p>}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {status === "saved" ? (
+          <>
+            <span className="capsule-done type-footnote flex h-8 items-center gap-1.5 rounded-full px-3 font-medium"><Check className="h-3.5 w-3.5" strokeWidth={2.6} /> Saved for later</span>
+            <span className="type-footnote text-muted-foreground">Nothing was sent. It's in History → Later.</span>
+          </>
+        ) : status === "cancelled" ? (
+          <span className="type-footnote text-muted-foreground">Not saved.</span>
+        ) : (
+          <>
+            <button onClick={() => void save()} disabled={status === "busy" || !d.action.text.trim()}
+              className="ink-ball type-footnote flex h-8 items-center gap-1.5 rounded-full px-3.5 font-medium disabled:opacity-50">
+              {status === "busy" ? "Saving…" : "Save for later"}
+            </button>
+            <button onClick={() => onChange({ draft: d, status: "cancelled" })} disabled={status === "busy"} className="type-footnote h-8 rounded-full px-3 font-medium text-muted-foreground hover:text-foreground">Cancel</button>
           </>
         )}
       </div>

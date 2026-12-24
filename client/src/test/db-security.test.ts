@@ -394,4 +394,32 @@ describe.skipIf(!sql)("plan limits", () => {
     // Signed out: refused.
     await expect((async () => await sql!`select app.lee_rate(true, 'quick', 'groq/x', '', null, null)`)()).rejects.toThrow();
   });
+
+  it("keeps Lee's jobs for later private to the person who made them", async () => {
+    const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
+    const job = q`select app.lee_job_add(now() - interval '1 minute', 'Remind Acme', '{"kind":"todo"}'::jsonb) as v`;
+    const id = v(await as(userA, job)) as string;
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    // Not in the past or more than a year ahead.
+    await expect(as(userA, q`select app.lee_job_add(now() - interval '1 day', 'x', '{}'::jsonb)`)).rejects.toThrow(/lee_jobs:when/);
+    await expect(as(userA, q`select app.lee_job_add(now() + interval '400 days', 'x', '{}'::jsonb)`)).rejects.toThrow(/lee_jobs:when/);
+    // Nobody else sees, takes or closes it; the table itself is closed.
+    expect(v(await as(userB, q`select app.lee_jobs() as v`))).toEqual([]);
+    expect(v(await as(userB, q`select app.lee_job_take(${id}::uuid) as v`))).toBe(false);
+    expect(v(await as(userB, q`select app.lee_job_close(${id}::uuid, 'cancelled', null) as v`))).toBe(false);
+    await expect(as(userA, q`select * from app.lee_jobs`)).rejects.toThrow();
+    // One browser takes it once; then it can be closed once.
+    expect(v(await as(userA, q`select app.lee_job_take(${id}::uuid) as v`))).toBe(true);
+    expect(v(await as(userA, q`select app.lee_job_take(${id}::uuid) as v`))).toBe(false);
+    await expect(as(userA, q`select app.lee_job_close(${id}::uuid, 'waiting', null)`)).rejects.toThrow(/lee_jobs:status/);
+    expect(v(await as(userA, q`select app.lee_job_close(${id}::uuid, 'skipped', 'INV-104 was paid') as v`))).toBe(true);
+    expect(v(await as(userA, q`select app.lee_job_close(${id}::uuid, 'done', null) as v`))).toBe(false);
+    expect(v(await as(userA, q`select app.lee_jobs() as v`))).toMatchObject([{ id, status: "skipped", note: "INV-104 was paid" }]);
+    // At most 30 open at once.
+    for (let i = 0; i < 30; i++) await as(userA, q`select app.lee_job_add(now() + interval '1 day', 'x', '{}'::jsonb)`);
+    await expect(as(userA, q`select app.lee_job_add(now() + interval '1 day', 'x', '{}'::jsonb)`)).rejects.toThrow(/lee_jobs:full/);
+    // Signed out: nothing to see, nothing to add.
+    expect((await sql!`select app.lee_jobs() as v`)[0]!["v"]).toEqual([]);
+    await expect((async () => await sql!`select app.lee_job_add(now(), 'x', '{}'::jsonb)`)()).rejects.toThrow();
+  });
 });

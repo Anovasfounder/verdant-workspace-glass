@@ -168,6 +168,21 @@ describe("Lee on DeepSeek", () => {
     expect(r).not.toHaveProperty("action");
   });
 
+  test("later: only a message or to-do, never for clients, gone when Follow up later is off", async () => {
+    const { askLee } = await import("@/server/lee");
+    const later = (type: string) => ({ date: "2027-01-15", check: "unpaid", docNumber: "INV-104", action: { type, summary: "x", clientId: "c1", text: "x" } });
+    const base = { question: "Remind Acme Friday", who: "freelancer" as const, model: "quick" as const, snapshot: "", history: [] };
+    answer = () => ({ content: JSON.stringify({ tag: "Lee", text: "Ready.", later: later("message") }) });
+    expect(await askLee(base)).toHaveProperty("later.action.type", "message");
+    expect(JSON.stringify(seen.at(-1))).toContain('fill \\"later\\" instead');
+    expect(await askLee({ ...base, off: ["later"] })).not.toHaveProperty("later");
+    expect(JSON.stringify(seen.at(-1))).not.toContain('fill \\"later\\" instead');
+    expect(await askLee({ ...base, off: ["messages"] })).not.toHaveProperty("later");
+    expect(await askLee({ ...base, who: "client" })).not.toHaveProperty("later");
+    answer = () => ({ content: JSON.stringify({ tag: "Lee", text: "Ready.", later: later("cancel_meeting") }) });
+    expect(await askLee(base)).not.toHaveProperty("later");
+  });
+
   test("a plan with any step turned off is dropped whole; clients never get one", async () => {
     const { askLee } = await import("@/server/lee");
     const plan = [{ type: "todo", summary: "x", text: "x" }, { type: "message", summary: "y", clientId: "c1", text: "y" }];

@@ -244,6 +244,20 @@ const reply = z.object({
       "At most one item from the snapshot worth looking at, or a drafted text. Leave out when you give an action or a plan.",
     ),
   action: action.optional(),
+  later: z
+    .object({
+      date: z.string().describe("YYYY-MM-DD, after today"),
+      time: z.string().optional().describe("HH:MM, 24-hour India time. Leave out for 10:00"),
+      check: z
+        .enum(["none", "unpaid", "lead_stage", "project_status"])
+        .describe("unpaid: only if that invoice is still unpaid then · lead_stage: only if that lead is still at the stage it's at now · project_status: only if that project is still at the status it has now · none: always"),
+      docNumber: z.string().optional().describe("For unpaid: the invoice number from the snapshot, e.g. INV-104"),
+      leadId: z.string().optional().describe("For lead_stage: the lead's [id: …]"),
+      projectId: z.string().optional().describe("For project_status: the project's [id: …]"),
+      action: action.describe("What to do then: only type message (to a client) or todo"),
+    })
+    .optional()
+    .describe("Only for something to do on a later date, maybe only if still needed. Leave \"action\" and \"plan\" out then."),
   plan: z
     .array(action)
     .max(3)
@@ -318,7 +332,8 @@ You can PROPOSE one action when they ask you to do something:
 ${actionList(off)}
 You can NOT, and must never offer to: take or refund payments, mark invoices paid, buy or change the plan, send or sign documents (you only make drafts), add or remove teammates or change roles, make portal links or approve client devices, connect or disconnect apps, change the brand, logo or GST settings, or delete anything (archive a project instead). When asked, say plainly that they need to do it themselves and where (e.g. Settings → Plan & billing).
 If they ask for two or three of these in one go (e.g. "move my meeting with Acme to Friday and tell them"), fill "plan" with one entry per step instead of "action" (at most 3, never both). They confirm the steps together; if one fails, the steps that can be undone are put back. More than 3: prepare the first 3 and say what's left.
-IMPORTANT: when they ask you to do one of these, you MUST fill the "action" field (or "plan"); that card is the only way anything happens. Never say you have added, sent, booked or created anything: say what you've prepared and that they can check it and confirm. If you can't fill the action, say plainly that you couldn't. Use clientId, projectId, leadId and meetingId values exactly from the snapshot's [id: …]; if the item isn't there, don't give an action and say so. Never put amounts or dates you weren't given into a message or document.`
+${skillAllowed(off, "later") ? `For something to do on a later date ("remind Acme on Friday if they still haven't paid", "if Priya hasn't replied by Monday, follow up"), fill "later" instead: the date (and time), a check (unpaid with the invoice number, lead_stage with the lead's id, project_status with the project's id, or none) and the action to take then (a message or a todo only). On that day Quicklee checks again and asks them before doing anything; say so. Never more than a year ahead.
+` : ""}IMPORTANT: when they ask you to do one of these, you MUST fill the "action" field (or "plan"); that card is the only way anything happens. Never say you have added, sent, booked or created anything: say what you've prepared and that they can check it and confirm. If you can't fill the action, say plainly that you couldn't. Use clientId, projectId, leadId and meetingId values exactly from the snapshot's [id: …]; if the item isn't there, don't give an action and say so. Never put amounts or dates you weren't given into a message or document.`
 }
 Rules:
 - Use ONLY the facts in the WORKSPACE SNAPSHOT. If something isn't there, say you can't see it yet. Never invent names, amounts, dates or invoices.
@@ -527,6 +542,10 @@ export async function askLee(req: LeeRequest, onModel?: (id: string) => void): P
   let out = output;
   if (out.action && (req.who === "client" || !skillAllowed(req.off, out.action.type))) {
     const { action: _drop, ...rest } = out;
+    out = rest;
+  }
+  if (out.later && (req.who === "client" || !skillAllowed(req.off, "later") || !["message", "todo"].includes(out.later.action.type) || !skillAllowed(req.off, out.later.action.type))) {
+    const { later: _drop, ...rest } = out;
     out = rest;
   }
   if (out.plan && (req.who === "client" || !out.plan.length || out.plan.some((a) => !skillAllowed(req.off, a.type)))) {

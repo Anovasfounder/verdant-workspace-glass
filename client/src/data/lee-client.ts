@@ -5,6 +5,7 @@
 //   429 (Lee's daily energy is used up) or any failure → the built-in answer with a short note,
 //        and its card button removed, so a real workspace never shows a button that does nothing.
 import type { LeeAction, RawAction } from "@/lib/lee-actions";
+import type { LaterDraft, RawLater } from "@/lib/lee-later";
 import type { AiCard, AiReply, Audience } from "./assistant";
 import { apiJsonHeaders } from "@/lib/api-request";
 
@@ -30,13 +31,20 @@ type Wire = {
   mood?: AiReply["mood"];
   action?: RawAction;
   plan?: RawAction[];
+  later?: RawLater;
 };
 
 function fromWire(
   r: Wire,
   prepare: (raw: RawAction) => LeeAction | null,
   plan: (raws: RawAction[]) => LeeAction[] | null,
+  laterPrep: (raw: RawLater) => LaterDraft | null,
 ): AiReply {
+  const later = r.later ? laterPrep(r.later) : null;
+  if (r.later) {
+    const { action: _a, plan: _p, ...rest } = r;
+    return { ...fromWire(rest, prepare, plan, laterPrep), ...(later ? { later } : { text: `${r.text} (I couldn't set that up for later: check the date is ahead, within a year, and the invoice, lead or project is in your list.)` }) };
+  }
   // A plan of one step is just a card.
   const one = r.plan?.length === 1 ? r.plan[0] : r.action;
   const many = r.plan && r.plan.length > 1 ? r.plan : undefined;
@@ -93,6 +101,7 @@ export async function askLee(
   fallback: () => AiReply,
   prepare: (raw: RawAction) => LeeAction | null,
   plan: (raws: RawAction[]) => LeeAction[] | null = () => null,
+  laterPrep: (raw: RawLater) => LaterDraft | null = () => null,
 ): Promise<AiReply> {
   try {
     const res = await fetch("/api/lee", {
@@ -117,7 +126,7 @@ export async function askLee(
       );
     if (!res.ok) throw new Error(String(res.status));
     const { reply, model, mode } = (await res.json()) as { reply: Wire; model?: string; mode?: "quick" | "deep" };
-    return { ...fromWire(reply, prepare, plan), ...(model ? { source: { model, mode: mode === "deep" ? "deep" : "quick" } } : {}) };
+    return { ...fromWire(reply, prepare, plan, laterPrep), ...(model ? { source: { model, mode: mode === "deep" ? "deep" : "quick" } } : {}) };
   } catch {
     return withNote(
       fallback(),

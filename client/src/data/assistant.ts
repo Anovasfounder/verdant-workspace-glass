@@ -3,6 +3,7 @@
 // (WorkspaceData + the projects store), so they are empty-safe and work the same in /demo.
 import type { LeeMood } from "@/components/brand/Brand";
 import type { LeeAction } from "@/lib/lee-actions";
+import type { LaterDraft } from "@/lib/lee-later";
 import type { Project } from "./home";
 import type { ClientProfile } from "./clients";
 import type { Meeting } from "./meetings";
@@ -13,7 +14,7 @@ export type Audience = "freelancer" | "client";
 export type AiCard = { kind: "invoice" | "draft" | "project" | "file"; title: string; meta: string; cta?: string; body?: string; copy?: boolean };
 /** `mood` is how Lee looks once the answer lands (BRAND.md: the mascot always means something). Default "done". */
 /** `action` is something Lee prepared for you to confirm (src/lib/lee-actions.ts); only real AI answers carry one. */
-export type AiReply = { tag: string; text: string; steps?: string[]; card?: AiCard; prompts?: string[]; mood?: LeeMood; action?: LeeAction; /** Two or three actions confirmed together, in the order they run (step 3). */ plan?: LeeAction[]; /** Offers the plans under the answer. */ plans?: boolean; /** Real AI answers only: which model and mode answered (for 👍/👎). */ source?: { model: string; mode: "quick" | "deep" } };
+export type AiReply = { tag: string; text: string; steps?: string[]; card?: AiCard; prompts?: string[]; mood?: LeeMood; action?: LeeAction; /** Two or three actions confirmed together, in the order they run (step 3). */ plan?: LeeAction[]; /** Something to do on a later date (step 4), saved once confirmed. */ later?: LaterDraft; /** A due job this card comes from: confirming or cancelling the card closes it. */ job?: string; /** Offers the plans under the answer. */ plans?: boolean; /** Real AI answers only: which model and mode answered (for 👍/👎). */ source?: { model: string; mode: "quick" | "deep" } };
 
 /** The rotating status line while Lee works. */
 export const leeVerbs = ["Scurrying", "Fetching", "Darting through invoices", "Grabbing it", "Bounding"];

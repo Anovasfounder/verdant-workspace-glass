@@ -3,7 +3,7 @@
 // skill added later starts on. Used by the settings screen, prepareAction (cards for a skill that is
 // off are dropped) and the server (the prompt leaves them out and a stray one is stripped).
 
-export const LEE_SKILLS = ["messages", "meetings", "clients", "projects", "leads", "documents", "todos"] as const;
+export const LEE_SKILLS = ["messages", "meetings", "clients", "projects", "leads", "documents", "todos", "later"] as const;
 export type LeeSkill = (typeof LEE_SKILLS)[number];
 
 export const leeSkillInfo: Record<LeeSkill, { label: string; body: string }> = {
@@ -14,6 +14,7 @@ export const leeSkillInfo: Record<LeeSkill, { label: string; body: string }> = {
   leads: { label: "Add and update leads", body: "New leads, their stage, how hot they are and the next step." },
   documents: { label: "Start draft documents", body: "Invoices, proposals and contracts as drafts. Nothing is sent." },
   todos: { label: "Add to-dos", body: "Tasks in your to-do list." },
+  later: { label: "Follow up later", body: "Check something on a date you pick, then ask you before doing it." },
 };
 
 /** Which skill an action needs. Names are the action types Lee proposes (server and browser). */
@@ -26,6 +27,7 @@ export function skillOf(type: string, target?: string): LeeSkill | null {
     case "lead": case "lead_update": return "leads";
     case "document": return "documents";
     case "todo": return "todos";
+    case "later": return "later";
     case "edit": return target === "client" ? "clients" : target === "project" ? "projects" : target === "lead" ? "leads" : null;
     default: return null;
   }
