@@ -1,9 +1,11 @@
 "use client";
 
 import { AnimatePresence } from "framer-motion";
-import { useMemo, useState } from "react";
-import { Briefcase, Mail } from "lucide-react";
-import { GhostBtn, Modal } from "@/components/portal/Forms";
+import { useEffect, useMemo, useState } from "react";
+import { Briefcase, Gift, Loader2, Mail } from "lucide-react";
+import { Chips, GhostBtn, InkBtn, Label, Modal, fieldCls } from "@/components/portal/Forms";
+import { endGift, givePlan, loadWorkspacePlan, type WorkspacePlan } from "@/app/actions/founder";
+import { planOf } from "@/data/billing";
 import { SearchBox } from "@/components/portal/SearchBox";
 import { SectionHead, Segmented } from "@/components/portal/Widgets";
 import { ago, healthBand, healthScore, inrFull, inrShort, workspaceKind, type Workspace } from "@/data/admin";
@@ -110,6 +112,64 @@ function Detail({ w, score, onClose }: { w: Workspace; score: number; onClose: (
           ))}
         </dl>
       </div>
+      <GivePlan workspace={w.id} studio={w.studio} />
     </Modal>
+  );
+}
+
+const GIFT_PLANS = ["pro", "pro-plus", "studio", "agency", "scale"] as const;
+type GiftPlan = (typeof GIFT_PLANS)[number];
+const LENGTHS = [{ id: 30, label: "1 month" }, { id: 90, label: "3 months" }, { id: 180, label: "6 months" }, { id: 365, label: "1 year" }] as const;
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+
+/** Admin → Workspaces → a workspace → Give a plan (free, for a set time; app.founder_give_plan). */
+function GivePlan({ workspace, studio }: { workspace: string; studio: string }) {
+  const [now, setNow] = useState<WorkspacePlan | null | undefined>(undefined);
+  const [plan, setPlan] = useState<GiftPlan>("pro");
+  const [days, setDays] = useState<number>(30);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => { let live = true; loadWorkspacePlan(workspace).then((p) => { if (live) setNow(p); }); return () => { live = false; }; }, [workspace]);
+
+  const give = async () => {
+    setBusy(true); setMsg(null);
+    const r = await givePlan({ workspace, plan, days, ...(note.trim() ? { note: note.trim() } : {}) }).catch(() => ({ ok: false as const, error: "Couldn't give the plan. Try again." }));
+    setBusy(false);
+    if (r.ok) { setNow(r.plan); setNote(""); setMsg(`${studio} now has ${planOf(plan).name} until ${r.plan.ends ? day(r.plan.ends) : "later"}.`); }
+    else setMsg(r.error);
+  };
+  const end = async () => {
+    if (!now?.id) return;
+    setBusy(true); setMsg(null);
+    const ok = await endGift(now.id).catch(() => false);
+    const fresh = ok ? await loadWorkspacePlan(workspace).catch(() => null) : null;
+    setBusy(false);
+    if (ok) { setNow(fresh); setMsg("Gift ended."); } else setMsg("Couldn't end the gift. Try again.");
+  };
+
+  return (
+    <section className="mt-5 rounded-[20px] bg-pane p-4" aria-label="Give a plan">
+      <div className="flex items-center justify-between gap-3">
+        <p className="type-callout flex items-center gap-2 font-semibold"><Gift className="h-4 w-4" />Give a plan</p>
+        <span className="type-footnote text-muted-foreground">
+          {now === undefined ? "Loading…" : now === null ? "Plan unknown" : now.plan === "starter" ? "Now on Starter (free)"
+            : `Now on ${planOf(now.plan).name}${now.gift ? " (gift)" : ""}${now.ends ? ` until ${day(now.ends)}` : ""}`}
+        </span>
+      </div>
+      <p className="type-footnote mt-1 text-muted-foreground">Free, for a set time. Not a payment: nothing goes through Razorpay and it isn&apos;t counted as revenue. When it ends they go back to Starter. A new gift replaces one still running.</p>
+      <div className="mt-3 space-y-3">
+        <Chips<GiftPlan> items={GIFT_PLANS.map((id) => ({ id, label: planOf(id).name }))} value={plan} onChange={setPlan} />
+        <Chips<string> items={LENGTHS.map((l) => ({ id: String(l.id), label: l.label }))} value={String(days)} onChange={(v) => setDays(Number(v))} />
+        <Label label="Note (only founders see it)">
+          <input className={fieldCls} value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Testing account, early user" />
+        </Label>
+        <div className="flex flex-wrap items-center gap-2">
+          <InkBtn disabled={busy || now === undefined} onClick={give}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Gift className="h-4 w-4" />}Give {planOf(plan).name} for {LENGTHS.find((l) => l.id === days)?.label}</InkBtn>
+          {now?.gift && <GhostBtn disabled={busy} onClick={end}>End gift now</GhostBtn>}
+        </div>
+        {msg && <p role="status" className="type-footnote">{msg}</p>}
+      </div>
+    </section>
   );
 }

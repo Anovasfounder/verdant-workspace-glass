@@ -209,6 +209,7 @@ export function Billing({ onToast }: { onToast: (m: string) => void }) {
   const status = s === undefined ? "Loading your plan…"
     : s === null ? "Couldn't load your plan. Close Settings and open it again."
     : !cur ? (audience === "agency" ? "Free · pick an agency plan to add your team" : "Free · upgrade any time")
+    : cur.gift ? `Gift from Quicklee · works until ${fmtDate(cur.ends)}`
     : `${rupees(cur.amount)} / ${cur.cycle === "monthly" ? "month" : "year"} · ${cur.renews ? "renews" : "works until"} ${fmtDate(cur.ends)}`;
 
   return (

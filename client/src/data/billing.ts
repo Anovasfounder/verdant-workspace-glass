@@ -12,6 +12,8 @@ export interface CurrentPlan {
   amount: number;
   /** Charged again by itself at `ends`. */
   renews: boolean;
+  /** Given by Quicklee (Admin → Give a plan), not paid for. */
+  gift?: boolean;
   /** Razorpay's page for fixing a failed payment. */
   fix?: string | null;
 }
