@@ -104,6 +104,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
   const clients = clientsStore.use();
   const meetings = meetingsStore.use();
   const actor = useActor();
+  const { can } = useAccess();
   const leads = pipelineStore.use().leads;
   const doneKey = activityKey(historyKey);
   const conns = useConnections();
@@ -112,10 +113,9 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
     name: who === "client" ? (session?.kind === "client" ? session.name : data.client.user.name) : session?.name ?? "",
     data,
     projects: who === "client" ? [] : mine.map(toCard),
-    ...(who === "client" ? {} : { clients, meetings }),
-  }), [who, session, data, mine, clients, meetings]);
+    ...(who === "client" ? {} : { clients, meetings, clientDetails: can("clients") }),
+  }), [who, session, data, mine, clients, meetings, can]);
   // Client and project names, and document numbers, in Lee's answers open that item (studio only).
-  const { can } = useAccess();
   const sheet = useSheet();
   const links: LeeLinks | null = useMemo(() => {
     if (who === "client") return null;

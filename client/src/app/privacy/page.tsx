@@ -52,7 +52,7 @@ export default function Page() {
       <h2>Lee, the assistant</h2>
       <p>
         When you ask Lee something, we send your question and a short text summary of what you can already see in Quicklee
-        (for example clients, upcoming meetings, amounts due and unread counts) to an AI service to write the answer: Groq first, and when Groq is busy or out of capacity, Google’s
+        (for example your clients with their contact details and notes, upcoming meetings, amounts due and unread counts) to an AI service to write the answer: Groq first, and when Groq is busy or out of capacity, Google’s
         Gemini, Cerebras, AgentRouter (a service that passes requests on to AI models) or DeepSeek.
         Chat message text is never sent to Lee. Lee only proposes actions; nothing happens until you confirm it.
       </p>

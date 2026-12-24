@@ -22,7 +22,7 @@ const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 /** What Lee knows about: the signed-in person, the portal data and the projects they can see. */
 /** `clients` and `meetings` (freelancer only) let Lee name a client exactly and avoid clashes when he proposes an action. */
-export interface AiContext { name: string; data: WorkspaceData; projects: Project[]; clients?: ClientProfile[]; meetings?: Meeting[] }
+export interface AiContext { name: string; data: WorkspaceData; projects: Project[]; clients?: ClientProfile[]; meetings?: Meeting[]; /** Email, phone, notes and more for each client: only for people who may open Clients. */ clientDetails?: boolean }
 
 const freelancerPrompts = ["Who owes me money?", "Draft a follow-up", "Plan my day", "How's this month?"];
 const clientPrompts = ["When will my project be done?", "What do I owe right now?", "How many revisions are left?", "Summarise the contract"];
