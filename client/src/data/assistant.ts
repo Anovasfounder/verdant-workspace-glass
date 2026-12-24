@@ -134,6 +134,58 @@ function clientReply(q: string, { data }: AiContext): AiReply {
   return { tag: "Lee", mood: "oops", text: `I couldn't find that in your project yet. I'll check with ${studio} and get back to you. Meanwhile, try one of these:`, prompts: aiPrompts("client", data) };
 }
 
+type Topic = "money" | "draft" | "plan" | "month" | "project" | "revisions" | "contract" | "other";
+const tagTopic: Record<string, Topic> = { money: "money", payments: "money", draft: "draft", plan: "plan", insights: "month", projects: "project", project: "project", revisions: "revisions", documents: "contract" };
+function topicOf(question: string, tag: string): Topic {
+  const byTag = tagTopic[tag.trim().toLowerCase()];
+  if (byTag) return byTag;
+  const q = question.toLowerCase();
+  if (has(q, "owe", "money", "unpaid", "overdue", "invoice", "pay")) return "money";
+  if (has(q, "follow", "draft", "remind", "email", "write")) return "draft";
+  if (has(q, "plan", "day", "today", "focus")) return "plan";
+  if (has(q, "month", "goal", "revenue", "earn", "collected")) return "month";
+  if (has(q, "revision", "change")) return "revisions";
+  if (has(q, "contract", "summar", "scope")) return "contract";
+  if (has(q, "project", "deadline", "due", "launch", "done", "progress")) return "project";
+  return "other";
+}
+
+/** What usually comes next after each topic, most likely first. Each one is a question Lee can answer. */
+const nextFor: Record<Audience, Record<Topic, string[]>> = {
+  freelancer: {
+    money: ["Draft a follow-up", "How's this month?", "Plan my day", "Which projects are due soon?"],
+    draft: ["Who owes me money?", "Plan my day", "Which projects are due soon?"],
+    plan: ["Who owes me money?", "Which projects are due soon?", "How's this month?"],
+    month: ["Who owes me money?", "Plan my day", "Draft a follow-up"],
+    project: ["Plan my day", "Who owes me money?", "How's this month?"],
+    revisions: ["Which projects are due soon?", "Plan my day", "Who owes me money?"],
+    contract: ["Who owes me money?", "Plan my day", "Which projects are due soon?"],
+    other: freelancerPrompts,
+  },
+  client: {
+    money: ["When will my project be done?", "How many revisions are left?", "Summarise the contract"],
+    draft: clientPrompts,
+    plan: clientPrompts,
+    month: clientPrompts,
+    project: ["How many revisions are left?", "What do I owe right now?", "Summarise the contract"],
+    revisions: ["When will my project be done?", "Summarise the contract", "What do I owe right now?"],
+    contract: ["What do I owe right now?", "When will my project be done?", "How many revisions are left?"],
+    other: clientPrompts,
+  },
+};
+
+/**
+ * Up to three quick questions under Lee's latest answer: his own suggestions when he gave some,
+ * otherwise what usually follows this topic. Questions already asked in the thread are left out.
+ */
+export function followUps(question: string, reply: AiReply, who: Audience, asked: string[]): string[] {
+  const seen = new Set(asked.map((q) => q.trim().toLowerCase()));
+  const fresh = (list: string[]) => list.filter((q) => q.trim() && !seen.has(q.trim().toLowerCase()));
+  const own = fresh(reply.prompts ?? []);
+  const pool = own.length >= 2 ? own : [...own, ...fresh(nextFor[who][topicOf(question, reply.tag)])];
+  return [...new Set(pool)].slice(0, 3);
+}
+
 export function aiReply(question: string, who: Audience, ctx: AiContext): AiReply {
   const q = question.trim().toLowerCase();
   if (/^(hi|hey|hello)(\s+lee)?[!.?\s]*$/.test(q)) {

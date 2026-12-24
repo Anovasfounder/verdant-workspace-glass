@@ -10,6 +10,7 @@ import {
   aiEntities,
   aiPrompts,
   aiReply,
+  followUps,
   type AiCard,
   type AiContext,
   type Audience,
@@ -89,6 +90,12 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
   const lastId = lastMessage?.id;
   const lastReply = lastMessage?.from === "ai" ? lastMessage.reply : undefined;
   const priorTurn = useRef({ id: lastId, busy });
+  // Quick questions under the latest answer, following on from what was just asked.
+  const nextQuestions = useMemo(() => {
+    if (!lastReply) return undefined;
+    const asked = msgs.flatMap((m) => (m.from === "me" ? [m.text] : []));
+    return followUps(asked.at(-1) ?? "", lastReply, who, asked);
+  }, [msgs, lastReply, who]);
   const data = useWorkspaceData();
   const session = useSession();
   const mine = useMyProjects();
@@ -322,6 +329,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
                     <Highlighted text={m.text} entities={entities} />
                   </motion.div>
                 ) : <Answer key={m.id} msg={m} links={links} question={(() => { const q = msgs[i - 1]; return q?.from === "me" ? q.text : ""; })()}
+                  next={m.id === lastId && !busy ? nextQuestions : undefined}
                   onRated={(rated) => updateMessage(history.activeId!, m.id, (message) => ({ ...message, rated }))} onPick={ask} run={run} who={who} onLeave={close} onDone={() => reactTo("celebrate")}
                   onActionChange={(progress) => updateMessage(history.activeId!, m.id, (message) => ({ ...message, progress }))} />)}
               </div>
@@ -404,11 +412,13 @@ function Highlighted({ text, entities }: { text: string; entities: string[] }) {
   return <>{parts.map((p, i) => (i % 2 ? <span key={i} className="underline decoration-[oklch(0.78_0.16_140)] decoration-2 underline-offset-[5px]">{p}</span> : p))}</>;
 }
 
-function Answer({ msg, links, question, onRated, onPick, run, who, onLeave, onDone, onActionChange }: {
+function Answer({ msg, next, links, question, onRated, onPick, run, who, onLeave, onDone, onActionChange }: {
   links: LeeLinks | null;
   question: string;
   onRated: (rated: "up" | "down") => void;
   msg: Extract<LeeMessage, { from: "ai" }>;
+  /** Only on the latest answer: what to ask next. Older answers keep the prompts they came with. */
+  next?: string[] | undefined;
   who: Audience;
   onDone: () => void;
   onPick: (question: string) => void;
@@ -454,7 +464,7 @@ function Answer({ msg, links, question, onRated, onPick, run, who, onLeave, onDo
           {r.action && <ActionCard progress={msg.progress ?? { action: r.action, status: "ready", result: null }} onChange={onActionChange} run={run} onDone={onDone} />}
           {r.plans && <button type="button" onClick={() => { onLeave(); seePlans(); }} className="gloss-btn type-footnote mt-3 flex h-8 items-center gap-1.5 rounded-full px-3 font-medium">See plans<ArrowRight className="h-3.5 w-3.5" /></button>}
           {msg.actionNote && <p className="type-footnote mt-2 text-muted-foreground">{msg.actionNote}</p>}
-          {r.prompts && <div className="mt-3 [&>div]:justify-start"><Prompts list={r.prompts} onPick={onPick} /></div>}
+          {!next && r.prompts && <div className="mt-3 [&>div]:justify-start"><Prompts list={r.prompts} onPick={onPick} /></div>}
           <div className="mt-1 flex items-center text-xs text-muted-foreground">
             <button type="button" onClick={() => void copy()} className="lee-control" title="Copy reply" aria-label={copied ? "Copied" : "Copy reply"}>
               {copied ? <Check size={15} /> : <Copy size={14} />}
@@ -463,6 +473,10 @@ function Answer({ msg, links, question, onRated, onPick, run, who, onLeave, onDo
             {who !== "client" && r.source && <Rate msg={msg} question={question} onRated={onRated} />}
             {msg.at && <time className="ml-2" dateTime={msg.at}>{new Date(msg.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>}
           </div>
+          {!!next?.length && (
+            <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring, delay: wasPending ? 0.35 : 0 }}
+              aria-label="Ask next" role="group" className="mt-2 [&>div]:justify-start"><Prompts list={next} onPick={onPick} /></motion.div>
+          )}
         </div>
       )}
     </motion.div>

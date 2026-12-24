@@ -230,7 +230,9 @@ const reply = z.object({
     .array(z.string())
     .max(4)
     .optional()
-    .describe("Up to 4 short follow-up questions, only when helpful"),
+    .describe(
+      "2 or 3 short questions (under 45 characters each) the person would most likely ask you next, in their own voice, following on from this question and your answer. Name real clients, invoices or projects from the snapshot when it helps. Only questions you could answer from the snapshot, or requests for an action you can prepare. Never repeat a question already asked in this conversation.",
+    ),
   mood: z
     .enum(["done", "celebrate", "hello", "dash", "thinking", "oops"])
     .optional()
