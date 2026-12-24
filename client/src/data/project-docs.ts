@@ -1,7 +1,8 @@
 // The paperwork a new project needs, drafted from what the New project steps already asked:
-// a proposal, a contract and the first payment's invoice. They stay drafts until the studio
+// a proposal, a contract and one invoice per payment in the split. They stay drafts until the studio
 // reviews and sends them from the project's Documents tab.
 import { addDays, type DocDraft, type PDoc } from "./pipeline";
+import { daysUntil } from "@/lib/dates";
 import { stageNames } from "./project-stages";
 import { milestoneBill, quoteTotals, type ProjectFull } from "./projects";
 
@@ -46,8 +47,37 @@ export function starterDocs(p: ProjectFull, contact: string, now: string): DocDr
       ],
     });
   }
-  const first = p.milestones.find((m) => m.status !== "paid");
-  const amount = first ? milestoneBill(p, first.id) : 0;
-  if (first && amount > 0) out.push({ ...base, kind: "invoice", title: `${first.label} · ${p.name}`, lines: [{ label: `${first.label} (${first.share}%) for ${p.name}`, amount }], due: addDays(now, 7), milestoneId: first.id });
+  out.push(...paymentInvoices(p, [], contact, now).drafts);
   return out;
 }
+
+/**
+ * One draft invoice for each project payment that has none yet, following the milestone split.
+ * A payment counts as handled once any invoice is tied to it, a cancelled one included, so an
+ * invoice the studio cancelled is never made again. An older invoice for the same client and
+ * project with the same amount (a signed deal's advance) is tied to the payment instead.
+ */
+export function paymentInvoices(p: ProjectFull, docs: PDoc[], contact: string, now: string) {
+  const amounts = p.milestones.map((m) => milestoneBill(p, m.id));
+  const tied = (id: string) => docs.some((d) => d.kind === "invoice" && d.projectId === p.id && d.milestoneId === id);
+  const links: { id: string; milestoneId: string }[] = [];
+  const drafts: DocDraft[] = [];
+  const firstOpen = p.milestones.findIndex((m) => m.status !== "paid");
+  p.milestones.forEach((m, i) => {
+    const amount = amounts[i] ?? 0;
+    if (m.status === "paid" || amount <= 0 || tied(m.id)) return;
+    const loose = docs.find((d) => d.kind === "invoice" && d.stage !== "void" && !d.milestoneId && !links.some((l) => l.id === d.id)
+      && (d.projectId === p.id || (!d.projectId && (d.clientId ? d.clientId === p.clientId : d.client === p.client) && d.title.includes(p.name)))
+      && d.lines.reduce((s, l) => s + l.amount, 0) === amount);
+    if (loose) { links.push({ id: loose.id, milestoneId: m.id }); return; }
+    // Its own date if it has one (a week from now if that has passed); the first payment a week out.
+    const days = m.due ? daysUntil(m.due, new Date(now)) : null;
+    const due = days !== null ? addDays(now, Math.max(days, 7)) : i === firstOpen ? addDays(now, 7) : undefined;
+    drafts.push({
+      ...(p.clientId ? { clientId: p.clientId } : {}), client: p.client, contact, projectId: p.id, milestoneId: m.id, gstRate: p.quote.gst ? 0.18 : 0,
+      kind: "invoice", title: `${m.label} · ${p.name}`, lines: [{ label: `${m.label} (${m.share}%) for ${p.name}`, amount }], ...(due ? { due } : {}),
+    });
+  });
+  return { drafts, links };
+}
+

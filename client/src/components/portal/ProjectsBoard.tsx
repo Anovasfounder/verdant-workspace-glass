@@ -26,7 +26,7 @@ import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, Slider, StepBody, StepRai
 import { haptic } from "./Sheet";
 import { NestSlot, Pager, SectionHead, Segmented, Switch, Toast } from "./Widgets";
 import { paginate, totalOf } from "@/data/pipeline";
-import { projectDocs, starterDocs } from "@/data/project-docs";
+import { paymentInvoices, projectDocs, starterDocs } from "@/data/project-docs";
 import { pipe, pipelineStore } from "@/lib/pipeline-store";
 import { StageListInput } from "./StageListInput";
 import { AvatarStack, MemberAvatar, useAccess, useMyProjects } from "./Workspace";
@@ -255,8 +255,16 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
     if (advance && p.milestones[0] && totalOf(advance) === milestoneAmounts(quoteTotals(p.quote).total, p.milestones.map((m) => m.share))[0]) pipe.linkInvoice(advance.id, p.id, p.milestones[0].id);
     // The papers a project needs are waiting in its Documents tab: the signed deal's, or fresh drafts.
     let drafted = 0;
-    if (from) pipe.tagProject(projectDocs(pipelineStore.get().docs, p, from).map((x) => x.id), p.id);
-    else if (can("documents")) for (const draft of starterDocs(p, client?.name ?? newClient?.name ?? clientName, new Date().toISOString())) { pipe.create(draft, "lee"); drafted++; }
+    const contact = client?.name ?? newClient?.name ?? clientName, at = new Date().toISOString();
+    if (from) {
+      pipe.tagProject(projectDocs(pipelineStore.get().docs, p, from).map((x) => x.id), p.id);
+      // The deal's advance covers the first payment; the rest of the split gets its invoices.
+      if (can("documents")) {
+        const { drafts, links } = paymentInvoices(p, pipelineStore.get().docs, contact, at);
+        for (const l of links) pipe.linkInvoice(l.id, p.id, l.milestoneId);
+        for (const draft of drafts) { pipe.create(draft, "lee"); drafted++; }
+      }
+    } else if (can("documents")) for (const draft of starterDocs(p, contact, at)) { pipe.create(draft, "lee"); drafted++; }
     if (usesServerData() || isDemo()) {
       const picked = d.files.filter((f) => d.blobs[f.id]);
       for (const [i, f] of picked.entries()) {

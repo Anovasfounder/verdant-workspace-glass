@@ -379,7 +379,7 @@ function roundsText(p: ProjectFull) {
 
 const docStage: Record<PDoc["stage"], string> = { draft: "Draft · check and send", sent: "Sent", viewed: "Opened", signed: "Signed", paid: "Paid", changes: "Changes asked", declined: "Declined", void: "Cancelled" };
 
-/** The project's paperwork. New projects start with a proposal, contract and first invoice drafted. */
+/** The project's paperwork. New projects start with a proposal, contract and an invoice per payment drafted. */
 function ProjectDocs({ p }: { p: ProjectFull }) {
   const docs = projectDocs(usePipeline().docs, p);
   const drafts = docs.filter((d) => d.stage === "draft").length;
