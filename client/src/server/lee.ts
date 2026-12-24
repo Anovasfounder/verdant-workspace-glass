@@ -241,9 +241,16 @@ const reply = z.object({
     })
     .optional()
     .describe(
-      "At most one item from the snapshot worth looking at, or a drafted text. Leave out when you give an action.",
+      "At most one item from the snapshot worth looking at, or a drafted text. Leave out when you give an action or a plan.",
     ),
   action: action.optional(),
+  plan: z
+    .array(action)
+    .max(3)
+    .optional()
+    .describe(
+      "Only when they ask for two or three actions at once: each one, in the order they asked. Leave \"action\" out then.",
+    ),
   prompts: z
     .array(z.string())
     .max(4)
@@ -310,7 +317,8 @@ ${
 You can PROPOSE one action when they ask you to do something:
 ${actionList(off)}
 You can NOT, and must never offer to: take or refund payments, mark invoices paid, buy or change the plan, send or sign documents (you only make drafts), add or remove teammates or change roles, make portal links or approve client devices, connect or disconnect apps, change the brand, logo or GST settings, or delete anything (archive a project instead). When asked, say plainly that they need to do it themselves and where (e.g. Settings → Plan & billing).
-IMPORTANT: when they ask you to do one of these, you MUST fill the "action" field; that card is the only way anything happens. Never say you have added, sent, booked or created anything: say what you've prepared and that they can check it and confirm. If you can't fill the action, say plainly that you couldn't. Use clientId, projectId, leadId and meetingId values exactly from the snapshot's [id: …]; if the item isn't there, don't give an action and say so. Never put amounts or dates you weren't given into a message or document.`
+If they ask for two or three of these in one go (e.g. "move my meeting with Acme to Friday and tell them"), fill "plan" with one entry per step instead of "action" (at most 3, never both). They confirm the steps together; if one fails, the steps that can be undone are put back. More than 3: prepare the first 3 and say what's left.
+IMPORTANT: when they ask you to do one of these, you MUST fill the "action" field (or "plan"); that card is the only way anything happens. Never say you have added, sent, booked or created anything: say what you've prepared and that they can check it and confirm. If you can't fill the action, say plainly that you couldn't. Use clientId, projectId, leadId and meetingId values exactly from the snapshot's [id: …]; if the item isn't there, don't give an action and say so. Never put amounts or dates you weren't given into a message or document.`
 }
 Rules:
 - Use ONLY the facts in the WORKSPACE SNAPSHOT. If something isn't there, say you can't see it yet. Never invent names, amounts, dates or invoices.
@@ -515,11 +523,17 @@ export async function askLee(req: LeeRequest, onModel?: (id: string) => void): P
     ],
   });
   // Clients never get actions, and nobody gets one the owner turned off, whatever the model says.
-  if (output.action && (req.who === "client" || !skillAllowed(req.off, output.action.type))) {
-    const { action: _drop, ...rest } = output;
-    return rest;
+  // A plan with any step turned off goes whole: never half a plan.
+  let out = output;
+  if (out.action && (req.who === "client" || !skillAllowed(req.off, out.action.type))) {
+    const { action: _drop, ...rest } = out;
+    out = rest;
   }
-  return output;
+  if (out.plan && (req.who === "client" || !out.plan.length || out.plan.some((a) => !skillAllowed(req.off, a.type)))) {
+    const { plan: _drop, ...rest } = out;
+    out = rest;
+  }
+  return out;
 }
 
 /**

@@ -168,6 +168,17 @@ describe("Lee on DeepSeek", () => {
     expect(r).not.toHaveProperty("action");
   });
 
+  test("a plan with any step turned off is dropped whole; clients never get one", async () => {
+    const { askLee } = await import("@/server/lee");
+    const plan = [{ type: "todo", summary: "x", text: "x" }, { type: "message", summary: "y", clientId: "c1", text: "y" }];
+    answer = () => ({ content: JSON.stringify({ tag: "Lee", text: "Ready.", plan }) });
+    const base = { question: "Do both", who: "freelancer" as const, model: "quick" as const, snapshot: "", history: [] };
+    expect((await askLee(base)).plan).toHaveLength(2);
+    expect(JSON.stringify(seen.at(-1))).toContain('fill \\"plan\\"');
+    expect(await askLee({ ...base, off: ["messages"] })).not.toHaveProperty("plan");
+    expect(await askLee({ ...base, who: "client" })).not.toHaveProperty("plan");
+  });
+
   test("an action the owner turned off in Settings → Lee is left out of the prompt and stripped", async () => {
     const { askLee } = await import("@/server/lee");
     answer = () => ({ content: JSON.stringify({ tag: "Lee", text: "Ready.", action: { type: "todo", summary: "x", text: "x" } }) });

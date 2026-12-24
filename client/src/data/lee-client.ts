@@ -29,17 +29,23 @@ type Wire = {
   prompts?: string[];
   mood?: AiReply["mood"];
   action?: RawAction;
+  plan?: RawAction[];
 };
 
 function fromWire(
   r: Wire,
   prepare: (raw: RawAction) => LeeAction | null,
+  plan: (raws: RawAction[]) => LeeAction[] | null,
 ): AiReply {
-  const action = r.action ? prepare(r.action) : null;
+  // A plan of one step is just a card.
+  const one = r.plan?.length === 1 ? r.plan[0] : r.action;
+  const many = r.plan && r.plan.length > 1 ? r.plan : undefined;
+  const action = !many && one ? prepare(one) : null;
+  const steps = many ? plan(many) : null;
   // Lee proposed something that doesn't check out (unknown client, no access): say so plainly.
   const text =
-    r.action && !action
-      ? `${r.text} (I couldn't set that up for you: check the client is in your list and that you can use that section.)`
+    (one && !many && !action) || (many && !steps)
+      ? `${r.text} (I couldn't set ${many ? "those steps" : "that"} up for you: check the client is in your list and that you can use that section${many ? ", and that no two steps change the same thing" : ""}.)`
       : r.text;
   const c = r.card;
   const card: AiCard | undefined =
@@ -59,7 +65,7 @@ function fromWire(
     text,
     mood: r.mood ?? "done",
     ...(r.steps?.length ? { steps: r.steps } : {}),
-    ...(action ? { action } : card ? { card } : {}),
+    ...(steps ? { plan: steps } : action ? { action } : card ? { card } : {}),
     ...(r.prompts?.length ? { prompts: r.prompts } : {}),
   };
 }
@@ -86,6 +92,7 @@ export async function askLee(
   signal: AbortSignal,
   fallback: () => AiReply,
   prepare: (raw: RawAction) => LeeAction | null,
+  plan: (raws: RawAction[]) => LeeAction[] | null = () => null,
 ): Promise<AiReply> {
   try {
     const res = await fetch("/api/lee", {
@@ -110,7 +117,7 @@ export async function askLee(
       );
     if (!res.ok) throw new Error(String(res.status));
     const { reply, model, mode } = (await res.json()) as { reply: Wire; model?: string; mode?: "quick" | "deep" };
-    return { ...fromWire(reply, prepare), ...(model ? { source: { model, mode: mode === "deep" ? "deep" : "quick" } } : {}) };
+    return { ...fromWire(reply, prepare, plan), ...(model ? { source: { model, mode: mode === "deep" ? "deep" : "quick" } } : {}) };
   } catch {
     return withNote(
       fallback(),

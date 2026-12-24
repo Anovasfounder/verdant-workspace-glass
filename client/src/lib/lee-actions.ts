@@ -354,10 +354,14 @@ export async function runAction(a: LeeAction, env: RunEnv): Promise<RunResult> {
         };
       }
       case "todo": {
+        const id = crypto.randomUUID();
         updateTasks(env.todoKey, env.todoFallback, (tasks) => [
-          ...tasks, { id: crypto.randomUUID(), text: a.text, done: false },
+          ...tasks, { id, text: a.text, done: false },
         ]);
-        return { ok: true, note: "Added to your to-do list." };
+        return {
+          ok: true, note: "Added to your to-do list.",
+          undo: async () => { updateTasks(env.todoKey, env.todoFallback, (tasks) => tasks.filter((t) => t.id !== id)); return true; },
+        };
       }
       case "meeting": {
         const plan = currentPlan();
@@ -464,8 +468,9 @@ export async function runAction(a: LeeAction, env: RunEnv): Promise<RunResult> {
         };
       }
       case "lead": {
+        const leadId = `l${Date.now()}`;
         pipe.addLead({
-          id: `l${Date.now()}`,
+          id: leadId,
           name: a.name,
           company: a.company || "—",
           need: a.need || "New enquiry",
@@ -479,6 +484,7 @@ export async function runAction(a: LeeAction, env: RunEnv): Promise<RunResult> {
         return {
           ok: true,
           note: `${a.name} is in Leads.`,
+          undo: async () => { pipe.deleteLead(leadId); return true; },
           open: {
             label: "Open Leads",
             go: () => navigateSheet("leads", { replace: false }),
@@ -516,4 +522,91 @@ async function runEdit(a: Extract<LeeAction, { type: "edit" }>, env: RunEnv): Pr
   if (!l) return { ok: false, message: "That lead isn't in your list any more." };
   pipe.saveLead({ ...l, ...a.patch } as Lead);
   return { ok: true, note: `${a.name} is updated.`, open, undo: async () => { pipe.saveLead(l); return true; } };
+}
+
+// ── Plans (step 3): two or three actions on one card, confirmed once ─────────────────────────
+
+export const MAX_PLAN = 3;
+
+/**
+ * The order a plan runs in: changes that can be undone first (edits, to-dos, leads), then drafts
+ * (nothing is sent), then what the client sees (meetings, then messages). So a failure early on
+ * can still put everything back, and a message about a meeting goes out only once it is booked.
+ */
+const rank = (a: LeeAction) =>
+  a.type === "edit" || a.type === "todo" || a.type === "lead" ? 0
+  : a.type === "document" ? 1
+  : a.type === "message" ? 3 : 2;
+export const planOrder = (steps: LeeAction[]) =>
+  steps.map((a, i) => [a, i] as const).sort(([a, i], [b, j]) => rank(a) - rank(b) || i - j).map(([a]) => a);
+
+/** True once the client has been told (a message or meeting can't be taken back). */
+export const reachesClient = (a: LeeAction) => rank(a) >= 2;
+
+/** What one step touches, so a plan never does two things to the same record. */
+const touches = (a: LeeAction) =>
+  a.type === "edit" ? `${a.target}:${a.id}` : a.type === "reschedule" || a.type === "cancel_meeting" ? `meeting:${a.meetingId}` : null;
+
+/**
+ * Checks each step like a single card (prepareAction). One step that doesn't check out drops the
+ * whole plan, as does a plan that changes the same record twice: never half a plan.
+ */
+export function preparePlan(raws: RawAction[] | undefined, env: ActionEnv): LeeAction[] | null {
+  if (!raws?.length || raws.length > MAX_PLAN) return null;
+  const steps: LeeAction[] = [];
+  for (const raw of raws) {
+    const a = prepareAction(raw, env);
+    if (!a) return null;
+    steps.push(a);
+  }
+  const keys = steps.map(touches).filter(Boolean);
+  if (new Set(keys).size !== keys.length) return null;
+  return planOrder(steps);
+}
+
+export type StepState = "waiting" | "busy" | "done" | "failed" | "undone" | "skipped";
+export type PlanResult = {
+  ok: boolean;
+  states: StepState[];
+  /** Each step's own note (done) or reason (failed). */
+  notes: (string | null)[];
+  /** Puts every step back, newest first. Only when every step could be undone. */
+  undo?: () => Promise<boolean>;
+};
+
+/**
+ * Runs the steps in order with the same runner a single card uses. When one fails, the ones
+ * already done are put back where they can be (newest first) and the rest don't run. Never throws.
+ */
+export async function runPlan(
+  steps: LeeAction[],
+  run: (a: LeeAction) => Promise<RunResult>,
+  onState: (states: StepState[]) => void = () => {},
+): Promise<PlanResult> {
+  const states: StepState[] = steps.map(() => "waiting");
+  const notes: (string | null)[] = steps.map(() => null);
+  const undos: ((() => Promise<boolean>) | undefined)[] = [];
+  const show = () => onState([...states]);
+  for (let i = 0; i < steps.length; i++) {
+    states[i] = "busy"; show();
+    const r = await run(steps[i]!).catch((): RunResult => ({ ok: false, message: "Something went wrong." }));
+    if (r.ok) { states[i] = "done"; notes[i] = r.note; undos[i] = r.undo; show(); continue; }
+    states[i] = "failed"; notes[i] = r.message;
+    for (let j = i + 1; j < steps.length; j++) states[j] = "skipped";
+    for (let j = i - 1; j >= 0; j--) {
+      const back = undos[j];
+      if (back && (await back().catch(() => false))) states[j] = "undone";
+    }
+    show();
+    return { ok: false, states, notes };
+  }
+  const all = undos.length === steps.length && undos.every(Boolean);
+  return {
+    ok: true, states, notes,
+    ...(all ? { undo: async () => {
+      let ok = true;
+      for (let j = undos.length - 1; j >= 0; j--) ok = (await undos[j]!().catch(() => false)) && ok;
+      return ok;
+    } } : {}),
+  };
 }

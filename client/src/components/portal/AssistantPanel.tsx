@@ -18,12 +18,12 @@ import {
 import { leeSnapshot } from "@/data/lee-snapshot";
 import { askLee } from "@/data/lee-client";
 import { seePlans } from "@/lib/plan-limits";
-import { readLeeHistory, saveLeeHistory, type ActionProgress, type LeeMessage } from "@/data/lee-history";
+import { readLeeHistory, saveLeeHistory, type ActionProgress, type LeeMessage, type PlanProgress } from "@/data/lee-history";
 import { toCard } from "@/data/projects";
 import { useWorkspaceData } from "@/data/workspace";
 import { automationsStore, clientsStore, meetingsStore, useActor, useSession } from "@/lib/session";
 import { useConnections } from "@/lib/connections";
-import { prepareAction, runAction, type LeeAction, type RunEnv, type RunResult } from "@/lib/lee-actions";
+import { preparePlan, prepareAction, reachesClient, runAction, runPlan, type LeeAction, type RunEnv, type RunResult, type StepState } from "@/lib/lee-actions";
 import { activityKey, logLeeDone, markLeeUndone } from "@/lib/lee-activity";
 import { pipelineStore } from "@/lib/pipeline-store";
 import { useBusiness } from "@/lib/business";
@@ -221,8 +221,10 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
     const ctrl = new AbortController();
     requests.current.set(id, ctrl);
     const start = performance.now();
-    const prepare = (raw: Parameters<typeof prepareAction>[0]) => (who === "client" ? null : prepareAction(raw, { clients, actor, projects: mine, leads, meetings, off: leeOff }));
-    askLee({ question: t, who, snapshot: leeSnapshot(who, ctx), history: turns, ...(who !== "client" && leeOff.length ? { off: leeOff } : {}) }, ctrl.signal, () => aiReply(t, who, ctx), prepare).then((reply) => {
+    const env = { clients, actor, projects: mine, leads, meetings, off: leeOff };
+    const prepare = (raw: Parameters<typeof prepareAction>[0]) => (who === "client" ? null : prepareAction(raw, env));
+    const plan = (raws: Parameters<typeof preparePlan>[0]) => (who === "client" ? null : preparePlan(raws, env));
+    askLee({ question: t, who, snapshot: leeSnapshot(who, ctx), history: turns, ...(who !== "client" && leeOff.length ? { off: leeOff } : {}) }, ctrl.signal, () => aiReply(t, who, ctx), prepare, plan).then((reply) => {
       requests.current.delete(id);
       if (ctrl.signal.aborted) return;
       playSound("victory");
@@ -345,7 +347,8 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
                 ) : <Answer key={m.id} msg={m} links={links} question={(() => { const q = msgs[i - 1]; return q?.from === "me" ? q.text : ""; })()}
                   next={m.id === lastId && !busy ? nextQuestions : undefined}
                   onRated={(rated) => updateMessage(history.activeId!, m.id, (message) => ({ ...message, rated }))} onPick={ask} run={run} who={who} onLeave={close} onDone={() => reactTo("celebrate")}
-                  onActionChange={(progress) => updateMessage(history.activeId!, m.id, (message) => ({ ...message, progress }))} />)}
+                  onActionChange={(progress) => updateMessage(history.activeId!, m.id, (message) => ({ ...message, progress }))}
+                  onPlanChange={(plan) => updateMessage(history.activeId!, m.id, (message) => ({ ...message, plan }))} />)}
               </div>
             </LeeSpeech>
           )}
@@ -426,7 +429,7 @@ function Highlighted({ text, entities }: { text: string; entities: string[] }) {
   return <>{parts.map((p, i) => (i % 2 ? <span key={i} className="underline decoration-[oklch(0.78_0.16_140)] decoration-2 underline-offset-[5px]">{p}</span> : p))}</>;
 }
 
-function Answer({ msg, next, links, question, onRated, onPick, run, who, onLeave, onDone, onActionChange }: {
+function Answer({ msg, next, links, question, onRated, onPick, run, who, onLeave, onDone, onActionChange, onPlanChange }: {
   links: LeeLinks | null;
   question: string;
   onRated: (rated: "up" | "down") => void;
@@ -439,6 +442,7 @@ function Answer({ msg, next, links, question, onRated, onPick, run, who, onLeave
   run: (action: LeeAction) => Promise<RunResult>;
   onLeave: () => void;
   onActionChange: (progress: ActionProgress) => void;
+  onPlanChange: (plan: PlanProgress) => void;
 }) {
   const r = msg.reply;
   // Only a mounted pending turn gets the reveal. History opens fully readable.
@@ -475,6 +479,7 @@ function Answer({ msg, next, links, question, onRated, onPick, run, who, onLeave
             </ol>
           )}
           {r.card && <Card card={r.card} who={who} onLeave={onLeave} onDone={onDone} />}
+          {r.plan && <PlanCard progress={msg.plan ?? { steps: r.plan, status: "ready", states: r.plan.map(() => "waiting"), notes: r.plan.map(() => null) }} onChange={onPlanChange} run={run} onDone={onDone} />}
           {r.action && <ActionCard progress={msg.progress ?? { action: r.action, status: "ready", result: null }} onChange={onActionChange} run={run} onDone={onDone} />}
           {r.plans && <button type="button" onClick={() => { onLeave(); seePlans(); }} className="gloss-btn type-footnote mt-3 flex h-8 items-center gap-1.5 rounded-full px-3 font-medium">See plans<ArrowRight className="h-3.5 w-3.5" /></button>}
           {msg.actionNote && <p className="type-footnote mt-2 text-muted-foreground">{msg.actionNote}</p>}
@@ -567,6 +572,70 @@ const actionCta: Record<LeeAction["type"], string> = { message: "Send", todo: "A
 const UNDO_FOR = 10;
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
+/** A step's picture, one-line summary and what it touches. */
+function StepHead({ a, small = false }: { a: LeeAction; small?: boolean }) {
+  const meta = a.type === "message" ? `Chat · to ${a.client}` : a.type === "todo" ? "Your to-do list" : a.type === "meeting" ? `Meeting · ${a.client} · ${a.minutes} min` : a.type === "document" ? `Draft ${a.docKind} · ${a.client}`
+    : a.type === "edit" ? `${a.target === "client" ? "Client" : a.target === "project" ? "Project" : "Lead"} · ${a.name}`
+    : a.type === "reschedule" ? `Meeting · ${a.client} · now ${a.from}`
+    : a.type === "cancel_meeting" ? `Meeting · ${a.client} · ${a.when}` : `Lead · ${a.source}`;
+  return (
+      <div className="flex items-center gap-3.5">
+        <GlossIcon name={a.type === "edit" ? editIcon[a.target] : actionIcon[a.type]} className={small ? "h-10 w-10" : "h-14 w-14"} />
+        <div className="min-w-0 flex-1">
+          <p className="type-callout font-medium">{a.summary}</p>
+          <p className="type-footnote truncate text-muted-foreground">{meta}</p>
+        </div>
+      </div>
+  );
+}
+
+/** The parts of a step you can still change before confirming. */
+function StepFields({ a, edit }: { a: LeeAction; edit: (patch: Partial<LeeAction>) => void }) {
+  return (
+    <>
+        {(a.type === "message" || a.type === "todo") && (
+          <textarea value={a.text} onChange={(e) => edit({ text: e.target.value })} rows={a.type === "message" ? 5 : 2} aria-label={a.type === "message" ? "Message" : "Task"} className={`${areaCls} type-footnote`} />
+        )}
+        {(a.type === "meeting" || a.type === "document") && (
+          <input value={a.title} onChange={(e) => edit({ title: e.target.value })} placeholder="Title" aria-label="Title" className={`${fieldCls} type-footnote h-10`} />
+        )}
+        {a.type === "meeting" && (
+          <div className="flex gap-2">
+            <input type="date" value={a.date} onChange={(e) => edit({ date: e.target.value })} aria-label="Date" className={`${fieldCls} type-footnote h-10 min-w-0 flex-1`} />
+            <input type="time" value={a.time} onChange={(e) => edit({ time: e.target.value })} aria-label="Time" className={`${fieldCls} type-footnote h-10 !w-32 shrink-0`} />
+          </div>
+        )}
+        {a.type === "document" && a.lines.length > 0 && (
+          <ul className="type-footnote rounded-[18px] bg-foreground/[0.04] px-3.5 py-2.5">
+            {a.lines.map((l, i) => <li key={i} className="flex justify-between gap-3"><span className="truncate">{l.label}</span><span className="tabular-nums">{inr(l.amount)}</span></li>)}
+          </ul>
+        )}
+        {a.type === "edit" && (
+          <ul aria-label="Changes" className="type-footnote space-y-1 rounded-[18px] bg-foreground/[0.04] px-3.5 py-2.5">
+            {a.changes.map((c) => (
+              <li key={c.label} className="flex items-baseline gap-2">
+                <span className="w-20 shrink-0 text-muted-foreground">{c.label}</span>
+                <span className="min-w-0 break-words">{c.from !== "…" && c.from !== "—" && <><span className="text-muted-foreground line-through">{c.from}</span> → </>}<span className="font-medium">{c.to}</span></span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {a.type === "reschedule" && (
+          <div className="flex gap-2">
+            <input type="date" value={a.date} onChange={(e) => edit({ date: e.target.value })} aria-label="New date" className={`${fieldCls} type-footnote h-10 min-w-0 flex-1`} />
+            <input type="time" value={a.time} onChange={(e) => edit({ time: e.target.value })} aria-label="New time" className={`${fieldCls} type-footnote h-10 !w-32 shrink-0`} />
+          </div>
+        )}
+        {(a.type === "reschedule" || a.type === "cancel_meeting") && (
+          <p className="type-footnote text-muted-foreground">{a.title}. {a.type === "reschedule" ? "If they got an invite, they get a new one and the old one is cancelled." : "If they got an invite, they get a cancellation email. This can't be undone."}</p>
+        )}
+        {a.type === "lead" && (
+          <p className="type-footnote rounded-[18px] bg-foreground/[0.04] px-3.5 py-2.5">{a.name}{a.company ? ` · ${a.company}` : ""}{a.need ? ` · ${a.need}` : ""}{a.value ? ` · ${inr(a.value)}` : ""}</p>
+        )}
+    </>
+  );
+}
+
 /**
  * Something Lee prepared: you can edit it, then Confirm runs it with the same code the buttons
  * use (src/lib/lee-actions.ts), or Cancel drops it. Nothing happens until you press Confirm.
@@ -598,60 +667,10 @@ function ActionCard({ progress, onChange, run, onDone }: { progress: ActionProgr
     const back = await go();
     onChange({ action: a, status: back ? "undone" : "done", result: back ? null : { ok: false, message: "Couldn't undo it. Change it back by hand." } });
   };
-  const meta = a.type === "message" ? `Chat · to ${a.client}` : a.type === "todo" ? "Your to-do list" : a.type === "meeting" ? `Meeting · ${a.client} · ${a.minutes} min` : a.type === "document" ? `Draft ${a.docKind} · ${a.client}`
-    : a.type === "edit" ? `${a.target === "client" ? "Client" : a.target === "project" ? "Project" : "Lead"} · ${a.name}`
-    : a.type === "reschedule" ? `Meeting · ${a.client} · now ${a.from}`
-    : a.type === "cancel_meeting" ? `Meeting · ${a.client} · ${a.when}` : `Lead · ${a.source}`;
   return (
     <div className="mt-4">
-      <div className="flex items-center gap-3.5">
-        <GlossIcon name={a.type === "edit" ? editIcon[a.target] : actionIcon[a.type]} className="h-14 w-14" />
-        <div className="min-w-0 flex-1">
-          <p className="type-callout font-medium">{a.summary}</p>
-          <p className="type-footnote truncate text-muted-foreground">{meta}</p>
-        </div>
-      </div>
-      <fieldset disabled={!ready} className="mt-3 space-y-2 disabled:opacity-70">
-        {(a.type === "message" || a.type === "todo") && (
-          <textarea value={a.text} onChange={(e) => edit({ text: e.target.value })} rows={a.type === "message" ? 5 : 2} aria-label={a.type === "message" ? "Message" : "Task"} className={`${areaCls} type-footnote`} />
-        )}
-        {(a.type === "meeting" || a.type === "document") && (
-          <input value={a.title} onChange={(e) => edit({ title: e.target.value })} placeholder="Title" aria-label="Title" className={`${fieldCls} type-footnote h-10`} />
-        )}
-        {a.type === "meeting" && (
-          <div className="flex gap-2">
-            <input type="date" value={a.date} onChange={(e) => edit({ date: e.target.value })} aria-label="Date" className={`${fieldCls} type-footnote h-10`} />
-            <input type="time" value={a.time} onChange={(e) => edit({ time: e.target.value })} aria-label="Time" className={`${fieldCls} type-footnote h-10 w-28 shrink-0`} />
-          </div>
-        )}
-        {a.type === "document" && a.lines.length > 0 && (
-          <ul className="type-footnote rounded-[18px] bg-foreground/[0.04] px-3.5 py-2.5">
-            {a.lines.map((l, i) => <li key={i} className="flex justify-between gap-3"><span className="truncate">{l.label}</span><span className="tabular-nums">{inr(l.amount)}</span></li>)}
-          </ul>
-        )}
-        {a.type === "edit" && (
-          <ul aria-label="Changes" className="type-footnote space-y-1 rounded-[18px] bg-foreground/[0.04] px-3.5 py-2.5">
-            {a.changes.map((c) => (
-              <li key={c.label} className="flex items-baseline gap-2">
-                <span className="w-20 shrink-0 text-muted-foreground">{c.label}</span>
-                <span className="min-w-0 break-words">{c.from !== "…" && c.from !== "—" && <><span className="text-muted-foreground line-through">{c.from}</span> → </>}<span className="font-medium">{c.to}</span></span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {a.type === "reschedule" && (
-          <div className="flex gap-2">
-            <input type="date" value={a.date} onChange={(e) => edit({ date: e.target.value })} aria-label="New date" className={`${fieldCls} type-footnote h-10`} />
-            <input type="time" value={a.time} onChange={(e) => edit({ time: e.target.value })} aria-label="New time" className={`${fieldCls} type-footnote h-10 w-28 shrink-0`} />
-          </div>
-        )}
-        {(a.type === "reschedule" || a.type === "cancel_meeting") && (
-          <p className="type-footnote text-muted-foreground">{a.title}. {a.type === "reschedule" ? "If they got an invite, they get a new one and the old one is cancelled." : "If they got an invite, they get a cancellation email. This can't be undone."}</p>
-        )}
-        {a.type === "lead" && (
-          <p className="type-footnote rounded-[18px] bg-foreground/[0.04] px-3.5 py-2.5">{a.name}{a.company ? ` · ${a.company}` : ""}{a.need ? ` · ${a.need}` : ""}{a.value ? ` · ${inr(a.value)}` : ""}</p>
-        )}
-      </fieldset>
+      <StepHead a={a} />
+      <fieldset disabled={!ready} className="mt-3 space-y-2 disabled:opacity-70"><StepFields a={a} edit={edit} /></fieldset>
       {result && <p role="status" className={`type-footnote mt-2 ${result.ok ? "text-muted-foreground" : "text-destructive"}`}>{result.ok ? result.note : result.message}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {state === "done" ? (
@@ -671,6 +690,99 @@ function ActionCard({ progress, onChange, run, onDone }: { progress: ActionProgr
               {state === "busy" ? "Working…" : actionCta[a.type]}
             </button>
             <button onClick={() => onChange({ ...progress, status: "cancelled", result: null })} disabled={state === "busy"} className="type-footnote h-8 rounded-full px-3 font-medium text-muted-foreground hover:text-foreground">Cancel</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const stepMark: Record<StepState, string> = { waiting: "", busy: "Working…", done: "Done", failed: "Didn't work", undone: "Put back", skipped: "Not done" };
+
+/**
+ * Two or three steps Lee prepared together (step 3). Each one can be edited; one Confirm runs
+ * them in order (runPlan). If one fails, the steps before it are put back where they can be and
+ * the rest don't run. Messages and meetings run last because the client can't un-see them.
+ */
+function PlanCard({ progress, onChange, run, onDone }: { progress: PlanProgress; onChange: (p: PlanProgress) => void; run: (a: LeeAction) => Promise<RunResult>; onDone: () => void }) {
+  const { steps, status, states, notes } = progress;
+  const ready = status === "ready";
+  const [undo, setUndo] = useState<{ go: () => Promise<boolean>; left: number } | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    if (undo.left <= 0) { setUndo(null); return; }
+    const t = window.setTimeout(() => setUndo((u) => u && { ...u, left: u.left - 1 }), 1000);
+    return () => window.clearTimeout(t);
+  }, [undo]);
+  const edit = (i: number) => (patch: Partial<LeeAction>) =>
+    onChange({ ...progress, steps: steps.map((a, j) => (j === i ? ({ ...a, ...patch } as LeeAction) : a)) });
+  const empty = steps.some((a) => (a.type === "message" || a.type === "todo") && !a.text.trim());
+  const confirm = async () => {
+    onChange({ ...progress, status: "busy" });
+    const r = await runPlan(steps, run, (now) => onChange({ ...progress, status: "busy", states: now }));
+    onChange({ steps, status: r.ok ? "done" : "failed", states: r.states, notes: r.notes });
+    if (r.undo) setUndo({ go: r.undo, left: UNDO_FOR });
+    if (r.ok) onDone();
+  };
+  const takeBack = async () => {
+    const go = undo?.go;
+    setUndo(null);
+    if (!go) return;
+    const back = await go();
+    onChange({ ...progress, status: back ? "undone" : "done", states: back ? steps.map(() => "undone") : states });
+  };
+  const kept = states.filter((x) => x === "done").length;
+  const outward = steps.some(reachesClient);
+  return (
+    <div className="mt-4">
+      <p className="type-callout font-medium">{steps.length} steps, done together</p>
+      <p className="type-footnote text-muted-foreground">
+        {outward ? "Lee does them in this order, and anything your client sees goes last. If a step fails, the ones before it are put back where they can be." : "If any step fails, the others are put back."}
+      </p>
+      <ol className="mt-3 space-y-3">
+        {steps.map((a, i) => {
+          const st = states[i] ?? "waiting";
+          const note = notes[i];
+          return (
+            <li key={i} className="rounded-[20px] bg-foreground/[0.035] p-3">
+              <div className="flex items-start gap-2.5">
+                <span aria-hidden className={`type-footnote mt-2.5 grid h-6 w-6 shrink-0 place-items-center rounded-full font-semibold tabular-nums ${st === "done" ? "bg-[oklch(0.68_0.17_148)] text-white" : st === "failed" ? "bg-destructive text-white" : "bg-foreground/10"}`}>
+                  {st === "done" ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : st === "undone" ? <Undo2 className="h-3 w-3" /> : i + 1}
+                </span>
+                <div className="min-w-0 flex-1"><StepHead a={a} small /></div>
+              </div>
+              {ready && <fieldset className="mt-2 space-y-2 pl-8"><StepFields a={a} edit={edit(i)} /></fieldset>}
+              {st !== "waiting" && (
+                <p role="status" className={`type-footnote mt-1.5 pl-8 ${st === "failed" ? "text-destructive" : "text-muted-foreground"}`}>
+                  {stepMark[st]}{note && st !== "undone" && st !== "skipped" ? `: ${note}` : ""}
+                </p>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {status === "failed" && (
+        <p role="status" className="type-footnote mt-2 text-muted-foreground">
+          {kept ? `Stopped. ${kept === 1 ? "One step was" : `${kept} steps were`} already done and couldn't be taken back (marked Done above). The rest didn't happen.` : "Stopped. Nothing was left changed. Fix it and ask again."}
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {status === "done" ? (
+          <>
+            <span className="capsule-done type-footnote flex h-8 items-center gap-1.5 rounded-full px-3 font-medium"><Check className="h-3.5 w-3.5" strokeWidth={2.6} /> All done</span>
+            {undo && <button onClick={() => void takeBack()} className="type-footnote flex h-8 items-center gap-1.5 rounded-full px-3 font-medium text-muted-foreground hover:text-foreground"><Undo2 className="h-3.5 w-3.5" /> Undo all <span className="tabular-nums">{undo.left}s</span></button>}
+          </>
+        ) : status === "undone" ? (
+          <span className="type-footnote flex h-8 items-center gap-1.5 text-muted-foreground"><Undo2 className="h-3.5 w-3.5" /> Undone. Everything is back as it was.</span>
+        ) : status === "cancelled" ? (
+          <span className="type-footnote text-muted-foreground">Cancelled. Nothing was changed.</span>
+        ) : status === "failed" ? null : (
+          <>
+            <button onClick={() => void confirm()} disabled={status === "busy" || empty}
+              className="ink-ball type-footnote flex h-8 items-center gap-1.5 rounded-full px-3.5 font-medium disabled:opacity-50">
+              {status === "busy" ? "Working…" : `Do all ${steps.length}`}
+            </button>
+            <button onClick={() => onChange({ ...progress, status: "cancelled" })} disabled={status === "busy"} className="type-footnote h-8 rounded-full px-3 font-medium text-muted-foreground hover:text-foreground">Cancel</button>
           </>
         )}
       </div>
