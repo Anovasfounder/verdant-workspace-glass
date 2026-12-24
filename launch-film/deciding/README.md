@@ -1,27 +1,28 @@
-# The hardest part: opening, version 3
+# You did the work: opening, version 4
 
-A look test for the next Quicklee film: 8.8 seconds, 1920 × 1080, 60 fps. One sheet of glass stays on screen from start to finish, over the website's own meadow. There is one cut per voice (Tyler, Asher, Bunty) until the owner picks. The rest of the film is still a proposal in [PLAN.md](PLAN.md).
+An 11.2-second opening for the next Quicklee film: 1920 × 1080, 60 fps, voiced by Asher. Each spoken line gets its own scene, and each object turns into the next one. The music runs at 120 beats a minute and the scene changes sit on or near its beats. The rest of the film is still a proposal in [PLAN.md](PLAN.md).
 
-| Time | Beat |
-|---|---|
-| 0–2 s | Day. "The hardest part isn't the work." |
-| 2–3.5 s | Dusk. "It's getting paid." The glass becomes INV-014, 6 days late. |
-| 3.5–5.7 s | "So what if one tab was enough?" |
-| 5.7–7.3 s | The glass opens onto the real Home screen and the day comes back. |
-| 7.3–8.8 s | The Quicklee logo. |
-
-The music is a stand-in: a piano piece played at 1.2 times its speed.
+| Time | Line | Picture |
+|---|---|---|
+| 0–1 s | "You did the work." | Finished pieces of a client project |
+| 1–2.3 s | "You sent the invoice." | INV-015, ₹24,000 |
+| 2.3–4 s | "And then… nothing." | The invoice in a chat: seen, typing, then no reply. The music stops. |
+| 4–6 s | "So Lee writes the reminder." | The reminder types itself. The music returns. |
+| 6–7.2 s | "You just hit send." | The Send button becomes the last word |
+| 7.2–8 s | | The client's payment screen |
+| 8–10 s | "Paid." | The invoice is stamped |
+| 10–11.2 s | "Quicklee." | The logo |
 
 ## Files
 
-- `index.html` is the film. Open it in a browser to loop it without sound. `seek(t)` draws the exact frame at `t` seconds.
-- `assets.js` holds the pictures, so the film also works from disk: the meadow by day and at dusk (`client/public/landing/meadow`), the Home screen (`landing/watch/s0.webp`) and the logo.
-- `cues.js` says when each line starts and when each word is spoken. The film and the mix both read it.
-- `sound/` holds the recordings made with ElevenLabs: three voices, music, an ambience and three effects. `mix.py` places them to picture and lowers the music under the voice.
-- `build.sh` renders one cut: `bash build.sh WORK_DIR VOICE`, with an empty working folder. The MP4s stay out of git.
+- `index.html` is the film. Open it in a browser to loop it without sound. `seek(t)` draws the exact frame at `t` seconds. The word timings are in it.
+- `cues.js` holds the film's length and where each spoken line sits. The mix reads both.
+- `pay.webp` is the real client portal (`client/public/landing/portal/light`). The invoice is redrawn from the app's own, so it stays sharp. The reminder card and the work samples are drawn for the film.
+- `sound/` holds the ElevenLabs recordings. `mix.py` places them, evens out the voice and lowers the music under it.
+- `build.sh` renders the film: `bash build.sh WORK_DIR`, with an empty working folder. The MP4 stays out of git.
 
 ## Before publishing
 
 The recordings were made on ElevenLabs' free plan. Check its licence terms first: commercial use normally needs a paid plan, and the audio may have to be made again on it.
 
-Kite Labs is a Quicklee demo client. Geist is under the SIL Open Font License (`Geist-LICENSE.txt`). Nothing from the reference video or its soundtrack is used.
+Asha Foods is a Quicklee demo client. Geist is under the SIL Open Font License (`Geist-LICENSE.txt`). Nothing from the reference video or its soundtrack is used.

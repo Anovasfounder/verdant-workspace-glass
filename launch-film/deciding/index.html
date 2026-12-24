@@ -1,98 +1,93 @@
-<!doctype html><meta charset="utf-8"><title>Quicklee: the hardest part</title>
-<style>
+<!doctype html><meta charset=utf-8><title>Quicklee opening</title><style>
 @font-face{font-family:Geist;src:url(Geist.woff2);font-weight:100 900}
-html,body{margin:0;background:#06140C;overflow:hidden}
-#film{position:relative;width:1920px;height:1080px;overflow:hidden;font-family:Geist,sans-serif;color:#fff;transform-origin:0 0}
-#film>*{position:absolute}
-canvas{inset:0;width:1920px;height:1080px}
-.line{left:0;width:1920px;text-align:center;font-size:84px;font-weight:600;letter-spacing:-.04em;line-height:100px;white-space:pre}
-.line span{display:inline-block;white-space:pre}
-#bill{left:370px;width:1180px;top:560px}
-#bill .rule{height:1px;background:#ffffff40;margin-bottom:40px}
-#bill .row{display:flex;justify-content:space-between;align-items:center}
-#bill b{display:block;font-size:40px;font-weight:600;letter-spacing:-.025em;line-height:48px}
-#bill small{display:block;font-size:26px;line-height:36px;color:#ffffffd9}
-#bill .sum{font-size:64px;font-weight:600;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-#bill .late{font-size:28px;font-weight:600;padding:16px 28px;border-radius:99px;background:#FFE1C9;color:#5B1E05}
-#app{overflow:hidden}
-#app img{display:block;position:absolute;left:0;top:0;width:100%}
-#logo{width:640px;left:640px}
-</style>
-<div id="film">
-  <canvas id="gl" width="1920" height="1080"></canvas>
-  <div class="line" id="l1"></div><div class="line" id="l2"></div><div class="line" id="l3"></div>
-  <div id="bill"><div class="rule"></div><div class="row"><div><b>Kite Labs</b><small>Invoice INV-014</small></div><div class="sum">₹18,500</div><div class="late">6 days late</div></div></div>
-  <div id="app"><img alt=""></div><img id="logo" alt="Quicklee">
-</div>
-<script src="assets.js"></script><script src="cues.js"></script>
-<script id="scene" type="x">#version 300 es
-precision highp float; uniform sampler2D day,dusk; uniform float night,zoom; out vec4 o;
-void main(){ vec2 p=vec2(gl_FragCoord.x,1080.-gl_FragCoord.y),c=vec2(960,669.6);
-  vec2 u=((p-c)/zoom*(1136./1080.)+vec2(1280.,1136.*.62))/vec2(2560,1136);
-  vec3 g=night>=1.?vec3(0):texture(day,u).rgb; if(night>0.)g=mix(g,texture(dusk,u).rgb,night); o=vec4(g,1); }</script>
-<script id="blur" type="x">#version 300 es
-precision highp float; uniform sampler2D src; uniform vec2 dir; out vec4 o;
-void main(){ vec2 u=gl_FragCoord.xy/vec2(480,270); vec3 g=vec3(0); float n=0.; for(int i=-9;i<=9;i++){float f=float(i),w=exp(-f*f/26.);g+=w*texture(src,u+dir*f).rgb;n+=w;} o=vec4(g/n,1); }</script>
-<script id="fs" type="x">#version 300 es
-precision highp float;
-uniform sampler2D sharp,soft; uniform float white,dark,glass; uniform vec4 box; uniform float rad;
-out vec4 o; const vec2 R=vec2(1920,1080);
-float sd(vec2 p){ vec2 q=abs(p-box.xy)-box.zw+rad; return length(max(q,0.))+min(max(q.x,q.y),0.)-rad; }
-float mixk; vec3 look(vec2 p){ vec2 u=vec2(p.x,1080.-p.y)/R; return mix(texture(soft,u).rgb,texture(sharp,u).rgb,mixk); }
-void main(){
-  vec2 p=vec2(gl_FragCoord.x,1080.-gl_FragCoord.y); vec3 c=texelFetch(sharp,ivec2(gl_FragCoord.xy),0).rgb; float d=sd(p);
-  float a=clamp(.5-d,0.,1.);
-  c*=1.-glass*.26*exp(-max(sd(p-vec2(0,26)),0.)/46.);            // soft contact shadow
-  if(a>0.){
-    float w=min(72.,rad), k=clamp(1.+d/w,0.,1.); mixk=k*k*k*.85; vec2 n=vec2(0); vec3 g;
-    if(k>0.){ vec2 e=vec2(1,0); n=normalize(vec2(sd(p+e)-sd(p-e),sd(p+e.yx)-sd(p-e.yx))+1e-5);
-      vec2 off=-n*(1.-sqrt(1.-k*k*.985))*120.;                   // rounded bevel bends the view
-      g=vec3(look(p+off*.94).r,look(p+off).g,look(p+off*1.07).b); } else g=look(p);
-    g=mix(vec3(dot(g,vec3(.3,.6,.1))),g,1.16);
-    g=mix(g,vec3(.02,.07,.09),dark); g=mix(g,vec3(.97,1.,.97),white);
-    float L=dot(n,normalize(vec2(-.55,-.83))), rim=smoothstep(-3.2,-.6,d), glow=pow(k,5.);
-    g+=rim*(.16+.62*pow(max(L,0.),1.6)+.40*pow(max(-L,0.),2.2));
-    g+=glow*(.13*max(L,0.)+.07*max(-L,0.));
-    g+=.045*(1.-smoothstep(box.y-box.w,box.y,p.y));
-    c=mix(c,g,a*glass);
-  }
-  o=vec4(c,1);
-}</script>
-<script>
-const $=i=>document.getElementById(i), T=CUES.T, take=CUES.takes[new URLSearchParams(location.search).get('voice')||'tyler'];
-const S=(a,b,t)=>{t=Math.min(1,Math.max(0,(t-a)/(b-a)));return t*t*t*(t*(6*t-15)+10)};   // the only easing in the film
-const gate=(t,a,b,c,d)=>S(a,b,t)*(1-S(c,d,t));
-const words=(n,id,text,x)=>{$(id).innerHTML=text.split(' ').map(w=>`<span>${w}</span>`).join(' ');return{el:$(id),sp:[...$(id).children],at:take[n].map(w=>w-take[n][0]+CUES.at[n]),x}};
-const lines=[words(0,'l1','The hardest part isn’t the work.',[1.9,2.1]),words(1,'l2','It’s getting paid.',[3.4,3.6]),words(2,'l3','So what if one tab was enough?',[5.65,5.85])];
-// The glass: centre x, centre y, half width, half height, corner
-const G=[[0,960,640,680,122,122],[1.9,2.5,960,590,680,250,64],[3.35,3.9,960,640,680,122,122],[5.6,6.25,960,540,734,464,46],[7.2,7.8,960,610,440,132,132]];
-const box=t=>{let v=G[0].slice(1);for(const[a,b,...n]of G.slice(1)){const k=S(a,b,t);v=v.map((x,i)=>x+(n[i]-x)*k)}return v};
-let gl,draw;
-const load=s=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=j;i.src=s});
-window.ready=(async()=>{
-  gl=$('gl').getContext('webgl2',{preserveDrawingBuffer:true,antialias:false});
-  const prog=id=>{const pr=gl.createProgram(),sh=(k,s)=>{const x=gl.createShader(k);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));gl.attachShader(pr,x)};
-    sh(gl.VERTEX_SHADER,'#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}');sh(gl.FRAGMENT_SHADER,$(id).textContent.trim());gl.linkProgram(pr);gl.useProgram(pr);
-    const u={};for(let i=0;i<gl.getProgramParameter(pr,gl.ACTIVE_UNIFORMS);i++){const n=gl.getActiveUniform(pr,i).name;u[n]=gl.getUniformLocation(pr,n)}return{pr,u}};
-  const tex=(unit,w,h,im)=>{const x=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,x);im?gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im):gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);for(const q of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,q,gl.CLAMP_TO_EDGE);return x};
-  const target=(unit,w,h)=>{const x=tex(unit,w,h),f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,x,0);return{f,w,h}};
-  tex(0,0,0,await load(A.day));tex(1,0,0,await load(A.dusk));
-  const full=target(2,1920,1080),b1=target(3,480,270),b2=target(4,480,270),scene=prog('scene'),blur=prog('blur'),fin=prog('fs');
-  const pass=(p,t)=>{gl.useProgram(p.pr);gl.bindFramebuffer(gl.FRAMEBUFFER,t?t.f:null);gl.viewport(0,0,t?t.w:1920,t?t.h:1080)},go=()=>gl.drawArrays(gl.TRIANGLES,0,3);
-  draw=v=>{let u=scene.u;pass(scene,full);gl.uniform1i(u.day,0);gl.uniform1i(u.dusk,1);gl.uniform1f(u.night,v.night);gl.uniform1f(u.zoom,v.zoom);go();
-    u=blur.u;pass(blur,b1);gl.uniform1i(u.src,2);gl.uniform2f(u.dir,1/480,0);go();pass(blur,b2);gl.uniform1i(u.src,3);gl.uniform2f(u.dir,0,1/270);go();
-    u=fin.u;pass(fin,null);gl.uniform1i(u.sharp,2);gl.uniform1i(u.soft,4);gl.uniform4f(u.box,...v.box);for(const n of['rad','glass','white','dark'])gl.uniform1f(u[n],v[n]);go()};
-  $('app').firstChild.src=A.app;$('logo').src=A.logo;await Promise.all([$('app').firstChild.decode(),$('logo').decode(),document.fonts.load('600 84px Geist')]);
-  window.seek(0);
-})();
+*{box-sizing:border-box}body{margin:0;background:#06140C;font-family:Geist;letter-spacing:-.03em;color:#0B1A12}
+#film{position:relative;width:1920px;height:1080px;overflow:hidden}
+.sc{position:absolute;inset:0;overflow:hidden;isolation:isolate}.sc>*,.abs{position:absolute}
+.bg{inset:0}
+.h{font-size:176px;font-weight:600;letter-spacing:-.055em;line-height:1;white-space:nowrap}.h span{display:inline-block;margin-right:.24em}
+.card{background:#fff;border-radius:28px;overflow:hidden;box-shadow:0 30px 70px -20px #0b3a2059,0 4px 14px #0b3a201f}
+.cap{position:absolute;left:28px;bottom:22px;font-size:25px;font-weight:600;letter-spacing:-.02em}.ok{position:absolute;right:22px;bottom:18px;width:38px;height:38px;border-radius:50%;background:#0E9F6E}.ok svg{position:absolute;inset:8px}
+.paper{position:absolute;left:0;top:0;width:706px;height:826px;background:linear-gradient(160deg,#fff,#faf7f0);border-radius:8px;padding:42px 46px;font-size:16.5px;letter-spacing:-.01em;color:#1a1a18;box-shadow:0 50px 110px -30px #0b2a1880,0 6px 20px #0b2a1826}
+.paper .r{display:flex;justify-content:space-between}.paper i{font-style:normal;color:#77756e}.paper .u{font-size:13px;letter-spacing:.08em;color:#77756e}.paper hr{border:0;border-top:1px solid #dedbd2;margin:15px 0}
+.stamp{position:absolute;border:5px solid #0E9F6E;color:#0E9F6E;border-radius:14px;font-weight:800;letter-spacing:.06em;font-size:62px;line-height:1;padding:16px 26px}
+.b{font-size:64px;font-weight:500;padding:32px 48px;border-radius:56px;line-height:1.1;white-space:nowrap}.me{background:#0B1A12;color:#fff;border-bottom-right-radius:14px}.th{background:#e3ebe4;border-bottom-left-radius:14px}
+.seen{font-size:36px;font-weight:500;color:#56695c;letter-spacing:-.02em}
+.btn{background:#0E9F6E;color:#fff;border-radius:999px;font-weight:600;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+#toast{display:flex;gap:20px;align-items:center}</style><div id=film>
+<div class=sc id=s1><div class=bg id=g1></div>
+ <div class=card id=k1 style="width:560px;height:400px"><div class=abs style="inset:0 0 76px;background:linear-gradient(135deg,#0E9F6E,#7FD65C)"><div class=abs style="left:34px;top:34px;font-size:52px;font-weight:600;color:#fff;line-height:1.02">Good food,<br>delivered.</div><div class=abs style="left:34px;top:166px;background:#E2FF7A;border-radius:99px;padding:12px 26px;font-size:22px;font-weight:600">Shop now</div><div class=abs style="right:-60px;bottom:-90px;width:300px;height:300px;border-radius:50%;background:#E2FF7A"></div></div><div class=cap>Homepage v3</div><div class=ok></div></div>
+ <div class=card id=k2 style="width:400px;height:330px"><div class=abs style="left:26px;top:0;font-size:176px;font-weight:700;letter-spacing:-.07em">Aa</div><div class=abs style="left:28px;top:206px;display:flex;gap:10px"><b style="width:48px;height:36px;border-radius:9px;background:#0B1A12"></b><b style="width:48px;height:36px;border-radius:9px;background:#0E9F6E"></b><b style="width:48px;height:36px;border-radius:9px;background:#7FD65C"></b><b style="width:48px;height:36px;border-radius:9px;background:#E2FF7A"></b></div><div class=cap>Brand guidelines</div><div class=ok></div></div>
+ <div class=card id=k3 style="width:480px;height:320px;background:#0B1A12;color:#d9f7e2"><div class=abs style="left:28px;top:28px;font-size:25px;line-height:1.62;letter-spacing:-.01em"><span style="color:#7CF5B0">const</span> order = <span style="color:#7CF5B0">await</span> cart<br>&nbsp;&nbsp;.checkout(<span style="color:#E2FF7A">"upi"</span>)<br><span style="color:#7CF5B0">return</span> receipt(order)<br><span style="color:#6d8a78">// live</span></div><div class=cap>Backend</div><div class=ok></div></div>
+ <div class=card id=k4 style="width:300px;height:500px;border-radius:46px"><div class=abs style="inset:14px 14px 80px;border-radius:34px;background:#E6FFC7"><div class=abs style="left:22px;top:26px;font-size:32px;font-weight:600">Today</div><div class=abs style="left:20px;right:20px;top:84px;height:130px;border-radius:22px;background:#7FD65C"></div><div class=abs style="left:20px;right:20px;top:228px;height:130px;border-radius:22px;background:#0E9F6E"></div></div><div class=cap>Online store</div><div class=ok></div></div>
+ <div class=h id=t1 style="left:0;width:1920px;text-align:center;padding-left:.24em;top:470px;z-index:2"></div></div>
+<div class=sc id=s2><div class=bg id=g2></div><div class=h id=t2 style="left:130px;top:330px;font-size:190px;line-height:.98;white-space:normal;width:900px"></div></div>
+<div class=sc id=s3><div class=bg style="background:#F3F8F1"></div>
+ <div class="b me" id=m2 style="right:150px;top:480px;font-size:80px;border-radius:64px">Any update on this?</div><div class=seen id=se style="right:164px;top:660px;font-size:44px">Seen</div>
+ <div class="b th" id=dots style="left:150px;top:730px;width:210px;height:128px;display:flex;gap:18px;padding:0;align-items:center;justify-content:center"><u></u><u></u><u></u></div></div>
+<div class=paper id=pp><div class=r style="align-items:center"><b style="display:flex;align-items:center;gap:13px;font-size:18.5px;font-weight:600"><img src=studio-logo.svg width=45 height=45>Arjun Studio</b><div style="text-align:right"><div class=u style="color:#4d6b2c;font-weight:600">INVOICE</div><i style="font-size:15px">INV-015 · 16 Dec</i></div></div>
+ <div class=r style="margin-top:36px"><div><div class=u>BILLED TO</div><div style="margin:6px 0 4px;font-weight:500">Asha Rao</div><i>Asha Foods</i></div><div style="text-align:right"><div class=u>DUE</div><div style="margin-top:6px;font-weight:500">21 Dec</div></div></div>
+ <div style="font-size:42px;font-weight:600;letter-spacing:-.04em;margin:32px 0 30px">Backend &amp; launch</div><div class="r u"><span>ITEM</span><span>AMOUNT</span></div><hr><div class=r><span>Backend &amp; payments</span><span>₹15,339</span></div><hr><div class=r><span>Launch &amp; handover</span><span>₹5,000</span></div><hr>
+ <div class=r><i>Subtotal</i><span>₹20,339</span></div><div class=r style="margin-top:6px"><i>GST 18%</i><span>₹3,661</span></div><div class=r style="font-size:27px;font-weight:700;margin-top:14px"><span>Total</span><span>₹24,000</span></div>
+ <div class=u style="margin-top:36px">TERMS</div><div style="margin-top:12px;line-height:1.7">1. Pay by UPI or bank transfer.<br>2. Please quote the invoice number.</div><div class=stamp id=st style="right:50px;bottom:52px">PAID</div></div>
+<div class=sc id=s4><div class=bg id=g4></div><img id=leeimg src=quicklee-icon.svg>
+ <div class=h id=t4 style="left:130px;top:520px;font-size:138px;line-height:1;white-space:normal;width:760px;color:#fff"></div>
+ <div class=card id=cp style="left:960px;top:170px;width:830px;height:740px;border-radius:48px;padding:50px 54px"><div style="display:flex;justify-content:space-between;font-size:30px;font-weight:600"><span>To Asha Rao</span><span style="color:#6c7d71;font-weight:500">INV-015 · ₹24,000</span></div><div style="height:2px;background:#0b1a1214;margin:32px 0 36px"></div><div id=ty style="font-size:46px;line-height:1.3;font-weight:500"></div></div></div>
+<div class=sc id=s5><div class=bg id=g5></div><div class=h id=t5 style="left:180px;top:432px;font-size:200px"></div></div>
+<div class=btn id=sb><span id=sl>Send</span></div><svg id=cur class=abs width=130 viewBox="0 0 24 24"><path d="M4 2l15 9-7 1.6L8.6 19z" fill="#0B1A12" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
+<div class=sc id=s6><div class=bg id=g6></div><div id=ph style="left:610px;top:90px;width:700px;height:1515px;border-radius:84px;background:#0B1A12;padding:16px;box-shadow:0 70px 140px -40px #06140ca6"><img src=pay.webp style="width:668px;border-radius:69px;display:block"><div id=tap class=abs style="width:120px;height:120px;border-radius:50%;background:#0E9F6E55"></div></div></div>
+<div class=sc id=s7><div class=bg id=g7></div><div class=h id=t7 style="left:90px;top:270px;font-size:490px;letter-spacing:-.065em;font-weight:700">Paid.</div></div>
+<div class=abs id=toast style="z-index:6;left:130px;top:880px;background:#0B1A12;color:#fff;border-radius:99px;padding:26px 44px 26px 30px;font-size:40px;font-weight:500;white-space:nowrap"><b style="flex:none;display:flex;width:48px;height:48px" class=ok2></b>Payment confirmed · receipt sent</div>
+<canvas class=abs id=px width=32 height=18 style="z-index:7;left:0;top:0;width:1920px;height:1080px;image-rendering:pixelated"></canvas>
+<img class=abs id=logo src=quicklee-lockup-light.svg style="z-index:8;width:1060px;left:430px">
+</div><script src=cues.js></script><script>
+const $=i=>document.getElementById(i),C=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),L=(a,b,p)=>a+(b-a)*p;
+const S=(t,a,d)=>{const x=C((t-a)/d);return x*x*x*(x*(6*x-15)+10)},O=(t,a,d)=>1-Math.pow(1-C((t-a)/d),4),I=(t,a,d)=>Math.pow(C((t-a)/d),3);
+const P=(t,a,d=.45)=>{const x=(t-a)/d;return x<=0?0:1-Math.exp(-6.5*x)*Math.cos(5*x)}; // settles with one small overshoot
+const show=(e,on)=>e.style.display=on?'':'none',tf=(e,x,y,s=1,r=0,o=1,b=0,x3='')=>{e.style.transform=`translate(${x}px,${y}px) ${x3} rotate(${r}deg) scale(${s})`;e.style.opacity=o;e.style.filter=b>.2?`blur(${b}px)`:''};
+const tick='<svg viewBox="0 0 24 24" fill=none stroke=#fff stroke-width=4 stroke-linecap=round stroke-linejoin=round><path d="M5 13l5 5L19 7"/></svg>';document.querySelectorAll('.ok').forEach(e=>e.innerHTML=tick);
+document.querySelector('.ok2').innerHTML='<svg width=48 height=48 viewBox="0 0 24 24"><circle cx=12 cy=12 r=12 fill="#0E9F6E"/><path d="M7 12.5l3.4 3.4L17 9" fill=none stroke=#fff stroke-width=2.6 stroke-linecap=round stroke-linejoin=round /></svg>';
+const blob=(b,l)=>l.map(([x,y,r,c])=>`radial-gradient(circle ${r}px at ${x}px ${y}px,${c},${c}00 100%)`).join(',')+','+b;
+function words(id,list,t){const e=$(id);if(!e.k){e.innerHTML=list.map(w=>w[0]=='\n'?'<br>':`<span>${w[0]}</span>`).join('');e.k=[...e.querySelectorAll('span')];e.l=list.filter(w=>w[0]!='\n')}
+ e.k.forEach((s,i)=>{const p=O(t,e.l[i][1]-.06,.3);s.style.transform=`translateY(${(1-p)*.38}em)`;s.style.opacity=C(p*1.5);s.style.filter=p<.97?`blur(${(1-p)*14}px)`:''})}
+const MSG="Hi Asha, a quick reminder that INV-015 for ₹24,000 is due on 21 Dec. You can pay by UPI or bank transfer from your portal. Thanks, Arjun";
+document.querySelectorAll('#dots u').forEach(u=>u.style.cssText='width:22px;height:22px;border-radius:50%;background:#56695c');
+// [card, x, y, tilt, lands at, comes from x, y]
+const K=[['k1',110,18,-5,.0,-500,-200],['k3',1330,60,4,.12,500,-260],['k2',250,712,4,.3,-460,360],['k4',1420,690,-5,.5,460,420]];
 window.seek=t=>{
-  const[x,y,w,h,r]=box(t), logo=S(7.42,7.7,t);
-  draw({box:[x,y,w,h],rad:r,night:gate(t,1.8,2.7,5.5,6.4),zoom:1+.05*t/T,glass:S(-.35,.15,t),white:.74*S(7.2,7.75,t),dark:.26*(1-S(7.2,7.75,t))});
-  for(const l of lines){const out=1-S(...l.x,t);l.el.style.top=(l.el.id=='l2'?y-h+112:y-51)+'px';l.sp.forEach((s,i)=>{const k=S(l.at[i]-.06,l.at[i]+.12,t);s.style.opacity=k*out;s.style.filter=k<1?`blur(${(1-k)*7}px)`:'none'})}
-  $('bill').style.opacity=gate(t,2.35,2.7,3.3,3.5);$('bill').style.top=(y-h+280)+'px';
-  const a=$('app'),b=14;a.style.cssText=`left:${x-w+b}px;top:${y-h+b}px;width:${2*w-2*b}px;height:${2*h-2*b}px;border-radius:${Math.max(0,r-b)}px;opacity:${gate(t,5.75,6.05,7.15,7.4)}`;
-  $('logo').style.opacity=logo;$('logo').style.top=(y-640*190/700/2)+'px';
-};
-if(!location.search){const f=()=>{$('film').style.transform=`scale(${innerWidth/1920})`};f();onresize=f;ready.then(()=>{const s=performance.now();(function g(n){seek((n-s)/1000%T);requestAnimationFrame(g)})(s)})}
+ // 1. the work
+ const on1=t<1.24;show($('s1'),on1);if(on1){$('g1').style.background=blob('#7FD65C',[[300+90*t,150,900,'#E2FF7A'],[1700-80*t,1000,1000,'#2fbf7c'],[1100,300,700,'#a9ec70']]);
+  words('t1',[['You',.1],['did',.18],['the',.34],['work.',.62]],t);const g=I(t,.98,.26);$('t1').style.opacity=1-g;
+  K.forEach(([i,x,y,r,a,fx,fy])=>{const e=$(i),p=O(t,a-.22,.6),w=e.offsetWidth/2,h=e.offsetHeight/2;tf(e,L(x+fx*(1-p),1330-w,g),L(y+fy*(1-p),540-h,g),L(1,.25,g),r*(1+(1-p)*3)*(1-g),1,(1-p)*12+g*5)})}
+ // 2. the invoice: the finished work collapses into it
+ const on2=t>=.98&&t<2.5;show($('s2'),on2);if(on2){$('s2').style.clipPath=`circle(${O(t,1.0,.42)*1900}px at 1330px 540px)`;$('g2').style.background=blob('#F3F8F1',[[1500,300+40*t,900,'#cdf59a'],[200,1000,800,'#d5f9e4']]);words('t2',[['You',1.1],['sent',1.26],['the',1.46],['\n'],['invoice.',1.58]],t);$('t2').style.opacity=1-S(t,2.12,.2)}
+ // 3. nothing
+ const on3=t>=2.1&&t<4.0;show($('s3'),on3);if(on3){$('s3').style.opacity=S(t,2.1,.25);
+  let p=O(t,2.42,.35);$('m2').style.transformOrigin='100% 100%';tf($('m2'),0,(1-p)*60,.8+.2*p,0,C(p*2));$('se').style.opacity=S(t,2.68,.15);
+  p=O(t,2.76,.3);const q=S(t,3.3,.16);$('dots').style.transformOrigin='0 100%';tf($('dots'),0,(1-p)*30,(.7+.3*p)*(1-.3*q),0,C(p*2)*(1-q));
+  document.querySelectorAll('#dots u').forEach((u,i)=>u.style.transform=`translateY(${-11*Math.max(0,Math.sin((t-2.8)*11-i*.9))}px)`)}
+ // the paper, used three times: sent, then small in the chat, then paid
+ const pp=$('pp'),a=t>=1.02&&t<4.0,z=t>=7.96&&t<10.05;show(pp,a||z);$('st').style.opacity=0;if(a){const p=P(t,1.04,.42),q=S(t,2.06,.36);
+   tf(pp,L(977,1198,q),L(127,-238,q),L(L(.3,1.12,p),.62,q),L(L(-10,4,p),0,q),C(p*3),Math.sin(Math.PI*C((t-2.06)/.36))*7);pp.style.zIndex=''}else pp.style.zIndex=5;
+ // 4. Lee writes it
+ const on4=t>=4&&t<6.45;show($('s4'),on4);if(on4){$('g4').style.background=blob('#06140C',[[1500,200,1000,'#0E9F6E'],[200-20*t,1150,900,'#0b5a3c']]);
+  const r=O(t,4.2,.35),x=S(t,5.84,.22);Object.assign($('leeimg').style,{left:'130px',top:'170px',width:'330px',opacity:C(r*2)*(1-x),transform:`translateY(${(1-r)*120}px)`});
+  words('t4',[['So',4],['Lee',4.32],['\n'],['writes',4.56],['the',4.84],['\n'],['reminder.',4.96]],t);$('t4').style.opacity=1-x;
+  const p=O(t,4.0,.5);tf($('cp'),(1-p)*300,-x*260,1-.08*x,(1-p)*5,C(p*2)*(1-x),(1-p)*10+x*10);
+  const n=Math.floor(C((t-4.4)/1.15)*MSG.length);$('ty').innerHTML=MSG.slice(0,n).replace('Thanks, Arjun','<br>Thanks, Arjun').replace(' <br>','<br>')+(n<MSG.length?'<span style="display:inline-block;width:4px;height:46px;background:#0E9F6E;vertical-align:-6px;margin-left:4px"></span>':'')}
+ // 5. you press Send: the button leaves the card and becomes the last word of the sentence
+ const on5=t>=5.86&&t<7.6;show($('s5'),on5);if(on5){$('s5').style.opacity=S(t,5.86,.22);$('g5').style.background=blob('#E6FFC7',[[1500,900,1000,'#b9f07f'],[200,100,900,'#ffffff']]);words('t5',[['You',6.02],['just',6.24],['hit',6.4]],t)}
+ const b=$('sb'),bo=t>=4&&t<7.6;show(b,bo);if(bo){const p=O(t,4.0,.5),q=S(t,5.86,.46),pr=S(t,6.6,.08)-S(t,6.72,.2),f=I(t,7.0,.36),w=L(L(220,520,q),5200,f),h=L(L(92,230,q),5200,f),cx=L(1014+110,1500,q)+(1-p)*300,cy=L(812,540,q);
+   Object.assign(b.style,{position:'absolute',left:cx-w/2+'px',top:cy-h/2+'px',width:w+'px',height:h+'px',fontSize:L(40,150,q)+'px',opacity:C(p*2),transform:`scale(${1-.07*pr})`,background:`rgb(${14-6*pr},${159-34*pr},${110-24*pr})`});$('sl').textContent=t<6.74?'Send':'Sent';$('sl').style.opacity=1-S(t,6.98,.14)}
+ const c=$('cur'),co=t>=6.1&&t<7.15;show(c,co);if(co){const p=S(t,6.15,.42),pr=S(t,6.6,.08)-S(t,6.72,.2);tf(c,L(1900,1650,p),L(1100,590,p),1-.12*pr,0,1-S(t,7,.12))}
+ // 6. the client pays, in the real portal screen
+ const on6=t>=7.14&&t<8;show($('s6'),on6);if(on6){$('g6').style.background=blob('#0E9F6E',[[300,200,900,'#3cc27e'],[1700,1000,900,'#0b7d57']]);const p=O(t,7.12,.4),q=S(t,7.5,.36);tf($('ph'),0,(1-p)*900-q*470,1+.12*q,(1-p)*6,1);
+  const k=C((t-7.8)/.2);Object.assign($('tap').style,{left:'290px',top:'1062px',opacity:t<7.8?0:1-k*.6,transform:`scale(${.4+k})`})}
+ // 7. paid
+ const on7=t>=8&&t<10.6;show($('s7'),on7);if(on7){$('g7').style.background=blob('#E2FF7A',[[1700,150+20*(t-8),900,'#a5ea6a'],[100,1000,800,'#f0ffb8']]);const p=O(t,7.97,.3);$('t7').style.transformOrigin='0 60%';tf($('t7'),0,0,1.14-.14*p,0,1)}
+ if(z){const p=O(t,7.98,.55),s=O(t,8.22,.16);tf(pp,L(1600,1150,p),L(260,140,p)-10*(t-8),1.12,L(16,7,p),1,(1-p)*8);const st=$('st');st.style.opacity=t>=8.22?1:0;st.style.transform=`rotate(-15deg) scale(${L(2.2,1.25,s)})`}
+ const ts=$('toast'),to=t>=8.7&&t<10.05;show(ts,to);if(to){const p=P(t,8.72,.4);tf(ts,0,(1-p)*90,1,0,C(p*3))}
+ // 8. pixels, the mascot's own material, close the frame and leave the name
+ const g=$('px').getContext('2d');g.clearRect(0,0,32,18);const w=S(t,9.68,.3);if(w>0){for(let y=0;y<18;y++)for(let x=0;x<32;x++){const n=Math.abs(Math.sin(x*127.1+y*311.7)*43758.5453)%1,d=(Math.hypot(x-15.5,(y-8.5)*1.3)/19)*.65+n*.35,k=1.08-d;if(w*1.12>k){g.fillStyle=w*1.12-k<.09&&w<1?'#7FD65C':'#06140C';g.fillRect(x,y,1,1)}}}
+ const lo=$('logo'),l=O(t,9.97,.35);show(lo,t>=9.97);lo.style.top='398px';tf(lo,0,0,1.1-.1*l+.012*(t-10),0,C(l*2))};
+window.ready=Promise.all([document.fonts.load('600 40px Geist'),...[...document.images].map(i=>i.decode())]);if(!location.search.includes('render')){let s;const f=n=>{s??=n;seek((n-s)/1000%CUES.T);requestAnimationFrame(f)};ready.then(()=>requestAnimationFrame(f))}
 </script>
