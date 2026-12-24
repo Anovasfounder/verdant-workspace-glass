@@ -1,6 +1,6 @@
 # Next Quicklee film: plan
 
-**Status: opening recut as version 3, waiting for the owner to pick a voice.** It covers scenes 1 and 3; see [README.md](README.md). Version 1 had too much motion, looked AI-made and had bad synthesised effects. Version 2 (13.6 seconds, a calm voice) was too slow and its voiceover was bad. Faster music is still to be made. The remaining scenes and the length are still proposals.
+**Status: voice chosen (Asher); concept rejected.** The owner turned down the glass-over-meadow concept and visuals of versions 2 and 3. Three replacement concepts were sent as still frames: A, the chat (awkward reminder messages, then Lee writes one); B, the number (₹18,500 fills the screen); C, inside the app (close-ups of the real product). Don't animate until they pick one. Earlier verdicts: version 1 had too much motion, looked AI-made and had bad synthesised effects; version 2 was too slow.
 
 ## What the owner asked for
 
