@@ -302,6 +302,7 @@ The thread is the product. It should read like a professional messenger, not a f
 - **A figure that changes** carries on from the one on screen (`CountUp`); it never restarts from ₹0.
 - **Charts draw in once**, when they mount: `viz-draw` (lines trace), `viz-rise` / `viz-drop` (bars grow from their baseline), `viz-grow` (horizontal bars), `viz-fade` (fills and labels). New data doesn't replay it.
 - **A signature given just now** writes itself on (`doc-sign-on` with `useJustSigned`), on the paper and, on phones, in the "Signed" card. Reopening the document shows it still. Line drawing and this reveal are the exceptions to transform and opacity only. Any entrance on document paper is switched off under `.print-root`, or the PDF would replay it.
+- **Dock panels genie into their icon.** Quick-dock panels (to-do, calculator, meetings) pour through a curved funnel into their own dock button on close and back out on open (`GenieHost` + `lib/genie.ts`: snapshot → WebGL mesh of 96 rows under the dock, 500ms, turns around mid-way). Shift-click a dock button, or set `localStorage["quicklee:genie-slow"] = "1"`, for the 1850ms slow motion. Reduced motion gets a 150ms fade. Keep it to panels that belong to an icon; other overlays keep their own motion.
 - Recipes and which library suits what: `.claude/skills/motion-toolbox/SKILL.md`.
 - Respect `prefers-reduced-motion`: no loops, no parallax.
 
