@@ -3,13 +3,13 @@ import type { RunResult } from "@/lib/lee-actions";
 
 export type ActionProgress = {
   action: NonNullable<AiReply["action"]>;
-  status: "ready" | "busy" | "done" | "cancelled";
+  status: "ready" | "busy" | "done" | "cancelled" | "undone";
   result: RunResult | null;
 };
 
 export type LeeMessage =
   | { id: string; from: "me"; text: string }
-  | { id: string; from: "ai"; pending: boolean; ms: number; at?: string; reply?: AiReply; progress?: ActionProgress; actionNote?: string };
+  | { id: string; from: "ai"; pending: boolean; ms: number; at?: string; reply?: AiReply; progress?: ActionProgress; actionNote?: string; /** The person's 👍/👎 on this answer. */ rated?: "up" | "down" };
 
 export type LeeThread = { id: string; title: string; messages: LeeMessage[] };
 export type LeeHistory = { activeId: string | null; threads: LeeThread[] };

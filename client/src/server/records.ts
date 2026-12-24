@@ -1,5 +1,6 @@
 ﻿import { adObjectives, adPlatforms, adStages, contentGoals, contentStages, formats, platforms, playbookSections } from "@/data/marketing";
 import { templateKinds } from "@/data/templates";
+import { MAX_SERVICES, SERVICE_LENGTH } from "@/data/business";
 import { z } from "zod";
 import { supportTopics, integrationName, automations, retiredAutomationIds, retiredIntegrationIds } from "@/data/settings";
 
@@ -22,6 +23,9 @@ const shapes = {
     next: str,
     added: str,
     note: str.optional(),
+    email: z.string().max(320).optional(),
+    phone: z.string().max(40).optional(),
+    clientId: key.optional(),
     addedAt: z.string().max(40).optional(),
   }),
   docs: z.object({
@@ -35,6 +39,8 @@ const shapes = {
     leadId: key.optional(),
     reminder: z.object({ at: str, note: z.string().max(1000).optional() }).optional(),
     parentId: key.optional(),
+    projectId: key.optional(),
+    milestoneId: key.optional(),
     stage: z.enum([
       "draft",
       "sent",
@@ -181,6 +187,9 @@ const shapes = {
       .optional(),
     hidden: z.array(key).max(2000).optional(),
   }),
+  business: z
+    .object({ services: z.array(z.string().trim().min(1).max(SERVICE_LENGTH)).max(MAX_SERVICES), gst: z.boolean() })
+    .partial(),
   methods: z
     .array(
       z.object({
@@ -258,6 +267,7 @@ export const writes = z
         "automations",
         "methods",
         "marketing",
+        "business",
       ].includes(item.bucket);
       const result =
         item.payload === null

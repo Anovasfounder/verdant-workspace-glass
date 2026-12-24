@@ -1,4 +1,5 @@
 // Content workspace: every idea from first note to published, as a board, a table or a calendar.
+import { removeWithUndo } from "../UndoToast";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState, type DragEvent } from "react";
 import { AlignLeft, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleDot, ExternalLink, FileText, LayoutGrid, Plus, Rss, Shapes, Target } from "lucide-react";
@@ -12,7 +13,7 @@ import { haptic } from "../Sheet";
 import { Segmented } from "../Widgets";
 import { tabSwap } from "../reveal";
 import { Dot, NewButton, NumberField, PageFooter, Select, Surface, Table, Tag, Toolbar, type Column } from "./kit";
-import { newId, upsert, useBoard } from "./store";
+import { newId, putBack, upsert, useBoard } from "./store";
 
 type View = "board" | "table" | "calendar";
 
@@ -39,7 +40,13 @@ export function ContentTab({ onToast }: { onToast: (m: string) => void }) {
     update((b) => ({ posts: upsert(b.posts, p.id ? p : { ...p, id: newId("post") }) }));
     setOpen(null); haptic(14); onToast(p.id ? "Saved" : "Added");
   };
-  const remove = (id: string) => { update((b) => ({ posts: b.posts.filter((p) => p.id !== id) })); setOpen(null); };
+  const remove = (id: string) => {
+    const p = board.posts.find((x) => x.id === id), at = board.posts.findIndex((x) => x.id === id);
+    if (!p) return;
+    void removeWithUndo({ title: `Delete ${p.title || "this post"}?`, confirm: "Delete post", done: "Post deleted",
+      remove: () => { update((b) => ({ posts: b.posts.filter((x) => x.id !== id) })); setOpen(null); },
+      undo: () => update((b) => ({ posts: putBack(b.posts, p, at) })) });
+  };
   const move = (id: string, status: ContentStage) => {
     const post = posts.find((p) => p.id === id);
     if (!post || stageOf(post) === status) return;

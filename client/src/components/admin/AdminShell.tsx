@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { LayoutGrid, LifeBuoy } from "lucide-react";
 import Link from "next/link";
+import { signOutAdmin } from "@/app/auth/actions";
 import { Lee, Wordmark } from "@/components/brand/Brand";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { haptic, useSheet } from "@/components/portal/Sheet";
@@ -21,6 +22,8 @@ export const adminNav: { id: string; label: string; gloss: GlossName }[] = [
   { id: "growth", label: "Growth", gloss: "megaphone" },
   { id: "requests", label: "Requests", gloss: "todo" },
   { id: "queries", label: "Queries", gloss: "chat" },
+  { id: "seasons", label: "Seasons", gloss: "wand" },
+  { id: "lee", label: "Lee", gloss: "documents" },
   { id: "system", label: "System", gloss: "pulse" },
 ];
 
@@ -74,7 +77,7 @@ export function AdminTopPill() {
       className="glass glass-thin flex w-full min-w-0 items-center justify-end gap-2 rounded-full p-1.5 sm:w-auto">
       <NotifBell count={openQueries} label="Open queries" onClick={() => open("queries")} />
       <Link href="/" aria-label="Back to my workspace" title="Back to my workspace" className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full transition-transform hover:scale-105"><LayoutGrid className="h-[18px] w-[18px]" /></Link>
-      <ProfileMenu name={name} org="Quicklee · Founder" letter={name[0] ?? "Q"} extra={{ label: "Back to my workspace", to: "/" }} />
+      <ProfileMenu name={name} org="Quicklee · Founder" letter={name[0] ?? "Q"} extra={{ label: "Back to my workspace", to: "/" }} onSignOut={signOutAdmin} />
     </motion.div>
   );
 }

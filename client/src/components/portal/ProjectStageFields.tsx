@@ -265,7 +265,7 @@ export function StageTrack({ project, onManage }: { project: ProjectFull; onMana
           const d = stageDetailsFor(project, name);
           const r: StageRow = { key: name, name, ...d };
           const v = stageProgress(d);
-          const current = name === project.stage;
+          const current = name === project.stage && d.status !== "completed";
           return (
             <li key={name} aria-current={current ? "step" : undefined}
               className={cn("flex items-center gap-3 rounded-[12px] px-2 py-2", current && "bg-surface shadow-[0_0_0_1px_var(--hairline),0_4px_12px_-8px_oklch(0.2_0_0/0.18)] dark:bg-foreground/[0.05]")}>

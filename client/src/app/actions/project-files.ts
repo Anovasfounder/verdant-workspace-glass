@@ -13,9 +13,11 @@ import { FILE_NAME_RE, fileKinds, MAX_FILE_BYTES, previewable, type PortalFile, 
 import { ActionAuthError, requireDbActor } from "@/server/auth";
 import { DEVICE_COOKIE, sha256 } from "@/server/client-access";
 import { downloadUrl, filesConfigured, objectInfo, objectKey, removeObjects, uploadUrl } from "@/server/project-storage";
+import { planLimit, planLimitError } from "@/server/plan-access";
 import { id } from "@/server/schemas";
 
-type Result<T> = { ok: true; data: T } | { ok: false; message: string };
+/** `plan`: refused by the plan's limit, so the screen can offer the plans. */
+type Result<T> = { ok: true; data: T } | { ok: false; message: string; plan?: true };
 const NOT_SET_UP = "File storage isn't set up on this server yet.";
 
 const upload = z.strictObject({ name: z.string().trim().regex(FILE_NAME_RE), size: z.int().min(1).max(MAX_FILE_BYTES) });
@@ -33,6 +35,11 @@ function message(e: unknown) {
   if ((e as { code?: unknown })?.code === "42501") return "You don't have access to this.";
   console.error("[project files] failed", (e as { code?: string })?.code ?? (e as Error)?.name);
   return "Couldn't reach file storage. Check your connection and try again.";
+}
+
+function refused(e: unknown): { ok: false; message: string; plan?: true } {
+  const over = planLimitError(e);
+  return over ? { ok: false, message: over.message, plan: true } : { ok: false, message: message(e) };
 }
 
 /** Runs app.project_files for the signed-in member. */
@@ -71,11 +78,15 @@ export async function prepareProjectUploadAction(projectId: unknown, input: unkn
     const pid = id.parse(projectId), file = upload.parse(input);
     const { userId } = await requireDbActor();
     if (!hit("file-upload:" + userId, { limit: 30, windowMs: 60_000 }).ok) return { ok: false, message: "Too many uploads at once. Try again in a minute." };
-    await studio(userId, pid, { op: "list" }); // throws without access to the project
+    // Both throw: without access to the project, or when the file doesn't fit in the plan's storage.
+    await asUser(userId, (d) => [
+      d.execute(sql`select app.project_files(${JSON.stringify({ op: "list", project: pid })}::jsonb)`),
+      d.execute(sql`select app.storage_check(${file.size}::bigint)`),
+    ]);
     const fileId = crypto.randomUUID();
     return { ok: true, data: { id: fileId, url: await uploadUrl(objectKey([userId, pid, fileId, file.name, file.size])) } };
   } catch (e) {
-    return { ok: false, message: message(e) };
+    return refused(e);
   }
 }
 
@@ -92,9 +103,14 @@ export async function finishProjectUploadAction(projectId: unknown, input: unkno
       return { ok: false, message: `${f.name} didn't finish uploading. Try again.` };
     }
     const mime = /^[\w.+-]+\/[\w.+-]+$/.test(info.mime) ? info.mime.slice(0, 120) : "";
-    return { ok: true, data: await studio(userId, pid, { op: "add", id: f.id, name: f.name, size: f.size, kind: f.kind, status: f.status, mime, key }) };
+    try {
+      return { ok: true, data: await studio(userId, pid, { op: "add", id: f.id, name: f.name, size: f.size, kind: f.kind, status: f.status, mime, key }) };
+    } catch (e) {
+      if (planLimit(e)) await removeObjects([key]).catch(() => null); // other uploads filled the plan first
+      throw e;
+    }
   } catch (e) {
-    return { ok: false, message: message(e) };
+    return refused(e);
   }
 }
 
@@ -170,13 +186,13 @@ export async function portalFileLinkAction(fileId: unknown, inline = false): Pro
   }
 }
 
-/** Bytes this workspace keeps in storage (project files and chat attachments), or null. */
-export async function storageUsedAction(): Promise<number | null> {
+/** What only the server can count for the plan's meters: bytes stored (project files and chat attachments) and Lee's answers this month. */
+export async function planUsageAction(): Promise<{ plan: string; storage: number; lee: number } | null> {
   try {
     if (!dbConfigured) return null;
     const { userId } = await requireDbActor();
-    const [r] = await asUser(userId, (d) => [d.execute(sql`select app.storage_used()::text as v`)]);
-    return Number(r.rows[0]?.["v"] ?? 0);
+    const [r] = await asUser(userId, (d) => [d.execute(sql`select app.plan_usage() as v`)]);
+    return (r.rows[0]?.["v"] as { plan: string; storage: number; lee: number } | null) ?? null;
   } catch {
     return null;
   }

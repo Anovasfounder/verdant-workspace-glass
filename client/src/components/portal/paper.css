@@ -30,6 +30,9 @@
 .doc-paper:hover .doc-curl { width: 60px; height: 60px; }
 .doc-serif { font-family: "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
 .doc-script { font-family: "Snell Roundhand", "Segoe Script", "Brush Script MT", "Caveat", cursive; }
+/* A signature given just now writes itself on, left to right. The negative insets leave room for swashes. */
+.doc-sign-on { width: fit-content; max-width: 100%; animation: doc-sign-on 1.1s cubic-bezier(0.45, 0.05, 0.35, 1) 0.25s backwards; }
+@keyframes doc-sign-on { from { clip-path: inset(-40% 100% -40% -8%); } to { clip-path: inset(-40% -12% -40% -8%); } }
 .doc-rule { border-color: oklch(0.2 0.01 60 / 0.1); }
 .doc-muted { color: oklch(0.45 0.01 60); }
 .doc-input { width: 100%; border-radius: 8px; background: oklch(0.2 0.01 60 / 0.045); padding: 4px 8px; outline: none; }
@@ -63,6 +66,8 @@
   .print-root .doc-paper::before, .print-root .doc-curl, .print-root .doc-noprint, .print-root .doc-stamp-draft { display: none !important; }
   .print-root tr, .print-root li, .print-root .doc-keep { break-inside: avoid; }
   .print-root .doc-head { break-after: avoid; }
+  /* The print copy is a fresh clone, so an entrance would start again on paper. */
+  .print-root .doc-sign-on { animation: none !important; }
 }
 
 /* Styles (Tools). Modern is the default sheet above. --doc-accent is the logo's colour when it has one. */

@@ -10,7 +10,7 @@ import { clientAction, docLabel, docsForClient, isOverdue, money, nextActions, t
 import { docOpener, runAction, useNow, usePipeline } from "@/lib/pipeline-store";
 import { navigateSheet } from "@/lib/navigate-sheet";
 import { usePortalBase } from "@/lib/portal-base";
-import { useSession } from "@/lib/session";
+import { projectsStore, useSession } from "@/lib/session";
 import { Lee } from "@/components/brand/Brand";
 import { DocHost, GlobalToast } from "./DocPaper";
 import { haptic } from "./Sheet";
@@ -54,14 +54,15 @@ export function Notch() {
   const go = (id: string) => navigateSheet(id, { replace: !!sheet });
 
   // Work worked out from the paperwork, first; then live numbers; then the page's own lines.
+  const projects = projectsStore.use();
   const actions: NextAction[] = useMemo(() => {
-    if (!isClient) return nextActions(p, now);
+    if (!isClient) return nextActions(p, now, projects);
     const mine = docsForClient(p, data.client.user.company);
     return mine.filter((d) => clientAction(d) === "sign" || clientAction(d) === "pay").map((d) => ({
       id: d.id, tone: clientAction(d) === "pay" ? "money" : "ready", title: clientAction(d) === "pay" ? `${d.number} to pay` : `${docLabel(d)} to sign`,
       detail: clientAction(d) === "pay" ? `${inr(totalOf(d))}${isOverdue(d, now) ? " · overdue" : ""}` : d.title, cta: clientAction(d) === "pay" ? "Pay" : "Sign", run: { type: "open", id: d.id },
     }));
-  }, [isClient, p, now, data.client.user.company]);
+  }, [isClient, p, now, data.client.user.company, projects]);
   const live: Item[] = useMemo(() => {
     if (isClient || (!p.docs.length && !p.leads.length)) return [];
     const m = money(p, now);

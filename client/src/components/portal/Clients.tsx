@@ -6,6 +6,7 @@ import { ArrowUpRight, ChevronRight, FolderKanban, KeyRound, Lightbulb, Mail, Me
 import { Pager, SectionHead, Segmented, Toast } from "./Widgets";
 import { paginate } from "@/data/pipeline";
 import { ClientForm } from "./ClientForm";
+import { ClientReady } from "./ClientReady";
 import { intent } from "./Forms";
 import { addClient, updateClient } from "@/lib/data-actions";
 import { useClientsWithProjects } from "@/lib/session";
@@ -56,7 +57,7 @@ function ClientCard({ c, i, onOpen }: { c: ClientProfile; i: number; onOpen: (ta
           <div className="min-w-0 flex-1"><p className="truncate text-[13px] font-semibold">{c.company}</p><p className="truncate text-[11px] text-muted-foreground">{c.name} · {c.city}</p></div>
           <span className={`rounded-full px-2.5 py-1 text-[10.5px] font-medium ${c.status === "active" ? "capsule-done" : "capsule"}`}>{statusLabel[c.status]}</span>
         </div>
-        {c.portal?.enabled && <p className="mt-2 flex w-fit items-center gap-1 rounded-full bg-background/60 px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground"><KeyRound className="h-3 w-3" />Portal preferences saved</p>}
+        {c.portal?.enabled && <p className="mt-2 flex w-fit items-center gap-1 rounded-full bg-background/60 px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground"><KeyRound className="h-3 w-3" />Portal on</p>}
         <div className="my-auto w-full pt-5">
         <p className="mx-auto w-fit rounded-full bg-background/60 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Total billed</p>
         <p className="display-num mt-1 text-center text-[30px] leading-none">{inr(c.billed)}</p>
@@ -97,7 +98,13 @@ export function ClientsPage({ top }: { top: ReactNode }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<{ id: string; tab: ClientTab } | null>(null);
   const [adding, setAdding] = useState(false);
-  useEffect(() => { if (want === "new-client" && intent.take("new-client")) setAdding(true); }, [want]);
+  const [ready, setReady] = useState<ClientProfile | null>(null);
+  useEffect(() => {
+    if (want === "new-client" && intent.take("new-client")) setAdding(true);
+    // A client name tapped in Lee's answer.
+    const id = intent.takeId("open-client");
+    if (id) setOpen({ id, tab: "overview" });
+  }, [want]);
   const shown = useMemo(() => list.filter((c) => (filter === "all" || c.status === filter) && `${c.name} ${c.company}`.toLowerCase().includes(q.toLowerCase())), [list, filter, q]);
   const [page, setPage] = useState(1);
   useEffect(() => setPage(1), [filter, q]);
@@ -128,7 +135,8 @@ export function ClientsPage({ top }: { top: ReactNode }) {
       {list.length > 0 && !shown.length && <p className="mt-6 text-center text-[13px] text-muted-foreground"><StateArt scene="search" />No clients match. Try another filter.</p>}
       <AnimatePresence>
         {current && open && <ClientPage key="p" c={current} tab={open.tab} setTab={(tab) => setOpen({ id: current.id, tab })} onClose={() => setOpen(null)} onSend={send} />}
-        {adding && <ClientForm key="a" onClose={() => setAdding(false)} onAdd={async (c) => { if (await addClient(c)) { setAdding(false); setToast(`${c.company} added`); setOpen({ id: c.id, tab: "overview" }); } }} />}
+        {adding && <ClientForm key="a" onClose={() => setAdding(false)} onAdd={async (c) => { if (await addClient(c)) { setAdding(false); setReady(c); } }} />}
+        {ready && <ClientReady key="r" c={ready} onClose={() => setReady(null)} onOpen={() => { setReady(null); setOpen({ id: ready.id, tab: ready.portal?.enabled ? "portal" : "overview" }); }} />}
       </AnimatePresence>
       <Toast msg={toast} onDone={() => setToast(null)} />
     </>

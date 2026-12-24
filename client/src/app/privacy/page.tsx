@@ -52,7 +52,7 @@ export default function Page() {
       <h2>Lee, the assistant</h2>
       <p>
         When you ask Lee something, we send your question and a short text summary of what you can already see in Quicklee
-        (for example clients, upcoming meetings, amounts due and unread counts) to an AI service to write the answer: Groq first, and when Groq is busy or out of capacity, Google’s
+        (for example your clients with their contact details and notes, upcoming meetings, amounts due and unread counts) to an AI service to write the answer: Groq first, and when Groq is busy or out of capacity, Google’s
         Gemini, Cerebras, AgentRouter (a service that passes requests on to AI models) or DeepSeek.
         Chat message text is never sent to Lee. Lee only proposes actions; nothing happens until you confirm it.
       </p>
@@ -60,6 +60,11 @@ export default function Page() {
         While Quicklee is in early access, Lee runs on these services’ free tiers, where they may keep or use prompts to
         improve their products. DeepSeek is based in China and processes requests on its own servers there. Don’t ask Lee about anything
         you wouldn’t want processed that way. We’ll update this page when that changes.
+      </p>
+      <p>
+        Under each answer you can mark it helpful or not helpful. Helpful keeps only the rating and which AI model answered.
+        Not helpful also sends us that question and Lee’s answer, so we can see what went wrong and fix it. Only the Quicklee team
+        can read it, and we delete it once we’ve looked at it.
       </p>
 
       <h2>Who processes data for us</h2>

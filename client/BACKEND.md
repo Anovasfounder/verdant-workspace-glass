@@ -40,7 +40,7 @@ Everyone who can see a project can list, upload and download its files and chang
 
 Removed files, and the files of a deleted project, go into a trash table. The server deletes them from storage right after the change. If a deletion fails, the object stays in the bucket without any database row pointing to it.
 
-The Storage meter in Settings → Subscription shows the workspace's project files and chat attachments (app.storage_used). The plan limit next to it is not enforced yet.
+The Storage meters in Settings → Plan & billing and in a project's Files tab show the workspace's project files and chat attachments (app.plan_usage). Uploads that don't fit in the plan are refused (drizzle/0030_plan_limits.sql).
 
 ## Local agency checks
 

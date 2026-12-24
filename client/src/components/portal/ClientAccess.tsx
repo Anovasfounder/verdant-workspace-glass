@@ -12,11 +12,14 @@ import type { ClientProfile } from "@/data/clients";
 import type { ActionResult } from "@/lib/action-result";
 import { setClientPortal } from "@/lib/data-actions";
 import { timeAgo } from "@/lib/dates";
-import { usesServerData } from "@/lib/store";
+import { isDemo, usesServerData } from "@/lib/store";
+import { demoPortalUrl } from "@/lib/demo-live";
 import type { AccessRequest, ClientAccess, DeviceInfo } from "@/server/client-access";
 import { GhostBtn, InkBtn, Panel } from "./Forms";
 import { haptic } from "./Sheet";
 import { chime } from "@/lib/chime";
+import { planToast, usePlanGap } from "@/lib/plan-limits";
+import { PlanNote } from "./PlanNote";
 
 const linkFor = (token: string) => `${window.location.origin}/c/${token}`;
 
@@ -42,20 +45,39 @@ export function PortalLinkPanel({ c }: { c: ClientProfile }) {
   const [access, setAccess] = useState<ClientAccess | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const planGap = usePlanGap("portal");
 
-  const load = useCallback(async () => { const r = await getClientAccessAction(c.id); if (r.ok) setAccess(r.data); }, [c.id]);
+  const portalWanted = !!c.portal?.enabled;
+  const auto = useRef(false);
+  const load = useCallback(async () => {
+    const r = await getClientAccessAction(c.id);
+    if (!r.ok) return;
+    setAccess(r.data);
+    // Portal on but never given a link: make it now, so it is waiting to be sent. A link that
+    // was turned off on purpose (hadLink) stays off.
+    if (portalWanted && !r.data.token && !r.data.hadLink && !auto.current) {
+      auto.current = true;
+      const made = await createClientLinkAction(c.id);
+      if (made.ok) { setAccess(made.data.access); setClientPortal(c.id, made.data.portal as ClientProfile["portal"]); }
+    }
+  }, [c.id, portalWanted]);
   useEffect(() => { if (server) void load(); }, [server, load]);
   usePoll(load, 5000, server);
 
   if (!server) {
-    return <Panel title="Portal link"><p className="type-footnote text-muted-foreground">Share links work once the database is connected. Sample data on /demo can't be shared.</p></Panel>;
+    return isDemo() ? (
+      <Panel title="Portal link">
+        <p className="type-footnote text-muted-foreground">This is sample data, so there's no link to send. Open {c.name.split(" ")[0]}'s portal here to see exactly what they see.</p>
+        <a href={demoPortalUrl(c.id)} target="_blank" rel="noopener" className="type-subhead mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-ink px-4 font-medium text-ink-foreground"><Link2 className="h-4 w-4" />Open {c.name.split(" ")[0]}'s portal</a>
+      </Panel>
+    ) : <Panel title="Portal link"><p className="type-footnote text-muted-foreground">Share links work once the database is connected.</p></Panel>;
   }
 
   const run = async <T,>(work: () => Promise<ActionResult<T>>, done?: (data: T) => void) => {
     setBusy(true);
     const r = await work();
     setBusy(false);
-    if (!r.ok) { toast.error(r.message); return; }
+    if (!r.ok) { if (r.error === "plan") planToast(r.message); else toast.error(r.message); return; }
     done?.(r.data);
   };
   const create = () => run(() => createClientLinkAction(c.id), (d) => {
@@ -73,6 +95,8 @@ export function PortalLinkPanel({ c }: { c: ClientProfile }) {
   const pending = access?.devices.filter((d) => d.status === "pending") ?? [];
   const allowed = access?.devices.filter((d) => d.status === "approved") ?? [];
   const portalOn = !!c.portal?.enabled;
+  // A client who already had a link can get a new one on any plan.
+  const gap = access && !access.hadLink ? planGap : null;
 
   const who = c.name.split(" ")[0] || c.company;
   return (
@@ -96,7 +120,7 @@ export function PortalLinkPanel({ c }: { c: ClientProfile }) {
       ) : (
         <div className="space-y-3">
           <p className="type-footnote text-muted-foreground">Make a link to send {c.name.split(" ")[0] || "your client"} on WhatsApp or email. When they open it you'll get a request to allow their device. {portalOn ? "" : "This also turns their portal on."}</p>
-          <InkBtn disabled={busy} onClick={create}><Link2 className="h-4 w-4" />{busy ? "Making link…" : "Make portal link"}</InkBtn>
+          {gap ? <PlanNote text={gap} /> : <InkBtn disabled={busy} onClick={create}><Link2 className="h-4 w-4" />{busy ? "Making link…" : "Make portal link"}</InkBtn>}
         </div>
       )}
 

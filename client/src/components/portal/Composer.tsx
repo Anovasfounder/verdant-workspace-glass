@@ -241,7 +241,7 @@ export function Composer({
             </div>
           )}
           <span className="flex-1" />
-          <span className="type-footnote mr-2 hidden text-muted-foreground/70 xl:inline">
+          <span className={`type-footnote mr-2 hidden whitespace-nowrap text-muted-foreground/70 ${tools ? "min-[1700px]:inline" : "xl:inline"}`}>
             Enter to send · Shift + Enter for a new line
           </span>
           <SendOrb ready={ready} sent={sent} />

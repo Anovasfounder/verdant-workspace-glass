@@ -6,8 +6,10 @@ import { toast as notify } from "sonner";
 import { createInviteAction, getInviteAction, revokeInviteAction } from "@/app/actions/team-invites";
 import { roleOrder, roles, sectionList, type Member, type Role, type SectionId } from "@/data/team";
 import { defaultSections } from "@/lib/access";
-import { addMember, newId, removeMember, saveMember } from "@/lib/data-actions";
+import { addMember, memberRemoval, newId, saveMember } from "@/lib/data-actions";
+import { removeWithUndo } from "./UndoToast";
 import { membersStore, projectsStore, useViewAs } from "@/lib/session";
+import { planStops } from "@/lib/plan-limits";
 import { usesServerData } from "@/lib/store";
 import type { MemberInvite } from "@/server/team-invites";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, fieldCls } from "./Forms";
@@ -36,7 +38,7 @@ export function TeamPage() {
   return (
     <>
       <SectionHead eyebrow={session?.workspace ?? "Agency"} title="Team" sub={`${active} active · ${members.length - active} not joined yet · ${projects.length} project${projects.length === 1 ? "" : "s"}`}
-        right={<button onClick={() => { haptic(); setInviting(true); }} className="type-subhead flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><UserPlus className="h-4 w-4" /> Add member</button>} />
+        right={<button onClick={() => { haptic(); if (!planStops("seats")) setInviting(true); }} className="type-subhead flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><UserPlus className="h-4 w-4" /> Add member</button>} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-12">
         <motion.section {...reveal(0)} className="widget lg:col-span-5">
@@ -165,23 +167,22 @@ function MemberEditor({ m, initialTab, onClose, onToast }: { m: Member; initialT
   const viewAs = useViewAs();
   const [f, setF] = useState(m);
   const [tab, setTab] = useState<EditorTab>(initialTab ?? (m.status === "invited" ? "invite" : "access"));
-  const [confirm, setConfirm] = useState(false);
   const ok = !!f.name.trim() && /^\S+@\S+\.\S+$/.test(f.email);
   const save = async () => {
     onClose();
     if (await saveMember({ ...f, name: f.name.trim(), email: f.email.trim() })) onToast(`${f.name.split(" ")[0]}'s access saved`);
   };
-  const remove = async () => {
-    onClose();
-    if (await removeMember(m.id)) onToast(`${m.name} removed`);
+  const remove = () => {
+    const r = memberRemoval(m.id);
+    void removeWithUndo({ title: `Remove ${m.name}?`, body: `${m.status === "active" ? "They lose access at once" : "Their invite stops working"}. Projects and clients stay.`, confirm: "Remove",
+      done: `${m.name} removed`, remove: () => { onClose(); r.remove(); }, undo: r.undo, commit: r.commit });
   };
   return (
     <Modal label={`Edit ${m.name}`} onClose={onClose} icon={<ShieldCheck className="h-5 w-5" />} title={m.name} sub={`${m.email} · ${m.status === "invited" ? "Not joined yet" : `Joined ${m.joined}`}`}
       footer={<>
-        {confirm ? <><span className="type-footnote mr-auto text-destructive">Remove {m.name.split(" ")[0]}? {m.status === "active" ? "They lose access at once" : "Their invite stops working"}; projects and clients stay.</span><GhostBtn onClick={() => setConfirm(false)}>Keep</GhostBtn><DeleteButton size="md" onClick={remove}>Remove</DeleteButton></>
-          : <><DeleteButton className="mr-auto" onClick={() => setConfirm(true)}>Remove</DeleteButton>
-            {m.status === "active" && <GhostBtn onClick={() => { viewAs(m.id); onClose(); }}><ArrowLeftRight className="h-4 w-4" />View as</GhostBtn>}
-            <InkBtn disabled={!ok} onClick={save}><Check className="h-4 w-4" />Save</InkBtn></>}
+        <DeleteButton className="mr-auto" onClick={remove}>Remove</DeleteButton>
+        {m.status === "active" && <GhostBtn onClick={() => { viewAs(m.id); onClose(); }}><ArrowLeftRight className="h-4 w-4" />View as</GhostBtn>}
+        <InkBtn disabled={!ok} onClick={save}><Check className="h-4 w-4" />Save</InkBtn>
       </>}>
       <Label group label="Role" className="mb-4">
         <Chips items={roleOrder.map((r) => ({ id: r, label: roles[r].label }))} value={f.role} onChange={(r) => setF({ ...f, role: r, title: f.title === roles[f.role].label ? roles[r].label : f.title, sections: defaultSections(r) })} />

@@ -7,6 +7,7 @@ import { emptyPipeline } from "@/data/pipeline";
 import { methodsStore, storeKeys } from "@/lib/session";
 import { pipelineStore, usePipeline } from "@/lib/pipeline-store";
 import { currentGeneration } from "@/lib/store";
+import { portalProject } from "@/lib/portal-project";
 import { portalDocs } from "@/app/actions/documents";
 import { messageReceived, soundOn } from "@/lib/chime";
 import { portalDeliveryAction, portalMeetingsAction } from "@/app/actions/device";
@@ -19,7 +20,8 @@ import { syncChatKeys } from "@/lib/e2e/chat-keys";
 export function DevicePortal({ view, children }: { view: ClientView; children: ReactNode }) {
   const session = useMemo(() => deviceSession(view), [view]);
   const [meetings, setMeetings] = useState<ClientMeeting[]>(view.meetings ?? []);
-  const base = useMemo(() => toClientWorkspace({ ...view, meetings }), [view, meetings]);
+  const picked = portalProject.use();
+  const base = useMemo(() => toClientWorkspace({ ...view, meetings }, new Date(), picked), [view, meetings, picked]);
   const { docs } = usePipeline();
   const data = useMemo(() => withDocs(base, docs), [base, docs]);
   const live = useMemo(() => ({ permissions: view.permissions }), [view.permissions]);

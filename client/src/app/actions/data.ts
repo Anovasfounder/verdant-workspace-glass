@@ -10,6 +10,7 @@ import { dbConfigured } from "@/db/client";
 import { fail, ok, type ActionError, type ActionResult } from "@/lib/action-result";
 import { ActionAuthError, requireDbActor } from "@/server/auth";
 import * as data from "@/server/data";
+import { planLimitError } from "@/server/plan-access";
 import { sweepProjectFilesAction } from "./project-files";
 import { clientCreate, clientPatch, id, memberCreate, memberUpdate, newClientInput, projectCreate, projectPatch, projectTeam } from "@/server/schemas";
 
@@ -20,6 +21,8 @@ function fromError(e: unknown): Failure {
   if (e instanceof data.Forbidden) return fail("forbidden", "You don't have permission to change this.");
   if (e instanceof data.NotFound) return fail("not_found", "This was deleted or isn't shared with you.");
   if (e instanceof data.Conflict) return { ...fail("conflict", "Someone else changed this. Showing the latest version."), latest: e.current };
+  const over = planLimitError(e);
+  if (over) return over;
   const code = (e as { code?: unknown } | null)?.code;
   if (code === "42501") return fail("forbidden", "You don't have permission to change this.");
   if (code === "23503") return fail("invalid", "Check the linked client, projects and team members before saving.");

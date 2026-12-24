@@ -15,7 +15,8 @@ import { Activity, ArrowLeft, Building2, FileText, FolderKanban, IndianRupee, Ke
 import { Layer, Segmented } from "./Widgets";
 import { PortalLinkPanel } from "./ClientAccess";
 import { PortalSettings } from "./ClientForm";
-import { deleteClient, updateClient } from "@/lib/data-actions";
+import { clientRemoval, updateClient } from "@/lib/data-actions";
+import { removeWithUndo } from "./UndoToast";
 import { projectsStore, useSignedInMember, useSession } from "@/lib/session";
 import { statusLabel, type ClientProfile } from "@/data/clients";
 import { statusLabel as projectStatus } from "@/data/projects";
@@ -28,15 +29,16 @@ import { quickPay } from "./QuickPayRequest";
 import { useAccess } from "./Workspace";
 import { Composer } from "./Composer";
 import { Attachment } from "./Attachment";
+import { LinkText } from "./LinkText";
+import { demoSeen } from "@/lib/demo-live";
 import { inboxAction } from "@/app/actions/chat";
 import { useLiveChat, asChat } from "@/lib/live-chat";
 import { EncryptionNotice } from "./EncryptionNotice";
 import { useHappenings } from "@/lib/activity-feed";
 import { forClient } from "@/data/live-activity";
 import { timeAgo } from "@/lib/dates";
-import { usesServerData as cloudEnabled } from "@/lib/store";
+import { isDemo, usesServerData as cloudEnabled } from "@/lib/store";
 import { DeleteButton } from "./DeleteButton";
-import { ask } from "./ConfirmDialog";
 
 const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 const initials = (s: string) => s.split(" ").map((w) => w[0]).slice(0, 2).join("");
@@ -94,13 +96,14 @@ function Overview({ c }: { c: ClientProfile }) {
 function Chat({ c, onSend }: { c: ClientProfile; onSend: (t: string) => void }) {
   const [v, setV] = useState("");
   const end = useRef<HTMLDivElement>(null);
-  const live=cloudEnabled();
+  const live=cloudEnabled()||isDemo();
   const chat=useLiveChat(live?c.id:null);
   const seen = [...chat.messages].reverse().find((m) => !m.pending && m.client)?.seq;
   useEffect(() => {
     if (!live || !seen) return;
     const markRead = () => {
-      if (!document.hidden) void inboxAction({ id: c.id, seen }).catch(() => null);
+      if (isDemo()) demoSeen(c.id, "studio");
+      else if (!document.hidden) void inboxAction({ id: c.id, seen }).catch(() => null);
     };
     markRead();
     document.addEventListener("visibilitychange", markRead);
@@ -120,7 +123,7 @@ function Chat({ c, onSend }: { c: ClientProfile; onSend: (t: string) => void }) 
         {messages.map((m) => (
           <motion.div key={m.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className={`flex ${m.from === "me" ? "justify-end" : ""}`}>
             <div className={`max-w-[80%] rounded-[20px] px-3.5 py-2 text-[13px] ${m.from === "me" ? "bg-ink text-ink-foreground" : "capsule"}`}>
-              {m.attachment?<Attachment file={m.attachment}/>:m.locked?<i className="text-muted-foreground">{m.text}</i>:m.text}<span className={`ml-2 text-[10px] ${m.from === "me" ? "text-ink-foreground/60" : "text-muted-foreground"}`}>{m.time}</span>
+              {m.attachment?<Attachment file={m.attachment}/>:m.locked?<i className="text-muted-foreground">{m.text}</i>:<LinkText text={m.text} />}<span className={`ml-2 text-[10px] ${m.from === "me" ? "text-ink-foreground/60" : "text-muted-foreground"}`}>{m.time}</span>
             </div>
           </motion.div>
         ))}
@@ -335,8 +338,9 @@ export function ClientPage({ c, tab, setTab, onClose, onSend }: { c: ClientProfi
   useEffect(() => { main.current?.scrollTo({ top: 0 }); }, [tab]);
   const canDelete = cloudEnabled() && (solo || member?.role === "admin" || member?.role === "owner");
   const removeClient = async () => {
-    if (!(await ask({ title: `Delete ${c.company}?`, body: "Their portal access and chat history go too. Linked projects must be removed first.", confirm: "Delete client", danger: true }))) return;
-    if (await deleteClient(c.id)) onClose();
+    const r = clientRemoval(c.id);
+    await removeWithUndo({ title: `Delete ${c.company}?`, body: "Their portal access and chat history go too. Linked projects must be removed first.", confirm: "Delete client",
+      done: `${c.company} deleted`, remove: () => { onClose(); r.remove(); }, undo: r.undo, commit: r.commit });
   };
   const badge = (t: ClientTab) => (t === "payments" && m.open ? m.open : 0);
   const rail = tab !== "chat";

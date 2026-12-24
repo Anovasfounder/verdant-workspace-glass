@@ -170,9 +170,9 @@ export function RewindField({ value, onChange, label, tool, rows = 3, maxLength,
     try {
       const req: RephraseRequest = { ...(tool ? { tool } : {}), move, text, before: full.slice(Math.max(0, s - 1500), s), after: full.slice(e, e + 1500) };
       const res = await fetch("/api/tools/rephrase", { method: "POST", headers: apiJsonHeaders, body: JSON.stringify(req) });
-      const body = (await res.json().catch(() => null)) as { text?: string } | null;
+      const body = (await res.json().catch(() => null)) as { text?: string; message?: string } | null;
       if (!alive.current) return;
-      if (!res.ok || !body?.text) { setSaid(problems[res.status] ?? "Lee couldn't change that just now. Try again."); return; }
+      if (!res.ok || !body?.text) { setSaid((res.status === 402 && body?.message) || (problems[res.status] ?? "Lee couldn't change that just now. Try again.")); return; }
       if (textAt(live.current) !== full) { setSaid("The text changed while Lee was writing. Select it and try again."); return; }
       const next = full.slice(0, s) + body.text + full.slice(e);
       if (maxLength && next.length > maxLength) { setSaid("That would be too long for this box."); return; }

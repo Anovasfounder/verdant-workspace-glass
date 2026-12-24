@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { MAX_SERVICES, SERVICE_LENGTH } from "@/data/business";
 import { choice, isAgencyPlan, planOf, type BillingState } from "@/data/billing";
 import { TEAM_SIZES } from "@/data/onboarding";
 import { dbConfigured } from "@/db/client";
@@ -69,7 +70,7 @@ export async function cancelRenewalAction(): Promise<boolean> {
 const agencySetup = z.strictObject({
   workspace: z.string().trim().min(2).max(120),
   size: z.enum(TEAM_SIZES),
-  services: z.array(z.string().trim().min(1).max(40)).max(12),
+  services: z.array(z.string().trim().min(1).max(SERVICE_LENGTH)).max(MAX_SERVICES),
 });
 
 /**

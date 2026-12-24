@@ -8,8 +8,17 @@ import { inboxAction, type Message as LiveRow } from "@/app/actions/chat";
 import { EncryptionNotice, noticeIndex } from "./EncryptionNotice";
 import { keepChatKeys, openMessage } from "@/lib/e2e/chat-keys";
 import { useLiveChat,asChat } from "@/lib/live-chat";
-import { usesServerData } from "@/lib/store";
-import { useClientsWithProjects } from "@/lib/session";
+import { isDemo, usesServerData } from "@/lib/store";
+import { projectsStore, useClientsWithProjects } from "@/lib/session";
+import { demoChats, demoMessages, demoPin, demoSeen, demoUnread } from "@/lib/demo-live";
+import { clientProject, countRound, roundsUsed } from "@/lib/studio-chat";
+import { canEditProject } from "@/lib/access";
+import { quickPay } from "./QuickPayRequest";
+import type { PDoc } from "@/data/pipeline";
+import type { ProjectFull } from "@/data/projects";
+import { docOpener, usePipeline } from "@/lib/pipeline-store";
+import { LinkText } from "./LinkText";
+import { useAccess } from "./Workspace";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform, type PanInfo } from "framer-motion";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
@@ -85,7 +94,10 @@ function ThreadRow({ t, i = 0, tab, active, onOpen, onPin, onRead }: { t: Thread
    is given for your own messages in a live chat: "…" menu with edit / copy / delete. */
 const ring = "shadow-[0_0_0_1px_var(--hairline),0_4px_12px_-8px_oklch(0.2_0_0/0.088)]";
 type Edit = { canEdit: boolean; onEdit: (text: string) => void; onDelete: () => void };
-function Bubble({ m, t, first, last, onToggle, arrived, edit }: { m: ChatMsg; t: Thread; first: boolean; last: boolean; onToggle: () => void; arrived: boolean; edit?: Edit | undefined }) {
+/** An extra round: the invoice it was billed on, or how to bill it. */
+interface Bill { run: () => void; doc?: PDoc | undefined }
+
+function Bubble({ m, t, first, last, onToggle, onBill, arrived, edit }: { onBill?: Bill | undefined; m: ChatMsg; t: Thread; first: boolean; last: boolean; onToggle: () => void; arrived: boolean; edit?: Edit | undefined }) {
   const me = m.from === "me";
   const [editing, setEditing] = useState(false);
   const tail = last ? (me ? "rounded-br-md" : "rounded-bl-md") : "";
@@ -95,7 +107,7 @@ function Bubble({ m, t, first, last, onToggle, arrived, edit }: { m: ChatMsg; t:
     <motion.div layout="position" initial={enter.initial} {...(arrived ? { animate: { opacity: 1, y: 0, scale: 1 }, transition: bubbleSpring } : {})} className="my-6 flex justify-center">
       <div className="type-footnote flex max-w-[min(560px,92%)] items-center gap-2 rounded-full bg-accent/70 px-4 py-2 text-accent-foreground">
         <Flag className="h-3.5 w-3.5 shrink-0" />
-        <p className="min-w-0"><b className="font-semibold">Update</b> · {m.text}</p>
+        <p className="min-w-0"><b className="font-semibold">Update</b> · <LinkText text={m.text} /></p>
         <span className="shrink-0 opacity-60">{m.time}</span>
       </div>
     </motion.div>);
@@ -106,16 +118,18 @@ function Bubble({ m, t, first, last, onToggle, arrived, edit }: { m: ChatMsg; t:
     <div className={`type-body flex items-start gap-2 rounded-[22px] px-4 py-2.5 italic text-muted-foreground ${tail} bg-surface-2 ${ring}`}><Lock className="mt-1 h-3.5 w-3.5 shrink-0" />{m.text}</div>);
   else if(m.attachment) body=<div className={`min-w-0 rounded-[22px] p-3 ${me?"bg-ink text-ink-foreground":"bg-surface-2"}`}><Attachment file={m.attachment}/>{m.text!==m.attachment.name&&<p>{m.text}</p>}</div>;
   else if (m.kind === "normal") body = (
-    <div className={`type-body whitespace-pre-wrap break-words rounded-[22px] px-4 py-2.5 ${tail} ${me ? "bg-ink text-ink-foreground" : `bg-surface-2 ${ring}`}`}>{m.text}</div>);
+    <div className={`type-body whitespace-pre-wrap break-words rounded-[22px] px-4 py-2.5 ${tail} ${me ? "bg-ink text-ink-foreground" : `bg-surface-2 ${ring}`}`}><LinkText text={m.text} /></div>);
   else if (m.kind === "revision") body = (
     <div className={`w-[min(440px,100%)] rounded-[22px] bg-surface-2 p-4 sm:p-5 ${tail} ${ring}`}>
       <div className="flex items-center gap-2">
         <span className="tag tag-peach type-footnote flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium"><RefreshCcw className="h-3.5 w-3.5" />Revision{m.round ? " · round "+m.round : ""}</span>
       </div>
-      <p className={`type-body mt-3 whitespace-pre-wrap break-words ${m.status === "done" ? "text-muted-foreground line-through" : ""}`}>{m.text}</p>
-      <motion.button whileTap={{ scale: 0.96 }} onClick={onToggle} disabled={m.pending} aria-pressed={m.status === "done"} className={`type-footnote mt-4 flex h-8 items-center gap-1.5 rounded-full px-3 font-medium disabled:opacity-40 ${m.status === "done" ? "capsule-done" : "capsule"}`}>
+      <p className={`type-body mt-3 whitespace-pre-wrap break-words ${m.status === "done" ? "text-muted-foreground line-through" : ""}`}><LinkText text={m.text} /></p>
+      <div className="mt-4 flex flex-wrap gap-2"><motion.button whileTap={{ scale: 0.96 }} onClick={onToggle} disabled={m.pending} aria-pressed={m.status === "done"} className={`type-footnote flex h-8 items-center gap-1.5 rounded-full px-3 font-medium disabled:opacity-40 ${m.status === "done" ? "capsule-done" : "capsule"}`}>
         <Check className="h-3.5 w-3.5" />{m.status === "done" ? "Done" : "Mark as done"}
       </motion.button>
+      {onBill && (onBill.doc || m.status !== "done") && <button type="button" onClick={onBill.run} className="capsule type-footnote flex h-8 items-center gap-1.5 rounded-full px-3 font-medium"><IndianRupee className="h-3.5 w-3.5" />{onBill.doc ? `${onBill.doc.number} · ${onBill.doc.stage === "paid" ? "Paid" : onBill.doc.claim ? "Payment to confirm" : onBill.doc.stage === "draft" ? "Draft" : "Waiting for payment"}` : "Request payment"}</button>}</div>
+      {onBill && !onBill.doc && m.status !== "done" && <p className="type-footnote mt-2 text-muted-foreground">Outside the included rounds, so you can bill it first.</p>}
     </div>);
   else body = (
     <div className={`leather w-[min(320px,100%)] rounded-[22px] p-5 text-ink-foreground ${tail}`}>
@@ -139,7 +153,7 @@ function Bubble({ m, t, first, last, onToggle, arrived, edit }: { m: ChatMsg; t:
 }
 
 type LocalChange = { op: "edit"; id: string; text: string } | { op: "delete"; id: string };
-function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat, live = false, full = false }: {chat:ReturnType<typeof useLiveChat>; live?: boolean; full?: boolean; t: Thread; tab: Tab; onBack: () => void; onSend: (k: ChatKind, text: string) => void; onToggle: (id: string) => void; onLocal?: ((c: LocalChange) => void) | undefined }) {
+function Conversation({ t, tab, onBack, onSend, onToggle, onBill, onLocal, chat, live = false, full = false }: {onBill?: ((m: ChatMsg) => Bill | undefined) | undefined; chat:ReturnType<typeof useLiveChat>; live?: boolean; full?: boolean; t: Thread; tab: Tab; onBack: () => void; onSend: (k: ChatKind, text: string) => void; onToggle: (id: string) => void; onLocal?: ((c: LocalChange) => void) | undefined }) {
   const [view, setView] = useState<Tab>(tab);
   const [menu, setMenu] = useState(false);
   const [kind, setKind] = useState<ChatKind>(tab === "all" ? "normal" : tab);
@@ -148,6 +162,7 @@ function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat, live = 
   useEffect(() => { setView(tab); setKind(tab === "all" ? "normal" : tab); }, [tab, t.id]);
   const msgs = view === "all" ? t.messages : t.messages.filter((m) => m.kind === view);
   const note = noticeIndex(msgs);
+  const sealed = live && !isDemo(); // sample chats aren't encrypted, so they don't say so
   const loading = chat.loading;
   const arrived = useArrivals(t.messages.map((m) => m.id), !loading);
   const newest = msgs.at(-1);
@@ -157,7 +172,7 @@ function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat, live = 
   const editFor = (m: ChatMsg): Edit | undefined => {
     const run = chat.run;
     if (run) return mine.has(m.id) ? { canEdit: true, onEdit: (text) => void run({ op: "edit", id: m.id, text }), onDelete: () => void run({ op: "delete", id: m.id }) } : undefined;
-    if (onLocal && m.from === "me") return { canEdit: true, onEdit: (text) => onLocal({ op: "edit", id: m.id, text }), onDelete: () => { onLocal({ op: "delete", id: m.id }); playSound("delete"); } };
+    if (onLocal && m.from === "me") return { canEdit: true, onEdit: (text) => onLocal({ op: "edit", id: m.id, text }), onDelete: () => onLocal({ op: "delete", id: m.id }) };
     return undefined;
   };
   const openRev = t.messages.filter((m) => m.kind === "revision" && m.status === "open").length;
@@ -195,9 +210,9 @@ function Conversation({ t, tab, onBack, onSend, onToggle, onLocal, chat, live = 
             <motion.div {...threadReveal}>
               {chat.older && <button type="button" onClick={() => void chat.older?.()} className="capsule type-footnote mx-auto mt-3 flex h-8 items-center rounded-full px-3.5 font-medium">Load earlier messages</button>}
               {msgs.length > 0 && <p className="type-caption mx-auto mt-4 w-fit rounded-full bg-surface-2 px-3 py-1 text-muted-foreground shadow-soft">{msgs[0]?.day ?? "Today"}</p>}
-              {live && note.at === 0 && <EncryptionNotice chat={t.id} portal={false} other={t.name} />}
-              {msgs.map((m, i) => <div key={m.id}>{i>0 && m.day && m.day!==msgs[i-1]?.day && <p className="type-caption my-6 text-center text-muted-foreground">{m.day}</p>}{live && i > 0 && note.at === i && <EncryptionNotice chat={t.id} portal={false} other={t.name} since />}<Bubble m={m} t={t} arrived={arrived(m.id)} edit={editFor(m)} first={!sameRun(msgs[i - 1], m)} last={!sameRun(m, msgs[i + 1])} onToggle={() => onToggle(m.id)} /></div>)}
-              {live && msgs.length > 0 && note.at === msgs.length && <EncryptionNotice chat={t.id} portal={false} other={t.name} since />}
+              {sealed && note.at === 0 && <EncryptionNotice chat={t.id} portal={false} other={t.name} />}
+              {msgs.map((m, i) => <div key={m.id}>{i>0 && m.day && m.day!==msgs[i-1]?.day && <p className="type-caption my-6 text-center text-muted-foreground">{m.day}</p>}{sealed && i > 0 && note.at === i && <EncryptionNotice chat={t.id} portal={false} other={t.name} since />}<Bubble m={m} t={t} onBill={onBill?.(m)} arrived={arrived(m.id)} edit={editFor(m)} first={!sameRun(msgs[i - 1], m)} last={!sameRun(m, msgs[i + 1])} onToggle={() => onToggle(m.id)} /></div>)}
+              {sealed && msgs.length > 0 && note.at === msgs.length && <EncryptionNotice chat={t.id} portal={false} other={t.name} since />}
               {!msgs.length && <p className="type-subhead py-12 text-center text-muted-foreground">{view === "all" ? `No messages with ${t.name.split(" ")[0]} yet. Say hello.` : `No ${kindMeta[view].label.toLowerCase()} with ${t.name.split(" ")[0]} yet.`}</p>}
             </motion.div>
           )}
@@ -226,7 +241,8 @@ async function preview(clientId: string, last: LiveRow): Promise<LiveRow & { sea
 export function ChatsPage({ top }: { top: ReactNode }) {
   const demo = useWorkspaceData().threads;
   const clients=useClientsWithProjects();
-  const live=usesServerData();
+  const sample=isDemo();
+  const live=usesServerData()||sample;
   const seed:Thread[]=live?clients.map(c=>({id:c.id,name:c.name,company:c.company,project:c.project?.name??"Client",tint:c.tint,unread:0,messages:[]})):demo;
   const [threads, setThreads] = useState<Thread[]>(seed);
   const [tab, setTab] = useState<Tab>("all");
@@ -241,10 +257,10 @@ export function ChatsPage({ top }: { top: ReactNode }) {
   const phone = useIsPhone();
   const cover = mobileOpen && !phone;
   // Live: the list shows a skeleton until the first inbox (last message, unread, pins) is in.
-  const [listReady, setListReady] = useState(!live);
+  const [listReady, setListReady] = useState(!live||sample);
   const lastSeq=[...chat.messages].reverse().find(m=>!m.pending)?.seq;
   useEffect(()=>{
-    if(!live) return;
+    if(!live||sample) return;
     let stopped=false;
     async function sync(){
       if(document.hidden) return;
@@ -268,7 +284,22 @@ export function ChatsPage({ top }: { top: ReactNode }) {
     const timer=setTimeout(sync,400);
     const interval=setInterval(sync,15000);
     return ()=>{stopped=true;clearTimeout(timer);clearInterval(interval);};
-  },[live,openId,lastSeq,mobileOpen]);
+  },[live,sample,openId,lastSeq,mobileOpen]);
+  // The demo's inbox comes from the same sample conversations its client portal writes to.
+  const samples=demoChats.use();
+  useEffect(()=>{
+    if(!sample) return;
+    if(openId&&lastSeq&&(mobileOpen||window.matchMedia("(min-width:1024px)").matches)) demoSeen(openId,"studio");
+    setThreads(ts=>clients.map(c=>{
+      const old=ts.find(t=>t.id===c.id);
+      return {id:c.id,name:c.name,company:c.company,project:c.project?.name??"Client",tint:c.tint,pinned:!!samples[c.id]?.pinned,unread:demoUnread(samples,c.id,"studio"),
+        messages:c.id===openId&&old?old.messages:demoMessages(samples,c.id,false).map(m=>asChat(m,false,c.id))};
+    }));
+  },[sample,samples,clients,openId,lastSeq,mobileOpen]);
+  const {actor}=useAccess();
+  const projects=projectsStore.use();
+  const trail = usePipeline();
+  const about=openId?clientProject(openId,projects):undefined;
   const [tip, setTip] = useState(true);
 
   const counts = useMemo(() => Object.fromEntries(tabs.map((t) => [t, t === "all" ? threads.reduce((s, x) => s + x.unread, 0) : threads.reduce((s, x) => s + x.messages.filter((m) => m.kind === t && (t !== "revision" || m.status === "open")).length, 0)])) as Record<Tab, number>, [threads]);
@@ -280,10 +311,25 @@ export function ChatsPage({ top }: { top: ReactNode }) {
   useEffect(() => { if (wanted && threads.some((t) => t.id === wanted)) { setOpenId(wanted); setMobileOpen(true); } }, [wanted, threads.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = threads.find((t) => t.id === openId);
   const patch = (id: string, f: (t: Thread) => Thread) => setThreads((ts) => ts.map((t) => (t.id === id ? f(t) : t)));
-  const convo = (full: boolean) => open && <Conversation chat={chat} live={live} key={open.id} t={open} tab={tab} onBack={() => setMobileOpen(false)}
+  // Finishing a change uses one of the included rounds; reopening it gives the round back.
+  const resolve = (id: string) => {
+    const m = chat.messages.find((x) => x.id === id);
+    if (!m || !chat.run) return;
+    void chat.run({ op: "resolve", id, done: !m.done });
+    if (about && canEditProject(actor, about)) countRound(about.id, m.done ? -1 : 1);
+  };
+  const bill = (m: ChatMsg) => (live && open && about && m.kind === "revision" && m.from === "them" && (roundsUsed(about) || m.text.startsWith("Extra round"))
+    ? extraBill(open, about, m) : undefined);
+  /** The first extra round goes with the first "Extra revision round" invoice, and so on, so no round is billed twice. */
+  const extraBill = (t: Thread, p: ProjectFull, m: ChatMsg): Bill => {
+    const nth = t.messages.filter((x) => x.kind === "revision" && x.from === "them" && x.text.startsWith("Extra round")).findIndex((x) => x.id === m.id);
+    const doc = nth < 0 ? undefined : trail.docs.filter((d) => d.kind === "invoice" && d.projectId === p.id && d.title.startsWith("Extra revision round") && d.stage !== "void").sort((a, b) => a.created.localeCompare(b.created))[nth];
+    return doc ? { doc, run: () => docOpener.open(doc.id) } : { run: () => quickPay.open(t.id, { what: "Extra revision round", amount: p.commitments.extraRevisionRate, projectId: p.id }) };
+  };
+  const convo = (full: boolean) => open && <Conversation chat={chat} live={live} key={open.id} t={open} tab={tab} onBill={bill} onBack={() => setMobileOpen(false)}
             onSend={(k, text) => live ? void chat.send(text,k) : patch(open.id, (x) => ({ ...x, messages: [...x.messages, { id: `m${Date.now()}`, from: "me", kind: k, text, time: now(), ...(k === "revision" ? { status: "open" as const, round: x.messages.filter((m) => m.kind === "revision").reduce((r, m) => Math.max(r, m.round ?? 0), 0) + 1 } : {}) }] }))}
             onLocal={live ? undefined : (c) => patch(open.id, (x) => ({ ...x, messages: c.op === "delete" ? x.messages.filter((m) => m.id !== c.id) : x.messages.map((m) => (m.id === c.id ? { ...m, text: c.text } : m)) }))}
-            onToggle={(id) => live ? void chat.run?.({op:"resolve",id,done:!chat.messages.find(m=>m.id===id)?.done}) : patch(open.id, (x) => ({ ...x, messages: x.messages.map((m) => (m.id === id ? { ...m, status: m.status === "done" ? "open" : "done" } : m)) }))} full={full} />;
+            onToggle={(id) => live ? resolve(id) : patch(open.id, (x) => ({ ...x, messages: x.messages.map((m) => (m.id === id ? { ...m, status: m.status === "done" ? "open" : "done" } : m)) }))} full={full} />;
 
   return (
     <>
@@ -305,7 +351,7 @@ export function ChatsPage({ top }: { top: ReactNode }) {
               {!listReady && <ThreadsSkeleton />}
               {listReady && <AnimatePresence>
                 {list.map((t, n) => <ThreadRow key={t.id} t={t} i={n} tab={tab} active={t.id === openId} onOpen={() => { setOpenId(t.id); setMobileOpen(true); patch(t.id, (x) => ({ ...x, unread: 0 })); }}
-                  onPin={() => {if(live)void inboxAction({id:t.id,pin:!t.pinned});patch(t.id, (x) => ({ ...x, pinned: !x.pinned }));}} onRead={() => {if(live)void inboxAction({id:t.id,seen:Number.MAX_SAFE_INTEGER});patch(t.id, (x) => ({ ...x, unread: 0 }));}} />)}
+                  onPin={() => {if(sample)return demoPin(t.id,!t.pinned);if(live)void inboxAction({id:t.id,pin:!t.pinned});patch(t.id, (x) => ({ ...x, pinned: !x.pinned }));}} onRead={() => {if(sample)return demoSeen(t.id,"studio");if(live)void inboxAction({id:t.id,seen:Number.MAX_SAFE_INTEGER});patch(t.id, (x) => ({ ...x, unread: 0 }));}} />)}
               </AnimatePresence>}
               {listReady && !list.length && <li className="type-subhead py-12 text-center text-muted-foreground">No chats here.</li>}
             </ul>

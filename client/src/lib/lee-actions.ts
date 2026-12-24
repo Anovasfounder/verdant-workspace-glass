@@ -8,6 +8,10 @@
 //   meeting  → booked like the Meetings scheduler (calendar invite / Meet / Zoom when connected)
 //   document → a draft in Documents, written by Lee, opened for you to finish and send
 //   lead     → added to Leads
+//   client_update / project_update / lead_update → changes fields on one record, with Undo
+//   reschedule / cancel_meeting → moves or cancels a booked meeting (the client is told)
+// Lee never deletes (a project can only be archived), and never touches payments, sending or
+// signing documents, the team, portal access, connections, brand or GST settings.
 import { playSound } from "@/lib/chime";
 import { chatAction } from "@/app/actions/chat";
 import type { ClientProfile } from "@/data/clients";
@@ -22,8 +26,14 @@ import { updateTasks } from "./tasks";
 import type { Todo } from "@/data/workspace";
 import type { LeadSource } from "@/data/leads";
 import type { Member } from "@/data/team";
-import { canSee } from "@/lib/access";
+import { canEditProject, canSee } from "@/lib/access";
+import { cancelMeetingAction } from "@/app/actions/meetings";
+import { statusLabel, type Priority, type ProjectPatch, type ProjectFull, type ProjectStatus } from "@/data/projects";
+import type { Lead, LeadQuality, LeadStage } from "@/data/leads";
+import { updateClient, updateProject } from "@/lib/data-actions";
 import { makeMeeting } from "@/lib/book-meeting";
+import { limitMessage, planOf } from "@/data/billing";
+import { currentPlan } from "@/lib/plan-badge";
 import { sealMessage, syncChatKeys } from "@/lib/e2e/chat-keys";
 import { pingChat } from "@/lib/live-chat";
 import { MAX_MESSAGE } from "@/lib/messages";
@@ -34,8 +44,23 @@ import { uid } from "@/lib/store";
 
 /** What the model sends (flat, every field optional; see `action` in src/server/lee.ts). */
 export interface RawAction {
-  type: "message" | "todo" | "meeting" | "document" | "lead";
+  type: "message" | "todo" | "meeting" | "document" | "lead" | "client_update" | "project_update" | "lead_update" | "reschedule" | "cancel_meeting";
   summary: string;
+  projectId?: string;
+  leadId?: string;
+  meetingId?: string;
+  email?: string;
+  phone?: string;
+  city?: string;
+  note?: string;
+  status?: ProjectStatus;
+  progress?: number;
+  dueDate?: string;
+  priority?: Priority;
+  archive?: boolean;
+  stage?: LeadStage;
+  quality?: LeadQuality;
+  next?: string;
   clientId?: string;
   text?: string;
   title?: string;
@@ -52,6 +77,10 @@ export interface RawAction {
 }
 
 type Who = { clientId: string; client: string; contact: string };
+/** One field Lee wants to change, shown on the card as "label: from → to". */
+export type Change = { label: string; from: string; to: string };
+type Fields = Record<string, string | number | boolean>;
+export type EditTarget = "client" | "project" | "lead";
 export type LeeAction = { summary: string } & (
   | ({ type: "message"; text: string } & Who)
   | { type: "todo"; text: string }
@@ -76,12 +105,46 @@ export type LeeAction = { summary: string } & (
       value: number;
       source: LeadSource;
     }
+  | { type: "edit"; target: EditTarget; id: string; name: string; changes: Change[]; patch: Fields }
+  | { type: "reschedule"; meetingId: string; title: string; client: string; from: string; date: string; time: string; minutes: number }
+  | { type: "cancel_meeting"; meetingId: string; title: string; client: string; when: string }
 );
 
 export interface ActionEnv {
   clients: ClientProfile[];
   /** The signed-in teammate (null for a solo freelancer, who can do everything). */
-  actor: Pick<Member, "role" | "sections" | "projects"> | null;
+  actor: (Pick<Member, "role" | "sections" | "projects"> & { id?: string }) | null;
+  /** Projects this person can see, leads and booked meetings (left out: Lee can't change them). */
+  projects?: ProjectFull[];
+  leads?: Lead[];
+  meetings?: Meeting[];
+  now?: Date;
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^\d{2}:\d{2}$/;
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const statuses: ProjectStatus[] = ["planning", "active", "review", "completed", "on-hold"];
+const priorities: Priority[] = ["low", "medium", "high"];
+const leadStages: LeadStage[] = ["new", "contacted", "proposal", "won", "lost"];
+const qualities: LeadQuality[] = ["hot", "warm", "cold"];
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** "Tue 12 Dec, 15:30" in India time, for meeting cards. */
+export const meetingWhen = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+/** A note is added under what is already there, never replacing it. */
+const withNote = (old: string | undefined, note: string) => (old?.trim() ? `${old.trim()}\n${note}` : note);
+
+/** Keeps the fields that really change, and lists them for the card. Null when nothing changes. */
+function diff(rows: [key: string, label: string, from: string | number | boolean | undefined, to: string | number | boolean | undefined, show?: (v: string | number | boolean | undefined) => string][]) {
+  const patch: Fields = {};
+  const changes: Change[] = [];
+  for (const [key, label, from, to, show = (v: string | number | boolean | undefined) => (v === undefined || v === "" ? "—" : String(v))] of rows) {
+    if (to === undefined || to === from) continue;
+    patch[key] = to;
+    changes.push({ label, from: show(from), to: show(to) });
+  }
+  return changes.length ? { patch, changes } : null;
 }
 
 const clean = (s: string | undefined, max = 200) =>
@@ -153,6 +216,54 @@ export function prepareAction(
         ...who,
       };
     }
+    case "client_update": {
+      if (!c || !can("clients")) return null;
+      const email = clean(raw.email, 120);
+      const note = clean(raw.note, 300);
+      const d = diff([
+        ["email", "Email", c.email, EMAIL.test(email) ? email : undefined],
+        ["phone", "Phone", c.phone, clean(raw.phone, 24) || undefined],
+        ["city", "City", c.city, clean(raw.city, 60) || undefined],
+        ["notes", "Notes", c.notes, note ? withNote(c.notes, note) : undefined, (v) => (v === c.notes ? (c.notes ? "…" : "—") : `+ ${note}`)],
+      ]);
+      return d ? { type: "edit", target: "client", summary, id: c.id, name: c.company || c.name, ...d } : null;
+    }
+    case "project_update": {
+      const p = env.projects?.find((x) => x.id === raw.projectId);
+      if (!p || !can("projects") || !canEditProject(env.actor && { id: env.actor.id ?? "", role: env.actor.role }, p)) return null;
+      const progress = Number.isFinite(raw.progress) ? Math.min(100, Math.max(0, Math.round(raw.progress!))) : undefined;
+      const d = diff([
+        ["status", "Status", p.status, raw.status && statuses.includes(raw.status) ? raw.status : undefined, (v) => statusLabel[v as ProjectStatus] ?? "—"],
+        ["progress", "Progress", p.progress, progress, (v) => `${v ?? 0}%`],
+        ["dueDate", "Due", p.dueDate, DAY.test(raw.dueDate ?? "") ? raw.dueDate : undefined],
+        ["priority", "Priority", p.priority, raw.priority && priorities.includes(raw.priority) ? raw.priority : undefined, (v) => cap(String(v ?? "—"))],
+        ["archived", "Archived", !!p.archived, raw.archive ? true : undefined, (v) => (v ? "Yes" : "No")],
+      ]);
+      return d ? { type: "edit", target: "project", summary, id: p.id, name: p.name, ...d } : null;
+    }
+    case "lead_update": {
+      const l = env.leads?.find((x) => x.id === raw.leadId);
+      if (!l || !can("leads")) return null;
+      const note = clean(raw.note, 300);
+      const d = diff([
+        ["stage", "Stage", l.stage, raw.stage && leadStages.includes(raw.stage) ? raw.stage : undefined, (v) => cap(String(v))],
+        ["quality", "Quality", l.quality, raw.quality && qualities.includes(raw.quality) ? raw.quality : undefined, (v) => cap(String(v))],
+        ["next", "Next step", l.next, clean(raw.next, 80) || undefined],
+        ["note", "Note", l.note, note ? withNote(l.note, note) : undefined, (v) => (v === l.note ? (l.note ? "…" : "—") : `+ ${note}`)],
+      ]);
+      return d ? { type: "edit", target: "lead", summary, id: l.id, name: l.company && l.company !== "—" ? `${l.name} (${l.company})` : l.name, ...d } : null;
+    }
+    case "reschedule":
+    case "cancel_meeting": {
+      const now = (env.now ?? new Date()).getTime();
+      const m = env.meetings?.find((x) => x.id === raw.meetingId && x.status === "scheduled" && new Date(x.start).getTime() > now);
+      if (!m || !can("clients")) return null;
+      const base = { meetingId: m.id, title: m.title, client: m.company || m.clientName };
+      if (raw.type === "cancel_meeting") return { type: "cancel_meeting", summary, ...base, when: meetingWhen(m.start) };
+      if (!DAY.test(raw.date ?? "") || !TIME.test(raw.time ?? "")) return null;
+      const minutes = [15, 30, 45, 60].includes(raw.minutes ?? 0) ? raw.minutes! : m.minutes;
+      return { type: "reschedule", summary, ...base, from: meetingWhen(m.start), date: raw.date!, time: raw.time!, minutes };
+    }
     case "lead": {
       const name = clean(raw.name, 80);
       return name && can("leads")
@@ -174,13 +285,16 @@ export function prepareAction(
 /** What the person can open once an action is done. */
 export type Opened = { label: string; go: () => void };
 export type RunResult =
-  { ok: true; note: string; open?: Opened } | { ok: false; message: string };
+  | { ok: true; note: string; open?: Opened; /** Puts the record back as it was (edits only). */ undo?: () => Promise<boolean> }
+  | { ok: false; message: string };
 
 export interface RunEnv {
   /** A real workspace (database) rather than /demo. */
   real: boolean;
   clients: ClientProfile[];
   meetings: Meeting[];
+  projects: ProjectFull[];
+  leads: Lead[];
   /** The quick dock's to-do storage key for this account, and its list when nothing is saved yet. */
   todoKey: string;
   todoFallback: Todo[];
@@ -242,6 +356,9 @@ export async function runAction(a: LeeAction, env: RunEnv): Promise<RunResult> {
         return { ok: true, note: "Added to your to-do list." };
       }
       case "meeting": {
+        const plan = currentPlan();
+        if (plan && !planOf(plan).limits.meetings)
+          return { ok: false, message: limitMessage("meetings", plan) };
         const c = env.clients.find((x) => x.id === a.clientId);
         if (!c)
           return {
@@ -305,6 +422,43 @@ export async function runAction(a: LeeAction, env: RunEnv): Promise<RunResult> {
           open: { label: "Open draft", go: () => docOpener.open(doc.id) },
         };
       }
+      case "edit":
+        return await runEdit(a, env);
+      case "cancel_meeting":
+      case "reschedule": {
+        const m = env.meetings.find((x) => x.id === a.meetingId);
+        if (!m || m.status !== "scheduled")
+          return { ok: false, message: "That meeting isn't booked any more." };
+        let moved: Meeting | null = null;
+        if (a.type === "reschedule") {
+          const draft = { clientId: m.clientId, date: a.date, time: a.time, minutes: a.minutes, mode: m.mode, title: m.title, notes: m.notes };
+          const problem = validateDraft(draft, env.meetings.filter((x) => x.id !== m.id), new Date());
+          if (problem) return { ok: false, message: problem };
+          const c = env.clients.find((x) => x.id === m.clientId);
+          // A new booking first (new invite and link), then the old one goes: never left with none.
+          const linked = !!(m.googleEventId || m.zoomId);
+          const fresh: Meeting = { ...m, id: uid("m"), start: draftStart(draft)!.toISOString(), minutes: a.minutes, link: undefined, googleEventId: undefined, zoomId: undefined, invited: undefined };
+          const r = linked
+            ? await makeMeeting(fresh, c ?? {}, { real: env.real, toCalendar: !!m.googleEventId })
+            : { ok: true as const, meeting: fresh };
+          if (!r.ok) return { ok: false, message: r.message };
+          moved = r.meeting;
+        }
+        let failed: string[] = [];
+        if (env.real && (m.googleEventId || m.zoomId)) {
+          const r = await cancelMeetingAction({ ...(m.googleEventId && { googleEventId: m.googleEventId }), ...(m.zoomId && { zoomId: m.zoomId }) }).catch(() => null);
+          failed = r?.ok ? r.data : ["the meeting apps"];
+        }
+        meetingsStore.set((l) => [...l.map((x) => (x.id === m.id ? { ...x, status: "cancelled" as const } : x)), ...(moved ? [moved] : [])]);
+        const leftover = failed.length ? ` The old one couldn't be removed from ${failed.join(" and ")}: remove it there too.` : "";
+        return {
+          ok: true,
+          note: moved
+            ? `Moved to ${meetingWhen(moved.start)}.${moved.invited ? ` ${m.clientName} got a new invite.` : ""}${leftover}`
+            : `Cancelled.${m.googleEventId && !failed.length ? ` ${m.clientName} got a cancellation email.` : ""}${leftover}`,
+          open: { label: "Open Meetings", go: () => navigateSheet("meetings", { replace: false }) },
+        };
+      }
       case "lead": {
         pipe.addLead({
           id: `l${Date.now()}`,
@@ -331,4 +485,31 @@ export async function runAction(a: LeeAction, env: RunEnv): Promise<RunResult> {
   } catch {
     return { ok: false, message: "Something went wrong. Nothing was changed." };
   }
+}
+
+const sheetOf: Record<EditTarget, string> = { client: "clients", project: "projects", lead: "leads" };
+
+/** Saves the fields Lee changed (read fresh, so a card confirmed later still undoes to the real old values). */
+async function runEdit(a: Extract<LeeAction, { type: "edit" }>, env: RunEnv): Promise<RunResult> {
+  const open: Opened = { label: `Open ${cap(sheetOf[a.target])}`, go: () => navigateSheet(sheetOf[a.target], { replace: false }) };
+  const fail = { ok: false as const, message: "Couldn't save it. Nothing was changed." };
+  const pick = (rec: object) => Object.fromEntries(Object.keys(a.patch).map((k) => [k, (rec as Fields)[k] ?? ""]));
+  if (a.target === "client") {
+    const c = env.clients.find((x) => x.id === a.id);
+    if (!c) return { ok: false, message: "That client isn't in your list any more." };
+    const before = pick(c);
+    if (!(await updateClient(a.id, a.patch as Partial<ClientProfile>))) return fail;
+    return { ok: true, note: `${a.name} is updated.`, open, undo: () => updateClient(a.id, before as Partial<ClientProfile>) };
+  }
+  if (a.target === "project") {
+    const p = env.projects.find((x) => x.id === a.id);
+    if (!p) return { ok: false, message: "That project isn't in your list any more." };
+    const before = { ...pick(p), ...("archived" in a.patch ? { archived: !!p.archived } : {}), ...("dueDate" in a.patch ? { dueDate: p.dueDate ?? "" } : {}) };
+    if (!(await updateProject(a.id, a.patch as ProjectPatch))) return fail;
+    return { ok: true, note: `${a.name} is updated.`, open, undo: () => updateProject(a.id, before as ProjectPatch) };
+  }
+  const l = env.leads.find((x) => x.id === a.id);
+  if (!l) return { ok: false, message: "That lead isn't in your list any more." };
+  pipe.saveLead({ ...l, ...a.patch } as Lead);
+  return { ok: true, note: `${a.name} is updated.`, open, undo: async () => { pipe.saveLead(l); return true; } };
 }

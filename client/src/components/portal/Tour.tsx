@@ -9,6 +9,7 @@ import { Lee } from "@/components/brand/Brand";
 import { placeTip, shouldAsk, spotBox, stepLabel, targetIds, tourFor, type TourDef, type TourMark, type TourPage, type TourStep } from "@/data/tours";
 import { useSession } from "@/lib/session";
 import { markTour, tourMarks, tourStore, tourUi } from "@/lib/tour";
+import { isDemo } from "@/lib/store";
 import { haptic, useSheet } from "./Sheet";
 
 /*
@@ -86,6 +87,8 @@ export function Tour({ page, blocked = false }: { page: TourPage; blocked?: bool
     let tries = 0;
     let t = 0;
     const attempt = () => {
+      // A form or a document is open: wait for it to close instead of asking on top of it.
+      if (document.querySelector(".modal-scrim")) { t = window.setTimeout(attempt, RETRY); return; }
       const html = document.documentElement;
       const found = def.steps.filter((s) => findTarget(s, inSheet)).length;
       const calm = !html.classList.contains("layer-open") && document.visibilityState === "visible";
@@ -123,7 +126,8 @@ function RefreshHint({ user }: { user: string }) {
   const { live } = tourUi.use();
   const { current } = useSheet();
   const marks = tourMarks(tourStore.use(), user);
-  const due = !marks[HINT] && !!marks["home"] && !live && !current;
+  // The demo keeps both sides in step by itself, so there is nothing to refresh.
+  const due = !isDemo() && !marks[HINT] && !!marks["home"] && !live && !current;
   const reduce = useReducedMotion();
   const [at, setAt] = useState<{ top: number; left: number; caret: number } | null>(null);
   const done = useCallback(() => { markTour(user, HINT, "done"); setAt(null); }, [user]);
@@ -192,7 +196,7 @@ function AskCard({ def, onYes, onNo }: { def: TourDef; onYes: () => void; onNo: 
     <motion.div role="dialog" aria-modal="false" aria-labelledby="tour-ask-title" aria-describedby="tour-ask-body"
       onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); e.nativeEvent.stopImmediatePropagation(); onNo(); } }}
       initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0, transition: { ...spring, delay: 0.05 } }} exit={{ opacity: 0, y: 10, transition: { duration: 0.15 } }}
-      className="pop-glass ui-scale fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[90] rounded-[28px] p-4 sm:inset-x-auto sm:left-6 sm:w-[372px] md:bottom-8 md:left-[124px]">
+      className="pop-glass ui-scale fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-[80] rounded-[28px] p-4 sm:inset-x-auto sm:left-6 sm:w-[372px] md:bottom-8 md:left-[124px]">
       <div className="flex items-start gap-3">
         <Lee mood="hello" size={40} still className="mt-0.5 shrink-0" />
         <div className="min-w-0" aria-live="polite">

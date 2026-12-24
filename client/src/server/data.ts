@@ -63,7 +63,7 @@ function memberQuery(d: Db) {
  * an invite. Read from the database, never from Supabase metadata.
  */
 export interface Membership { memberId: string; studio: string; owner: boolean }
-export interface WorkspaceData { workspaceId: string; records: import('@/lib/records').Stored[]; projects: ProjectFull[]; clients: ClientProfile[]; members: Member[]; me: Membership | null; /** May open the founder console. */ founder?: boolean; /** The paid plan, if there ever was one. */ plan?: PlanStatus | null }
+export interface WorkspaceData { workspaceId: string; records: import('@/lib/records').Stored[]; projects: ProjectFull[]; clients: ClientProfile[]; members: Member[]; me: Membership | null; /** May open the founder console. */ founder?: boolean; /** The seasonal scene chosen in the founder console. */ season?: import("@/data/season").SeasonSetting; /** The paid plan, if there ever was one. */ plan?: PlanStatus | null }
 
 /** Page load: make sure the workspace exists, then read projects, clients and team. One round trip. */
 export async function loadWorkspace(userId: string, owner: { name: string; email: string; studio: string }): Promise<WorkspaceData> {
@@ -225,7 +225,12 @@ const memberValues = (m: z.infer<typeof memberUpdate>) => ({ name: m.name, email
 
 export async function createMember(userId: string, m: z.infer<typeof memberCreate>) {
   const res = await asUser(userId, (d) => {
-    const q: unknown[] = [d.insert(members).values({ workspaceId: mine, id: m.id, ...memberValues(m), status: "invited" })];
+    // Raw insert on purpose: Drizzle names every column (user_id and created_at as DEFAULT), and
+    // app_user has no INSERT grant on those two, so Postgres refused every new teammate (42501).
+    const v = memberValues(m);
+    const sections = sql`array[${sql.join(v.sections.map((s) => sql`${s}`), sql`, `)}]::text[]`;
+    const q: unknown[] = [d.execute(sql`insert into public.members (workspace_id, id, name, email, role, title, sections, status, tint)
+      values (${mine}, ${m.id}, ${v.name}, ${v.email}, ${v.role}, ${v.title}, ${sections}, 'invited', ${v.tint})`)];
     if (m.projects.length) q.push(d.insert(projectMembers).values(m.projects.map((p) => ({ workspaceId: mine, projectId: p, memberId: m.id }))));
     q.push(memberQuery(d));
     return q as unknown as Batch;

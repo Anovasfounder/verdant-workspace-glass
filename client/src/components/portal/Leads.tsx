@@ -1,19 +1,19 @@
-import { playSound } from "@/lib/chime";
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, FileText, Flame, FolderPlus, Globe, Hand, Instagram, Linkedin, MessageCircle, Plus, Snowflake, Sun, UserPlus, Users, X, Briefcase } from "lucide-react";
 import { Layer, SectionHead, Segmented } from "./Widgets";
 import { Chips, GhostBtn, InkBtn, Label, Modal, areaCls, fieldCls, intent } from "./Forms";
 import { Lee } from "@/components/brand/Brand";
-import { docLabel, leeFollowUp, packFor, totals, type PDoc } from "@/data/pipeline";
-import { docOpener, leadOpener, publishDocuments, pipe, toast, useNow, usePipeline } from "@/lib/pipeline-store";
-import { useSession } from "@/lib/session";
+import { docLabel, leeFollowUp, needsProject, packFor, totals, type PDoc } from "@/data/pipeline";
+import { docOpener, leadOpener, pipelineStore, publishDocuments, pipe, toast, useNow, usePipeline } from "@/lib/pipeline-store";
+import { projectsStore, useSession } from "@/lib/session";
 import { DocSteps } from "./DocPaper";
 import { setProjectPrefill } from "./projectPrefill";
+import { prefillProject } from "@/lib/project-start";
 import { haptic, useSheet } from "./Sheet";
 import { nextStage, pipelineValue, prevStage, qualities, sources, stages, type Lead, type LeadQuality, type LeadSource } from "@/data/leads";
 import { DeleteButton } from "./DeleteButton";
-import { ask } from "./ConfirmDialog";
+import { removeWithUndo } from "./UndoToast";
 import { SearchBox } from "./SearchBox";
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
@@ -158,12 +158,12 @@ function Sheet({ onClose, children, title }: { onClose: () => void; children: Re
 const qualityItems = [{ id: "hot" as LeadQuality, label: "Hot" }, { id: "warm" as LeadQuality, label: "Warm" }, { id: "cold" as LeadQuality, label: "Cold" }];
 
 function AddLead({ onAdd, onClose }: { onAdd: (l: Lead) => void; onClose: () => void }) {
-  const [f, setF] = useState({ name: "", company: "", need: "", value: "", source: "LinkedIn" as LeadSource, quality: "warm" as LeadQuality, next: "" });
+  const [f, setF] = useState({ name: "", company: "", email: "", phone: "", need: "", value: "", source: "LinkedIn" as LeadSource, quality: "warm" as LeadQuality, next: "" });
   const ok = !!(f.name.trim() && f.value);
-  const submit = () => { if (!ok) return; onAdd({ id: `l${Date.now()}`, name: f.name.trim(), company: f.company.trim() || "—", need: f.need.trim() || "New enquiry", value: Number(f.value), source: f.source, quality: f.quality, stage: "new", next: f.next.trim() || "First reply", added: "Just now" }); };
-  const field = (k: "name" | "company" | "need" | "value" | "next", label: string, ph: string, hint?: string) => (
+  const submit = () => { if (!ok) return; onAdd({ id: `l${Date.now()}`, name: f.name.trim(), company: f.company.trim() || "—", ...(f.email.trim() ? { email: f.email.trim() } : {}), ...(f.phone.trim() ? { phone: f.phone.trim() } : {}), need: f.need.trim() || "New enquiry", value: Number(f.value), source: f.source, quality: f.quality, stage: "new", next: f.next.trim() || "First reply", added: "Just now" }); };
+  const field = (k: "name" | "company" | "email" | "phone" | "need" | "value" | "next", label: string, ph: string, hint?: string) => (
     <Label label={label} hint={hint}>
-      <input autoFocus={k === "name"} value={f[k]} inputMode={k === "value" ? "numeric" : undefined} onChange={(e) => setF({ ...f, [k]: k === "value" ? e.target.value.replace(/\D/g, "") : e.target.value })} placeholder={ph} className={fieldCls} />
+      <input autoFocus={k === "name"} value={f[k]} type={k === "email" ? "email" : k === "phone" ? "tel" : "text"} inputMode={k === "value" ? "numeric" : undefined} onChange={(e) => setF({ ...f, [k]: k === "value" ? e.target.value.replace(/\D/g, "") : e.target.value })} placeholder={ph} className={fieldCls} />
     </Label>
   );
   return (
@@ -171,6 +171,7 @@ function AddLead({ onAdd, onClose }: { onAdd: (l: Lead) => void; onClose: () => 
       footer={<><GhostBtn onClick={onClose}>Cancel</GhostBtn><span className="flex-1" /><InkBtn type="submit" form="add-lead" disabled={!ok}>Add to pipeline</InkBtn></>}>
       <form id="add-lead" className="space-y-6" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">{field("name", "Name", "Ravi Menon")}{field("company", "Company", "Menon Realty", "Optional")}</div>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">{field("email", "Email", "ravi@menonrealty.in", "Optional")}{field("phone", "Phone or WhatsApp", "+91 98200 11223", "Optional")}</div>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">{field("need", "What they need", "Website redesign")}{field("value", "Expected value", "50000", "₹")}</div>
         <Label group label="Where did they come from?"><Chips items={sources} value={f.source} onChange={(v) => setF({ ...f, source: v })} /></Label>
         <Label group label="How likely to buy?"><Chips items={qualityItems} value={f.quality} onChange={(v) => setF({ ...f, quality: v })} /></Label>
@@ -191,11 +192,6 @@ function LeadDetail({ lead, onClose, onChange }: { lead: Lead; onClose: () => vo
         <p className="display-num mt-3 text-[28px] leading-none">{inr(lead.value)}</p><p className="text-[11.5px] text-muted-foreground">{lead.need}</p>
       </div>
       <NextStep lead={lead} onChange={onChange} />
-      <div className="mt-4 flex justify-center">
-        <DeleteButton onClick={()=>{
-          void ask({ title: `Delete ${lead.name}?`, body: "Existing documents will be kept.", confirm: "Delete lead", danger: true }).then((ok)=>{ if(ok){pipe.deleteLead(lead.id);playSound("delete");onClose();} });
-        }}>Delete lead</DeleteButton>
-      </div>
       <p className="mt-5 text-[12px] font-medium">Progress {lead.stage === "lost" && <span className="tag tag-peach ml-1 rounded-full px-2 py-0.5 text-[10.5px]">Archived</span>}</p>
       <div className="mt-2 grid grid-cols-4 gap-1.5">
         {stages.map((s, i) => (
@@ -208,11 +204,22 @@ function LeadDetail({ lead, onClose, onChange }: { lead: Lead; onClose: () => vo
       <div className="mt-6 space-y-6">
         <Label group label="Quality"><Chips items={qualityItems} value={lead.quality} onChange={(q) => onChange({ ...lead, quality: q })} /></Label>
         <Label group label="Source"><Chips items={sources} value={lead.source} onChange={(s) => onChange({ ...lead, source: s })} /></Label>
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
+          <Label label="Email"><input type="email" value={lead.email ?? ""} maxLength={320} onChange={(e) => onChange({ ...lead, email: e.target.value })} className={fieldCls} /></Label>
+          <Label label="Phone"><input type="tel" value={lead.phone ?? ""} maxLength={40} onChange={(e) => onChange({ ...lead, phone: e.target.value })} className={fieldCls} /></Label>
+        </div>
         <Label label="Notes"><textarea rows={4} value={lead.note ?? ""} onChange={(e) => onChange({ ...lead, note: e.target.value })} placeholder="Budget, timeline, what they liked…" className={areaCls} /></Label>
       </div>
       <div className="mt-auto flex gap-2 pt-5">
         <button onClick={() => onChange({ ...lead, stage: lead.stage === "lost" ? "new" : "lost" })} className="gloss-btn h-11 flex-1 rounded-full text-[12.5px] font-medium">{lead.stage === "lost" ? "Restore" : "Archive"}</button>
         <button onClick={() => onChange({ ...lead, stage: nextStage(lead.stage) })} disabled={lead.stage === "won" || lead.stage === "lost"} className="h-11 flex-1 rounded-full bg-ink text-[12.5px] font-medium text-ink-foreground disabled:opacity-40">Move ahead</button>
+      </div>
+      <div className="mt-4 flex justify-center">
+        <DeleteButton onClick={()=>{
+          const at = pipelineStore.get().leads.findIndex((l) => l.id === lead.id);
+          void removeWithUndo({ title: `Delete ${lead.name}?`, body: "Existing documents will be kept.", confirm: "Delete lead", done: `${lead.name} deleted`,
+            remove: () => { pipe.deleteLead(lead.id); onClose(); }, undo: () => pipe.restoreLead(lead, at) });
+        }}>Delete lead</DeleteButton>
       </div>
     </Sheet>
   );
@@ -227,12 +234,14 @@ function NextStep({ lead, onChange }: { lead: Lead; onChange: (l: Lead) => void 
   const { open } = useSheet();
   const proposal = p.docs.find((d) => d.leadId === lead.id && d.kind === "proposal" && d.stage !== "void");
   const pack = proposal ? packFor(p, proposal.id) : [];
+  const projects = projectsStore.use();
   const [msg, setMsg] = useState(() => leeFollowUp(lead, studio));
   useEffect(() => setMsg(leeFollowUp(lead, studio)), [lead.stage, lead, studio]);
   const [copied, setCopied] = useState(false);
   const draft = () => { const d = pipe.draftProposal(lead.id); if (d) { haptic(14); docOpener.open(d.id); toast.show("Lee drafted the proposal from the enquiry"); } };
   const setUp = () => {
-    setProjectPrefill({ name: lead.need, brief: lead.note ?? lead.need, client: { name: lead.name, company: lead.company === "—" ? lead.name : lead.company }, items: proposal ? proposal.lines.map((l) => ({ label: l.label, amount: l.amount })) : [] });
+    if (proposal) { prefillProject(proposal.id); open("projects"); return; }
+    setProjectPrefill({ name: lead.need, brief: lead.note ?? lead.need, client: { name: lead.name, company: lead.company === "—" ? lead.name : lead.company, email: lead.email ?? "", phone: lead.phone ?? "" }, items: [] });
     intent.set("new-project"); open("projects");
   };
   const DocLine = ({ d }: { d: PDoc }) => (
@@ -251,7 +260,7 @@ function NextStep({ lead, onChange }: { lead: Lead; onChange: (l: Lead) => void 
           <textarea rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} aria-label="Message to send" className="form-field mt-2.5 w-full resize-none px-3 py-2.5 text-[12.5px]" />
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={() => { navigator.clipboard?.writeText(msg).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); }} className="capsule flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium">{copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}{copied ? "Copied" : "Copy"}</button>
-            <button type="button" onClick={() => { window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener"); if (lead.stage === "new") onChange({ ...lead, stage: "contacted", next: "Wait for their reply" }); }} className="capsule flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium"><MessageCircle className="h-3.5 w-3.5" />WhatsApp</button>
+            <button type="button" onClick={() => { window.open(`https://wa.me/${(lead.phone ?? "").replace(/\D/g, "")}?text=${encodeURIComponent(msg)}`, "_blank", "noopener"); if (lead.stage === "new") onChange({ ...lead, stage: "contacted", next: "Wait for their reply" }); }} className="capsule flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium"><MessageCircle className="h-3.5 w-3.5" />WhatsApp</button>
             {lead.stage === "new" && <button type="button" onClick={() => onChange({ ...lead, stage: "contacted", next: "Book a discovery call" })} className="ml-auto h-9 rounded-full bg-ink px-3.5 text-[12px] font-medium text-ink-foreground">Mark contacted</button>}
           </div>
         </>
@@ -263,7 +272,7 @@ function NextStep({ lead, onChange }: { lead: Lead; onChange: (l: Lead) => void 
       {lead.stage === "won" && (
         <div className="mt-2 flex flex-col gap-2">
           {pack.some((d) => d.stage === "draft") && <button type="button" onClick={() => { publishDocuments(pack.filter((d) => d.stage === "draft").map((d) => d.id)); }} className="flex h-11 items-center justify-center gap-2 rounded-full bg-success text-[13px] font-medium text-primary-foreground">Send contract & advance invoice</button>}
-          <button type="button" onClick={setUp} className="flex h-11 items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-medium text-ink-foreground"><FolderPlus className="h-4 w-4" />Set up client & project</button>
+          {(!proposal || needsProject(p, proposal, projects, now)) && <button type="button" onClick={setUp} className="flex h-11 items-center justify-center gap-2 rounded-full bg-ink text-[13px] font-medium text-ink-foreground"><FolderPlus className="h-4 w-4" />Set up client & project</button>}
         </div>
       )}
     </section>

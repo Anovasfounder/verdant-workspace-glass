@@ -25,7 +25,7 @@ export function Card({ title, sub, right, children, i = 0, className = "", inner
 
 /* ---------- KPI tile: label · value · note ---------- */
 
-export function Kpi({ label, value, note, i = 0 }: { label: string; value: string; note?: ReactNode; i?: number }) {
+export function Kpi({ label, value, note, i = 0 }: { label: ReactNode; value: string; note?: ReactNode; i?: number }) {
   return (
     <Widget i={i} innerClassName="p-pad-sm flex h-full flex-col gap-2">
       <p className="type-footnote font-medium text-muted-foreground">{label}</p>

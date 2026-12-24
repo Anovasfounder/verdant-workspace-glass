@@ -6,14 +6,17 @@ import { MAX_BYTES } from "@/lib/attachments";
 import { encryptFile } from "@/lib/e2e/crypto";
 import { sealMessage } from "@/lib/e2e/chat-keys";
 import { pingChat } from "@/lib/live-chat";
+import { demoSend } from "@/lib/demo-live";
+import { isDemo } from "@/lib/store";
 
 /**
- * A payment screenshot or PDF from the client: it goes into their conversation with the studio
- * (private storage, like any chat file) and the invoice keeps the message id as its proof.
+ * A file from the client (a payment screenshot, a reference for a change): it goes into their conversation with the studio
+ * (private storage, like any chat file) and a payment claim keeps the message id as its proof.
  * Needs the "messages" permission. Returns the message id, or an error the screen can show.
  */
-export async function sendPaymentProof(clientId: string, file: File, caption: string): Promise<{ id: string } | { error: string }> {
-  if (file.size + 16 > MAX_BYTES) return { error: "That file is over 25 MB. Send a smaller screenshot." };
+export async function sendPortalFile(clientId: string, file: File, caption: string): Promise<{ id: string } | { error: string }> {
+  if (file.size + 16 > MAX_BYTES) return { error: "That file is over 25 MB. Send a smaller one." };
+  if (isDemo()) return demoSend(clientId, true, { text: caption, file }).then((id) => ({ id }), () => ({ error: "This browser is out of space for sample files." }));
   // Encrypted here with its own key, like every chat file: storage holds only ciphertext.
   const { blob, secret } = await encryptFile(await file.arrayBuffer(), file.type, file.name.replace(/[\\/]/g, "-").slice(0, 200) || "payment-proof");
   const upload = { name: "encrypted-file", size: blob.size };

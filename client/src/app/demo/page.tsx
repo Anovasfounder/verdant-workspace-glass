@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Notch } from "@/components/portal/Notch";
 import { DemoPortal } from "@/components/portal/DemoPortal";
 import { siteLocked } from "@/lib/site";
+import { Season } from "@/components/season/SeasonScene";
 import Home from "../Home";
 
 export const metadata = {
@@ -12,5 +13,5 @@ export const metadata = {
 
 export default function Page() {
   if (siteLocked) return null;
-  return <DemoPortal side="workspace"><Suspense><Notch /><Home /></Suspense></DemoPortal>;
+  return <DemoPortal side="workspace"><Suspense><Season><Notch /><Home /></Season></Suspense></DemoPortal>;
 }

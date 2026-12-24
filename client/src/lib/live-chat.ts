@@ -12,6 +12,8 @@ import {
   type Message,
 } from "@/app/actions/chat";
 import type { ChatMsg } from "@/data/chats";
+import { useDemoChat } from "./demo-live";
+import { isDemo } from "./store";
 
 export function asChat(
   m: LiveMessage,
@@ -20,7 +22,7 @@ export function asChat(
 ): ChatMsg {
   return {
     ...(m.attachment && clientId
-      ? { attachment: shownFile(m, fileUrl(clientId, portal, m.id)) }
+      ? { attachment: shownFile(m, m.url ?? fileUrl(clientId, portal, m.id)) }
       : {}),
     id: m.id,
     text: m.locked ? lockedText(m.locked, portal) : m.text,
@@ -29,6 +31,7 @@ export function asChat(
     day: dayLabel(m.sent),
     ...(m.name ? {author:m.name} : {}),
     ...(m.round ? {round:m.round} : {}),
+    ...(m.amount !== undefined ? {amount:m.amount} : {}),
     kind: m.kind,
     from: m.client === portal ? "me" : "them",
     time: new Date(m.sent).toLocaleTimeString([], {
@@ -60,7 +63,7 @@ export function lockedText(problem: "waiting" | "broken", portal: boolean) {
  * end-to-end encrypted (its text is already opened here), `locked` when this browser can't open it
  * yet, `secret` for an encrypted file's key.
  */
-export type LiveMessage = Message & { pending?: boolean; sealed?: boolean; locked?: "waiting" | "broken"; secret?: FileSecret };
+export type LiveMessage = Message & { pending?: boolean; sealed?: boolean; locked?: "waiting" | "broken"; secret?: FileSecret; /** Sample chats on /demo: where the file is, and a payment's amount. */ url?: string; amount?: number };
 /** A change as the screen asks for it: plain text (and a file's key), sealed just before it is sent. */
 export type ChatCommand = Command & { file?: FileSecret };
 type Change = { chat: string; at: string; cmd: Exclude<ChatCommand, { op: "read" }> };
@@ -100,7 +103,15 @@ export function withChanges(
 }
 
 const empty: LiveMessage[] = [];
-export function useLiveChat(id: string | null, portal = false) {
+/** A conversation: from the server, or the sample one kept in this browser on /demo. */
+export function useLiveChat(id: string | null, portal = false): ReturnType<typeof useServerChat> {
+  const demo = isDemo();
+  const live = useServerChat(demo ? null : id, portal);
+  const sample = useDemoChat(demo ? id : null, portal);
+  return demo ? sample : live;
+}
+
+function useServerChat(id: string | null, portal: boolean) {
   const uploaded = useRef(
     new WeakMap<File, { client: string; message: string; upload: { name: string; size: number }; secret: FileSecret }>(),
   );

@@ -35,6 +35,8 @@ export function setAccountScope(accountId: string, seeds?: Record<string, unknow
  */
 /** True while the current account's projects, clients and team live in the database. */
 export const usesServerData = () => serverScopes.has(accountScope);
+/** True on /demo and /demo/client, where lib/demo-live.ts stands in for the server. */
+export const isDemo = () => accountScope === "demo" || accountScope === "demo-client";
 const inServerScope = (key: string) => serverScopes.has(accountScope) && !!scopeSeeds.get(accountScope) && key in scopeSeeds.get(accountScope)!;
 
 export function persisted<T>(key: string, seed: T, opts: { shared?: boolean } = {}) {

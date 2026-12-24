@@ -1,11 +1,11 @@
 ﻿"use client";
 
+import { removeWithUndo } from "./UndoToast";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, Copy, Loader2, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Pop } from "./Pop";
-import { DeleteButton } from "./DeleteButton";
 
 /*
  * Edit and delete for your own messages (DESIGN_SYSTEM.md §9, §11).
@@ -25,8 +25,7 @@ export function MessageMenu({ text, onEdit, onDelete, align = "right" }: {
   align?: "left" | "right";
 }) {
   const [open, setOpen] = useState(false);
-  const [confirm, setConfirm] = useState(false);
-  const close = () => { setOpen(false); setConfirm(false); };
+  const close = () => setOpen(false);
   const copy = async () => {
     close();
     try { await navigator.clipboard.writeText(text ?? ""); toast.success("Copied"); } catch { toast.error("Couldn't copy that message"); }
@@ -38,24 +37,14 @@ export function MessageMenu({ text, onEdit, onDelete, align = "right" }: {
         <MoreHorizontal className="h-4 w-4" />
       </button>
       <Pop open={open} onClose={close} width={260} align={align} label="Message options">
-        <AnimatePresence initial={false} mode="wait">
-          {confirm ? (
-            <motion.div key="confirm" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }} className="p-2">
-              <p className="type-headline">Delete this message?</p>
-              <p className="type-footnote mt-1 text-muted-foreground">It's removed for everyone in this chat.</p>
-              <div className="mt-4 grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setConfirm(false)} className="gloss-btn type-subhead h-11 rounded-full font-medium sm:h-10">Cancel</button>
-                <DeleteButton size="md" onClick={() => { close(); onDelete(); }} />
-              </div>
-            </motion.div>
-          ) : (
-            <motion.ul className="menu-rows" key="menu" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
-              {onEdit && <li><button type="button" className={row} onClick={() => { close(); onEdit(); }}><Pencil className="h-4 w-4 text-muted-foreground" />Edit</button></li>}
-              {text && <li><button type="button" className={row} onClick={() => void copy()}><Copy className="h-4 w-4 text-muted-foreground" />Copy text</button></li>}
-              <li><button type="button" className={`${row} text-destructive`} onClick={() => setConfirm(true)}><Trash2 className="h-4 w-4" />Delete</button></li>
-            </motion.ul>
-          )}
-        </AnimatePresence>
+        <ul className="menu-rows">
+          {onEdit && <li><button type="button" className={row} onClick={() => { close(); onEdit(); }}><Pencil className="h-4 w-4 text-muted-foreground" />Edit</button></li>}
+          {text && <li><button type="button" className={row} onClick={() => void copy()}><Copy className="h-4 w-4 text-muted-foreground" />Copy text</button></li>}
+          <li><button type="button" className={`${row} text-destructive`} onClick={() => {
+            close();
+            void removeWithUndo({ title: "Delete this message?", body: "It's removed for everyone in this chat.", confirm: "Delete", done: "Message deleted", remove: onDelete });
+          }}><Trash2 className="h-4 w-4" />Delete</button></li>
+        </ul>
       </Pop>
     </span>
   );

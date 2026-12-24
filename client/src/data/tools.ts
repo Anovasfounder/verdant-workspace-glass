@@ -7,8 +7,9 @@
 // Pure functions only: tested in src/test/tools.test.ts.
 import type { Lead } from "./leads";
 import type { ProjectFull } from "./projects";
-import { quoteTotals, milestoneAmounts } from "./projects";
-import { defaultTerms, draftLines, splitByWeight, type PKind, type PSection, type PTemplate } from "./pipeline";
+import { quoteTotals, milestoneAmounts, milestoneBill, paymentReady } from "./projects";
+import { projectProgress } from "./project-stages";
+import { defaultTerms, draftLines, splitByWeight, type PDoc, type PKind, type PSection, type PTemplate } from "./pipeline";
 
 export type ToolId = "proposal" | "quote" | "contract" | "sow" | "nda" | "change" | "invoice" | "receipt" | "reminder" | "brief" | "handover" | "retainer";
 export type ToolGroup = "Sales" | "Legal" | "Money" | "Project";
@@ -32,7 +33,7 @@ const offer = { label: "Valid for", days: [7, 14, 30], initial: 14 };
 export const docTools: DocTool[] = [
   { id: "proposal", name: "Proposal", desc: "Scope, timeline and price, priced from the project's quote. The client accepts by signing.", group: "Sales", icon: "presentation", keywords: "pitch offer deck scope price", popular: true, kind: "proposal", flow: "doc", money: true, sign: true, due: offer, fromLead: true },
   { id: "contract", name: "Contract", desc: "Scope, payment schedule, revisions and ownership, ready for e-sign.", group: "Legal", icon: "signature", keywords: "agreement terms esign sign legal", popular: true, kind: "contract", flow: "doc", money: true, sign: true, due: null, fromLead: false },
-  { id: "invoice", name: "Invoice", desc: "GST invoice from the milestones that are due, with your UPI or bank details.", group: "Money", icon: "receipt", keywords: "bill gst upi payment charge", popular: true, kind: "invoice", flow: "doc", money: true, sign: null, due: { label: "Due in", days: [0, 7, 15, 30], initial: 7 }, fromLead: false },
+  { id: "invoice", name: "Invoice", desc: "Invoice from the milestones that are due, with your UPI or bank details.", group: "Money", icon: "receipt", keywords: "bill gst upi payment charge", popular: true, kind: "invoice", flow: "doc", money: true, sign: null, due: { label: "Due in", days: [0, 7, 15, 30], initial: 7 }, fromLead: false },
   { id: "quote", name: "Quotation", desc: "A quick itemised estimate before the full proposal.", group: "Sales", icon: "calculator", keywords: "estimate price quotation", kind: "proposal", flow: "doc", money: true, sign: true, due: offer, fromLead: true },
   { id: "sow", name: "Scope of work", desc: "Deliverables, milestones, what's not included and how work is accepted.", group: "Project", icon: "list", keywords: "scope deliverables milestones exclusions", kind: "contract", flow: "doc", money: true, sign: true, due: null, fromLead: false },
   { id: "nda", name: "NDA", desc: "Keeps both sides' business information private.", group: "Legal", icon: "lock", keywords: "confidential secret privacy", kind: "nda", flow: "doc", money: false, sign: true, due: null, fromLead: true },
@@ -57,7 +58,7 @@ export const docTemplates: DocTemplate[] = [
 
 /** Who the document is for, from a client record or a lead. */
 export interface Party { company: string; contact: string; clientId?: string; leadId?: string; email?: string; address?: string; gstin?: string }
-export interface SeedInput { party: Party | null; project: ProjectFull | null; lead: Lead | null; studio: string }
+export interface SeedInput { party: Party | null; project: ProjectFull | null; lead: Lead | null; studio: string; /** Does the studio charge GST? Missing = it hasn't said. */ gst?: boolean | undefined; /** Invoices: the project payment being asked for; null = other work. Missing = whatever is due. */ paymentId?: string | null | undefined }
 export interface DraftLine { label: string; amount: number }
 export interface ToolDraft { title: string; intro: string; lines: DraftLine[]; sections: PSection[]; terms: string[]; gst: boolean; sign: boolean; dueDays: number | null }
 export interface RetainerPlan { hours: number; fee: number; rate: number; rollover: boolean }
@@ -97,13 +98,35 @@ export function invoiceLines(p: ProjectFull | null): DraftLine[] {
   return p.milestones.length ? [] : projectLines(p);
 }
 
-export function retainerParts(plan: RetainerPlan, deliverables: string[] = []): { lines: DraftLine[]; sections: PSection[] } {
+/** Another invoice that already asks for this project payment, drafts included. `own` is the invoice being written. */
+export const invoiceFor = (docs: PDoc[], projectId: string, paymentId: string, own?: string | null) => {
+  const on = docs.filter((d) => d.id !== own && d.kind === "invoice" && d.projectId === projectId && d.milestoneId === paymentId && d.stage !== "void");
+  return on.find((d) => d.stage !== "draft") ?? on[0];
+};
+/** Project payments an invoice can still ask for: not paid, and not already sent on another invoice. */
+export function openPayments(p: ProjectFull | null, docs: PDoc[], own?: string | null) {
+  return (p?.milestones ?? []).filter((m) => m.status !== "paid" && (invoiceFor(docs, p!.id, m.id, own)?.stage ?? "draft") === "draft");
+}
+/** The one to start with: marked due, or the next one the work has reached. Null when nothing is ready to bill. */
+export function suggestedPayment(p: ProjectFull | null, docs: PDoc[]): string | null {
+  if (!p) return null;
+  const open = openPayments(p, docs);
+  const next = p.milestones[paymentReady(p, projectProgress(p))];
+  return (open.find((m) => m.status === "due") ?? open.find((m) => m.id === next?.id))?.id ?? null;
+}
+/** Title and line for one project payment. */
+export function paymentDraft(p: ProjectFull, id: string): Pick<ToolDraft, "title" | "lines"> | null {
+  const m = p.milestones.find((x) => x.id === id);
+  return m ? { title: `${m.label} · ${p.name}`, lines: [{ label: `${m.label} (${m.share}% of ${p.name})`, amount: milestoneBill(p, id) }] } : null;
+}
+
+export function retainerParts(plan: RetainerPlan, deliverables: string[] = [], gst = false): { lines: DraftLine[]; sections: PSection[] } {
   return {
     lines: [{ label: `Monthly retainer · ${plan.hours} hours`, amount: plan.fee }],
     sections: [
       { heading: "Included each month", items: deliverables.length ? deliverables : ["Design and development support", "Updates, fixes and small improvements", "A short monthly note on what was done"] },
       { heading: "How hours work", items: [
-        `${plan.hours} hours a month for ${inr(plan.fee)} before GST`,
+        `${plan.hours} hours a month for ${inr(plan.fee)}${gst ? " before GST" : ""}`,
         plan.rate > 0 ? `Extra hours at ${inr(plan.rate)} an hour, only after you approve them` : "Extra hours only after you approve them",
         plan.rollover ? "Unused hours roll over to the next month, once" : "Unused hours don't roll over",
       ] },
@@ -118,14 +141,15 @@ export const defaultRetainer = (p: ProjectFull | null): RetainerPlan => {
 const sec = (heading: string, items: (string | false | null | undefined)[]): PSection => ({ heading, items: items.filter((x): x is string => !!x && !!x.trim()) });
 
 /** The first draft of a document, from what the studio already has on record. Everything stays editable. */
-export function seedDraft(tool: DocTool, { party, project: p, lead, studio }: SeedInput): ToolDraft {
+export function seedDraft(tool: DocTool, { party, project: p, lead, studio, gst: charges, paymentId }: SeedInput): ToolDraft {
   const company = party?.company || "the client";
   const name = p?.name || lead?.need || "";
   const c = p?.commitments;
   const revisions = c?.revisions ?? 2;
   const lines = projectLines(p);
   const priced = lines.length ? lines : lead && lead.value > 0 ? draftLines(lead.need, lead.value).map(({ label, amount }) => ({ label, amount })) : [];
-  const base: ToolDraft = { title: name, intro: "", lines: [], sections: [], terms: [...defaultTerms[tool.kind]], gst: p ? p.quote.gst : true, sign: tool.sign ?? false, dueDays: tool.due?.initial ?? null };
+  const gst = charges !== false && (p ? p.quote.gst : !!charges);
+  const base: ToolDraft = { title: name, intro: "", lines: [], sections: [], terms: [...defaultTerms[tool.kind]], gst, sign: tool.sign ?? false, dueDays: tool.due?.initial ?? null };
   const timeline = sec("Timeline", [p?.start && `Starts ${p.start}`, p?.due && `Delivered by ${p.due}`, ...milestoneItems(p, false)]);
   const support = c ? [`${revisions} rounds of revisions included${c.extraRevisionRate ? `; extra rounds at ${inr(c.extraRevisionRate)} each` : ""}`, c.responseHours ? `Replies within ${c.responseHours} hours${c.channel ? ` on ${c.channel}` : ""}` : "", c.supportDays ? `${c.supportDays} days of support after delivery` : ""] : [];
 
@@ -139,7 +163,7 @@ export function seedDraft(tool: DocTool, { party, project: p, lead, studio }: Se
       return { ...base, lines: priced, title: name ? `Quotation · ${name}` : "Quotation",
         intro: name ? `An itemised estimate for ${name.toLowerCase()}. Accept it here and we'll schedule the work.` : "",
         sections: [sec("Included", p?.deliverables ?? []), sec("Not included", ["Anything not listed above, quoted separately", "Third-party costs such as domains, hosting, plugins and stock assets"])],
-        terms: ["Valid until the date above.", "Prices are in INR; GST at 18% is added where shown.", "Work is scheduled once you accept and the advance is paid."] };
+        terms: ["Valid until the date above.", gst ? "Prices are in INR; GST at 18% is added where shown." : "Prices are in INR.", "Work is scheduled once you accept and the advance is paid."] };
     case "contract":
       return { ...base, lines: priced,
         intro: name ? `This contract covers ${name} between ${studio || "the studio"} and ${company}.` : "",
@@ -169,12 +193,13 @@ export function seedDraft(tool: DocTool, { party, project: p, lead, studio }: Se
         sections: [sec("What changes", []), sec("Effect on timeline", [p?.due && `Current delivery date: ${p.due}`])],
         terms: ["Work on these changes starts once you approve this request.", "Billed with the next invoice.", "Everything else in the original agreement stays the same."] };
     case "invoice": {
-      const inv = invoiceLines(p);
-      return { ...base, lines: p ? inv : priced, title: name,
+      const pay = p && paymentId ? paymentDraft(p, paymentId) : null;
+      const inv = paymentId === undefined ? invoiceLines(p) : p?.milestones.length ? [] : projectLines(p);
+      return { ...base, lines: pay?.lines ?? (p ? inv : priced), title: pay?.title ?? name,
         terms: [...defaultTerms.invoice, ...(p?.paymentTerms?.trim() ? [p.paymentTerms.trim()] : [])] };
     }
     case "retainer": {
-      const parts = retainerParts(defaultRetainer(p), p?.deliverables ?? []);
+      const parts = retainerParts(defaultRetainer(p), p?.deliverables ?? [], gst);
       return { ...base, ...parts, title: name ? `Monthly retainer · ${name}` : "Monthly retainer",
         intro: `Ongoing monthly support for ${company}, with a fixed number of hours and a clear rate for anything extra.`,
         terms: ["Billed monthly in advance.", "Minimum term of 3 months; after that either side can end it with 30 days' notice.", "Urgent requests are answered within 1 working day."] };

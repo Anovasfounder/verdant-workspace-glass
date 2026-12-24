@@ -45,7 +45,7 @@ export function VerifyCode({ email, next = "", justSent = true, recovery = false
       const result = recovery ? await requestPasswordReset(email) : await resendSignupCode(email);
       if (result.error) setError(result.error);
       else {
-        setNotice(recovery ? `A new code was requested for ${email}. Use the latest email.` : "If this account still needs confirming, a new code is on its way.");
+        setNotice(recovery ? `We sent ${email} a new email. Only the latest one works.` : "If this account still needs confirming, a new code is on its way.");
         setCode("");
       }
       setWait(RESEND_SECONDS);
@@ -77,7 +77,7 @@ export function VerifyCode({ email, next = "", justSent = true, recovery = false
       {notice && <p role="status" className="type-subhead text-muted-foreground">{notice}</p>}
       <PrimaryButton disabled={code.length !== 6 || busy}>{busy ? "Please wait…" : <>Verify and continue <ArrowRight className="h-4 w-4" /></>}</PrimaryButton>
       <button type="button" disabled={busy || wait > 0} onClick={resend} className="type-subhead self-center text-muted-foreground hover:text-foreground disabled:opacity-60 disabled:hover:text-muted-foreground">
-        {wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}
+        {wait > 0 ? `Send a new ${recovery ? "email" : "code"} in ${wait}s` : `Send a new ${recovery ? "email" : "code"}`}
       </button>
     </form>
   );

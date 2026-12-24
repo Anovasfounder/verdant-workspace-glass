@@ -11,6 +11,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { asUser } from "@/db/client";
 import { requireDbActor } from "@/server/auth";
+import { planLimitError } from "@/server/plan-access";
 
 import { hit } from "@/lib/rate-limit";
 import { id } from "@/server/schemas";
@@ -125,6 +126,14 @@ export async function prepareUpload(
     if (!storageConfigured())
       return { error: "Chat storage has not been configured yet." };
     const id = crypto.randomUUID();
+    try {
+      await access.room(file.size);
+    } catch (e) {
+      // A client is never told about the studio's plan.
+      const over = planLimitError(e);
+      if (!over) throw e;
+      return { error: portal ? "Your studio can't receive this file here right now. Send it to them another way, or let them know." : over.message };
+    }
     const path = await uploadPath(access, id, file);
     const { data } = await (
       await storage()

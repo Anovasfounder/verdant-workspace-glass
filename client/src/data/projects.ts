@@ -2,6 +2,7 @@
 import type { Project } from "./home";
 import type { Task } from "./clientProjects";
 import { projectProgress } from "./project-stages";
+import { daysUntil } from "@/lib/dates";
 
 export type ProjectStatus = "planning" | "active" | "review" | "completed" | "on-hold";
 export type Priority = "low" | "medium" | "high";
@@ -30,7 +31,7 @@ export interface ProjectFull {
 }
 
 /** Fields an edit can change after a project is created. */
-export type ProjectPatch = Partial<Pick<ProjectFull, "name" | "clientId" | "type" | "status" | "stage" | "progress" | "stageDetails" | "priority" | "brief" | "dueDate" | "archived">> & { startDate?: string | null };
+export type ProjectPatch = Partial<Pick<ProjectFull, "name" | "clientId" | "type" | "status" | "stage" | "progress" | "stageDetails" | "priority" | "brief" | "dueDate" | "archived" | "links" | "milestones" | "commitments">> & { startDate?: string | null };
 
 export const projectTypes = ["Website", "Web app", "Mobile app", "E-commerce", "Branding", "UI/UX design", "Marketing", "Other"];
 export const statusLabel: Record<ProjectStatus, string> = { planning: "Planning", active: "In progress", review: "In review", completed: "Completed", "on-hold": "On hold" };
@@ -42,6 +43,35 @@ export function quoteTotals(q: Quote) {
   const taxable = subtotal - discount;
   const gst = q.gst ? Math.round(taxable * 0.18) : 0;
   return { subtotal, discount, taxable, gst, total: taxable + gst };
+}
+
+/** One payment marked paid. The next one waits for its date or for the work (see `paymentReady`). */
+export function settleMilestone(milestones: PayMilestone[], id: string): PayMilestone[] {
+  if (!milestones.some((m) => m.id === id && m.status !== "paid")) return milestones;
+  return milestones.map((m) => (m.id === id ? { ...m, status: "paid" as const } : m));
+}
+
+/**
+ * The payment to ask for now, or -1. It is the first unpaid one, once the studio marked it due,
+ * its date has come, or the work has got that far: the payments after the first are spread over
+ * the project, and the last one comes up when the work is nearly done (80%).
+ */
+export function paymentReady(p: Pick<ProjectFull, "milestones">, progress: number, now = new Date()): number {
+  const due = p.milestones.findIndex((m) => m.status === "due");
+  if (due >= 0) return due;
+  const at = p.milestones.findIndex((m) => m.status === "upcoming");
+  const m = p.milestones[at];
+  if (!m) return -1;
+  const days = m.due ? daysUntil(m.due, now) : null;
+  if (days !== null) return days <= 0 ? at : -1;
+  return progress >= (80 * at) / Math.max(1, p.milestones.length - 1) ? at : -1;
+}
+
+/** What to bill for one payment of a project: before GST, so the invoice adds it back. */
+export function milestoneBill(p: Pick<ProjectFull, "quote" | "milestones">, id: string) {
+  const t = quoteTotals(p.quote);
+  const at = p.milestones.findIndex((m) => m.id === id);
+  return at < 0 ? 0 : milestoneAmounts(t.taxable, p.milestones.map((m) => m.share))[at] ?? 0;
 }
 
 /** Split a total into milestone amounts by share, putting any rounding remainder on the last one. */

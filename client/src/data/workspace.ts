@@ -58,7 +58,7 @@ export interface WorkspaceData {
     /** Questions the assistant suggests, and its answers to them. */
     ai: { suggestions: string[]; answers: Record<string, string> };
   };
-  clientProjects: { project: (ClientProjectSummary & { freelancer: string; lead: string; nextCall: string }) | null; phases: Phase[]; deliverables: Deliverable[]; requirements?: Task[] };
+  clientProjects: { project: (ClientProjectSummary & { freelancer: string; lead: string; nextCall: string }) | null; phases: Phase[]; deliverables: Deliverable[]; requirements?: Task[]; /** Every project shared with this client, when there is more than one. */ all?: { id: string; name: string; done: boolean }[]; openId?: string };
   clientPayments: {
     project: { name: string; contractTotal: number; freelancer: string; payee: string; gstin: string } | null;
     request: PaymentRequest | null;

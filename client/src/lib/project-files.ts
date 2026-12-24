@@ -22,6 +22,16 @@ export interface PortalFile {
   status: Exclude<FileStatus, "private">; note: string | null; createdAt: string; decidedAt: string | null;
 }
 
+/** "Home page v2.jpg" and "home-page_v1.png" are versions of one thing: "home page". */
+const workName = (name: string) => name.toLowerCase().replace(/\.[a-z0-9]{1,5}$/, "").replace(/[\s._-]+/g, " ").replace(/\s*\(?\b(?:v|ver|version|rev)\s?\d+\)?\s*$/, "").trim();
+
+/** Once one version is approved, the older ones stop asking for an answer and stay as plain shared files. */
+export function withoutOldVersions<T extends { name: string; status: FileStatus; createdAt: string; projectId?: string }>(files: T[]): T[] {
+  const approved = files.filter((f) => f.status === "approved");
+  if (!approved.length) return files;
+  return files.map((f) => (f.status === "review" && approved.some((a) => a.projectId === f.projectId && workName(a.name) === workName(f.name) && a.createdAt > f.createdAt) ? { ...f, status: "shared" } : f));
+}
+
 /** What the studio can set; approved / changes are the client's answer. */
 export const studioStatuses: { id: "private" | "shared" | "review"; label: string; hint: string }[] = [
   { id: "private", label: "Private", hint: "Only your team" },

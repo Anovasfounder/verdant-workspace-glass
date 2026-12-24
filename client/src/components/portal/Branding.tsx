@@ -6,7 +6,9 @@ import { GlossIcon } from "@/components/brand/GlossIcon";
 import { brandAction, saveBrandAction, type Brand } from "@/app/actions/brand";
 import { useSession } from "@/lib/session";
 import { setDocLogo } from "@/lib/doc-brand";
+import { usePlanGap } from "@/lib/plan-limits";
 import { usesServerData } from "@/lib/store";
+import { PlanNote } from "./PlanNote";
 import { InkBtn, Label, fieldCls } from "./Forms";
 import { haptic } from "./Sheet";
 import { Widget } from "./Widgets";
@@ -42,6 +44,9 @@ export function Branding({ onToast }: { onToast: (m: string) => void }) {
   const fallback = brand?.studio || (session?.kind === "agency" ? session.workspace : "") || "";
   const shown = name.trim() || fallback || "Your studio";
   const canEdit = live && !!brand?.canEdit;
+  // Without branding in the plan, what's there can only be taken off.
+  const gap = usePlanGap("brand");
+  const canAdd = canEdit && !gap;
   const dirty = !!brand && (name.trim() !== (brand.name || brand.studio) || logo !== brand.logo);
 
   const pick = async (f: File | undefined) => {
@@ -84,13 +89,13 @@ export function Branding({ onToast }: { onToast: (m: string) => void }) {
         ) : (
           <form className="mt-6 space-y-5" onSubmit={(e) => { e.preventDefault(); void save(); }}>
             <Label label="Brand name" hint="Shown to clients instead of your account name">
-              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} disabled={!canEdit} placeholder={fallback || "Studio name"} className={fieldCls} />
+              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} disabled={!canAdd} placeholder={fallback || "Studio name"} className={fieldCls} />
             </Label>
             <Label label="Logo" group hint="Square works best · PNG, JPG, WebP or SVG">
               <div className="flex items-center gap-4">
                 <LogoMark logo={logo} name={shown} className="h-16 w-16 rounded-[18px] text-[22px]" />
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={!canEdit} onClick={() => file.current?.click()} className="gloss-btn type-footnote flex h-9 items-center gap-1.5 rounded-full px-3.5 font-medium disabled:opacity-50">
+                  <button type="button" disabled={!canAdd} onClick={() => file.current?.click()} className="gloss-btn type-footnote flex h-9 items-center gap-1.5 rounded-full px-3.5 font-medium disabled:opacity-50">
                     <ImagePlus className="h-4 w-4" />{logo ? "Replace logo" : "Upload logo"}
                   </button>
                   {logo && (
@@ -100,8 +105,9 @@ export function Branding({ onToast }: { onToast: (m: string) => void }) {
                 <input ref={file} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" className="hidden" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
               </div>
             </Label>
+            {canEdit && gap && <PlanNote text={gap} />}
             {error && <p role="alert" className="type-footnote text-destructive">{error}</p>}
-            {canEdit ? <div className="relative w-fit shrink-0 rounded-[10px]"><InkBtn type="submit" disabled={!dirty || busy}>{busy ? "Saving…" : "Save branding"}</InkBtn>{dirty && !busy && <PeelFilm />}</div>
+            {canEdit ? (!gap || dirty) && <div className="relative w-fit shrink-0 rounded-[10px]"><InkBtn type="submit" disabled={!dirty || busy}>{busy ? "Saving…" : "Save branding"}</InkBtn>{dirty && !busy && <PeelFilm />}</div>
               : <p className="type-footnote text-muted-foreground">Only the owner or an admin can change the branding.</p>}
           </form>
         )}

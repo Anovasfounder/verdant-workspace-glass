@@ -33,9 +33,9 @@ export function AiWriter({ tool, current, facts, onApply }: { tool: WriteRequest
     const req: WriteRequest = { tool, facts: facts(), draft: current, instruction };
     try {
       const res = await fetch("/api/tools/write", { method: "POST", headers: apiJsonHeaders, body: JSON.stringify(req) });
-      const body = (await res.json().catch(() => null)) as { written?: Written } | null;
+      const body = (await res.json().catch(() => null)) as { written?: Written; message?: string } | null;
       if (!alive.current) return;
-      if (!res.ok || !body?.written) { setError(problems[res.status] ?? "Lee couldn't write that just now. Try again."); return; }
+      if (!res.ok || !body?.written) { setError((res.status === 402 && body?.message) || (problems[res.status] ?? "Lee couldn't write that just now. Try again.")); return; }
       const next = tidyWords(body.written);
       setPast((p) => [...p, latest.current]);
       onApply(next);

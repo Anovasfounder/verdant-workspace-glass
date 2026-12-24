@@ -46,7 +46,7 @@ export function TeamJoin({ token, invite, signedIn, google }: { token: string; i
     return (
       <AuthShell title="Use the invited email" sub={<>This invite is for <b className="text-foreground">{invite.email}</b>, but you're signed in as {signedIn.email}. Sign out, then sign in or create an account with {invite.email}.</>}>
         {error && <p role="alert" className="type-footnote mb-4 text-destructive">{error}</p>}
-        <PrimaryButton type="button" disabled={busy} onClick={() => start(async () => { const r = await signOut(join); if (r?.error) setError(r.error); })}>
+        <PrimaryButton type="button" disabled={busy} onClick={() => start(async () => { await signOut(join); })}>
           <LogOut className="h-4 w-4" />{busy ? "Signing out…" : "Sign out and continue"}
         </PrimaryButton>
       </AuthShell>

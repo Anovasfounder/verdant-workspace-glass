@@ -8,15 +8,15 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import QRCode from "qrcode";
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, Copy, Download, Landmark, Paperclip, QrCode, Smartphone, X } from "lucide-react";
-import { clientAction, isOverdue, overdueDays, shortDate, totals, type PayClaim, type PDoc } from "@/data/pipeline";
+import { clientAction, docLabel, isOverdue, overdueDays, shortDate, totals, type PayClaim, type PDoc } from "@/data/pipeline";
 import type { PayMethod } from "@/data/money";
 import { docOpener, pipe, pipelineStore, useNow, usePipeline } from "@/lib/pipeline-store";
 import { methodsStore, useSession } from "@/lib/session";
-import { currentGeneration } from "@/lib/store";
+import { currentGeneration, isDemo } from "@/lib/store";
 import { pingChat } from "@/lib/live-chat";
-import { sendPaymentProof } from "@/lib/portal-proof";
+import { sendPortalFile } from "@/lib/portal-proof";
 import { respondToDocument, portalTopic, type ClaimInput, type DocOp } from "@/app/actions/documents";
-import { Paper, printDoc } from "./DocPaper";
+import { Paper, printDoc, useJustSigned } from "./DocPaper";
 import { usePortalLive } from "./useMessages";
 import { SlideToAct } from "./SlideToAct";
 import { useSheet } from "./Sheet";
@@ -73,15 +73,17 @@ export type Respond = ReturnType<typeof useRespond>;
 function View({ d, now, studio, signer, respond }: { d: PDoc; now: string; studio: string; signer: string; respond: Respond }) {
   const act = clientAction(d);
   const t = totals(d);
+  const justSigned = useJustSigned(d);
   const isInvoice = d.kind === "invoice";
   const hasSteps = isInvoice || d.needsSignature;
   const finished = d.stage === "signed" || d.stage === "paid" || d.stage === "declined" || d.stage === "changes" || !!d.claim;
   const [step, setStep] = useState<0 | 1>(finished ? 1 : 0);
-  const at = finished ? 2 : step;
+  // Asked for changes: it is back with the studio, so nothing is signed or paid yet.
+  const at = d.stage === "changes" ? 0 : finished ? 2 : step;
   const steps = ["Review", isInvoice ? "Pay" : "Sign", isInvoice ? "Confirmed" : "Done"];
   const sub = [
     d.number,
-    d.kind !== "nda" ? inr(t.total) : "",
+    t.total > 0 ? inr(t.total) : "",
     d.due && act === "pay" ? (isOverdue(d, now) ? `${overdueDays(d, now)} days overdue` : `Due ${shortDate(d.due)}`) : "",
   ].filter(Boolean).join(" · ");
 
@@ -113,7 +115,7 @@ function View({ d, now, studio, signer, respond }: { d: PDoc; now: string; studi
                 {!hasSteps ? <ReadOnly d={d} />
                   : at === 0 ? <Review d={d} onNext={() => setStep(1)} respond={respond} />
                   : at === 1 ? (isInvoice ? <Pay d={d} studio={studio} respond={respond} onBack={() => setStep(0)} /> : <Sign d={d} signer={signer} respond={respond} onBack={() => setStep(0)} />)
-                  : <Outcome d={d} studio={studio} onPayAgain={() => setStep(1)} />}
+                  : <Outcome d={d} studio={studio} justSigned={justSigned} onPayAgain={() => setStep(1)} />}
               </motion.div>
             </AnimatePresence>
           </div>
@@ -124,7 +126,9 @@ function View({ d, now, studio, signer, respond }: { d: PDoc; now: string; studi
   );
 }
 
-const kindLabel = (d: PDoc) => ({ proposal: "Proposal", contract: "Contract", nda: "NDA", invoice: "Invoice", receipt: "Receipt" })[d.kind];
+const kindLabel = (d: PDoc) => docLabel(d);
+/** Inside a sentence: "the handover note", but still "the NDA". */
+const kindWord = (d: PDoc) => (d.kind === "nda" ? "NDA" : docLabel(d).toLowerCase());
 
 function Steps({ names, at }: { names: string[]; at: number }) {
   return (
@@ -162,9 +166,12 @@ function Review({ d, onNext, respond }: { d: PDoc; onNext: () => void; respond: 
   const [asking, setAsking] = useState<null | "changes" | "decline">(null);
   if (asking) return <Note d={d} kind={asking} respond={respond} onBack={() => setAsking(null)} />;
   const invoice = d.kind === "invoice";
+  // They asked for changes and this is the answer: say so, with their own words to check it against.
+  const revised = !!d.note && d.history.some((h) => h.text.startsWith("Revised and resent"));
   return (
     <>
-      <Title sub={invoice ? "Check the items and the total. Next, you'll see how to pay." : "Read it through. Next, you'll sign it with your name."}>Review the {kindLabel(d).toLowerCase()}</Title>
+      {revised && <p className="type-subhead mb-4 rounded-[14px] bg-foreground/[0.05] px-3.5 py-2.5"><span className="font-medium">New version.</span> <span className="text-muted-foreground">You asked: “{d.note}”</span></p>}
+      <Title sub={invoice ? "Check the items and the total. Next, you'll see how to pay." : "Read it through. Next, you'll sign it with your name."}>Review the {kindWord(d)}</Title>
       <Primary onClick={onNext}>{invoice ? "Continue to payment" : "Continue to sign"}</Primary>
       {!invoice && <div className="mt-3 flex justify-center gap-1"><Quiet onClick={() => setAsking("changes")}>Ask for changes</Quiet><Quiet danger onClick={() => setAsking("decline")}>Decline</Quiet></div>}
     </>
@@ -207,11 +214,11 @@ function Sign({ d, signer, respond, onBack }: { d: PDoc; signer: string; respond
   };
   return (
     <div>
-      <Title sub="Type your full name. It's recorded with the date as your signature.">Sign the {kindLabel(d).toLowerCase()}</Title>
+      <Title sub="Type your full name. It's recorded with the date as your signature.">Sign the {kindWord(d)}</Title>
       <input value={name} onChange={(e) => setName(e.target.value)} maxLength={150} autoComplete="name" aria-label="Full name" placeholder="Full name" className={`${field} doc-script h-14 text-[24px]`} />
       <label className="type-subhead mt-3 flex cursor-pointer items-start gap-3">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-foreground" />
-        <span>I've read this {kindLabel(d).toLowerCase()} and agree to it.</span>
+        <span>I've read this {kindWord(d)} and agree to it.</span>
       </label>
       <div className="mt-4">
         <SlideToAct label="Slide to sign" doneLabel="Signed" busyLabel="Signing…"
@@ -346,7 +353,7 @@ const viaChoices: { id: PayClaim["via"]; label: string }[] = [{ id: "upi", label
 
 export function TellPaid({ d, studio, methods, canAttach, respond, onBack }: { d: PDoc; studio: string; methods: PayMethod[]; canAttach: boolean; respond: Respond; onBack: () => void }) {
   const s = useSession();
-  const device = !!s?.accountId.startsWith("portal-");
+  const device = !!s?.accountId.startsWith("portal-") || isDemo();
   const first = methods[0]?.kind === "bank" ? "bank" : "upi";
   const [via, setVia] = useState<PayClaim["via"]>(first);
   const [ref, setRef] = useState("");
@@ -360,7 +367,7 @@ export function TellPaid({ d, studio, methods, canAttach, respond, onBack }: { d
     setBusy(true); setError("");
     let proof: string | undefined;
     if (file && device && s?.clientId) {
-      const sent = await sendPaymentProof(s.clientId, file, `Payment proof for ${d.number} · ${inr(totals(d).total)}`);
+      const sent = await sendPortalFile(s.clientId, file, `Payment proof for ${d.number} · ${inr(totals(d).total)}`);
       if ("error" in sent) { setBusy(false); setError(sent.error); return; }
       proof = sent.id;
     }
@@ -407,7 +414,7 @@ export function TellPaid({ d, studio, methods, canAttach, respond, onBack }: { d
 }
 
 /* ---------- step 3, and documents with nothing to do ---------- */
-function Outcome({ d, studio, onPayAgain }: { d: PDoc; studio: string; onPayAgain: () => void }) {
+function Outcome({ d, studio, justSigned, onPayAgain }: { d: PDoc; studio: string; justSigned: boolean; onPayAgain: () => void }) {
   const p = usePipeline();
   const receipt = d.stage === "paid" ? p.docs.find((x) => x.kind === "receipt" && x.parentId === d.id) : undefined;
   const who = studio || "Your studio";
@@ -431,6 +438,8 @@ function Outcome({ d, studio, onPayAgain }: { d: PDoc; studio: string; onPayAgai
         <div><p className="type-headline">{paid ? "Paid" : "Signed"}</p>
           <p className="type-subhead text-muted-foreground">{paid ? (d.paidAt ? `Confirmed ${shortDate(d.paidAt)}` : "Confirmed") : `${d.signedBy ? `By ${d.signedBy.replace(" (offline)", "")}` : ""}${d.signedAt ? ` on ${shortDate(d.signedAt)}` : ""}`}</p></div>
       </div>
+      {/* Phones don't show the paper beside this, so the signature is shown here. */}
+      {!paid && d.signedBy && <p className="mb-4 border-b border-border pb-3 lg:hidden"><span className={`doc-script block text-[28px] leading-tight [overflow-wrap:anywhere] ${justSigned ? "doc-sign-on" : ""}`}>{d.signedBy.replace(" (offline)", "")}</span></p>}
       {receipt ? <Primary onClick={() => docOpener.open(receipt.id)}>Open receipt {receipt.number}</Primary> : <Primary onClick={printDoc}><Download className="h-4 w-4" />Download a copy</Primary>}
     </>
   );

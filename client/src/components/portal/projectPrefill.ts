@@ -2,7 +2,11 @@
 export interface ProjectPrefill {
   name: string;
   brief: string;
-  client: { name: string; company: string };
+  client: { name: string; company: string; email: string; phone: string };
+  /** The accepted proposal: its advance invoice becomes the project's first payment. */
+  proposalId?: string;
+  /** Change rounds promised in the signed papers. */
+  revisions?: number;
   /** Priced lines from the accepted proposal. */
   items: { label: string; amount: number }[];
 }

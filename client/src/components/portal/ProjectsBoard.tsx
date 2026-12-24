@@ -1,18 +1,22 @@
+import { GstField } from "./GstField";
+import { typeChoices } from "@/data/business";
+import { useBusiness, useServices } from "@/lib/business";
 import { StateArt } from "@/components/brand/StateArt";
 import { PeelFilm } from "./PeelFilm";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, ChevronRight, Crown, FileText, Link2, Paperclip, Plus, Search, Sparkles, UploadCloud, UserPlus, Users, X } from "lucide-react";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { milestoneAmounts, projectTypes, quoteTotals, statusLabel, type LineItem, type PayMilestone, type Priority, type ProjectFile, type ProjectFull, type ProjectStatus } from "@/data/projects";
-import { newProjectStages, stageDetailsFor, stageListOk, stagePlace, stageProgress, stagesForType } from "@/data/project-stages";
+import { milestoneAmounts, quoteTotals, statusLabel, type LineItem, type PayMilestone, type Priority, type ProjectFile, type ProjectFull, type ProjectStatus } from "@/data/projects";
+import { newProjectStages, projectProgress, stageDetailsFor, stageListOk, stagePlace, stagesForType, stagesForWork } from "@/data/project-stages";
 import type { ClientProfile } from "@/data/clients";
 import { roles } from "@/data/team";
 import { canCreateProject, canSee } from "@/lib/access";
 import { createProject, newId } from "@/lib/data-actions";
 import { dayMonth, todayIso } from "@/lib/dates";
 import { membersStore, useClientsWithProjects } from "@/lib/session";
-import { uid, usesServerData } from "@/lib/store";
+import { isDemo, uid, usesServerData } from "@/lib/store";
+import { planStops, planToast } from "@/lib/plan-limits";
 import { uploadProjectFile } from "@/lib/project-uploads";
 import { fileKinds, guessKind, MAX_FILE_BYTES } from "@/lib/project-files";
 import { toast } from "sonner";
@@ -21,7 +25,9 @@ import { takeProjectPrefill } from "./projectPrefill";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, Slider, StepBody, StepRail, TermsSlider, areaCls, fieldCls, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
 import { NestSlot, Pager, SectionHead, Segmented, Switch, Toast } from "./Widgets";
-import { paginate } from "@/data/pipeline";
+import { paginate, totalOf } from "@/data/pipeline";
+import { paymentInvoices, projectDocs, starterDocs } from "@/data/project-docs";
+import { pipe, pipelineStore } from "@/lib/pipeline-store";
 import { StageListInput } from "./StageListInput";
 import { AvatarStack, MemberAvatar, useAccess, useMyProjects } from "./Workspace";
 import { reveal } from "./reveal";
@@ -52,9 +58,11 @@ export function ProjectsPage() {
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const want = intent.use();
-  const [wizard, setWizard] = useState(want === "new-project" && canCreate);
+  const [wizard, setWizard] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  useEffect(() => { if (want === "new-project" && intent.take("new-project") && canCreate) setWizard(true); }, [want, canCreate]);
+  useEffect(() => { if (want === "new-project" && intent.take("new-project") && canCreate && !planStops("projects")) setWizard(true); }, [want, canCreate]);
+  // A project name tapped in Lee's answer.
+  useEffect(() => { const id = intent.takeId("open-project"); if (id) setOpenId(id); }, [want]);
 
   const all = list;
   const archivedCount = all.filter((p) => p.archived).length;
@@ -74,7 +82,7 @@ export function ProjectsPage() {
       <SectionHead eyebrow={actor && !roles[actor.role].allProjects ? "Assigned to you" : "Work"} title="Projects"
         sub={`${list.length} project${list.length === 1 ? "" : "s"} · ${live} in progress`}
         right={canCreate ? <div className="relative mr-4 shrink-0 rounded-full">
-          <button data-tour="projects-new" onClick={() => { haptic(); setWizard(true); }} className="type-subhead flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><Plus className="h-4 w-4" /> New project</button>
+          <button data-tour="projects-new" onClick={() => { haptic(); if (!planStops("projects")) setWizard(true); }} className="type-subhead flex h-11 items-center gap-1.5 rounded-full bg-ink px-5 font-medium text-ink-foreground transition-transform hover:scale-[1.03] active:scale-95"><Plus className="h-4 w-4" /> New project</button>
           <PeelFilm />
         </div> : undefined} />
 
@@ -84,7 +92,7 @@ export function ProjectsPage() {
           ["In progress", String(live), "Active or in review"],
           ["Open", String(dueSoon), "Not completed yet"],
           ["Revisions left", String(list.reduce((s, p) => s + Math.max(0, p.commitments.revisions - p.commitments.revisionsUsed), 0)), "Across all projects"],
-          money ? ["Contract value", inr(value), "Incl. GST"] : ["Team", String(new Set(list.flatMap((p) => p.team)).size || 1), "People on these projects"],
+          money ? ["Contract value", inr(value), list.some((p) => p.quote.gst) ? "Incl. GST" : "Everything quoted"] : ["Team", String(new Set(list.flatMap((p) => p.team)).size || 1), "People on these projects"],
         ].map(([k, v, n], i) => (
           <motion.div key={k} {...reveal(i)} className="widget">
             <div className="widget-inner @container p-4"><p className="type-footnote text-muted-foreground">{k}</p><p className="display-num mt-1 text-[26px] leading-none"><span className="block whitespace-nowrap text-[length:min(1em,20cqi)]">{v}</span></p><p className="type-footnote mt-1.5 text-muted-foreground">{n}</p></div>
@@ -103,7 +111,7 @@ export function ProjectsPage() {
       <div key={filter} data-tour="projects-grid" className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2 xl:grid-cols-3">
         <AnimatePresence>{pageItems.map((p, i) => <ProjectCard key={p.id} p={p} i={i} onOpen={() => setOpenId(p.id)} />)}</AnimatePresence>
         {canCreate && filter !== "archived" && (
-          <motion.button layout="position" {...reveal(shown.length)} onClick={() => setWizard(true)} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
+          <motion.button layout="position" {...reveal(shown.length)} onClick={() => { if (!planStops("projects")) setWizard(true); }} className="glass flex min-h-64 flex-col items-center justify-center gap-3 rounded-[32px] text-muted-foreground transition-colors hover:text-foreground">
             <span className="ink-ball grid h-12 w-12 place-items-center rounded-full"><Plus className="h-5 w-5" /></span><span className="type-subhead font-medium">Start a new project</span>
             <span className="type-footnote max-w-[24ch] text-center">Client, scope, commitments, quote and team in one flow</span>
           </motion.button>
@@ -114,7 +122,7 @@ export function ProjectsPage() {
 
       <AnimatePresence>
         {current && <ProjectPage key="d" p={current} onClose={() => setOpenId(null)} onToast={setToast} />}
-        {wizard && <ProjectWizard key="w" onClose={() => setWizard(false)} onCreated={(p) => { setWizard(false); setToast(`${p.name} created`); setOpenId(p.id); }} />}
+        {wizard && <ProjectWizard key="w" onClose={() => setWizard(false)} onCreated={(p, drafted) => { setWizard(false); setToast(drafted ? `${p.name} created · ${drafted} documents drafted for you to check` : `${p.name} created`); setOpenId(p.id); }} />}
       </AnimatePresence>
       <Toast msg={toast} onDone={() => setToast(null)} />
     </>
@@ -122,26 +130,26 @@ export function ProjectsPage() {
 }
 
 function ProjectCard({ p, i, onOpen }: { p: ProjectFull; i: number; onOpen: () => void }) {
-  const left = p.commitments.revisions - p.commitments.revisionsUsed;
+  const left = Math.max(0, p.commitments.revisions - p.commitments.revisionsUsed);
   const stage = stageDetailsFor(p, p.stage);
-  const progress = stageProgress(stage);
+  const progress = projectProgress(p);
   const place = stagePlace(p);
   return (
     <motion.article layout="position" {...reveal(i)}
-      whileHover={{ y: -4 }} className="cursor-pointer nest-card flex flex-col">
+      whileHover={{ y: -4 }} className="nest-card glass bg-glass-strong cursor-pointer">
       <button onClick={onOpen} className="flex flex-1 flex-col text-left">
-        <div className="flex items-start gap-3 px-2 pt-1">
+        <div className="nest-edge flex items-center gap-2 pb-1 pt-pad-sm">
           <GlossIcon name="folder" className="h-11 w-11" />
           <div className="min-w-0 flex-1"><p className="type-headline truncate">{p.name}</p><p className="type-footnote truncate text-muted-foreground">{p.client} · {p.type}</p></div>
-          <span className={`type-caption shrink-0 rounded-full px-2.5 py-1 font-medium ${statusTone[stage.status]}`}>{statusLabel[stage.status]}</span>
+          <span className={`type-footnote shrink-0 rounded-full px-2.5 py-1 font-medium ${statusTone[stage.status]}`}>{statusLabel[stage.status]}</span>
         </div>
-        <NestSlot className="mt-3">
-          <div className="flex items-baseline justify-between"><span className="type-footnote min-w-0 truncate text-muted-foreground"><span className="font-medium text-foreground">{p.stage}</span> · Stage {place.index + 1} of {place.count}</span><span className="display-num text-[22px] leading-none">{progress}%</span></div>
+        <NestSlot>
+          <div className="flex items-baseline justify-between gap-3"><span className="type-footnote min-w-0 truncate text-muted-foreground"><span className="font-medium text-foreground">{p.stage}</span> · Stage {place.index + 1} of {place.count}</span><span className="display-num text-[22px] leading-none">{progress}%</span></div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><motion.div className="bg-progress h-full rounded-full" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} style={{ width: `${progress}%`, originX: 0 }} transition={{ delay: 0.2, duration: 0.8, ease }} /></div>
           <div className="type-footnote mt-3 flex items-center justify-between text-muted-foreground"><span className="flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" />Due {p.due}</span><span>{left} revision{left === 1 ? "" : "s"} left</span></div>
         </NestSlot>
       </button>
-      <div className="flex items-center gap-2 px-2 pb-1 pt-3">
+      <div className="nest-edge flex items-center gap-2 pb-pad-sm pt-1">
         <AvatarStack ids={p.team} size={28} />
         <span className="type-footnote ml-auto flex items-center gap-1 text-muted-foreground">{p.files.length} file{p.files.length === 1 ? "" : "s"} · {p.deliverables.length} deliverable{p.deliverables.length === 1 ? "" : "s"}</span>
         <button onClick={onOpen} aria-label={`Open ${p.name}`} className="gloss-btn grid h-9 w-9 place-items-center rounded-full"><ChevronRight className="h-4 w-4" /></button>
@@ -176,30 +184,37 @@ const presets: { id: string; label: string; rows: [string, number][] }[] = [
 const toMilestones = (rows: [string, number][]): PayMilestone[] => rows.map(([label, share], k) => ({ id: uid("ms"), label, share, due: "", status: k === 0 ? "due" : "upcoming" }));
 const steps = ["Client", "Basics", "Scope", "Commitments", "Quote", "Files & team", "Review"];
 
-function blank(): Draft {
+function blank(gst: boolean, type: string): Draft {
   return {
-    clientId: "", newClient: null, name: "", type: "Website", brief: "", start: "", due: "", priority: "medium", status: "planning",
+    clientId: "", newClient: null, name: "", type, brief: "", start: "", due: "", priority: "medium", status: "planning",
     deliverables: [], requirements: [], links: [], tags: [],
     revisions: 3, extraRevisionRate: 2500, responseHours: 24, supportDays: 14, channel: "WhatsApp + email", meetings: "Weekly call",
-    items: [{ id: uid("q"), label: "Design", qty: 1, rate: 25000 }, { id: uid("q"), label: "Development", qty: 1, rate: 40000 }], gst: true, discount: 0,
+    items: [{ id: uid("q"), label: "Design", qty: 1, rate: 25000 }, { id: uid("q"), label: "Development", qty: 1, rate: 40000 }], gst, discount: 0,
     milestones: toMilestones(presets[1]!.rows), paymentTerms: "Net 7", files: [], blobs: {}, team: [], lead: null, sendToClient: true,
-    stages: stagesForType("Website"), stagesEdited: false,
+    stages: stagesForType(type), stagesEdited: false,
   };
 }
 
-function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated: (p: ProjectFull) => void }) {
-  const { agency, actor } = useAccess();
+function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated: (p: ProjectFull, drafted: number) => void }) {
+  const { agency, actor, can } = useAccess();
   const clients = useClientsWithProjects();
+  const { gst } = useBusiness();
+  const types = typeChoices(useServices());
+  const started = useRef<ReturnType<typeof takeProjectPrefill> | undefined>(undefined);
+  if (started.current === undefined) started.current = takeProjectPrefill();
   const [d, setD] = useState<Draft>(() => {
     // Started from a won lead: client, name, brief and the proposal's prices are filled in.
-    const pre = takeProjectPrefill();
-    const base = blank();
+    const pre = started.current;
+    const base = blank(gst === true, types.includes("Website") ? "Website" : types[0]!);
     if (!pre) return base;
     const known = clients.find((c) => c.company.toLowerCase() === pre.client.company.toLowerCase());
     return {
-      ...base, name: pre.name, brief: pre.brief,
-      ...(known ? { clientId: known.id } : { newClient: { name: pre.client.name, company: pre.client.company, email: "", phone: "" } }),
-      ...(pre.items.length ? { items: pre.items.map((x) => ({ id: uid("q"), label: x.label, qty: 1, rate: x.amount })) } : {}),
+      ...base, name: pre.name, brief: pre.brief, stages: stagesForWork(pre.name, base.type),
+      ...(pre.revisions !== undefined ? { revisions: pre.revisions } : {}),
+      ...(known ? { clientId: known.id } : { newClient: { name: pre.client.name, company: pre.client.company, email: pre.client.email, phone: pre.client.phone } }),
+      ...(pre.items.length ? { items: pre.items.map((x) => ({ id: uid("q"), label: x.label, qty: 1, rate: x.amount })), deliverables: pre.items.map((x) => x.label) } : {}),
+      // The proposal and its advance invoice are half and half, so the project starts the same way.
+      ...(pre.proposalId ? { milestones: toMilestones(presets[0]!.rows) } : {}),
     };
   });
   const [busy, setBusy] = useState<string | false>(false);
@@ -230,22 +245,37 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
       commitments: { revisions: d.revisions, revisionsUsed: 0, extraRevisionRate: d.extraRevisionRate, responseHours: d.responseHours, supportDays: d.supportDays, channel: d.channel, meetings: d.meetings },
       quote: { items: d.items, gst: d.gst, discount: d.discount }, milestones: d.milestones.map((m) => ({ ...m, due: fmtDate(m.due) })), paymentTerms: d.paymentTerms,
       // On a real workspace the files go to storage after the project is saved; only names stay here otherwise.
-      files: usesServerData() ? [] : d.files, team, lead: d.lead && team.includes(d.lead) ? d.lead : team[0] ?? null, createdAt: fmtDate(todayIso()),
+      files: usesServerData() || isDemo() ? [] : d.files, team, lead: d.lead && team.includes(d.lead) ? d.lead : team[0] ?? null, createdAt: fmtDate(todayIso()),
     };
     setBusy("Creating…");
     const saved = await createProject(p, newClient, d.sendToClient);
     if (!saved) return setBusy(false);
-    if (usesServerData()) {
+    const from = started.current?.proposalId;
+    const advance = from ? pipelineStore.get().docs.find((x) => x.parentId === from && x.kind === "invoice" && x.stage !== "void") : undefined;
+    if (advance && p.milestones[0] && totalOf(advance) === milestoneAmounts(quoteTotals(p.quote).total, p.milestones.map((m) => m.share))[0]) pipe.linkInvoice(advance.id, p.id, p.milestones[0].id);
+    // The papers a project needs are waiting in its Documents tab: the signed deal's, or fresh drafts.
+    let drafted = 0;
+    const contact = client?.name ?? newClient?.name ?? clientName, at = new Date().toISOString();
+    if (from) {
+      pipe.tagProject(projectDocs(pipelineStore.get().docs, p, from).map((x) => x.id), p.id);
+      // The deal's advance covers the first payment; the rest of the split gets its invoices.
+      if (can("documents")) {
+        const { drafts, links } = paymentInvoices(p, pipelineStore.get().docs, contact, at);
+        for (const l of links) pipe.linkInvoice(l.id, p.id, l.milestoneId);
+        for (const draft of drafts) { pipe.create(draft, "lee"); drafted++; }
+      }
+    } else if (can("documents")) for (const draft of starterDocs(p, contact, at)) { pipe.create(draft, "lee"); drafted++; }
+    if (usesServerData() || isDemo()) {
       const picked = d.files.filter((f) => d.blobs[f.id]);
       for (const [i, f] of picked.entries()) {
         setBusy(`Uploading ${i + 1} of ${picked.length}…`);
         const r = await uploadProjectFile(p.id, d.blobs[f.id]!, { kind: f.kind });
-        if (!r.ok) toast.error(r.message);
+        if (!r.ok) { if (r.plan) planToast(r.message); else toast.error(r.message); }
       }
     }
     setBusy(false);
     haptic(14);
-    onCreated(p);
+    onCreated(p, drafted);
   };
 
   const last = at === stepList.length - 1;
@@ -312,10 +342,11 @@ function StepClient({ d, set, clients }: StepProps & { clients: ClientProfile[] 
 }
 
 function StepBasics({ d, set }: StepProps) {
+  const types = typeChoices(useServices(), d.type);
   return (
     <div className="space-y-6">
       <Label label="Project name"><input autoFocus value={d.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Online store" className={fieldCls} /></Label>
-      <Label group label="Type"><Chips items={projectTypes} value={d.type} onChange={(v) => { set("type", v); if (!d.stagesEdited) set("stages", stagesForType(v)); }} /></Label>
+      <Label group label="Type"><Chips items={types} value={d.type} onChange={(v) => { set("type", v); if (!d.stagesEdited) set("stages", stagesForType(v)); }} /></Label>
       <Label label="Brief" hint="What are we making, and why?"><textarea rows={3} value={d.brief} onChange={(e) => set("brief", e.target.value)} placeholder="A fast online store with UPI checkout and order tracking…" className={areaCls} /></Label>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-6 sm:grid-cols-2">
         <Label label="Start date"><input type="date" value={d.start} onChange={(e) => set("start", e.target.value)} className={fieldCls} /></Label>
@@ -433,8 +464,8 @@ function StepQuote({ d, set }: StepProps) {
             </div>
           ))}
         </div>
-        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-[var(--hairline)] pt-4 sm:grid-cols-2">
-          <div className="flex items-center justify-between gap-3"><span className="type-subhead">Add GST (18%)</span><Switch on={d.gst} onChange={(v) => set("gst", v)} label="GST" /></div>
+        <div className="mt-4 space-y-3 border-t border-[var(--hairline)] pt-4">
+          <GstField on={d.gst} onChange={(v) => set("gst", v)} />
           <label className="flex items-center justify-between gap-3"><span className="type-subhead">Discount ₹</span><input type="number" min={0} step={500} value={d.discount} onChange={(e) => set("discount", Math.max(0, +e.target.value))} className={`${fieldCls} max-w-[140px]`} /></label>
         </div>
         <div className="type-footnote mt-4 space-y-1 text-muted-foreground">
@@ -469,7 +500,7 @@ const size = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.ma
 function StepFiles({ d, set, agency }: StepProps & { agency: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const members = membersStore.use().filter((m) => m.role !== "owner");
-  const live = usesServerData();
+  const live = usesServerData() || isDemo();
   const add = (files: FileList | null) => {
     if (!files) return;
     const picked = [...files].filter((f) => !live || (f.size > 0 && f.size <= MAX_FILE_BYTES)).map((file) => ({ file, entry: { id: uid("f"), name: file.name, kind: guessKind(file.name), size: size(file.size) } }));

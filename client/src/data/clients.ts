@@ -41,4 +41,14 @@ export interface PortalAccess {
   welcome?: WelcomeKit | undefined;
 }
 
+/** A client record made from a lead, with their portal switched on so the proposal can reach them. */
+export function clientFromLead(l: { name: string; company: string; email?: string; phone?: string; need: string; note?: string }, id: string, since: string): ClientProfile {
+  const company = !l.company || l.company === "—" ? l.name : l.company;
+  return {
+    id, name: l.name, company, email: l.email ?? "", phone: l.phone ?? "", city: "", status: "lead", tint: "mint", since, billed: 0, outstanding: 0,
+    contacts: [{ name: l.name, role: "Primary contact" }], tags: [], notes: l.note?.trim() || `Enquired about: ${l.need}`, chat: [], updates: [],
+    portal: { enabled: true, email: l.email ?? "", permissions: portalPermissions.map((p) => p.id) },
+  };
+}
+
 export const statusLabel: Record<ClientStatus, string> = { active: "Active", lead: "Lead", past: "Past" };

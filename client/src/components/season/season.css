@@ -1,0 +1,94 @@
+/* Seasonal scene behind the workspace home (SeasonScene.tsx). First screen only; it scrolls away with the page. */
+.season {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100svh;
+  z-index: -1;
+  pointer-events: none;
+  animation: fade-in 1.2s ease both;
+}
+/* The engine sizes the canvas itself, a little larger than the box, so a sliding layout
+ * doesn't reallocate it on every frame. The box clips the spare edge. */
+.season {
+  overflow: hidden;
+  contain: strict;
+}
+.season canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+/* One soft wash of colour from the top, so the scene has a sky. */
+.season-sky {
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  background:
+    radial-gradient(75% 60% at 68% -8%, var(--sky-a), transparent 70%),
+    radial-gradient(60% 50% at 12% -12%, var(--sky-b), transparent 70%);
+}
+.dark .season-sky {
+  opacity: 0.34;
+}
+.season[data-look] {
+  --sky-a: transparent;
+  --sky-b: transparent;
+}
+.season[data-look="snow"],
+.season[data-look="christmas"] {
+  --sky-a: #a9c4ff;
+  --sky-b: #cfd9ff;
+}
+.season[data-look="petals"] {
+  --sky-a: #ffc4d8;
+  --sky-b: #ffe3cf;
+}
+.season[data-look="summer"] {
+  --sky-a: #ffe39a;
+  --sky-b: #d5f0b8;
+}
+.season[data-look="rain"] {
+  --sky-a: #9dbbe0;
+  --sky-b: #b9d8d6;
+}
+.season[data-look="leaves"] {
+  --sky-a: #ffc68a;
+  --sky-b: #ffdf9e;
+}
+.season[data-look="newyear"] {
+  --sky-a: #bba8ff;
+  --sky-b: #ffcfa1;
+}
+.season[data-look="sankranti"] {
+  --sky-a: #9fd2ff;
+  --sky-b: #ffe6a8;
+}
+.season:is([data-look="republic"], [data-look="independence"]) {
+  --sky-a: #a9e0b8;
+  --sky-b: #ffc48f;
+}
+.season[data-look="holi"] {
+  --sky-a: #ffb0d5;
+  --sky-b: #c4b5ff;
+}
+.season[data-look="eid"] {
+  --sky-a: #8fd6bd;
+  --sky-b: #ffe2a3;
+}
+.season[data-look="diwali"] {
+  --sky-a: #ffbd66;
+  --sky-b: #ffa38a;
+}
+
+/* The console's preview: the scene over a small copy of the page. */
+.season-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.season-stage .season {
+  height: 100%;
+}

@@ -3,19 +3,29 @@
 // A project's own page, laid out like the client page (ClientPage): a menu on the left, the
 // section in the middle and, on the right, the deadline, money and people at a glance. Overview
 // opens with "what's next", built only from what the project's record actually says.
+import { typeChoices } from "@/data/business";
+import { useServices } from "@/lib/business";
 import { SideBrand, SideCard, SideNav } from "./SideNav";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertCircle, Archive, ArchiveRestore, ArrowLeft, ArrowRight, Check, CheckCircle2, Crown, FileText, IndianRupee, LayoutGrid, Link2, ListChecks, Lock, Paperclip, PencilLine, Users, Workflow, X } from "lucide-react";
+import { AlertCircle, Archive, ArchiveRestore, ArrowLeft, ArrowRight, Check, CheckCircle2, Crown, FileText, IndianRupee, LayoutGrid, Link2, ListChecks, Lock, Minus, Paperclip, PencilLine, Plus, Users, Workflow, X } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
-import { milestoneAmounts, projectTypes, quoteTotals, statusLabel, type ProjectFull, type ProjectPatch, type ProjectStatus } from "@/data/projects";
-import { draftProblems, draftToStages, projectProgress, savedStageDetails, stageDetailsFor, stageDraft, stagePlace, type StageDraft } from "@/data/project-stages";
+import { milestoneAmounts, milestoneBill, paymentReady, quoteTotals, settleMilestone, statusLabel, type PayMilestone, type ProjectFull, type ProjectPatch, type ProjectStatus } from "@/data/projects";
+import { draftProblems, draftToStages, projectProgress, savedStageDetails, stageDetailsFor, stageDraft, stagePlace, withStatus, type StageDraft } from "@/data/project-stages";
 import { roles } from "@/data/team";
 import { canAssignProjectTeam, canDeleteProject, canEditProject, canSee } from "@/lib/access";
-import { deleteProject, setProjectTeam, toggleRequirement, updateProject } from "@/lib/data-actions";
+import { projectRemoval, setProjectTeam, toggleRequirement, updateProject } from "@/lib/data-actions";
+import { removeWithUndo } from "./UndoToast";
 import { todayIso } from "@/lib/dates";
 import { membersStore, useClientsWithProjects } from "@/lib/session";
-import { usesServerData } from "@/lib/store";
+import { isDemo, usesServerData } from "@/lib/store";
+import { docOpener, usePipeline } from "@/lib/pipeline-store";
+import { countRound } from "@/lib/studio-chat";
+import { docLabel, handoverFor, totalOf, type PDoc } from "@/data/pipeline";
+import { projectDocs } from "@/data/project-docs";
+import { intent } from "./formIntent";
+import { navigateSheet } from "@/lib/navigate-sheet";
+import { ProjectLinks } from "./ProjectLinks";
 import { DeleteButton } from "./DeleteButton";
 import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, areaCls, fieldCls, inr } from "./Forms";
 import { ProjectFilesLive } from "./ProjectFiles";
@@ -25,18 +35,18 @@ import { reveal, tabSwap } from "./reveal";
 import { haptic } from "./Sheet";
 import { Layer, Segmented, Switch } from "./Widgets";
 import { AvatarStack, MemberAvatar, useAccess } from "./Workspace";
-import { ask } from "./ConfirmDialog";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-type DTab = "overview" | "scope" | "money" | "files" | "team";
+type DTab = "overview" | "scope" | "docs" | "money" | "files" | "team";
 type EditorTab = "details" | "stages";
 
 const menu: { id: DTab; label: string; gloss: GlossName }[] = [
   { id: "overview", label: "Overview", gloss: "home" },
   { id: "scope", label: "Scope", gloss: "todo" },
+  { id: "docs", label: "Documents", gloss: "documents" },
   { id: "money", label: "Money", gloss: "wallet" },
-  { id: "files", label: "Files", gloss: "documents" },
+  { id: "files", label: "Files", gloss: "folder" },
   { id: "team", label: "Team", gloss: "users" },
 ];
 
@@ -149,29 +159,44 @@ export function ProjectPage({ p, onClose, onToast }: { p: ProjectFull; onClose: 
   const canEdit = canEditProject(actor, p);
   const canDelete = canDeleteProject(actor);
   const bill = money && (can("documents") || can("money"));
-  const tabs = menu.filter((m) => agency || m.id !== "team");
+  const tabs = menu.filter((m) => (agency || m.id !== "team") && (m.id !== "docs" || can("documents")));
   const main = useRef<HTMLDivElement>(null);
   useEffect(() => { main.current?.scrollTo({ top: 0 }); }, [tab]);
 
   const archive = async () => { haptic(); if (await updateProject(p.id, { archived: !p.archived })) onToast(p.archived ? `${p.name} restored` : `${p.name} archived`); };
   const remove = async () => {
-    if (!(await ask({ title: `Delete ${p.name}?`, body: "Its requirements and team assignments go too. This can't be undone.", confirm: "Delete project", danger: true }))) return;
-    haptic(14); onClose(); if (await deleteProject(p.id)) onToast(`${p.name} deleted`);
+    const r = projectRemoval(p.id);
+    await removeWithUndo({ title: `Delete ${p.name}?`, body: "Its requirements, files and team assignments go too.", confirm: "Delete project",
+      done: `${p.name} deleted`, remove: () => { onClose(); r.remove(); }, undo: r.undo, commit: r.commit });
   };
 
+  // Real files (storage, or this browser on /demo); a browser-only record keeps just their names.
+  const stored = isDemo() || (usesServerData() && p.version !== undefined);
+  const docs = usePipeline().docs;
+  const billed = (id: string) => docs.find((d) => d.projectId === p.id && d.milestoneId === id && d.stage !== "void" && d.stage !== "paid");
+  const requestFor = (id: string) => quickPay.open(p.clientId, { what: `${p.milestones.find((m) => m.id === id)?.label ?? "Payment"} · ${p.name}`, amount: milestoneBill(p, id), gst: p.quote.gst, projectId: p.id, milestoneId: id });
   const open = p.requirements.filter((r) => !r.done).length;
   const amounts = milestoneAmounts(quoteTotals(p.quote).total, p.milestones.map((m) => m.share));
-  const dueAt = p.milestones.findIndex((m) => m.status === "due");
+  const dueAt = paymentReady(p, projectProgress(p));
   const late = deadline(p).late;
+  const moved = withStatus(stageDraft(p), p.stage, "completed");
+  const nextStage = moved.current === p.stage ? null : moved.rows.find((r) => r.key === moved.current)?.name;
+  const handover = handoverFor(docs, p);
   const steps: Step[] = [];
   if (!p.archived) {
     if (late && canEdit) steps.push({ id: "late", icon: "calendar", title: `The due date, ${p.due}, has passed`, sub: "Move it, or mark the project completed.", cta: "Update", run: () => setEditing("details") });
-    if (bill && dueAt >= 0 && (amounts[dueAt] ?? 0) > 0) steps.push({ id: "pay", icon: "wallet", title: `${p.milestones[dueAt]!.label}: ${inr(amounts[dueAt]!)} is due`, sub: `Send ${p.client} a payment request.`, cta: "Request", run: () => quickPay.open(p.clientId) });
-    if (canEdit && p.status !== "completed") steps.push({ id: "stage", icon: "analytics", title: `${p.stage} is the current stage`, sub: `Update it so ${p.client} sees where things stand.`, cta: "Update", run: () => setEditing("stages") });
+    if (bill && dueAt >= 0 && (amounts[dueAt] ?? 0) > 0 && !billed(p.milestones[dueAt]!.id)) steps.push({ id: "pay", icon: "wallet", title: `${p.milestones[dueAt]!.label}: ${inr(amounts[dueAt]!)} to ask for`, sub: `Send ${p.client} a payment request.`, cta: "Request", run: () => requestFor(p.milestones[dueAt]!.id) });
+    if (canEdit && can("documents") && p.status !== "completed" && projectProgress(p) >= 100 && (!handover || handover.stage === "draft")) steps.push(handover
+      ? { id: "handover", icon: "documents", title: `${handover.number}, the handover note, is still a draft`, sub: `Check it and send it to ${p.client}.`, cta: "Open", run: () => docOpener.open(handover.id) }
+      : { id: "handover", icon: "documents", title: "Write the handover note", sub: `What was delivered, the links and how support works, for ${p.client} to sign off.`, cta: "Write", run: () => { intent.set(`new-handover:${p.id}`); navigateSheet("tools", { replace: false }); } });
+    if (canEdit && p.status !== "completed" && projectProgress(p) >= 100) steps.push({ id: "done", icon: "home", title: "Every stage is done", sub: `Mark it completed so ${p.client} sees it as delivered.`, cta: "Complete", run: () => { void updateProject(p.id, { status: "completed", ...(Object.keys(p.stageDetails ?? {}).length ? {} : { stageDetails: savedStageDetails(p) }) }).then((ok) => { if (ok) onToast(`${p.name} completed`); }); } });
+    if (canEdit && p.status !== "completed" && projectProgress(p) < 100) steps.push({ id: "stage", icon: "analytics", title: `${p.stage} is the current stage`, sub: nextStage ? `When it's finished, ${p.client} sees ${nextStage} start.` : `When it's finished, ${p.client} sees every stage done.`, cta: "Mark done", run: () => {
+      void updateProject(p.id, draftToStages(withStatus(stageDraft(p), p.stage, "completed")), true).then((ok) => { if (ok) onToast(nextStage ? `${p.stage} done. ${nextStage} started` : `${p.stage} done`); });
+    } });
     if (open && canEdit) steps.push({ id: "reqs", icon: "todo", title: `${plural(open, "requirement")} still open`, sub: "Tick them off as you finish.", cta: "Review", run: () => setTab("scope") });
     if (canEdit && !p.brief) steps.push({ id: "brief", icon: "documents", title: "Add a short brief", sub: "A few lines on what this project is for.", cta: "Write", run: () => setEditing("details") });
     // Live uploads are listed separately from the record, so "no files" is only known without them.
-    if (canEdit && !p.files.length && !(usesServerData() && p.version !== undefined)) steps.push({ id: "files", icon: "folder", title: "No files yet", sub: "Keep the proposal, contract and designs together.", cta: "Add", run: () => setTab("files") });
+    if (canEdit && !p.files.length && !(stored)) steps.push({ id: "files", icon: "folder", title: "No files yet", sub: "Keep the proposal, contract and designs together.", cta: "Add", run: () => setTab("files") });
   }
 
   const requirements = (
@@ -239,9 +264,9 @@ export function ProjectPage({ p, onClose, onToast }: { p: ProjectFull; onClose: 
                         <NextSteps p={p} steps={steps} />
                         <StageTrack project={p} onManage={canEdit ? () => setEditing("stages") : undefined} />
                         <Panel title="Brief"><p className="type-callout text-foreground/80">{p.brief || "No brief yet."}</p></Panel>
-                        <Panel title="Commitments">
+                        <Panel title="Commitments" right={canEdit ? <span className="flex items-center gap-1"><span className="type-footnote mr-1 text-muted-foreground">Rounds used</span><button type="button" aria-label="One round less" disabled={!p.commitments.revisionsUsed} onClick={() => countRound(p.id, -1)} className="gloss-btn grid h-8 w-8 place-items-center rounded-full disabled:opacity-40"><Minus className="h-3.5 w-3.5" /></button><span className="type-subhead w-6 text-center font-medium tabular-nums">{p.commitments.revisionsUsed}</span><button type="button" aria-label="One round more" onClick={() => countRound(p.id, 1)} className="gloss-btn grid h-8 w-8 place-items-center rounded-full"><Plus className="h-3.5 w-3.5" /></button></span> : undefined}>
                           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                            {[["Revisions", `${p.commitments.revisionsUsed} of ${p.commitments.revisions} used`], ["Extra revision", money ? inr(p.commitments.extraRevisionRate) : "—"], ["Reply within", `${p.commitments.responseHours} h`], ["Free support", `${p.commitments.supportDays} days`], ["Channel", p.commitments.channel], ["Meetings", p.commitments.meetings]].map(([k, v]) => (
+                            {[["Revisions", roundsText(p)], ["Extra revision", money ? inr(p.commitments.extraRevisionRate) : "—"], ["Reply within", `${p.commitments.responseHours} h`], ["Free support", `${p.commitments.supportDays} days`], ["Channel", p.commitments.channel], ["Meetings", p.commitments.meetings]].map(([k, v]) => (
                               <div key={k} className="capsule rounded-[16px] px-3 py-2"><p className="type-caption text-muted-foreground">{k}</p><p className="type-subhead truncate font-medium">{v}</p></div>
                             ))}
                           </div>
@@ -251,14 +276,15 @@ export function ProjectPage({ p, onClose, onToast }: { p: ProjectFull; onClose: 
                     {tab === "scope" && (
                       <>
                         {requirements}
-                        <Panel title="Deliverables">{p.deliverables.length ? <ul className="space-y-1.5">{p.deliverables.map((d) => <li key={d} className="type-subhead flex items-center gap-2.5"><CheckCircle2 className="h-4 w-4 text-primary" />{d}</li>)}</ul> : <p className="type-footnote text-muted-foreground">No deliverables added.</p>}</Panel>
-                        <Panel title="Links">{p.links.length ? <div className="flex flex-wrap gap-2">{p.links.map((l) => <span key={l.url} className="capsule type-footnote flex items-center gap-1.5 rounded-full px-3 py-1.5"><Link2 className="h-3.5 w-3.5" /><b className="font-medium">{l.label}</b><span className="text-muted-foreground">{l.url}</span></span>)}</div> : <p className="type-footnote text-muted-foreground">No links.</p>}</Panel>
+                        <Panel title="Deliverables">{p.deliverables.length ? <ul className="space-y-1.5">{p.deliverables.map((d) => <li key={d} className="type-subhead flex items-center gap-2.5"><CheckCircle2 className={`h-4 w-4 ${p.status === "completed" ? "text-primary" : "text-muted-foreground/60"}`} />{d}</li>)}</ul> : <p className="type-footnote text-muted-foreground">No deliverables added.</p>}</Panel>
+                        <ProjectLinks p={p} canEdit={canEdit} canSend={can("chats")} />
                         <Panel title="Tags">{p.tags.length ? <div className="flex flex-wrap gap-1.5">{p.tags.map((t) => <span key={t} className="capsule type-footnote rounded-full px-2.5 py-1">{t}</span>)}</div> : <p className="type-footnote text-muted-foreground">No tags.</p>}</Panel>
                       </>
                     )}
-                    {tab === "money" && (money ? <QuoteSummary p={p} /> : <Locked what="Quote and payments" />)}
-                    {tab === "files" && usesServerData() && p.version !== undefined && <ProjectFilesLive projectId={p.id} listed={p.files} />}
-                    {tab === "files" && !(usesServerData() && p.version !== undefined) && (
+                    {tab === "docs" && <ProjectDocs p={p} />}
+                    {tab === "money" && (money ? <QuoteSummary p={p} canEdit={canEdit} billed={billed} onRequest={bill ? requestFor : undefined} /> : <Locked what="Quote and payments" />)}
+                    {tab === "files" && stored && <ProjectFilesLive projectId={p.id} listed={p.files} />}
+                    {tab === "files" && !(stored) && (
                       <div className="space-y-2">
                         {p.files.map((f, i) => (
                           <motion.div key={f.id} {...reveal(i)} className="capsule flex items-center gap-3 rounded-[20px] px-3 py-2.5"><GlossIcon name="documents" className="!h-10 !w-10" />
@@ -295,6 +321,7 @@ function ProjectEditor({ p, initialTab, onClose, onSaved }: { p: ProjectFull; in
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
   const stale = version !== p.version;
   const problems = stages ? draftProblems(stages) : [];
+  const services = useServices();
   const ok = !!f.name.trim() && !!f.clientId && (!p.dueDate || !!f.dueDate) && (!f.startDate || !f.dueDate || f.startDate <= f.dueDate) && !problems.length;
   const save = async () => {
     if (!ok || busy || stale) return;
@@ -328,7 +355,7 @@ function ProjectEditor({ p, initialTab, onClose, onSaved }: { p: ProjectFull; in
       {tab === "stages" ? <ProjectStageFields draft={stages ?? stageDraft(p)} onChange={setStages} disabled={busy || stale} /> : <div className="space-y-6">
         <Label label="Project name"><input autoFocus value={f.name} onChange={(e) => set("name", e.target.value)} className={fieldCls} /></Label>
         <Label label="Client"><select value={f.clientId} onChange={(e) => set("clientId", e.target.value)} className={fieldCls}>{clients.map((c) => <option key={c.id} value={c.id}>{c.company} · {c.name}</option>)}</select></Label>
-        <Label group label="Type"><Chips items={projectTypes} value={f.type} onChange={(v) => set("type", v)} /></Label>
+        <Label group label="Type"><Chips items={typeChoices(services, f.type)} value={f.type} onChange={(v) => set("type", v)} /></Label>
         <Label label="Project status" hint="The whole project. Each stage has its own status under Stages.">
           <select value={f.status} onChange={(e) => set("status", e.target.value as ProjectStatus)} className={fieldCls}>
             {(Object.keys(statusLabel) as ProjectStatus[]).map((s) => <option key={s} value={s}>{statusLabel[s]}</option>)}
@@ -345,11 +372,38 @@ function ProjectEditor({ p, initialTab, onClose, onSaved }: { p: ProjectFull; in
   );
 }
 
+function roundsText(p: ProjectFull) {
+  const { revisions, revisionsUsed } = p.commitments;
+  return revisionsUsed > revisions ? `${revisions} of ${revisions} used, ${revisionsUsed - revisions} extra` : `${revisionsUsed} of ${revisions} used`;
+}
+
+const docStage: Record<PDoc["stage"], string> = { draft: "Draft · check and send", sent: "Sent", viewed: "Opened", signed: "Signed", paid: "Paid", changes: "Changes asked", declined: "Declined", void: "Cancelled" };
+
+/** The project's paperwork. New projects start with a proposal, contract and an invoice per payment drafted. */
+function ProjectDocs({ p }: { p: ProjectFull }) {
+  const docs = projectDocs(usePipeline().docs, p);
+  const drafts = docs.filter((d) => d.stage === "draft").length;
+  return (
+    <div className="space-y-3">
+      {drafts > 0 && <p className="type-footnote rounded-[14px] bg-foreground/[0.04] px-4 py-3 text-muted-foreground">{drafts === 1 ? "1 draft is" : `${drafts} drafts are`} ready from what you filled in. Open each to check the words and prices, edit if needed, then send it to {p.client}.</p>}
+      {docs.map((d, i) => (
+        <motion.button key={d.id} type="button" {...reveal(i)} onClick={() => docOpener.open(d.id)} className="capsule flex w-full items-center gap-3 rounded-[20px] px-3 py-2.5 text-left transition-colors hover:bg-foreground/[0.04]">
+          <GlossIcon name="documents" className="!h-10 !w-10" />
+          <div className="min-w-0 flex-1"><p className="type-subhead truncate font-medium">{docLabel(d)} · {d.number}</p><p className="type-footnote truncate text-muted-foreground">{docStage[d.stage]} · {inr(totalOf(d))}</p></div>
+          <span className={`type-footnote shrink-0 rounded-full px-3 py-1 font-medium ${d.stage === "draft" ? "bg-ink text-ink-foreground" : "capsule"}`}>{d.stage === "draft" ? "Review" : "Open"}</span>
+        </motion.button>
+      ))}
+      {!docs.length && <p className="type-footnote text-muted-foreground">No documents for this project yet.</p>}
+    </div>
+  );
+}
+
 function Locked({ what }: { what: string }) {
   return <div className="grid place-items-center rounded-[24px] bg-foreground/[0.035] py-12 text-center"><Lock className="h-6 w-6 text-muted-foreground" /><p className="type-subhead mt-3 font-medium">{what} are hidden for your role</p><p className="type-footnote mt-1 text-muted-foreground">The workspace owner controls who sees money.</p></div>;
 }
 
-function QuoteSummary({ p }: { p: ProjectFull }) {
+function QuoteSummary({ p, canEdit, billed, onRequest }: { p: ProjectFull; canEdit: boolean; billed: (id: string) => PDoc | undefined; onRequest: ((id: string) => void) | undefined }) {
+  const setStatus = (id: string, status: PayMilestone["status"]) => void updateProject(p.id, { milestones: status === "paid" ? settleMilestone(p.milestones, id) : p.milestones.map((m) => (m.id === id ? { ...m, status } : m)) });
   const t = quoteTotals(p.quote);
   const amounts = milestoneAmounts(t.total, p.milestones.map((m) => m.share));
   return (
@@ -365,10 +419,18 @@ function QuoteSummary({ p }: { p: ProjectFull }) {
       <Panel title="Payment milestones" right={<span className="type-footnote text-muted-foreground">{p.paymentTerms}</span>}>
         <ol className="space-y-2">
           {p.milestones.map((m, k) => (
-            <li key={m.id} className="capsule flex items-center gap-3 rounded-[18px] px-3 py-2.5">
+            <li key={m.id} className="capsule flex flex-wrap items-center gap-3 rounded-[18px] px-3 py-2.5">
               <span className={`grid h-7 w-7 place-items-center rounded-full text-[11px] font-semibold ${m.status === "paid" ? "bg-success text-primary-foreground" : "bg-foreground/[0.06]"}`}>{m.status === "paid" ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : `${m.share}%`}</span>
               <div className="min-w-0 flex-1"><p className="type-subhead truncate font-medium">{m.label}</p><p className="type-footnote text-muted-foreground">{m.due ? `Due ${m.due}` : "No date"} · {m.status === "paid" ? "Paid" : m.status === "due" ? "Due now" : "Upcoming"}</p></div>
-              <span className="type-subhead font-semibold">{inr(amounts[k] ?? 0)}</span>
+              <span className="type-subhead font-semibold tabular-nums">{inr(amounts[k] ?? 0)}</span>
+              {canEdit && (
+                <select value={m.status} onChange={(e) => setStatus(m.id, e.target.value as PayMilestone["status"])} aria-label={`Status of ${m.label}`} className="type-footnote h-8 rounded-full bg-transparent px-2 font-medium text-muted-foreground outline-none shadow-[inset_0_0_0_1px_var(--hairline)] hover:text-foreground">
+                  <option value="upcoming">Upcoming</option><option value="due">Due</option><option value="paid">Paid</option>
+                </select>
+              )}
+              {m.status !== "paid" && (billed(m.id)
+                ? <button type="button" onClick={() => docOpener.open(billed(m.id)!.id)} className="type-footnote h-8 rounded-full px-2 font-medium underline-offset-4 hover:underline">{billed(m.id)!.number}{billed(m.id)!.stage === "draft" ? " draft" : billed(m.id)!.claim ? " to confirm" : " sent"}</button>
+                : onRequest && (amounts[k] ?? 0) > 0 && <button type="button" onClick={() => onRequest(m.id)} className="type-footnote gloss-btn h-8 rounded-full px-3 font-medium">Request</button>)}
             </li>
           ))}
         </ol>

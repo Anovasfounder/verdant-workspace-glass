@@ -3,7 +3,8 @@ import type { z } from "zod";
 import { verifiedUser } from "@/lib/auth-server";
 import { limitAll } from "@/server/rate-limit-shared";
 import { clientIp, fromOwnSite } from "@/server/request-guard";
-import { planEnded } from "@/server/plan-access";
+import { planEnded, returnLee, takeLee } from "@/server/plan-access";
+import { limitMessage } from "@/data/billing";
 import { leeConfigured } from "@/server/lee";
 
 // Who may use Lee's writing routes (/api/tools/write, /api/tools/rephrase): signed-in studio
@@ -11,6 +12,7 @@ import { leeConfigured } from "@/server/lee";
 // per-person, per-IP and daily limits (counted in Neon, so every server instance shares them).
 // Order matters: the cheap checks (own site, signed in) run before the body is even read, and a
 // request that doesn't parse is refused before it counts against the limits.
+// Each one uses one of the workspace's Lee answers this month; `giveBack` returns it when the AI fails.
 // Returns a ready error response, or the parsed body to go ahead.
 
 const MIN = 60_000,
@@ -23,7 +25,7 @@ export const writerJson = (status: number, body: object) =>
 export async function writerGate<S extends z.ZodType>(
   request: Request,
   schema: S,
-): Promise<{ stop: Response } | { stop?: undefined; data: z.infer<S> }> {
+): Promise<{ stop: Response } | { stop?: undefined; data: z.infer<S>; giveBack: () => Promise<void> }> {
   const stop = (status: number, error: string, extra: object = {}) => ({ stop: writerJson(status, { error, ...extra }) });
   if (!(await fromOwnSite())) return stop(403, "forbidden");
   if (!leeConfigured()) return stop(503, "not_configured");
@@ -40,5 +42,8 @@ export async function writerGate<S extends z.ZodType>(
     { key: "lee:all:day", rule: { limit: dailyCap(), windowMs: DAY } },
   ]);
   if (!ok.ok) return stop(429, "tired", { retryAfterMs: ok.retryAfterMs });
-  return { data: parsed.data };
+  const who = { user: user.id };
+  const taken = await takeLee(who);
+  if (taken && !taken.ok) return stop(402, "plan_limit", { message: limitMessage("lee", taken.plan) });
+  return { data: parsed.data, giveBack: async () => { if (taken) await returnLee(who); } };
 }

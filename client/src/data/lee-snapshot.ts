@@ -5,7 +5,7 @@
 import type { AiContext, Audience } from "./assistant";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
-const MAX = 15_000;
+const MAX = 16_000;
 
 const section = (title: string, rows: string[], empty: string) =>
   `## ${title}\n${rows.length ? rows.join("\n") : empty}`;
@@ -17,6 +17,7 @@ function freelancer({
   projects,
   clients = [],
   meetings = [],
+  clientDetails = true,
 }: AiContext): string[] {
   const { money, home, leads, documents, threads } = data;
   const now = Date.now();
@@ -37,12 +38,27 @@ function freelancer({
   const open = money.requests.reduce((s, r) => s + r.amount, 0);
   return [
     section(
-      "Clients (use the id in actions)",
+      "Clients (use the id in actions; contact details as saved in Quicklee)",
       list(
         clients.filter((c) => c.status !== "past"),
         40,
         (c) =>
-          `${c.company || c.name} · contact ${c.name} [id: ${c.id}]${c.outstanding ? ` · owes ${inr(c.outstanding)}` : ""}`,
+          [
+            `${c.company || c.name} · contact ${c.name} [id: ${c.id}]`,
+            ...(clientDetails
+              ? [
+                  c.email && `email ${c.email}`,
+                  c.phone && `phone ${c.phone}`,
+                  c.city && `city ${c.city}`,
+                  c.since && `client since ${c.since}`,
+                  c.billed ? `billed ${inr(c.billed)}` : "",
+                  c.project && `project ${c.project.name} (${c.project.stage}, ${c.project.progress}%, due ${c.project.due})`,
+                  c.tags.length ? `tags ${c.tags.join(", ")}` : "",
+                  c.notes.trim() && `notes: ${c.notes.trim().replace(/\s+/g, " ").slice(0, 120)}`,
+                ]
+              : []),
+            c.outstanding ? `owes ${inr(c.outstanding)}` : "",
+          ].filter(Boolean).join(" · "),
       ),
       "No clients yet",
     ),
@@ -52,7 +68,7 @@ function freelancer({
         upcoming,
         12,
         (m) =>
-          `${when(m.start)} · ${m.minutes} min · ${m.title} with ${m.company || m.clientName}`,
+          `${when(m.start)} · ${m.minutes} min · ${m.title} with ${m.company || m.clientName} [id: ${m.id}]`,
       ),
       "None booked",
     ),
@@ -100,7 +116,7 @@ function freelancer({
         projects,
         20,
         (p) =>
-          `${p.name} for ${p.client} · ${p.stage} · ${p.progress}% · due ${p.due} · revisions ${p.revisionsUsed}/${p.revisionsIncluded}`,
+          `${p.name} for ${p.client} · ${p.stage} · ${p.progress}% · due ${p.due} · revisions ${p.revisionsUsed}/${p.revisionsIncluded} [id: ${p.id}]`,
       ),
       "No projects yet",
     ),
@@ -110,7 +126,7 @@ function freelancer({
         leads.filter((l) => l.stage !== "won" && l.stage !== "lost"),
         15,
         (l) =>
-          `${l.name} (${l.company}) · wants ${l.need} · ${inr(l.value)} · ${l.stage} · next: ${l.next}`,
+          `${l.name} (${l.company}) · wants ${l.need} · ${inr(l.value)} · ${l.stage} · ${l.quality} · next: ${l.next} [id: ${l.id}]`,
       ),
       "No open leads",
     ),

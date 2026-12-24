@@ -15,10 +15,12 @@ import { automationsStore, clientsStore, meetingZonesStore, meetingsStore } from
 import { useConnections, useOAuthState, refreshConnections } from "@/lib/connections";
 import { cancelMeetingAction } from "@/app/actions/meetings";
 import { makeMeeting } from "@/lib/book-meeting";
+import { planStops } from "@/lib/plan-limits";
 import { uid, usesServerData } from "@/lib/store";
 import { DockPanel } from "./DockPanel";
 import { Chips, InkBtn, Label, QuickPicks, areaCls, fieldCls, intent } from "./Forms";
 import { haptic, useSheet } from "./Sheet";
+import { removeWithUndo } from "./UndoToast";
 import { Pager, Segmented } from "./Widgets";
 import { paginate } from "@/data/pipeline";
 import { DeleteButton } from "./DeleteButton";
@@ -54,6 +56,8 @@ export function MeetingsPanel({ onClose }: { onClose: () => void }) {
   const heldToday = dayGrid(list, now).slots.length;
   const thisMonth = history.filter((m) => effectiveStatus(m, now) === "done" && new Date(m.start).getMonth() === now.getMonth() && new Date(m.start).getFullYear() === now.getFullYear()).length;
 
+  const schedule = () => { if (!planStops("meetings")) setView("new"); };
+
   useEffect(() => { if (!flash) return; const t = setTimeout(() => setFlash(null), 2600); return () => clearTimeout(t); }, [flash]);
 
   return (
@@ -74,14 +78,14 @@ export function MeetingsPanel({ onClose }: { onClose: () => void }) {
             <div className={`${view === "today" ? "mt-4" : "mt-3"} flex shrink-0 items-center gap-2 px-4`}>
               <Segmented id="meetings-view" size="sm" fill className="min-w-0 flex-1" value={view} onChange={(v) => setView(v)}
                 items={[{ id: "today", label: "Today" }, { id: "upcoming", label: <>Upcoming <span className="tabular-nums opacity-60">{upcoming.length}</span></> }, { id: "history", label: <>History <span className="tabular-nums opacity-60">{history.length}</span></> }]} />
-              <motion.button whileTap={{ scale: 0.94 }} onClick={() => { haptic(); setView("new"); }} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-semibold text-ink-foreground">
+              <motion.button whileTap={{ scale: 0.94 }} onClick={() => { haptic(); schedule(); }} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[13px] font-semibold text-ink-foreground">
                 <CalendarPlus className="h-4 w-4" />Schedule
               </motion.button>
             </div>
             <AnimatePresence>
               {flash && <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mx-4 mt-3 overflow-hidden"><span className="capsule-done flex items-center gap-2 rounded-[14px] px-3 py-2 text-[12.5px] font-medium"><Check className="h-3.5 w-3.5" strokeWidth={3} />{flash}</span></motion.p>}
             </AnimatePresence>
-            {view === "today" ? <Today list={list} now={now} onNew={() => setView("new")} /> : view === "upcoming" ? <Upcoming list={upcoming} now={now} onNew={() => setView("new")} /> : <History list={history} now={now} />}
+            {view === "today" ? <Today list={list} now={now} onNew={schedule} /> : view === "upcoming" ? <Upcoming list={upcoming} now={now} onNew={schedule} /> : <History list={history} now={now} />}
           </motion.div>
         )}
       </AnimatePresence>
@@ -260,8 +264,12 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
   const [who, setWho] = useState("all");
   const [editing, setEditing] = useState<string | null>(null);
   const [note, setNote] = useState("");
-  const [deleting, setDeleting] = useState<string | null>(null);
-  const remove = (id: string) => { playSound("delete"); haptic(14); meetingsStore.set((l) => l.filter((x) => x.id !== id)); setDeleting(null); };
+  const remove = (m: Meeting) => {
+    const at = meetingsStore.get().findIndex((x) => x.id === m.id);
+    void removeWithUndo({ title: `Delete ${m.title}?`, body: m.outcome ? "Its notes go too." : undefined, confirm: "Delete meeting", done: "Meeting deleted",
+      remove: () => meetingsStore.set((l) => l.filter((x) => x.id !== m.id)),
+      undo: () => meetingsStore.set((l) => (l.some((x) => x.id === m.id) ? l : [...l.slice(0, at), m, ...l.slice(at)])) });
+  };
   const people = useMemo(() => [...new Map(list.map((m) => [m.clientId, m.clientName.split(" ")[0]!])).entries()], [list]);
   const shown = who === "all" || !people.some(([id]) => id === who) ? list : list.filter((m) => m.clientId === who);
   const [page, setPage] = useState(1);
@@ -291,20 +299,9 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
                       <p className="flex items-center gap-1 truncate text-[12px] text-muted-foreground"><Clock className="h-3 w-3 shrink-0" />{dayLabel(m.start, now)}, {timeLabel(m.start)} · {m.clientName}</p>
                     </div>
                     <span className={`tag ${statusTone[st]} shrink-0 px-2 py-0.5 text-[11px] font-medium`}>{statusLabel[st]}</span>
-                    <DeleteButton iconOnly size="xs" onClick={() => setDeleting(deleting === m.id ? null : m.id)} aria-label={`Delete ${m.title}`} aria-expanded={deleting === m.id}
-                      className={`focus-visible:opacity-100 ${deleting === m.id ? "" : "sm:opacity-0 sm:group-hover:opacity-100"}`} />
+                    <DeleteButton iconOnly size="xs" onClick={() => remove(m)} aria-label={`Delete ${m.title}`}
+                      className="focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100" />
                   </div>
-                  <AnimatePresence initial={false}>
-                    {deleting === m.id && (
-                      <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.16 }} className="overflow-hidden">
-                        <div role="alertdialog" aria-label="Delete meeting" className="mt-2 flex items-center gap-2 rounded-[14px] bg-destructive/[0.08] py-1.5 pl-3 pr-1.5">
-                          <p className="min-w-0 flex-1 text-[12.5px]">Delete this meeting{m.outcome ? " and its notes" : ""}?</p>
-                          <button type="button" onClick={() => setDeleting(null)} className="h-8 shrink-0 rounded-full px-3 text-[12px] font-medium text-muted-foreground hover:text-foreground">Keep</button>
-                          <DeleteButton autoFocus onClick={() => remove(m.id)} />
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
                   {editing === m.id ? (
                     <form onSubmit={(e) => { e.preventDefault(); save(m.id); }} className="mt-2 flex gap-2">
                       <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="What was agreed? (your client sees this)" aria-label="Meeting outcome" className={`${fieldCls} !h-10 min-w-0 flex-1 !text-[13px]`} />
@@ -322,7 +319,7 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
           </ol>
         </section>
       ))}
-      <Pager page={at} pages={pages} onChange={(p) => { setPage(p); setEditing(null); setDeleting(null); }} className="mt-4" />
+      <Pager page={at} pages={pages} onChange={(p) => { setPage(p); setEditing(null); }} className="mt-4" />
     </div>
   );
 }

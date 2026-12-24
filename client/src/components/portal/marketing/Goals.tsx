@@ -1,4 +1,5 @@
 // Goals: monthly targets against what really happened, and where the leads come from.
+import { removeWithUndo } from "../UndoToast";
 import { AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { CalendarDays, IndianRupee, Send, StickyNote, Target, UserPlus } from "lucide-react";
@@ -8,7 +9,7 @@ import { usePipeline } from "@/lib/pipeline-store";
 import { Label, Modal, fieldCls, inr } from "../Forms";
 import { haptic } from "../Sheet";
 import { NewButton, NumberField, PageFooter, Surface, Table, Toolbar, type Column } from "./kit";
-import { upsert, useBoard } from "./store";
+import { putBack, upsert, useBoard } from "./store";
 
 type Row = MonthGoal & { actual: MonthActual };
 
@@ -55,7 +56,13 @@ export function GoalsTab({ onToast }: { onToast: (m: string) => void }) {
   const blank = (): MonthGoal => ({ id: thisMonth, revenue: 0, leads: 0, posts: 0, note: "" });
   const openNew = () => setOpen(goals.find((g) => g.id === thisMonth) ?? blank());
   const save = (g: MonthGoal) => { update((b) => ({ goals: upsert(b.goals ?? [], g) })); setOpen(null); haptic(14); onToast(`Goal saved for ${monthName(g.id)}`); };
-  const remove = (id: string) => { update((b) => ({ goals: (b.goals ?? []).filter((g) => g.id !== id) })); setOpen(null); };
+  const remove = (id: string) => {
+    const g = (board.goals ?? []).find((x) => x.id === id), at = (board.goals ?? []).findIndex((x) => x.id === id);
+    if (!g) return;
+    void removeWithUndo({ title: `Delete the goal for ${monthName(id)}?`, confirm: "Delete goal", done: "Goal deleted",
+      remove: () => { update((b) => ({ goals: (b.goals ?? []).filter((x) => x.id !== id) })); setOpen(null); },
+      undo: () => update((b) => ({ goals: putBack(b.goals ?? [], g, at) })) });
+  };
   const sources = sourceStats(leads).map((s) => ({ ...s, id: s.source }));
   return (
     <div className="flex min-w-0 flex-col gap-5">

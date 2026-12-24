@@ -19,6 +19,7 @@ import { SheetProvider, SheetScene } from "@/components/portal/Sheet";
 import { AppFrame } from "@/components/portal/AppFrame";
 import { clientSheets } from "@/components/portal/sheets";
 import { useWorkspaceData } from "@/data/workspace";
+import { useClientFeed } from "@/lib/client-feed";
 
 
 export default function ClientOverview() {
@@ -47,7 +48,9 @@ export default function ClientOverview() {
 // Memoized: opening a sheet changes the URL, and the page behind shouldn't re-render for it.
 const OverviewBody = memo(function OverviewBody() {
   const session = useSession();
-  const { user, stats, project, milestones, amountDue, actions, updates, files, meetings } = useWorkspaceData().client;
+  const { user, stats, project, milestones, amountDue, actions: papers, updates, files, meetings } = useWorkspaceData().client;
+  const feed = useClientFeed();
+  const actions = useMemo(() => [...feed.review, ...papers], [feed.review, papers]);
   const hasMeetings = meetings.length > 0;
   const live = !!usePortalLive();
   const openWaiting = useOpenWaiting();
@@ -68,7 +71,7 @@ const OverviewBody = memo(function OverviewBody() {
         {hasMeetings && <NextMeeting no="01" />}
         <div className="gap-s grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 lg:gap-g">
           <div data-tour="actions" className="flex min-w-0 lg:col-span-7"><ActionStack key={actions.map((a) => a.id).join()} items={actions} no={n(1)} title="Waiting on you" {...(live ? { onDo: openWaiting, keep: true } : {})} /></div>
-          <div className="flex min-w-0 lg:col-span-5"><Notifications items={updates} title="Latest updates" no={n(2)} /></div>
+          <div className="flex min-w-0 lg:col-span-5"><Notifications items={live ? feed.notices : updates} title="Latest updates" no={n(2)} {...(live ? { onRemove: feed.dismiss } : {})} /></div>
         </div>
         <div data-tour="moments"><Moments no={n(3)} /></div>
         {files.length > 0 && <SharedFiles items={files} no={n(4)} />}

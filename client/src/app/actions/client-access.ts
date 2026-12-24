@@ -8,6 +8,7 @@ import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { ActionAuthError, requireDbActor } from "@/server/auth";
 import * as access from "@/server/client-access";
 import { Forbidden } from "@/server/data";
+import { planLimitError } from "@/server/plan-access";
 import { id } from "@/server/schemas";
 
 async function run<T>(work: (userId: string) => Promise<T>): Promise<ActionResult<T>> {
@@ -18,6 +19,8 @@ async function run<T>(work: (userId: string) => Promise<T>): Promise<ActionResul
   } catch (e) {
     if (e instanceof ActionAuthError) return e.kind === "unauthorized" ? fail("unauthorized", "Your session ended. Sign in again.") : fail("forbidden", "You can't change this.");
     if (e instanceof Forbidden) return fail("forbidden", "That request was already answered or has timed out.");
+    const over = planLimitError(e);
+    if (over) return over;
     const code = (e as { code?: unknown } | null)?.code;
     if (code === "42501") return fail("forbidden", "You don't have permission to manage client access.");
     console.error("[client access] failed", typeof code === "string" ? code : (e as Error)?.name);

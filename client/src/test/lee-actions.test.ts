@@ -128,3 +128,55 @@ describe("prepareAction", () => {
     expect(prepareAction(undefined, solo)).toBeNull();
   });
 });
+
+// Step 1 of "Lee manages the app": changes to clients, projects, leads and meetings.
+describe("prepareAction: changes", () => {
+  const full = { ...client("c1"), email: "old@acme.in", phone: "98", city: "Pune", notes: "VIP" } as ClientProfile;
+  const project = { id: "p1", name: "Site", status: "active", progress: 40, priority: "medium", dueDate: "2027-01-10", lead: "m9", archived: false } as never;
+  const lead = { id: "l1", name: "Riya", company: "Bloom", stage: "new", quality: "warm", next: "First reply", note: "" } as never;
+  const soon = new Date(Date.now() + 3 * 86_400_000).toISOString();
+  const meeting = { id: "m1", clientId: "c1", clientName: "Rahul", company: "Acme Foods", title: "Kick-off", start: soon, minutes: 30, status: "scheduled" } as never;
+  const env = { clients: [full], actor: null, projects: [project], leads: [lead], meetings: [meeting] };
+
+  test("a client edit lists only what changes and adds notes under the old ones", () => {
+    const a = prepareAction({ type: "client_update", summary: "Update Acme", clientId: "c1", email: "new@acme.in", city: "Pune", note: "Prefers calls" }, env);
+    expect(a).toMatchObject({ type: "edit", target: "client", id: "c1", patch: { email: "new@acme.in", notes: "VIP\nPrefers calls" } });
+    expect(a && a.type === "edit" && a.changes.map((c) => c.label)).toEqual(["Email", "Notes"]);
+  });
+
+  test("a bad email or no real change gives no card", () => {
+    expect(prepareAction({ type: "client_update", summary: "x", clientId: "c1", email: "not-an-email" }, env)).toBeNull();
+    expect(prepareAction({ type: "client_update", summary: "x", clientId: "c1", city: "Pune" }, env)).toBeNull();
+  });
+
+  test("a project moves status and progress, and can only be archived, not deleted", () => {
+    const a = prepareAction({ type: "project_update", summary: "Move Site to review", projectId: "p1", status: "review", progress: 140, archive: true }, env);
+    expect(a).toMatchObject({ type: "edit", target: "project", patch: { status: "review", progress: 100, archived: true } });
+  });
+
+  test("a project the person can't see, or can't edit, gives no card", () => {
+    expect(prepareAction({ type: "project_update", summary: "x", projectId: "nope", status: "review" }, env)).toBeNull();
+    const member = { ...env, actor: { id: "m2", role: "member", sections: ["projects"], projects: ["p1"] } as never };
+    expect(prepareAction({ type: "project_update", summary: "x", projectId: "p1", status: "review" }, member)).toBeNull();
+    const projectLead = { ...env, actor: { id: "m9", role: "member", sections: ["projects"], projects: ["p1"] } as never };
+    expect(prepareAction({ type: "project_update", summary: "x", projectId: "p1", status: "review" }, projectLead)).not.toBeNull();
+  });
+
+  test("a lead moves stage; a made-up stage is ignored", () => {
+    expect(prepareAction({ type: "lead_update", summary: "x", leadId: "l1", stage: "contacted", next: "Send proposal" }, env)).toMatchObject({ patch: { stage: "contacted", next: "Send proposal" } });
+    expect(prepareAction({ type: "lead_update", summary: "x", leadId: "l1", stage: "maybe" as never }, env)).toBeNull();
+  });
+
+  test("a booked future meeting can be moved or cancelled; a made-up one can't", () => {
+    expect(prepareAction({ type: "reschedule", summary: "x", meetingId: "m1", date: "2027-02-01", time: "15:00" }, env)).toMatchObject({ type: "reschedule", date: "2027-02-01", time: "15:00", minutes: 30 });
+    expect(prepareAction({ type: "reschedule", summary: "x", meetingId: "m1", date: "soon" }, env)).toBeNull();
+    expect(prepareAction({ type: "cancel_meeting", summary: "x", meetingId: "m1" }, env)).toMatchObject({ type: "cancel_meeting", client: "Acme Foods" });
+    expect(prepareAction({ type: "cancel_meeting", summary: "x", meetingId: "zzz" }, env)).toBeNull();
+  });
+
+  test("a teammate without the section gets no card", () => {
+    const noLeads = { ...env, actor: { role: "member", sections: ["projects"], projects: [] } as never };
+    expect(prepareAction({ type: "lead_update", summary: "x", leadId: "l1", stage: "won" }, noLeads)).toBeNull();
+    expect(prepareAction({ type: "cancel_meeting", summary: "x", meetingId: "m1" }, noLeads)).toBeNull();
+  });
+});

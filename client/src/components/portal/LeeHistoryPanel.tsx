@@ -1,5 +1,8 @@
+import { plainLee } from "@/lib/lee-format";
 import {
   ArrowUpRight,
+  Check,
+  Undo2,
   LayoutGrid,
   MessageSquare,
   Search,
@@ -9,19 +12,27 @@ import {
 import { useState } from "react";
 import { searchLeeThreads, type LeeHistory } from "@/data/lee-history";
 import { useIsPhone } from "./FullScreenChat";
+import { useLeeDone } from "@/lib/lee-activity";
+
+const doneWhen = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 
 export function LeeHistoryPanel({
   history,
   onSelect,
   onActions,
   onClose,
+  doneKey,
 }: {
+  doneKey: string;
   history: LeeHistory;
   onSelect: (id: string | null) => void;
   onActions: () => void;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const [tab, setTab] = useState<"chats" | "done">("chats");
+  const done = useLeeDone(doneKey);
   const phone = useIsPhone();
   const search = query.trim();
   const threads = searchLeeThreads(history.threads, search);
@@ -42,6 +53,36 @@ export function LeeHistoryPanel({
           <X size={17} />
         </button>
       </div>
+      <div role="tablist" aria-label="Show" className="mb-3 flex shrink-0 gap-1 rounded-full bg-foreground/[0.055] p-1">
+        {(["chats", "done"] as const).map((t) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
+            className="h-8 flex-1 rounded-full text-[13px] font-medium text-muted-foreground aria-selected:bg-surface aria-selected:text-foreground aria-selected:shadow-sm">
+            {t === "chats" ? "Chats" : "Done by Lee"}
+          </button>
+        ))}
+      </div>
+      {tab === "done" ? (
+        <ul aria-label="Done by Lee" className="min-h-0 flex-1 space-y-1 overflow-y-auto overscroll-contain">
+          {done.map((d) => (
+            <li key={d.id} className="flex items-start gap-2.5 rounded-2xl px-2 py-2">
+              <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ${d.undone ? "bg-foreground/[0.06] text-muted-foreground" : "bg-primary/15 text-primary"}`}>
+                {d.undone ? <Undo2 size={13} /> : <Check size={13} strokeWidth={2.6} />}
+              </span>
+              <span className="min-w-0">
+                <span className={`block text-sm ${d.undone ? "text-muted-foreground line-through" : "font-medium"}`}>{d.summary}</span>
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  {doneWhen(d.at)}{d.by ? ` · confirmed by ${d.by}` : ""}{d.undone ? " · undone" : ""}
+                </span>
+              </span>
+            </li>
+          ))}
+          {!done.length && (
+            <li className="px-2 py-4 text-sm text-muted-foreground">
+              Things Lee does for you, after you confirm them, are listed here.
+            </li>
+          )}
+        </ul>
+      ) : <>
       <label className="mb-3 flex shrink-0 items-center gap-2 rounded-2xl bg-foreground/[0.055] px-3 py-2.5">
         <Search className="shrink-0 text-muted-foreground" size={16} />
         <input
@@ -93,7 +134,7 @@ export function LeeHistoryPanel({
                   </span>
                   {last?.from === "ai" && (
                     <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                      {last.pending ? "Lee is thinking…" : last.reply?.text}
+                      {last.pending ? "Lee is thinking…" : plainLee(last.reply?.text ?? "")}
                     </span>
                   )}
                 </span>
@@ -109,6 +150,7 @@ export function LeeHistoryPanel({
           </li>
         )}
       </ul>
+      </>}
     </section>
   );
 }

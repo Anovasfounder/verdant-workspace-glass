@@ -1,12 +1,15 @@
 "use server";
 
+import { MAX_SERVICES, SERVICE_LENGTH } from "@/data/business";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { z } from "zod";
-import { afterLogin, isJoinPath, needsGoogleWorkspaceSetup, sessionFromUser } from "@/lib/identity";
-import { authCallbackUrl, serverAuth } from "@/lib/auth-server";
-import { DEVICE_COOKIE } from "@/server/client-access";
+import { adminDestination, afterLogin, isJoinPath, needsGoogleWorkspaceSetup, sessionFromUser } from "@/lib/identity";
+import { authCallbackUrl, endSession, googleReturnUrl, serverAuth } from "@/lib/auth-server";
+import { GOOGLE_COOKIE, GOOGLE_PATH, googleAuthUrl, newTicket, ownGoogleSignIn } from "@/server/google-signin";
+import { isFounder } from "@/server/founder";
 import { accountExists } from "@/server/account-lookup";
+import { emailClient, type AuthArea } from "@/lib/supabase";
 import { authLimits, clear, hitAll, retryMessage, type Rule } from "@/lib/rate-limit";
 
 const configurationError = { error: "Sign-in is unavailable until Supabase is configured." };
@@ -25,7 +28,8 @@ function limited(checks: [key: string, rule: Rule][]) {
   return verdict.ok ? null : { error: retryMessage(verdict.retryAfterMs) };
 }
 
-export async function signIn(email: string, password: string, next: string) {
+/** Checks the password and signs this browser in to one area. */
+async function passwordSignIn(area: AuthArea, email: string, password: string) {
   if (typeof email !== "string" || typeof password !== "string") return { error: "Enter your email address and password." };
   email = email.trim();
   if (!emailSchema.safeParse(email).success || !password || password.length > 256) {
@@ -39,7 +43,7 @@ export async function signIn(email: string, password: string, next: string) {
     [`signin:email:${account}`, authLimits.signInPerEmail],
   ]);
   if (blocked) return blocked;
-  const client = await serverAuth(true);
+  const client = await serverAuth(true, area);
   if (!client) return configurationError;
   const { data, error } = await client.auth.signInWithPassword({ email, password });
   if (error || !data.user) {
@@ -55,7 +59,26 @@ export async function signIn(email: string, password: string, next: string) {
     };
   }
   clear(`signin:account:${ip}:${account}`);
-  redirect(afterLogin(sessionFromUser(data.user).kind, next));
+  return { error: null, user: data.user };
+}
+
+export async function signIn(email: string, password: string, next: string) {
+  const result = await passwordSignIn("workspace", email, password);
+  if (result.error !== null) return result;
+  redirect(afterLogin(sessionFromUser(result.user).kind, next));
+}
+
+/** Sign-in for /admin. Only accounts in app.founders keep the session; the workspace sign-in isn't touched. */
+export async function signInAdmin(email: string, password: string, next: string) {
+  const result = await passwordSignIn("admin", email, password);
+  if (result.error !== null) {
+    return { error: "unconfirmed" in result ? "Confirm this email first: sign in at /login and enter the code we send." : result.error };
+  }
+  if (!(await isFounder(result.user.id))) {
+    await endSession("admin");
+    return { error: "This account doesn’t have admin access." };
+  }
+  redirect(adminDestination(next));
 }
 
 const workspaceProfileSchema = z.object({
@@ -64,7 +87,7 @@ const workspaceProfileSchema = z.object({
   kind: z.enum(["freelancer", "agency"]),
   workspace: z.string().trim().min(2).max(120),
   size: z.string().max(24),
-  services: z.array(z.string().max(40)).max(12),
+  services: z.array(z.string().trim().min(1).max(SERVICE_LENGTH)).max(MAX_SERVICES),
 });
 
 const signupSchema = workspaceProfileSchema.extend({
@@ -233,8 +256,8 @@ export async function completeGoogleSignup(input: unknown, accountId: string, ne
 }
 
 /**
- * Emails a 6-digit reset code. `known` is true when we checked that the account exists,
- * so the screen can say the code was sent rather than "if an account exists".
+ * Emails a reset link and 6-digit code; either works, on any device. `known` is true when we checked that the account exists,
+ * so the screen can say the email was sent rather than "if an account exists".
  */
 export async function requestPasswordReset(email: string) {
   if (typeof email !== "string") return { error: "Enter a valid email address." };
@@ -245,7 +268,7 @@ export async function requestPasswordReset(email: string) {
     [`reset:email:${email.toLowerCase()}`, authLimits.resetPerEmail],
   ]);
   if (blocked) return blocked;
-  const client = await serverAuth(true);
+  const client = emailClient();
   if (!client) return configurationError;
   const callback = await authCallbackUrl("recovery");
   if (!callback) return configurationError;
@@ -257,7 +280,7 @@ export async function requestPasswordReset(email: string) {
     return {
       error: error.code === "over_email_send_rate_limit" || error.status === 429
         ? "Too many emails were sent. Please wait a few minutes and try again."
-        : "We couldn’t send the code. Please try again shortly.",
+        : "We couldn’t send the email. Please try again shortly.",
     };
   }
   return { error: null, known: exists === true };
@@ -282,7 +305,7 @@ export async function verifyResetCode(email: string, code: string) {
     console.warn("[auth] recovery verifyOtp failed", { code: error?.code, status: error?.status });
     return {
       error: error?.code === "otp_expired"
-        ? "That code is wrong or has expired. Check the latest email, or send a new code."
+        ? "That code is wrong, expired or already used (opening the link in the email uses it too). Use the latest email, or send a new one."
         : error?.status === 429
           ? "Too many attempts. Please wait a few minutes and try again."
           : "We couldn’t verify that code. Please try again.",
@@ -292,48 +315,88 @@ export async function verifyResetCode(email: string, code: string) {
   redirect("/reset-password");
 }
 
+/**
+ * Opens the new password screen from an emailed reset link. Supabase puts the session after the # of
+ * the address, which only the browser sees, so /reset-password/link hands it over. Supabase checks it.
+ */
+export async function openResetLink(accessToken: string, refreshToken: string) {
+  const token = z.string().min(1).max(8000);
+  const failed = { error: "expired" };
+  if (!token.safeParse(accessToken).success || !token.safeParse(refreshToken).success) return failed;
+  if (limited([[`verify:ip:${await clientIp()}`, authLimits.verifyPerIp]])) return { error: "busy" };
+  const client = await serverAuth(true);
+  if (!client) return failed;
+  const { data, error } = await client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+  if (error || !data.user) {
+    console.warn("[auth] reset link failed", { code: error?.code, status: error?.status });
+    return error && (!error.status || error.status >= 500) ? { error: "busy" } : failed;
+  }
+  redirect("/reset-password");
+}
+
 export async function updatePassword(password: string) {
   if (!newPassword.safeParse(password).success) return { error: "Use at least 8 characters for your password." };
   const client = await serverAuth(true);
   if (!client) return configurationError;
   const { data } = await client.auth.getUser();
-  if (!data.user) return { error: "Your reset session has expired. Request a new code from the sign-in screen." };
+  if (!data.user) return { error: "Your reset has expired. Choose Forgot password on the sign-in screen to start again." };
   const { error } = await client.auth.updateUser({ password });
   if (error) return { error: error.message };
   return { error: null, next: afterLogin(sessionFromUser(data.user).kind, "") };
 }
 
 export async function signInWithGoogle(next: string) {
+  return googleSignIn("workspace", afterLogin("freelancer", next));
+}
+
+export async function signInAdminWithGoogle(next: string) {
+  return googleSignIn("admin", adminDestination(next));
+}
+
+/** `destination` is already checked. An /admin one tells /auth/callback which sign-in this is. */
+async function googleSignIn(area: AuthArea, destination: string) {
   if (process.env["QUICKLEE_GOOGLE_AUTH"] !== "true") return { error: "Google sign-in is unavailable." };
   const blocked = limited([[`google:ip:${await clientIp()}`, authLimits.googlePerIp]]);
   if (blocked) return blocked;
-  const client = await serverAuth(true);
+  const client = await serverAuth(true, area);
   if (!client) return configurationError;
+  const jar = await cookies();
+  // Quicklee's own Google redirect, so Google's screen names quicklee.pro, not Supabase's address.
+  if (ownGoogleSignIn()) {
+    const back = await googleReturnUrl();
+    if (!back) return configurationError;
+    const ticket = newTicket(area, destination);
+    jar.set(GOOGLE_COOKIE, JSON.stringify(ticket), {
+      httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: GOOGLE_PATH, maxAge: 600,
+    });
+    redirect(googleAuthUrl(ticket, back));
+  }
   const callback = await authCallbackUrl("oauth");
   if (!callback) return configurationError;
   // Keep the OAuth redirect URL static for the Supabase allowlist.
-  const jar = await cookies();
-  jar.set("quicklee-auth-next", afterLogin("freelancer", next), {
+  jar.set("quicklee-auth-next", destination, {
     httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/auth/callback", maxAge: 600,
   });
   const { data, error } = await client.auth.signInWithOAuth({
     provider: "google",
-    options: { redirectTo: callback.href },
+    // The admin account is often not the Google account in use, so let them pick.
+    options: { redirectTo: callback.href, ...(area === "admin" ? { queryParams: { prompt: "select_account" } } : {}) },
   });
   if (error || !data.url) return { error: "We couldn’t start Google sign-in. Please try again." };
   redirect(data.url);
 }
 
-/** `next`: an invite page to sign in to again (the only place allowed). */
+/**
+ * Signs out of the workspace. A client on a shared portal link has a device cookie, not an account:
+ * they leave with leavePortalAction. `next`: an invite page to sign in to again (the only place allowed).
+ */
 export async function signOut(next?: string) {
-  // A client who came in through a shared portal link has a device cookie, not an account.
-  const jar = await cookies();
-  if (jar.get(DEVICE_COOKIE)) {
-    jar.delete(DEVICE_COOKIE);
-    redirect("/portal");
-  }
-  const client = await serverAuth(true);
-  const { error } = (await client?.auth.signOut({ scope: "local" })) ?? { error: null };
-  if (error) return { error: "We couldn’t sign you out. Please try again." };
+  await endSession("workspace");
   redirect(typeof next === "string" && isJoinPath(next) ? `/login?next=${encodeURIComponent(next)}` : "/login");
+}
+
+/** Signs out of the founder console only. */
+export async function signOutAdmin() {
+  await endSession("admin");
+  redirect("/admin");
 }

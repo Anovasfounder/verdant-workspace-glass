@@ -35,6 +35,18 @@
   --seq-6: #9dc8f7;
 }
 
+/* Charts draw in once, when they mount: lines trace, bars grow out of their own baseline. New data
+   or a resize doesn't replay it. The global reduced-motion rules jump these to their end. */
+.viz-draw { stroke-dasharray: 1; animation: viz-draw 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.viz-fade { animation: viz-fade 0.5s ease-out 0.35s backwards; }
+.viz-rise, .viz-drop { transform-box: fill-box; transform-origin: 50% 100%; animation: viz-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.viz-drop { transform-origin: 50% 0; }
+.viz-grow { transform-origin: 0 50%; animation: viz-grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@keyframes viz-draw { from { stroke-dashoffset: 1; } }
+@keyframes viz-fade { from { opacity: 0; } }
+@keyframes viz-rise { from { transform: scaleY(0); } }
+@keyframes viz-grow { from { transform: scaleX(0); } }
+
 /* Chart tooltip: a solid popover surface that follows the pointer. */
 .viz-tip {
   background: var(--surface);

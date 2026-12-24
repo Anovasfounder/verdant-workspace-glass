@@ -3,17 +3,19 @@
 // One document viewer for both sides. The studio edits, sends, reminds, records signatures and
 // payments; the client reads, signs (only when the document needs a signature), asks for
 // changes, declines or pays. Every action goes through the shared paper trail (pipeline-store).
+import { useBusiness } from "@/lib/business";
 import { AnimatePresence, motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/motion-pref";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowRight, Ban, Bell, Check, Clock, CopyPlus, Download, FileSignature, Link2, PenLine, Plus, Send, Wallet, X } from "lucide-react";
+import { ArrowRight, Ban, Bell, Check, Clock, CopyPlus, Download, FileSignature, FolderPlus, Link2, PenLine, Plus, Send, Wallet, X, UserPlus } from "lucide-react";
+import { leadToClient } from "@/lib/lead-client";
 import "./paper.css";
 import { CountUp } from "./useCountUp";
 import type { PayMethod } from "@/data/money";
 import { Lee } from "@/components/brand/Brand";
 import {
-  ago, clientAction, docLabel, leeInsight, leeReminder, overdueDays, packFor, payVia, shortDate, signedKind, totals,
+  ago, clientAction, docLabel, leeInsight, leeReminder, needsProject, overdueDays, packFor, payVia, shortDate, signedKind, totals,
   type PDoc, type PayVia, type PSection, type PStage, type PTemplate,
 } from "@/data/pipeline";
 import { publishDocuments, docOpener, pipe, pipelineStore, toast, useNow, usePipeline } from "@/lib/pipeline-store";
@@ -22,7 +24,8 @@ import { DocumentShare } from "./DocumentShare";
 import { useAccess } from "./Workspace";
 import { useSync } from "@/lib/records";
 import { navigateSheet } from "@/lib/navigate-sheet";
-import { clientsStore, methodsStore } from "@/lib/session";
+import { clientsStore, methodsStore, projectsStore } from "@/lib/session";
+import { prefillProject } from "@/lib/project-start";
 import { useDocBrand } from "@/lib/doc-brand";
 import { SlideToAct } from "./SlideToAct";
 import { Layer } from "./Widgets";
@@ -126,8 +129,19 @@ function Sections({ d, editing, look }: { d: PDoc; editing: boolean; look: PTemp
   );
 }
 
+/** True once this document gets signed while it is open; false for one that was already signed. */
+export function useJustSigned(d: PDoc) {
+  const opened = useRef({ id: d.id, signed: !!d.signedBy });
+  if (opened.current.id !== d.id) opened.current = { id: d.id, signed: !!d.signedBy };
+  return !!d.signedBy && !opened.current.signed;
+}
+
 export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing: boolean }) {
   const t = totals(d);
+  const justSigned = useJustSigned(d);
+  // Without GST there is only a total. While editing, the switch shows unless the studio said it doesn't charge GST.
+  const { gst } = useBusiness();
+  const showGst = d.gstRate > 0 || (editing && gst !== false);
   const invoiceMethods = methodsStore.use();
   const stamp = stampFor[d.stage];
   const look = d.template ?? "modern";
@@ -218,8 +232,8 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
             {editing && <tr className="doc-noprint"><td colSpan={2} className="pt-2"><button type="button" onClick={() => pipe.edit(d.id, { lines: [...d.lines, { id: `ln-${Date.now()}`, label: "New item", amount: 0 }] })} className="flex items-center gap-1 text-[12px] font-medium text-[oklch(0.5_0.15_150)]"><Plus className="h-3.5 w-3.5" />Add a line</button></td></tr>}
           </tbody>
           <tfoot className="text-[12.5px]">
-            <tr><td className="doc-muted pt-3">Subtotal</td><td className="pt-3 text-right tabular-nums">{inr(t.sub)}</td></tr>
-            <tr><td className="doc-muted">{editing ? <label className="flex items-center gap-2"><input type="checkbox" checked={d.gstRate > 0} onChange={(e) => pipe.edit(d.id, { gstRate: e.target.checked ? 0.18 : 0 })} />GST 18%</label> : `GST ${Math.round(d.gstRate * 100)}%`}</td><td className="text-right tabular-nums">{inr(t.gst)}</td></tr>
+            {showGst && <><tr><td className="doc-muted pt-3">Subtotal</td><td className="pt-3 text-right tabular-nums">{inr(t.sub)}</td></tr>
+            <tr><td className="doc-muted">{editing ? <label className="flex items-center gap-2"><input type="checkbox" checked={d.gstRate > 0} onChange={(e) => pipe.edit(d.id, { gstRate: e.target.checked ? 0.18 : 0 })} />GST 18%</label> : `GST ${Math.round(d.gstRate * 100)}%`}</td><td className="text-right tabular-nums">{inr(t.gst)}</td></tr></>}
             <tr className={`text-[16px] font-semibold ${look === "bold" ? "doc-total-bold" : look === "corporate" ? "doc-total-fill" : look === "executive" ? "doc-total-line" : ""}`}><td className={look === "bold" || look === "corporate" ? "py-2 pl-2" : "pt-2"}>{d.kind === "receipt" ? "Paid" : "Total"}</td><td className={`text-right tabular-nums ${look === "bold" || look === "corporate" ? "py-2 pr-2" : "pt-2"}`}>{inr(t.total)}</td></tr>
           </tfoot>
         </table>
@@ -235,7 +249,7 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
       {d.needsSignature ? (
         <section className="doc-keep mt-9 grid grid-cols-2 gap-6 text-[11.5px]">
           <div><p className="doc-script text-[24px] leading-none">{studio.split(" ")[0] || "Studio"}</p><p className="doc-rule mt-1 border-t pt-1.5 doc-muted">For {studio || "the studio"}</p></div>
-          <div>{d.signedBy ? <><p className="doc-script text-[24px] leading-none text-[oklch(0.35_0.1_250)]">{d.signedBy.replace(" (offline)", "")}</p><p className="doc-rule mt-1 border-t pt-1.5 doc-muted">Signed {d.signedAt ? shortDate(d.signedAt) : ""}{d.signedBy.includes("offline") ? " · on paper" : " · e-signed"}</p></>
+          <div>{d.signedBy ? <><p className={`doc-script text-[24px] leading-none text-[oklch(0.35_0.1_250)] ${justSigned ? "doc-sign-on" : ""}`}>{d.signedBy.replace(" (offline)", "")}</p><p className="doc-rule mt-1 border-t pt-1.5 doc-muted">Signed {d.signedAt ? shortDate(d.signedAt) : ""}{d.signedBy.includes("offline") ? " · on paper" : " · e-signed"}</p></>
             : <><p className="flex h-6 items-end gap-1 text-[11px] text-[oklch(0.6_0.15_60)]"><PenLine className="h-3.5 w-3.5" />Signature needed</p><p className="doc-rule mt-1 border-t border-dashed pt-1.5 doc-muted">For {d.client}</p></>}</div>
         </section>
       ) : d.kind === "invoice" ? (
@@ -351,10 +365,12 @@ function DocTrack({ d, now, audience }: { d: PDoc; now: string; audience: "studi
   const who = audience === "client" ? "you" : d.contact.split(" ")[0] || d.client;
   const final = d.kind === "invoice" ? "pay" : d.needsSignature ? "sign" : null;
   const steps: TrackStep[] = [
-    { title: d.stage === "changes" ? "Changes asked" : "Created", sub: d.stage === "changes" ? (d.note ? `“${d.note}”` : "Being revised") : audience === "studio" && d.history[0]?.text === "Drafted by Lee" ? "Drafted by Lee" : "Draft", at: stamp(d.stage === "changes" ? [...d.history].reverse().find((h) => h.text.startsWith("Asked for changes"))?.at : d.created) },
+    { title: "Created", sub: audience === "studio" && d.history[0]?.text === "Drafted by Lee" ? "Drafted by Lee" : "Draft", at: stamp(d.created) },
     { title: "Sent", sub: sentAt ? sentAt.text.replace(/^Revised and resent/, "Resent") : "Not sent yet", at: stamp(sentAt?.at) },
-    { title: "Opened", sub: openedAt ? (d.views > 1 ? `Opened ${d.views} times` : `Opened by ${who}`) : `Not opened by ${who} yet`, at: stamp(openedAt?.at) },
+    // Paid straight from Payments without opening the paper: there's no "opened" to wait for.
+    ...(!openedAt && (d.stage === "paid" || d.claim) ? [] : [{ title: "Opened", sub: openedAt ? (d.views > 1 ? `Opened ${d.views} times` : `Opened by ${who}`) : `Not opened by ${who} yet`, at: stamp(openedAt?.at) }]),
   ];
+  if (d.stage === "changes") steps.push({ title: "Changes asked", sub: d.note ? `“${d.note}”` : "Being revised", at: stamp([...d.history].reverse().find((h) => h.text.startsWith("Asked for changes"))?.at ?? d.created) });
   if (final === "pay") steps.push(d.stage === "paid"
     ? { title: "Paid", sub: `By ${payVia.find((v) => v.id === d.paidVia)?.label ?? "transfer"}`, at: stamp(d.paidAt) }
     : { title: d.claim ? "Paid, to confirm" : "Paid", sub: d.claim ? `${audience === "client" ? "You said" : `${who} says`} it's paid` : `${inr(totals(d).total)} to pay`, at: null, ...(d.due && { hint: `due ${shortDate(d.due)}` }) });
@@ -422,13 +438,24 @@ function StudioActions({ d, studio, now, onClose }: { d: PDoc; studio: string; n
   const permission = d.kind === "invoice" || d.kind === "receipt" ? "payments" : "documents";
   const ready = !!target?.portal?.enabled && target.portal.permissions.includes(permission);
   const claim = open && d.kind === "invoice" ? d.claim : undefined;
+  const company = d.client.trim().toLowerCase();
+  const lead = !d.clientId && d.stage !== "void" && !clients.some((c) => c.company.trim().toLowerCase() === company) ? p.leads.find((l) => l.id === d.leadId) : undefined;
+  const [adding, setAdding] = useState(false);
+  // The deal this paper belongs to: once it is signed, the next step is the project itself.
+  const projects = projectsStore.use();
+  const up = (x: PDoc | undefined) => (x?.parentId ? p.docs.find((y) => y.id === x.parentId) : undefined);
+  const deal = [d, up(d), up(up(d))].find((x) => x?.kind === "proposal");
+  const setUp = !!deal && can("projects") && needsProject(p, deal, projects, now);
   return (
     <div className="flex flex-col gap-3">
+      {setUp && !claim && (
+        <Btn tone="green" onClick={() => { onClose(); prefillProject(deal.id); navigateSheet("projects", { replace: false }); }}><FolderPlus className="h-4 w-4" />Set up the project</Btn>
+      )}
       {claim && (
         <div className="rounded-[20px] border border-border p-3.5">
           <p className="text-[13.5px] font-semibold">{d.contact.split(" ")[0] || d.client} says it's paid</p>
           <p className="mt-0.5 text-[12px] text-muted-foreground">
-            {inr(totals(d).total)} by {claimVia[claim.via]}{claim.method ? ` · ${claim.method}` : ""} · {shortDate(claim.at)}{claim.ref ? ` · ref ${claim.ref}` : ""}
+            {inr(totals(d).total)} by {claimVia[claim.via]}{claim.method && claim.method !== claimVia[claim.via] ? ` · ${claim.method}` : ""} · {shortDate(claim.at)}{claim.ref ? ` · ref ${claim.ref}` : ""}
           </p>
           {claim.proof && <button type="button" onClick={() => { const c = d.clientId; onClose(); if (c) navigateSheet("chats", { replace: false, chat: c }); }} className="mt-1.5 text-[12px] font-medium underline underline-offset-4">See the screenshot in Chats</button>}
           <p className="mt-2 text-[11.5px] text-muted-foreground">Check your bank or UPI app before you confirm.</p>
@@ -438,7 +465,14 @@ function StudioActions({ d, studio, now, onClose }: { d: PDoc; studio: string; n
           </div>
         </div>
       )}
-      {!d.clientId && d.stage !== "void" && (
+      {lead && (
+        <div className="space-y-2.5 rounded-[20px] border border-border p-3.5">
+          <p className="text-[13px] font-semibold">{lead.name} isn't a client yet</p>
+          <p className="text-[12px] text-muted-foreground">Add them and their portal is ready, so they can open, sign and pay for this. You can fill in the rest later in Clients.</p>
+          <Btn tone="ink" disabled={adding} onClick={async () => { setAdding(true); const c = await leadToClient(lead.id); setAdding(false); if (c) { haptic(14); toast.show(`${c.company} added. Now publish it`); } }}><UserPlus className="h-4 w-4" />{adding ? "Adding…" : `Add ${lead.name.split(" ")[0]} as a client`}</Btn>
+        </div>
+      )}
+      {!d.clientId && !lead && d.stage !== "void" && (
         <div className="space-y-2 rounded-[20px] border border-border p-3 text-xs">
           <label>Portal recipient
             <select className="form-field mt-1 w-full p-2" value={recipient} onChange={(e) => setRecipient(e.target.value)}>
@@ -450,7 +484,7 @@ function StudioActions({ d, studio, now, onClose }: { d: PDoc; studio: string; n
           <Btn disabled={!target} onClick={() => { if (target) pipe.share(d.id, target.id); }}><Link2 className="h-4 w-4" />{draft ? "Link draft" : "Share in portal"}</Btn>
         </div>
       )}
-      {sync.cloud && !ready && d.stage !== "void" && (
+      {sync.cloud && !ready && !lead && d.stage !== "void" && (
         <button className="text-left text-xs underline" onClick={() => { onClose(); navigateSheet("clients", { replace: false }); }}>
           Open Clients to add a client or enable {permission} under Portal
         </button>

@@ -1,0 +1,7 @@
+Bloom Skincare: handover notes
+
+Live page: https://example.com/bloom-serum
+Edit the text: open the page editor, click any line, press Publish.
+Orders: Razorpay dashboard, Payments.
+Domain: renews every year in your own account.
+Free support: 14 days from launch.
