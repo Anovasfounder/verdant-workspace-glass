@@ -1,4 +1,5 @@
 // Ads workspace: every campaign with its budget, spend and results, typed in from the ads manager.
+import { removeWithUndo } from "../UndoToast";
 import { AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { CircleDot, Goal, IndianRupee, Megaphone, MousePointerClick, Rss, UserPlus } from "lucide-react";
@@ -8,7 +9,7 @@ import { SearchBox } from "../SearchBox";
 import { haptic } from "../Sheet";
 import { Segmented } from "../Widgets";
 import { NewButton, NumberField, PageFooter, Select, Surface, Table, Tag, Toolbar, type Column } from "./kit";
-import { newId, upsert, useBoard } from "./store";
+import { newId, putBack, upsert, useBoard } from "./store";
 
 const stage = (id: Ad["status"]) => adStages.find((s) => s.id === id)!;
 const money = (n: number | null) => (n === null ? "–" : inr(n));
@@ -41,7 +42,13 @@ export function AdsTab({ onToast }: { onToast: (m: string) => void }) {
     update((b) => ({ ads: upsert(b.ads ?? [], a.id ? a : { ...a, id: newId("ad") }) }));
     setOpen(null); haptic(14); onToast(a.id ? "Saved" : "Campaign added");
   };
-  const remove = (id: string) => { update((b) => ({ ads: (b.ads ?? []).filter((a) => a.id !== id) })); setOpen(null); };
+  const remove = (id: string) => {
+    const a = (board.ads ?? []).find((x) => x.id === id), at = (board.ads ?? []).findIndex((x) => x.id === id);
+    if (!a) return;
+    void removeWithUndo({ title: `Delete ${a.name || "this campaign"}?`, confirm: "Delete campaign", done: "Campaign deleted",
+      remove: () => { update((b) => ({ ads: (b.ads ?? []).filter((x) => x.id !== id) })); setOpen(null); },
+      undo: () => update((b) => ({ ads: putBack(b.ads ?? [], a, at) })) });
+  };
   return (
     <Surface>
       <Toolbar>

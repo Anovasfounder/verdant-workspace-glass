@@ -1,4 +1,5 @@
 import { calculate } from "@/lib/calculate";
+import { removeWithUndo } from "./UndoToast";
 import { useBusiness } from "@/lib/business";
 import { AnimatePresence, motion, useIsPresent, usePresenceData } from "framer-motion";
 import { useReducedMotion } from "@/lib/motion-pref";
@@ -257,7 +258,11 @@ function TodoPanel({ storageKey, onClose }: { storageKey: string; onClose: () =>
                 </button>
                 <span className={`min-w-0 flex-1 truncate text-[13px] transition-colors ${t.done ? "text-muted-foreground" : ""}`}><span className="task-ink">{t.text}</span></span>
                 {t.done && <span className="capsule-done flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium"><CircleCheck className="h-3 w-3" /> Done</span>}
-                <DeleteButton immediate iconOnly size="xs" aria-label="Delete task" onClick={() => setList((l) => l.filter((x) => x.id !== t.id))} className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100" />
+                <DeleteButton iconOnly size="xs" aria-label="Delete task" onClick={() => {
+                  const at = list.findIndex((x) => x.id === t.id);
+                  void removeWithUndo({ ask: false, done: "To-do deleted", remove: () => setList((l) => l.filter((x) => x.id !== t.id)),
+                    undo: () => setList((l) => (l.some((x) => x.id === t.id) ? l : [...l.slice(0, at), t, ...l.slice(at)])) });
+                }} className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100 max-sm:opacity-100" />
               </motion.div>
               {!reduced && <TaskEmbers done={t.done} />}
             </motion.li>

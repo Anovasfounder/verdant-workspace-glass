@@ -172,7 +172,7 @@ function Conversation({ t, tab, onBack, onSend, onToggle, onBill, onLocal, chat,
   const editFor = (m: ChatMsg): Edit | undefined => {
     const run = chat.run;
     if (run) return mine.has(m.id) ? { canEdit: true, onEdit: (text) => void run({ op: "edit", id: m.id, text }), onDelete: () => void run({ op: "delete", id: m.id }) } : undefined;
-    if (onLocal && m.from === "me") return { canEdit: true, onEdit: (text) => onLocal({ op: "edit", id: m.id, text }), onDelete: () => { onLocal({ op: "delete", id: m.id }); playSound("delete"); } };
+    if (onLocal && m.from === "me") return { canEdit: true, onEdit: (text) => onLocal({ op: "edit", id: m.id, text }), onDelete: () => onLocal({ op: "delete", id: m.id }) };
     return undefined;
   };
   const openRev = t.messages.filter((m) => m.kind === "revision" && m.status === "open").length;

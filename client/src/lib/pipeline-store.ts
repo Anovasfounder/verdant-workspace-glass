@@ -65,6 +65,8 @@ function settle(id: string) {
 
 export const pipe = {
   deleteLead: (id:string) => apply(p=>({...p,leads:p.leads.filter(l=>l.id!==id)})),
+  /** Puts a deleted lead back where it was (Undo). */
+  restoreLead: (l: Lead, at: number) => apply((p) => (p.leads.some((x) => x.id === l.id) ? p : { ...p, leads: at < 0 ? [l, ...p.leads] : [...p.leads.slice(0, at), l, ...p.leads.slice(at)] })),
   addLead: (l: Lead) => apply((p) => ({ ...p, leads: [{ ...l, addedAt: l.addedAt ?? new Date().toISOString() }, ...p.leads] })),
   saveLead: (l: Lead) => apply((p) => updateLead(p, l.id, l)),
   draftProposal(leadId: string): PDoc | null {

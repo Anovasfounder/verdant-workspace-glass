@@ -1,6 +1,5 @@
 // The plain database look shared by the Marketing tabs: a glass surface, a toolbar row,
 // a sortable table with property headers, and the small fields the item pages use.
-import { playSound } from "@/lib/chime";
 import { useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
 import { DeleteButton } from "../DeleteButton";
@@ -103,16 +102,11 @@ export function NumberField({ value, onChange, placeholder }: { value: number; o
   );
 }
 
-/** Footer of an item's page: delete (asks twice) on the left, cancel and save on the right. */
+/** Footer of an item's page: delete on the left (its handler asks with `removeWithUndo`), cancel and save on the right. */
 export function PageFooter({ onDelete, onCancel, onSave, disabled }: { onDelete?: (() => void) | undefined; onCancel: () => void; onSave: () => void; disabled?: boolean }) {
-  const [sure, setSure] = useState(false);
   return (
     <>
-      {onDelete && <DeleteButton size="md" onClick={() => {
-        if (!sure) return setSure(true);
-        onDelete();
-        playSound("delete");
-      }}>{sure ? "Confirm delete" : "Delete"}</DeleteButton>}
+      {onDelete && <DeleteButton size="md" onClick={onDelete}>Delete</DeleteButton>}
       <span className="flex-1" />
       <GhostBtn onClick={onCancel}>Cancel</GhostBtn>
       <InkBtn onClick={onSave} disabled={disabled ?? false}>Save</InkBtn>

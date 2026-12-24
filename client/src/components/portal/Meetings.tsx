@@ -20,6 +20,7 @@ import { uid, usesServerData } from "@/lib/store";
 import { DockPanel } from "./DockPanel";
 import { Chips, InkBtn, Label, QuickPicks, areaCls, fieldCls, intent } from "./Forms";
 import { haptic, useSheet } from "./Sheet";
+import { removeWithUndo } from "./UndoToast";
 import { Pager, Segmented } from "./Widgets";
 import { paginate } from "@/data/pipeline";
 import { DeleteButton } from "./DeleteButton";
@@ -263,8 +264,12 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
   const [who, setWho] = useState("all");
   const [editing, setEditing] = useState<string | null>(null);
   const [note, setNote] = useState("");
-  const [deleting, setDeleting] = useState<string | null>(null);
-  const remove = (id: string) => { playSound("delete"); haptic(14); meetingsStore.set((l) => l.filter((x) => x.id !== id)); setDeleting(null); };
+  const remove = (m: Meeting) => {
+    const at = meetingsStore.get().findIndex((x) => x.id === m.id);
+    void removeWithUndo({ title: `Delete ${m.title}?`, body: m.outcome ? "Its notes go too." : undefined, confirm: "Delete meeting", done: "Meeting deleted",
+      remove: () => meetingsStore.set((l) => l.filter((x) => x.id !== m.id)),
+      undo: () => meetingsStore.set((l) => (l.some((x) => x.id === m.id) ? l : [...l.slice(0, at), m, ...l.slice(at)])) });
+  };
   const people = useMemo(() => [...new Map(list.map((m) => [m.clientId, m.clientName.split(" ")[0]!])).entries()], [list]);
   const shown = who === "all" || !people.some(([id]) => id === who) ? list : list.filter((m) => m.clientId === who);
   const [page, setPage] = useState(1);
@@ -294,20 +299,9 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
                       <p className="flex items-center gap-1 truncate text-[12px] text-muted-foreground"><Clock className="h-3 w-3 shrink-0" />{dayLabel(m.start, now)}, {timeLabel(m.start)} · {m.clientName}</p>
                     </div>
                     <span className={`tag ${statusTone[st]} shrink-0 px-2 py-0.5 text-[11px] font-medium`}>{statusLabel[st]}</span>
-                    <DeleteButton iconOnly size="xs" onClick={() => setDeleting(deleting === m.id ? null : m.id)} aria-label={`Delete ${m.title}`} aria-expanded={deleting === m.id}
-                      className={`focus-visible:opacity-100 ${deleting === m.id ? "" : "sm:opacity-0 sm:group-hover:opacity-100"}`} />
+                    <DeleteButton iconOnly size="xs" onClick={() => remove(m)} aria-label={`Delete ${m.title}`}
+                      className="focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100" />
                   </div>
-                  <AnimatePresence initial={false}>
-                    {deleting === m.id && (
-                      <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.16 }} className="overflow-hidden">
-                        <div role="alertdialog" aria-label="Delete meeting" className="mt-2 flex items-center gap-2 rounded-[14px] bg-destructive/[0.08] py-1.5 pl-3 pr-1.5">
-                          <p className="min-w-0 flex-1 text-[12.5px]">Delete this meeting{m.outcome ? " and its notes" : ""}?</p>
-                          <button type="button" onClick={() => setDeleting(null)} className="h-8 shrink-0 rounded-full px-3 text-[12px] font-medium text-muted-foreground hover:text-foreground">Keep</button>
-                          <DeleteButton autoFocus onClick={() => remove(m.id)} />
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
                   {editing === m.id ? (
                     <form onSubmit={(e) => { e.preventDefault(); save(m.id); }} className="mt-2 flex gap-2">
                       <input autoFocus value={note} onChange={(e) => setNote(e.target.value)} placeholder="What was agreed? (your client sees this)" aria-label="Meeting outcome" className={`${fieldCls} !h-10 min-w-0 flex-1 !text-[13px]`} />
@@ -325,7 +319,7 @@ function History({ list, now }: { list: Meeting[]; now: Date }) {
           </ol>
         </section>
       ))}
-      <Pager page={at} pages={pages} onChange={(p) => { setPage(p); setEditing(null); setDeleting(null); }} className="mt-4" />
+      <Pager page={at} pages={pages} onChange={(p) => { setPage(p); setEditing(null); }} className="mt-4" />
     </div>
   );
 }

@@ -14,7 +14,8 @@ import { milestoneAmounts, milestoneBill, paymentReady, quoteTotals, settleMiles
 import { draftProblems, draftToStages, projectProgress, savedStageDetails, stageDetailsFor, stageDraft, stagePlace, withStatus, type StageDraft } from "@/data/project-stages";
 import { roles } from "@/data/team";
 import { canAssignProjectTeam, canDeleteProject, canEditProject, canSee } from "@/lib/access";
-import { deleteProject, setProjectTeam, toggleRequirement, updateProject } from "@/lib/data-actions";
+import { projectRemoval, setProjectTeam, toggleRequirement, updateProject } from "@/lib/data-actions";
+import { removeWithUndo } from "./UndoToast";
 import { todayIso } from "@/lib/dates";
 import { membersStore, useClientsWithProjects } from "@/lib/session";
 import { isDemo, usesServerData } from "@/lib/store";
@@ -33,7 +34,6 @@ import { reveal, tabSwap } from "./reveal";
 import { haptic } from "./Sheet";
 import { Layer, Segmented, Switch } from "./Widgets";
 import { AvatarStack, MemberAvatar, useAccess } from "./Workspace";
-import { ask } from "./ConfirmDialog";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -163,8 +163,9 @@ export function ProjectPage({ p, onClose, onToast }: { p: ProjectFull; onClose: 
 
   const archive = async () => { haptic(); if (await updateProject(p.id, { archived: !p.archived })) onToast(p.archived ? `${p.name} restored` : `${p.name} archived`); };
   const remove = async () => {
-    if (!(await ask({ title: `Delete ${p.name}?`, body: "Its requirements and team assignments go too. This can't be undone.", confirm: "Delete project", danger: true }))) return;
-    haptic(14); onClose(); if (await deleteProject(p.id)) onToast(`${p.name} deleted`);
+    const r = projectRemoval(p.id);
+    await removeWithUndo({ title: `Delete ${p.name}?`, body: "Its requirements, files and team assignments go too.", confirm: "Delete project",
+      done: `${p.name} deleted`, remove: () => { onClose(); r.remove(); }, undo: r.undo, commit: r.commit });
   };
 
   // Real files (storage, or this browser on /demo); a browser-only record keeps just their names.

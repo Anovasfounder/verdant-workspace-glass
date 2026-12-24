@@ -29,14 +29,42 @@ async function commit<T>(change: () => void, save: () => Promise<ActionResult<T>
   change();
   if (!usesServerData()) return true;
   let r: ActionResult<T>;
-  try { r = await save(); } catch (e) { r = { ok: false, error: "failed", message: isOldTab(e) ? "Not saved. Quicklee was updated: reload the page, then try again." : "Couldn't reach the server. Check your connection." }; }
+  try { r = await save(); } catch (e) { r = reachError(e); }
   if (r.ok) { saved?.(r.data); return true; }
   restore(before);
   if (r.latest !== undefined) saved?.(r.latest);
-  if (r.error === "plan") planToast(r.message); else toast.error(r.message);
-  if (r.error === "unauthorized") window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+  explain(r);
   return false;
 }
+
+const reachError = (e: unknown): ActionResult<never> => ({ ok: false, error: "failed", message: isOldTab(e) ? "Not saved. Quicklee was updated: reload the page, then try again." : "Couldn't reach the server. Check your connection." });
+
+function explain(r: Extract<ActionResult<unknown>, { ok: false }>) {
+  if (r.error === "plan") planToast(r.message); else toast.error(r.message);
+  if (r.error === "unauthorized") window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+}
+
+/**
+ * A delete that waits for the Undo toast (`removeWithUndo`): `remove` takes it off the screen,
+ * `undo` puts it back, `commit` saves the delete once the toast is gone and puts it back if that fails.
+ */
+function later(take: () => () => void, save: () => Promise<ActionResult<unknown>>) {
+  let putBack = () => {};
+  return {
+    remove: () => { putBack = take(); },
+    undo: () => putBack(),
+    commit: async () => {
+      if (!usesServerData()) return;
+      let r: ActionResult<unknown>;
+      try { r = await save(); } catch (e) { r = reachError(e); }
+      if (r.ok) return;
+      putBack();
+      explain(r);
+    },
+  };
+}
+
+const insertAt = <T,>(list: T[], i: number, item: T) => (i < 0 || i > list.length ? [item, ...list] : [...list.slice(0, i), item, ...list.slice(i)]);
 
 const putProject = (p: ProjectFull) => projectsStore.set((l) => l.map((x) => (x.id === p.id ? p : x)));
 const putClient = (c: ClientProfile) => clientsStore.set((l) => (l.some((x) => x.id === c.id) ? l.map((x) => (x.id === c.id ? c : x)) : [c, ...l]));
@@ -122,7 +150,30 @@ export function deleteProject(id: string) {
   }, () => deleteProjectAction(id)).then(deletionResult);
 }
 
+/** Deletes a project behind the Undo toast. */
+export function projectRemoval(id: string) {
+  return later(() => {
+    const list = projectsStore.get(), i = list.findIndex((p) => p.id === id), p = list[i];
+    projectsStore.set((l) => l.filter((x) => x.id !== id));
+    syncMemberProjects(id, []);
+    return () => {
+      if (!p) return;
+      projectsStore.set((l) => (l.some((x) => x.id === id) ? l : insertAt(l, i, p)));
+      syncMemberProjects(id, p.team);
+    };
+  }, () => deleteProjectAction(id));
+}
+
 /* ---------------- clients ---------------- */
+
+/** Deletes a client behind the Undo toast. */
+export function clientRemoval(id: string) {
+  return later(() => {
+    const list = clientsStore.get(), i = list.findIndex((c) => c.id === id), c = list[i];
+    clientsStore.set((l) => l.filter((x) => x.id !== id));
+    return () => { if (c) clientsStore.set((l) => (l.some((x) => x.id === id) ? l : insertAt(l, i, c))); };
+  }, () => deleteClientAction(id));
+}
 
 export function deleteClient(id:string) {
   return commit(()=>clientsStore.set(list=>list.filter(c=>c.id!==id)),()=>deleteClientAction(id)).then(deletionResult);
@@ -177,4 +228,23 @@ export function removeMember(id: string) {
     membersStore.set((ms) => ms.filter((x) => x.id !== id));
     projectsStore.set((ps) => ps.map((p) => ({ ...p, team: p.team.filter((t) => t !== id), lead: p.lead === id ? null : p.lead })));
   }, () => deleteMemberAction(id)).then(deletionResult);
+}
+
+/** Removes a teammate behind the Undo toast; Undo puts them back on their projects too. */
+export function memberRemoval(id: string) {
+  return later(() => {
+    const list = membersStore.get(), i = list.findIndex((m) => m.id === id), m = list[i];
+    const on = projectsStore.get().filter((p) => p.team.includes(id) || p.lead === id).map((p) => ({ id: p.id, lead: p.lead === id }));
+    membersStore.set((ms) => ms.filter((x) => x.id !== id));
+    projectsStore.set((ps) => ps.map((p) => ({ ...p, team: p.team.filter((t) => t !== id), lead: p.lead === id ? null : p.lead })));
+    return () => {
+      if (!m) return;
+      membersStore.set((ms) => (ms.some((x) => x.id === id) ? ms : insertAt(ms, i, m)));
+      projectsStore.set((ps) => ps.map((p) => {
+        const was = on.find((x) => x.id === p.id);
+        if (!was) return p;
+        return { ...p, team: p.team.includes(id) ? p.team : [...p.team, id], lead: was.lead && !p.lead ? id : p.lead };
+      }));
+    };
+  }, () => deleteMemberAction(id));
 }

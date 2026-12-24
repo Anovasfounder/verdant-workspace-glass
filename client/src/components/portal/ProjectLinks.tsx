@@ -2,11 +2,13 @@
 
 // A project's links (preview, Figma, live page): add, open, remove, and post one to the client as
 // an update in their Messages.
+import { removeWithUndo } from "./UndoToast";
 import { useState } from "react";
 import { ArrowUpRight, Link2, Plus, Send } from "lucide-react";
 import { MAX_MESSAGE } from "@/lib/messages";
 import type { ProjectFull } from "@/data/projects";
 import { updateProject } from "@/lib/data-actions";
+import { projectsStore } from "@/lib/session";
 import { toast } from "@/lib/pipeline-store";
 import { sendUpdate } from "@/lib/studio-chat";
 import { DeleteButton } from "./DeleteButton";
@@ -50,7 +52,9 @@ export function ProjectLinks({ p, canEdit, canSend }: { p: ProjectFull; canEdit:
                 <span className="min-w-0 flex-1"><span className="type-subhead block truncate font-medium">{l.label}</span><span className="type-footnote block truncate text-muted-foreground">{l.url}</span></span>
                 {canSend && link && <button type="button" onClick={() => { setSending(sending === key ? null : key); setNote(""); }} aria-expanded={sending === key} className="type-footnote flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 font-medium hover:bg-foreground/[0.06]"><Send className="h-3.5 w-3.5" />Send to client</button>}
                 {link && <a href={link} target="_blank" rel="noopener noreferrer" aria-label={`Open ${l.label}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-foreground/[0.06]"><ArrowUpRight className="h-4 w-4" /></a>}
-                {canEdit && <DeleteButton iconOnly aria-label={`Remove ${l.label}`} onClick={() => void updateProject(p.id, { links: p.links.filter((_, k) => k !== i) })} />}
+                {canEdit && <DeleteButton iconOnly aria-label={`Remove ${l.label}`} onClick={() => void removeWithUndo({ title: `Remove ${l.label}?`, confirm: "Remove link", done: "Link removed",
+                  remove: () => void updateProject(p.id, { links: p.links.filter((_, k) => k !== i) }),
+                  undo: () => { const now = projectsStore.get().find((x) => x.id === p.id)?.links ?? []; if (!now.some((x) => x.url === l.url)) void updateProject(p.id, { links: [...now.slice(0, i), l, ...now.slice(i)] }); } })} />}
               </div>
               {sending === key && (
                 <form className="mt-2 flex flex-wrap gap-2 pb-1" onSubmit={(e) => { e.preventDefault(); void send(l); }}>

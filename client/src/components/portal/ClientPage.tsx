@@ -15,7 +15,8 @@ import { Activity, ArrowLeft, Building2, FileText, FolderKanban, IndianRupee, Ke
 import { Layer, Segmented } from "./Widgets";
 import { PortalLinkPanel } from "./ClientAccess";
 import { PortalSettings } from "./ClientForm";
-import { deleteClient, updateClient } from "@/lib/data-actions";
+import { clientRemoval, updateClient } from "@/lib/data-actions";
+import { removeWithUndo } from "./UndoToast";
 import { projectsStore, useSignedInMember, useSession } from "@/lib/session";
 import { statusLabel, type ClientProfile } from "@/data/clients";
 import { statusLabel as projectStatus } from "@/data/projects";
@@ -38,7 +39,6 @@ import { forClient } from "@/data/live-activity";
 import { timeAgo } from "@/lib/dates";
 import { isDemo, usesServerData as cloudEnabled } from "@/lib/store";
 import { DeleteButton } from "./DeleteButton";
-import { ask } from "./ConfirmDialog";
 
 const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 const initials = (s: string) => s.split(" ").map((w) => w[0]).slice(0, 2).join("");
@@ -338,8 +338,9 @@ export function ClientPage({ c, tab, setTab, onClose, onSend }: { c: ClientProfi
   useEffect(() => { main.current?.scrollTo({ top: 0 }); }, [tab]);
   const canDelete = cloudEnabled() && (solo || member?.role === "admin" || member?.role === "owner");
   const removeClient = async () => {
-    if (!(await ask({ title: `Delete ${c.company}?`, body: "Their portal access and chat history go too. Linked projects must be removed first.", confirm: "Delete client", danger: true }))) return;
-    if (await deleteClient(c.id)) onClose();
+    const r = clientRemoval(c.id);
+    await removeWithUndo({ title: `Delete ${c.company}?`, body: "Their portal access and chat history go too. Linked projects must be removed first.", confirm: "Delete client",
+      done: `${c.company} deleted`, remove: () => { onClose(); r.remove(); }, undo: r.undo, commit: r.commit });
   };
   const badge = (t: ClientTab) => (t === "payments" && m.open ? m.open : 0);
   const rail = tab !== "chat";
