@@ -17,6 +17,7 @@ import { planStops } from "@/lib/plan-limits";
 import { Billing } from "./Billing";
 import { Branding } from "./Branding";
 import { BusinessSettings } from "./Business";
+import { LeeSettings } from "./LeeSettings";
 import { GhostBtn, InkBtn, Modal, inr, intent } from "./Forms";
 import { haptic } from "./Sheet";
 import { setReduceMotion, useReduceMotionSetting, useReducedMotion } from "@/lib/motion-pref";
@@ -24,14 +25,15 @@ import { SectionHead, Segmented, Switch, Toast, Widget, springy } from "./Widget
 import { ask } from "./ConfirmDialog";
 
 /**
- * Settings sheet (opened from the profile menu). Six tabs:
+ * Settings sheet (opened from the profile menu). Seven tabs:
  * Connections (Google Calendar & Meet and Zoom, through real OAuth; local stand-ins on /demo,
- * plus the one automation built on them), Business (services offered, GST), Branding (name and logo clients see),
+ * plus the one automation built on them), Lee (which actions Lee may prepare), Business (services offered, GST), Branding (name and logo clients see),
  * Plan & billing (the Quicklee subscription), Accessibility (reduce motion) and Support.
  */
-type Tab = "connections" | "business" | "branding" | "plan" | "accessibility" | "support";
+type Tab = "connections" | "lee" | "business" | "branding" | "plan" | "accessibility" | "support";
 const tabs: { id: Tab; label: string; icon: GlossName; sub: string }[] = [
   { id: "connections", label: "Connections", icon: "connections", sub: "Apps and automations" },
+  { id: "lee", label: "Lee", icon: "wand", sub: "What Lee can do for you" },
   { id: "business", label: "Business", icon: "briefcase", sub: "What you offer and whether you charge GST" },
   { id: "branding", label: "Branding", icon: "wand", sub: "Your name and logo in client portals" },
   { id: "plan", label: "Plan & billing", icon: "wallet", sub: "Your Quicklee subscription" },
@@ -40,7 +42,7 @@ const tabs: { id: Tab; label: string; icon: GlossName; sub: string }[] = [
 ];
 
 /** Other parts of the app open a tab directly: intent.set("settings:plan"). */
-const takeTab = (): Tab => (intent.take("settings:plan") ? "plan" : intent.take("settings:business") ? "business" : intent.take("settings:accessibility") ? "accessibility" : intent.take("settings:support") ? "support" : intent.take("settings:branding") ? "branding" : (intent.take("settings:connections"), "connections"));
+const takeTab = (): Tab => (intent.take("settings:plan") ? "plan" : intent.take("settings:business") ? "business" : intent.take("settings:lee") ? "lee" : intent.take("settings:accessibility") ? "accessibility" : intent.take("settings:support") ? "support" : intent.take("settings:branding") ? "branding" : (intent.take("settings:connections"), "connections"));
 
 /** What the Google / Zoom sign-in came back with (/?sheet=settings&connect=google&result=ok). */
 const connectResult: Record<string, (app: string) => string> = {
@@ -78,7 +80,7 @@ export function SettingsPage() {
         right={<Segmented id="settings-tabs" value={tab} onChange={setTab} items={tabs.map((t) => ({ id: t.id, label: t.label }))} />} />
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={tab} {...tabSwap}>
-          {tab === "connections" ? <Connections onToast={setToast} /> : tab === "business" ? <BusinessSettings onToast={setToast} /> : tab === "branding" ? <Branding onToast={setToast} /> : tab === "plan" ? <Billing onToast={setToast} /> : tab === "accessibility" ? <Accessibility onToast={setToast} /> : <Support onToast={setToast} />}
+          {tab === "connections" ? <Connections onToast={setToast} /> : tab === "business" ? <BusinessSettings onToast={setToast} /> : tab === "lee" ? <LeeSettings onToast={setToast} /> : tab === "branding" ? <Branding onToast={setToast} /> : tab === "plan" ? <Billing onToast={setToast} /> : tab === "accessibility" ? <Accessibility onToast={setToast} /> : <Support onToast={setToast} />}
         </motion.div>
       </AnimatePresence>
       <Toast msg={toast} onDone={() => setToast(null)} />

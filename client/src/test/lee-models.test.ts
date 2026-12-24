@@ -168,6 +168,17 @@ describe("Lee on DeepSeek", () => {
     expect(r).not.toHaveProperty("action");
   });
 
+  test("an action the owner turned off in Settings → Lee is left out of the prompt and stripped", async () => {
+    const { askLee } = await import("@/server/lee");
+    answer = () => ({ content: JSON.stringify({ tag: "Lee", text: "Ready.", action: { type: "todo", summary: "x", text: "x" } }) });
+    const base = { question: "Add a to-do", who: "freelancer" as const, model: "quick" as const, snapshot: "", history: [] };
+    expect(await askLee({ ...base, off: ["todos"] })).not.toHaveProperty("action");
+    const system = JSON.stringify(seen.at(-1));
+    expect(system).not.toContain("- todo: add a task");
+    expect(system).toContain("never prepare them: add to-dos");
+    expect(await askLee({ ...base, off: ["messages"] })).toHaveProperty("action.type", "todo");
+  });
+
   test("with only the DeepSeek key, the lists are DeepSeek only", async () => {
     const { modelsFor } = await import("@/server/lee");
     expect(modelsFor("quick")).toEqual(["deepseek-v4-flash"]);

@@ -1,4 +1,5 @@
 import "server-only";
+import { LEE_SKILLS, leeSkillInfo, skillAllowed, skillOf } from "@/data/lee-skills";
 import { createDeepSeek, type DeepSeekLanguageModelChatOptions } from "@ai-sdk/deepseek";
 import { createGoogleGenerativeAI, type GoogleLanguageModelOptions } from "@ai-sdk/google";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
@@ -124,6 +125,8 @@ export const leeRequest = z.object({
   history: z
     .array(z.object({ from: z.enum(["me", "ai"]), text: z.string().max(2000) }))
     .max(12),
+  /** Settings → Lee: skills the owner turned off (the business record). */
+  off: z.array(z.enum(LEE_SKILLS)).max(LEE_SKILLS.length).optional(),
 });
 export type LeeRequest = z.infer<typeof leeRequest>;
 
@@ -275,25 +278,37 @@ const howToAnswer = (m: LeeRequest["model"]) => `HOW TO ANSWER
 - Don't repeat in "text" what the card or action already shows: point to it in one line.
 - When you can't see something, say so in one line and say where they can find or add it.`;
 
+/** Each action Lee may propose; the owner can turn skills off in Settings → Lee. */
+const ACTION_LINES: [type: string, line: string][] = [
+  ["message", "- message: write a chat message to one of their clients (reminders, follow-ups, updates). Chat is the only channel you can send on; for email or WhatsApp, use a draft card instead."],
+  ["todo", "- todo: add a task to their to-do list."],
+  ["meeting", "- meeting: book a meeting with a client. Needs a date and time; if they didn't give one, pick a sensible weekday slot after now that doesn't clash with Upcoming meetings, and say which."],
+  ["document", "- document: start a draft invoice, proposal or contract for a client. It opens for them to finish."],
+  ["lead", "- lead: add a new lead they tell you about."],
+  ["client_update", "- client_update: change a client's email, phone or city, or add a note. Fill only the fields that change."],
+  ["project_update", "- project_update: change a project's status, progress, due date or priority, or archive it. Fill only what changes."],
+  ["lead_update", "- lead_update: move a lead to another stage, change how hot it is or its next step, or add a note."],
+  ["reschedule", "- reschedule: move a booked meeting to a new date and time (the client gets a new invite)."],
+  ["cancel_meeting", "- cancel_meeting: cancel a booked meeting (the client gets a cancellation email)."],
+];
+const actionList = (off: readonly string[] = []) => {
+  const lines = ACTION_LINES.filter(([t]) => skillAllowed(off, t)).map(([, l]) => l);
+  const offNames = [...new Set(ACTION_LINES.map(([t]) => skillOf(t)).filter((k): k is NonNullable<typeof k> => !!k && off.includes(k)))].map((k) => leeSkillInfo[k].label.toLowerCase());
+  return [...(lines.length ? lines : ["- (none: every action is turned off for this workspace)"]),
+    ...(offNames.length ? [`The owner turned these off in Settings → Lee, so never prepare them: ${offNames.join(", ")}. If asked, say it's turned off and that the owner or an admin can turn it on in Settings → Lee.`] : [])].join("\n");
+};
+
 const persona = (
   who: LeeRequest["who"],
   m: LeeRequest["model"] = "quick",
+  off: readonly string[] = [],
 ) => `You are Lee, a friendly squirrel assistant inside Quicklee, a workspace for freelancers and small studios in India.
 ${
   who === "client"
     ? "You are talking to a CLIENT of the studio inside their client portal. Only talk about their own project, payments, documents and meetings. Never guess about the studio's other clients or finances. You can't take actions for clients: never include an action."
     : `You are talking to the freelancer or studio owner/teammate. Help them chase money, plan their day, follow up with leads and keep projects on track.
 You can PROPOSE one action when they ask you to do something:
-- message: write a chat message to one of their clients (reminders, follow-ups, updates). Chat is the only channel you can send on; for email or WhatsApp, use a draft card instead.
-- todo: add a task to their to-do list.
-- meeting: book a meeting with a client. Needs a date and time; if they didn't give one, pick a sensible weekday slot after now that doesn't clash with Upcoming meetings, and say which.
-- document: start a draft invoice, proposal or contract for a client. It opens for them to finish.
-- lead: add a new lead they tell you about.
-- client_update: change a client's email, phone or city, or add a note. Fill only the fields that change.
-- project_update: change a project's status, progress, due date or priority, or archive it. Fill only what changes.
-- lead_update: move a lead to another stage, change how hot it is or its next step, or add a note.
-- reschedule: move a booked meeting to a new date and time (the client gets a new invite).
-- cancel_meeting: cancel a booked meeting (the client gets a cancellation email).
+${actionList(off)}
 You can NOT, and must never offer to: take or refund payments, mark invoices paid, buy or change the plan, send or sign documents (you only make drafts), add or remove teammates or change roles, make portal links or approve client devices, connect or disconnect apps, change the brand, logo or GST settings, or delete anything (archive a project instead). When asked, say plainly that they need to do it themselves and where (e.g. Settings → Plan & billing).
 IMPORTANT: when they ask you to do one of these, you MUST fill the "action" field; that card is the only way anything happens. Never say you have added, sent, booked or created anything: say what you've prepared and that they can check it and confirm. If you can't fill the action, say plainly that you couldn't. Use clientId, projectId, leadId and meetingId values exactly from the snapshot's [id: …]; if the item isn't there, don't give an action and say so. Never put amounts or dates you weren't given into a message or document.`
 }
@@ -485,7 +500,7 @@ export async function askLee(req: LeeRequest, onModel?: (id: string) => void): P
   const output = await generateShaped(req.model, {
     onModel,
     schema: reply,
-    system: persona(req.who, req.model),
+    system: persona(req.who, req.model, req.off),
     messages: [
       {
         role: "user",
@@ -499,8 +514,8 @@ export async function askLee(req: LeeRequest, onModel?: (id: string) => void): P
       { role: "user", content: req.question },
     ],
   });
-  // Clients never get actions, whatever the model says.
-  if (req.who === "client" && output.action) {
+  // Clients never get actions, and nobody gets one the owner turned off, whatever the model says.
+  if (output.action && (req.who === "client" || !skillAllowed(req.off, output.action.type))) {
     const { action: _drop, ...rest } = output;
     return rest;
   }

@@ -7,6 +7,8 @@ export interface Business {
   services?: string[];
   /** Missing = never answered: the money forms ask once. false = GST isn't offered anywhere. */
   gst?: boolean;
+  /** Settings → Lee: skills the owner turned off (src/data/lee-skills.ts). Missing = all on. */
+  leeOff?: string[];
 }
 export const emptyBusiness: Business = {};
 

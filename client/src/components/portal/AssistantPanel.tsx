@@ -26,6 +26,8 @@ import { useConnections } from "@/lib/connections";
 import { prepareAction, runAction, type LeeAction, type RunEnv, type RunResult } from "@/lib/lee-actions";
 import { activityKey, logLeeDone, markLeeUndone } from "@/lib/lee-activity";
 import { pipelineStore } from "@/lib/pipeline-store";
+import { useBusiness } from "@/lib/business";
+import { cleanOff } from "@/data/lee-skills";
 import { usesServerData } from "@/lib/store";
 import { areaCls, fieldCls } from "./Forms";
 import { useMyProjects } from "./Workspace";
@@ -104,6 +106,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
   const clients = clientsStore.use();
   const meetings = meetingsStore.use();
   const actor = useActor();
+  const leeOff = cleanOff(useBusiness().leeOff);
   const { can } = useAccess();
   const leads = pipelineStore.use().leads;
   const doneKey = activityKey(historyKey);
@@ -218,8 +221,8 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
     const ctrl = new AbortController();
     requests.current.set(id, ctrl);
     const start = performance.now();
-    const prepare = (raw: Parameters<typeof prepareAction>[0]) => (who === "client" ? null : prepareAction(raw, { clients, actor, projects: mine, leads, meetings }));
-    askLee({ question: t, who, snapshot: leeSnapshot(who, ctx), history: turns }, ctrl.signal, () => aiReply(t, who, ctx), prepare).then((reply) => {
+    const prepare = (raw: Parameters<typeof prepareAction>[0]) => (who === "client" ? null : prepareAction(raw, { clients, actor, projects: mine, leads, meetings, off: leeOff }));
+    askLee({ question: t, who, snapshot: leeSnapshot(who, ctx), history: turns, ...(who !== "client" && leeOff.length ? { off: leeOff } : {}) }, ctrl.signal, () => aiReply(t, who, ctx), prepare).then((reply) => {
       requests.current.delete(id);
       if (ctrl.signal.aborted) return;
       playSound("victory");

@@ -13,6 +13,8 @@ export interface LeeAsk {
   who: Audience;
   snapshot: string;
   history: { from: "me" | "ai"; text: string }[];
+  /** Settings → Lee: skills turned off, so Lee doesn't offer them. */
+  off?: string[];
 }
 type Wire = {
   tag: string;

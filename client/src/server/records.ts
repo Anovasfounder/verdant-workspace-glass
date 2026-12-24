@@ -1,6 +1,7 @@
 ﻿import { adObjectives, adPlatforms, adStages, contentGoals, contentStages, formats, platforms, playbookSections } from "@/data/marketing";
 import { templateKinds } from "@/data/templates";
 import { MAX_SERVICES, SERVICE_LENGTH } from "@/data/business";
+import { LEE_SKILLS } from "@/data/lee-skills";
 import { z } from "zod";
 import { supportTopics, integrationName, automations, retiredAutomationIds, retiredIntegrationIds } from "@/data/settings";
 
@@ -188,7 +189,7 @@ const shapes = {
     hidden: z.array(key).max(2000).optional(),
   }),
   business: z
-    .object({ services: z.array(z.string().trim().min(1).max(SERVICE_LENGTH)).max(MAX_SERVICES), gst: z.boolean() })
+    .object({ services: z.array(z.string().trim().min(1).max(SERVICE_LENGTH)).max(MAX_SERVICES), gst: z.boolean(), leeOff: z.array(z.enum(LEE_SKILLS)).max(LEE_SKILLS.length) })
     .partial(),
   methods: z
     .array(

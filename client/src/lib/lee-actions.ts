@@ -27,6 +27,7 @@ import type { Todo } from "@/data/workspace";
 import type { LeadSource } from "@/data/leads";
 import type { Member } from "@/data/team";
 import { canEditProject, canSee } from "@/lib/access";
+import { skillAllowed } from "@/data/lee-skills";
 import { cancelMeetingAction } from "@/app/actions/meetings";
 import { statusLabel, type Priority, type ProjectPatch, type ProjectFull, type ProjectStatus } from "@/data/projects";
 import type { Lead, LeadQuality, LeadStage } from "@/data/leads";
@@ -119,6 +120,8 @@ export interface ActionEnv {
   leads?: Lead[];
   meetings?: Meeting[];
   now?: Date;
+  /** Settings → Lee: skills the owner turned off. Their cards are never shown. */
+  off?: readonly string[];
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -156,6 +159,7 @@ export function prepareAction(
   env: ActionEnv,
 ): LeeAction | null {
   if (!raw) return null;
+  if (!skillAllowed(env.off, raw.type)) return null;
   const summary = clean(raw.summary, 160) || "Lee prepared this";
   const c = raw.clientId
     ? env.clients.find((x) => x.id === raw.clientId && x.status !== "past")
