@@ -363,6 +363,33 @@ describe("Groq and Cerebras free tiers", () => {
     expect(seen.map((x) => x.path)).toEqual(["/groq/chat/completions", "/cerebras/chat/completions"]);
   });
 
+  test("Groq's per-minute limit clearing in a second is waited out, then Groq answers", async () => {
+    process.env["LEE_MODEL"] = "gemini-busy-w";
+    process.env["GROQ_MODEL"] = "groq-tpm-short";
+    process.env["CEREBRAS_MODEL"] = "cb-ok";
+    let calls = 0;
+    answer = (b) => b.model === "groq-tpm-short" && calls++ === 0
+      ? { status: 429, body: { error: { message: "Rate limit reached for model `openai/gpt-oss-120b` on tokens per minute (TPM): Limit 8000, Used 7900, Requested 2400. Please try again in 1.2s.", type: "tokens", code: "rate_limit_exceeded" } } }
+      : { content: good };
+    expect((await ask("quick")).text).toContain("₹40,000");
+    expect(seen.map((x) => x.body.model)).toEqual(["groq-tpm-short", "groq-tpm-short"]);
+  });
+
+  test("a longer per-minute limit hands over to the next model, and skips Groq for about a minute only", async () => {
+    process.env["LEE_MODEL"] = "gemini-busy-v";
+    process.env["GROQ_MODEL"] = "groq-tpm-long";
+    process.env["CEREBRAS_MODEL"] = "cb-ok";
+    const tpm = { status: 429, body: { error: { message: "Rate limit reached on tokens per minute (TPM): Limit 8000. Please try again in 41.5s.", code: "rate_limit_exceeded" } } };
+    answer = (b) => (b.model === "groq-tpm-long" ? tpm : { content: good });
+    expect((await ask("quick")).text).toContain("₹40,000");
+    expect(seen.map((x) => x.path)).toEqual(["/groq/chat/completions", "/cerebras/chat/completions"]);
+    const { restFor } = await import("@/server/lee");
+    const e = Object.assign(new Error(tpm.body.error.message), { statusCode: 429 });
+    expect(restFor(e)).toBe(41_500);
+    expect(restFor(Object.assign(new Error("Rate limit reached on requests per day (RPD). Please try again in 7m12s."), { statusCode: 429 }))).toBe(432_000);
+    expect(restFor(Object.assign(new Error("RESOURCE_EXHAUSTED"), { statusCode: 429 }))).toBe(15 * 60_000);
+  });
+
   test("Groq out of free quota (429): Cerebras answers", async () => {
     process.env["LEE_MODEL"] = "gemini-busy-c";
     process.env["GROQ_MODEL"] = "groq-spent";

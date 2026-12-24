@@ -110,7 +110,7 @@ export function rescueJson<T>(e: unknown, schema: z.ZodType<T>): T | null {
 
 const withShape = (system: string, schema: z.ZodType) => {
   try {
-    return `${system}\n\nReply with one JSON object only, no other text and no code fences, matching this JSON schema:\n${JSON.stringify(z.toJSONSchema(schema))}\n${JSON_STRINGS}`;
+    return `${system}\n\nReply with one JSON object only, no other text and no code fences, matching this JSON schema:\n${JSON.stringify(z.toJSONSchema(schema), (k, v) => (k === "$schema" || k === "additionalProperties" ? undefined : v))}\n${JSON_STRINGS}`;
   } catch {
     return `${system}\n\nReply with one JSON object only, no other text.\n${JSON_STRINGS}`;
   }
@@ -337,6 +337,32 @@ export const modelsFor = (m: LeeRequest["model"]) => {
 const tiredUntil = new Map<string, number>();
 const TIRED_MS = 15 * 60_000;
 
+/** "Please try again in 1m2.5s" / "in 3.21s" / "in 450ms" (Groq), in ms. */
+export function retryIn(e: unknown): number | null {
+  const m = /try again in ((?:\d+(?:\.\d+)?)(?:ms|s|m|h))((?:\d+(?:\.\d+)?)(?:ms|s))?/i.exec(String((e as Error)?.message ?? ""));
+  if (!m) return null;
+  const part = (x: string | undefined) => {
+    const n = /^(\d+(?:\.\d+)?)(ms|s|m|h)$/.exec(x ?? "");
+    return n ? Number(n[1]) * ({ ms: 1, s: 1_000, m: 60_000, h: 3_600_000 } as const)[n[2] as "ms"] : 0;
+  };
+  return Math.ceil(part(m[1]) + part(m[2]));
+}
+
+/**
+ * How long to skip a model after a quota refusal. A per-minute limit (Groq's free tier: tokens or
+ * requests per minute) clears in about a minute, so it is skipped only that long; a daily limit,
+ * an empty balance or an unknown quota error, 15 minutes.
+ */
+export function restFor(e: unknown): number {
+  const msg = String((e as Error)?.message ?? "");
+  const perMinute = /per minute|\b(?:TPM|RPM)\b/i.test(msg);
+  const wait = retryIn(e);
+  if (perMinute) return Math.min(Math.max(wait ?? 60_000, 1_000), 120_000);
+  return wait !== null && wait < TIRED_MS ? Math.max(wait, 60_000) : TIRED_MS;
+}
+/** A per-minute refusal that clears this soon is waited out once, then the same model is asked again. */
+const WAIT_OUT_MS = 8_000;
+
 /** DeepSeek: Deep thinks (high effort) on Pro; everything else answers without thinking. */
 export const deepseekOptions = (id: string, m: LeeRequest["model"]): DeepSeekLanguageModelChatOptions =>
   m === "deep" && id.includes("pro")
@@ -386,6 +412,7 @@ export async function generateShaped<T>(
   const { per, total } = limits ?? (pick === "deep" ? { per: 35_000, total: 50_000 } : { per: 25_000, total: 40_000 });
   let last: unknown = null;
   let tries = 0;
+  const waited = new Set<string>();
   const queue = [...(fresh.length ? fresh : models)];
   for (let i = 0; i < queue.length; i++) {
     const id = queue[i]!;
@@ -420,8 +447,20 @@ export async function generateShaped<T>(
         noMinimal.add(id);
         queue.splice(i + 1, 0, id);
       }
-      // Out of quota: skip this model for a while. Busy, slow or failing: try the next one.
-      if (isQuotaError(e)) tiredUntil.set(id, now + TIRED_MS);
+      // Out of quota: skip this model for a while (a minute for per-minute limits). A limit that
+      // clears in a few seconds is waited out once. Busy, slow or failing: try the next one.
+      if (isQuotaError(e)) {
+        const rest = restFor(e);
+        const left = total - (Date.now() - now);
+        if (rest <= WAIT_OUT_MS && !waited.has(id) && left > rest + 6_000) {
+          waited.add(id);
+          console.warn("[lee] model gave way", id, (e as Error)?.name, (e as { statusCode?: number })?.statusCode ?? "", `waiting ${rest}ms`);
+          await new Promise((r) => setTimeout(r, rest));
+          queue.splice(i + 1, 0, id);
+          continue;
+        }
+        tiredUntil.set(id, Date.now() + rest);
+      }
       console.warn("[lee] model gave way", id, (e as Error)?.name, (e as { statusCode?: number })?.statusCode ?? "", whyFailed(e));
     }
   }

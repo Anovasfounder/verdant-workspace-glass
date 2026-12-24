@@ -5,7 +5,7 @@
 import type { AiContext, Audience } from "./assistant";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
-const MAX = 20_000;
+const MAX = 16_000;
 
 const section = (title: string, rows: string[], empty: string) =>
   `## ${title}\n${rows.length ? rows.join("\n") : empty}`;
@@ -54,7 +54,7 @@ function freelancer({
                   c.billed ? `billed ${inr(c.billed)}` : "",
                   c.project && `project ${c.project.name} (${c.project.stage}, ${c.project.progress}%, due ${c.project.due})`,
                   c.tags.length ? `tags ${c.tags.join(", ")}` : "",
-                  c.notes.trim() && `notes: ${c.notes.trim().replace(/\s+/g, " ").slice(0, 200)}`,
+                  c.notes.trim() && `notes: ${c.notes.trim().replace(/\s+/g, " ").slice(0, 120)}`,
                 ]
               : []),
             c.outstanding ? `owes ${inr(c.outstanding)}` : "",
