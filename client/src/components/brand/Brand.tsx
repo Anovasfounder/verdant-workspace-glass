@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Bauble, SantaHat, TailLights } from "./Santa";
 
 /*
  * Quicklee brand kit: Lee the pixel squirrel, the pixel wordmark and the lockup.
@@ -70,6 +71,7 @@ export function LeeArt({ mood = "idle", uid, flat = false }: { mood?: LeeMood; u
       </defs>
       <g>
         <path className="lee-tail" d={TAIL} fill={`url(#${tail})`} filter={G} />
+        <TailLights />
         <g className="lee-body">
           <g filter={G}>
             <path d={BODY} fill={`url(#${body})`} />
@@ -99,6 +101,7 @@ export function LeeArt({ mood = "idle", uid, flat = false }: { mood?: LeeMood; u
               )}
             </g>
           ))}
+          <SantaHat />
         </g>
       </g>
       <Extras mood={mood} />
@@ -171,6 +174,7 @@ function WordPath({ uid, x = 0, y = 0, scale = 1 }: { uid: string; x?: number; y
         </linearGradient>
       </defs>
       <path d={WORD} fill={`url(#${id})`} />
+      <Bauble />
     </g>
   );
 }
