@@ -72,7 +72,7 @@ export function GiftUnwrap({ token, gift, viewer, claim = claimGiftAction }: { t
     const perk = perks[step]!;
     const last = step === perks.length - 1;
     return (
-      <AuthShell title="Here's what you can do now" sub={`${plan.name} is on, for ${length}. ${step + 1} of ${perks.length}`}>
+      <AuthShell scene="gift" title="Here's what you can do now" sub={`${plan.name} is on, for ${length}. ${step + 1} of ${perks.length}`}>
         <ol className="mb-5 flex gap-2" aria-hidden>
           {perks.map((p, i) => <li key={p.id} className="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/[0.08]"><motion.span className="bg-progress block h-full rounded-full" initial={false} animate={{ width: i <= step ? "100%" : "0%" }} transition={{ duration: 0.4 }} /></li>)}
         </ol>
@@ -91,7 +91,7 @@ export function GiftUnwrap({ token, gift, viewer, claim = claimGiftAction }: { t
 
   if (phase === "open") {
     return (
-      <AuthShell title="It's yours!" sub={<>You&apos;ve unwrapped <b className="text-foreground">{length} of {plan.name}</b>{gift.from ? <>, from {gift.from}</> : null}. Nothing to pay, and it never renews by itself.</>}>
+      <AuthShell scene="gift" title="It's yours!" sub={<>You&apos;ve unwrapped <b className="text-foreground">{length} of {plan.name}</b>{gift.from ? <>, from {gift.from}</> : null}. Nothing to pay, and it never renews by itself.</>}>
         <motion.div className="relative" initial={still ? false : { opacity: 0, y: 40, scale: 0.85, rotate: -6 }} animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 170, damping: 15 }}>
           <PlanPass plan={gift.plan} until={ends} seed={viewer.kind === "owner" ? viewer.seed : token} gift label="Yours, free" />
           {!still && (
@@ -114,7 +114,7 @@ export function GiftUnwrap({ token, gift, viewer, claim = claimGiftAction }: { t
 
   if (viewer.kind === "client") {
     return (
-      <AuthShell title={giftTitle(gift)} sub={<>This gift is for a studio account. You&apos;re signed in to a client portal, so sign out and sign in (or create an account) as a freelancer or agency.</>}>
+      <AuthShell scene="gift" title={giftTitle(gift)} sub={<>This gift is for a studio account. You&apos;re signed in to a client portal, so sign out and sign in (or create an account) as a freelancer or agency.</>}>
         {box}{err}
         <PrimaryButton type="button" disabled={busy} onClick={() => start(async () => { await signOut(path); })}><LogOut className="h-4 w-4" />{busy ? "Signing out…" : "Sign out and continue"}</PrimaryButton>
       </AuthShell>
@@ -122,7 +122,7 @@ export function GiftUnwrap({ token, gift, viewer, claim = claimGiftAction }: { t
   }
   if (viewer.kind === "owner" && viewer.claimed && phase === "closed") {
     return (
-      <AuthShell title="You've already unwrapped this" sub={<>{length} of {plan.name} is on your workspace. See it in Settings → Plan &amp; billing.</>}>
+      <AuthShell scene="gift" title="You've already unwrapped this" sub={<>{length} of {plan.name} is on your workspace. See it in Settings → Plan &amp; billing.</>}>
         {box}
         <PrimaryButton type="button" onClick={home}>Go to my workspace <ArrowRight className="h-4 w-4" /></PrimaryButton>
       </AuthShell>
@@ -130,7 +130,7 @@ export function GiftUnwrap({ token, gift, viewer, claim = claimGiftAction }: { t
   }
   if (viewer.kind === "owner") {
     return (
-      <AuthShell title={giftTitle(gift)} sub={giftSub(gift)}>
+      <AuthShell scene="gift" title={giftTitle(gift)} sub={giftSub(gift)}>
         {box}<GiftInside gift={gift} />{err}
         <PrimaryButton type="button" disabled={busy || phase === "opening"} onClick={unwrap}><Gift className="h-4 w-4" />{busy || phase === "opening" ? "Unwrapping…" : "Unwrap my gift"}</PrimaryButton>
         {until}{confetti}
@@ -138,7 +138,7 @@ export function GiftUnwrap({ token, gift, viewer, claim = claimGiftAction }: { t
     );
   }
   return (
-    <AuthShell title={giftTitle(gift)} sub={giftSub(gift)} footer={<>Already have an account? <Link href={`/login?next=${encodeURIComponent(path)}`} className="font-semibold text-foreground underline-offset-4 hover:underline">Sign in to unwrap</Link></>}>
+    <AuthShell scene="gift" title={giftTitle(gift)} sub={giftSub(gift)} footer={<>Already have an account? <Link href={`/login?next=${encodeURIComponent(path)}`} className="font-semibold text-foreground underline-offset-4 hover:underline">Sign in to unwrap</Link></>}>
       {box}<GiftInside gift={gift} />
       <PrimaryButton type="button" onClick={() => router.push(`/signup?next=${encodeURIComponent(path)}`)}><Gift className="h-4 w-4" />Create my account to unwrap <ArrowRight className="h-4 w-4" /></PrimaryButton>
       {until}
