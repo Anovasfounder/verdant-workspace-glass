@@ -1,0 +1,7 @@
+*.mp4
+*.wav
+*.mid
+frames.txt
+node_modules
+package*.json
+__pycache__
