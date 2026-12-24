@@ -40,7 +40,11 @@ function Share({ link, onCopied }: { link: Pick<GiftLink, "plan" | "days" | "for
   );
 }
 
-export function GiftsPage() {
+const liveApi = { loadGiftLinks, makeGiftLink, endGiftLink };
+
+/** `api` is swapped only by local previews. */
+export function GiftsPage({ api = liveApi }: { api?: typeof liveApi }) {
+  const { loadGiftLinks, makeGiftLink, endGiftLink } = api;
   const me = useSession();
   const [links, setLinks] = useState<GiftLink[] | null | undefined>(undefined);
   const [plan, setPlan] = useState<Plan>("pro");
