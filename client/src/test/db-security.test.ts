@@ -395,6 +395,41 @@ describe.skipIf(!sql)("plan limits", () => {
     await expect((async () => await sql!`select app.lee_rate(true, 'quick', 'groq/x', '', null, null)`)()).rejects.toThrow();
   });
 
+  it("gives each owner Lee's Today list for their own workspace only", async () => {
+    const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
+    const doc = { id: `inv-${tag}`, bucket: "docs", previous: null, revision: crypto.randomUUID(),
+      payload: { id: `inv-${tag}`, kind: "invoice", number: "INV-901", stage: "sent", client: "Asha Foods", contact: "Asha", lines: [], gstRate: 0, history: [] } };
+    await as(userA, q`select app.write_records(${JSON.stringify([doc])}::jsonb)`);
+    // The owner's refresh reads only their own workspace.
+    expect(JSON.stringify(v(await as(userA, q`select app.my_brain_facts() as v`)))).toContain("INV-901");
+    expect(JSON.stringify(v(await as(userB, q`select app.my_brain_facts() as v`)))).not.toContain("INV-901");
+    const item = (key: string, rank = 90) => ({ key, kind: "invoice_late", rank, title: "Asha owes ₹1", detail: "x", ask: null });
+    await as(userA, q`select app.my_brain_save(${JSON.stringify([item("late:a"), item("meet:b", 70)])}::jsonb)`);
+    expect((v(await as(userA, q`select app.lee_today() as v`)) as { items: { key: string }[] }).items.map((i) => i.key)).toEqual(["late:a", "meet:b"]);
+    expect((v(await as(userB, q`select app.lee_today() as v`)) as { items: unknown[] }).items).toEqual([]);
+    expect(v(await as(userB, q`select app.lee_today_set('late:a', 'done', null) as v`))).toBe(false);
+    // Later hides it until then; done hides it; a situation that ends is gone and can't be reopened.
+    expect(v(await as(userA, q`select app.lee_today_set('late:a', 'later', now() + interval '1 day') as v`))).toBe(true);
+    await expect(as(userA, q`select app.lee_today_set('late:a', 'later', now() + interval '90 days')`)).rejects.toThrow(/lee_today:until/);
+    await as(userA, q`select app.my_brain_save(${JSON.stringify([item("late:a")])}::jsonb)`);
+    expect((v(await as(userA, q`select app.lee_today() as v`)) as { items: unknown[] }).items).toEqual([]);
+    expect(v(await as(userA, q`select app.lee_today_set('meet:b', 'open', null) as v`))).toBe(false);
+    // The tables and the any-workspace reader are closed; the hourly functions need a live token.
+    await expect(as(userA, q`select * from app.lee_today`)).rejects.toThrow();
+    await expect(as(userA, q`select app.brain_facts_for(app.workspace_id())`)).rejects.toThrow();
+    await expect(as(userB, q`select app.brain_facts(${crypto.randomUUID()}::uuid, (select workspace_id from app.me()))`)).rejects.toThrow(/lee_brain:token/);
+    await expect(as(userB, q`select app.brain_queue(null, 10)`)).rejects.toThrow(/lee_brain:token/);
+    const token = v(await as(userB, q`select app.brain_claim() as v`)) as string | null;
+    if (token) {
+      expect(v(await as(userB, q`select app.brain_claim() as v`))).toBeNull(); // once per 45 minutes
+      const [queue] = await as(userB, q`select * from app.brain_queue(${token}::uuid, 500)`);
+      const mine = queue!.find((r) => r["user_id"] === userA)!;
+      expect(mine).toBeDefined();
+      expect(JSON.stringify(v(await as(userB, q`select app.brain_facts(${token}::uuid, ${mine["workspace_id"]}::uuid) as v`)))).toContain("INV-901");
+      await expect(as(userB, q`select app.brain_save(${token}::uuid, ${mine["workspace_id"]}::uuid, ${userB}::uuid, '[]'::jsonb)`)).rejects.toThrow(/lee_brain:owner/);
+    }
+  });
+
   it("keeps Lee's jobs for later private to the person who made them", async () => {
     const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
     const job = q`select app.lee_job_add(now() - interval '1 minute', 'Remind Acme', '{"kind":"todo"}'::jsonb) as v`;

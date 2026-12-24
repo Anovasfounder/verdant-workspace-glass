@@ -13,7 +13,7 @@ import { Switch, Widget } from "./Widgets";
  * Saved in the business record, so owners and admins change it and everyone else sees it.
  */
 const icons: Record<LeeSkill, GlossName> = {
-  messages: "chat", meetings: "calendar", clients: "users", projects: "folder", leads: "megaphone", documents: "documents", todos: "todo", later: "calendar",
+  messages: "chat", meetings: "calendar", clients: "users", projects: "folder", leads: "megaphone", documents: "documents", todos: "todo", later: "calendar", today: "pulse",
 };
 
 /** What Lee can never do, whatever is switched on (the server prompt says the same, and there is no action for it). */

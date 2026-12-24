@@ -1,0 +1,19 @@
+# Lee's brain: once an hour, Lee looks through every workspace and updates each owner's Today list
+# (client/src/server/lee-brain.ts). The route takes no input and the database lets it run at most
+# once every 45 minutes, so it needs no secret. Vercel's daily cron (client/vercel.json) is the backup.
+name: Lee's brain
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  think:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Run Lee's hourly pass
+        run: curl --fail --silent --show-error --max-time 90 https://www.quicklee.pro/api/lee/brain

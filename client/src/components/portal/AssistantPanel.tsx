@@ -43,6 +43,7 @@ import { LeeSpeech, ReadReply } from "./LeeSpeech";
 import "./lee-chat.css";
 import { LeeText, leeRich, type LeeLinks } from "./LeeText";
 import { intent } from "./formIntent";
+import { LeeToday } from "./LeeToday";
 import { useAccess } from "./Workspace";
 import { plainLee } from "@/lib/lee-format";
 import { LeeShortcuts } from "./LeeShortcuts";
@@ -241,14 +242,15 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
     };
   }, [open, chatting, full, showShortcuts, history.activeId, deep]);
 
-  const ask = (q: string) => {
+  /** `fresh`: in a new chat (a Today card's question shouldn't land in an old conversation). */
+  const ask = (q: string, fresh = false) => {
     const t = q.trim(); if (!t || busy) return;
     playSound("thinking");
     setView("thread");
     onChat();
     const id = crypto.randomUUID();
-    const threadId = history.activeId ?? id;
-    const turns = msgs.flatMap((m): { from: "me" | "ai"; text: string }[] => (m.from === "me" ? [{ from: "me", text: m.text }] : m.reply ? [{ from: "ai", text: m.reply.text }] : []))
+    const threadId = fresh ? id : history.activeId ?? id;
+    const turns = (fresh ? [] : msgs).flatMap((m): { from: "me" | "ai"; text: string }[] => (m.from === "me" ? [{ from: "me", text: m.text }] : m.reply ? [{ from: "ai", text: m.reply.text }] : []))
       .slice(-10).map((turn) => ({ ...turn, text: turn.text.slice(0, 2000) }));
     setHistory((saved) => {
       const thread = saved.threads.find((entry) => entry.id === threadId);
@@ -330,6 +332,11 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
 
   const actions = (compact: boolean) => (
     <>
+      {who === "freelancer" && usesServerData() && (!compact || !text.trim()) && (
+        <LeeToday compact={compact} onAsk={(q) => ask(q, true)}
+          onMore={() => { onChat(); setView("shortcuts"); }}
+          onOpen={(o) => { if (o.intent) intent.set(o.intent); close(); sheet.open(o.sheet); }} />
+      )}
       <LeeShortcuts key={compact && !open ? "closed" : "open"} who={who} onNavigate={() => { if (compact) setText(""); close(); }} filter={compact ? text : ""} />
       {(!compact || !text.trim()) && (
         <div className="mt-2 border-t border-[var(--hairline)] px-2 pt-3 [&>div]:justify-start">
