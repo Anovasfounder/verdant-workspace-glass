@@ -93,7 +93,7 @@ Old URLs (`/leads`, `/chats`, `/clients`, `/money`, `/tools`, `/client/documents
 
 ## Brand
 
-The product is **Quicklee**; its mascot is **Lee**, a pixel squirrel (concept: `BRAND.md`, product rules: `DESIGN_SYSTEM.md` §18). `src/components/brand/Brand.tsx` has `Lee` (nine moods: idle, hello, dash, thinking, searching, done, celebrate, snoozing, oops), `Wordmark` and `Lockup`. Lee appears in the boot loader (dash), Coming soon, the sign-in lockup, the quick dock and the assistant. Logo files, favicon and app icon are in `public/brand/` and `public/favicon.ico`. The repo, Vercel project and localStorage keys still say "verdant"; keep the keys so saved sessions survive.
+The product is **Quicklee**; its mascot is **Lee**, a pixel squirrel (concept: `BRAND.md`, product rules: `DESIGN_SYSTEM.md` §18). `src/components/brand/Brand.tsx` has `Lee` (nine moods: idle, hello, dash, thinking, searching, done, celebrate, snoozing, oops), `Wordmark` and `Lockup`. Lee appears in the boot loader (dash), Coming soon, the sign-in lockup, the quick dock and the assistant. On 25 and 26 December (India time, `src/data/christmas-logo.ts`) Lee wears a Santa hat, scarf and tail lights and the wordmark gets a bauble (`src/components/brand/Santa.tsx`); this is separate from the founder console's Seasons. Logo files, favicon and app icon are in `public/brand/` and `public/favicon.ico`. The repo, Vercel project and localStorage keys still say "verdant"; keep the keys so saved sessions survive.
 
 ## Components (`src/components/portal/`)
 
