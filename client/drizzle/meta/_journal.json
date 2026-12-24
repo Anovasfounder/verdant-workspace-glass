@@ -225,6 +225,13 @@
       "when": 1798050000000,
       "tag": "0031_lee_feedback",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798130000000,
+      "tag": "0032_founder_lee",
+      "breakpoints": true
     }
   ]
 }
