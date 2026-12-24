@@ -21,7 +21,7 @@ export async function giftInfo(token: string, userId?: string | null): Promise<G
 /** Gifts count with the same keys as purchases (test keys → test rows), like app.test_keys. */
 export const giftTest = () => razorpay()?.test ?? false;
 
-export type ClaimError = "missing" | "off" | "expired" | "used" | "claimed" | "owner" | "subscription" | "failed";
+export type ClaimError = "missing" | "off" | "expired" | "used" | "claimed" | "owner" | "subscription" | "better" | "failed";
 
 /** Makes sure the account has its workspace (a brand-new account may not have opened it yet), then unwraps. */
 export async function claimGift(userId: string, owner: { name: string; email: string; studio: string }, token: string):

@@ -55,14 +55,21 @@ test("gift links: made by founders, unwrapped once per account by workspace owne
     const stacked = Date.parse((await claim(a, hash("b"))).ends);
     expect(Math.round((stacked - first) / 86_400_000)).toBe(10);
 
+    // Never a step down: with Agency running, a Pro gift is refused; Agency itself still stacks.
+    await make(founder, hash("e"), token("e"), "agency", 30, 5);
+    await make(founder, hash("9"), token("9"), "pro", 30, 5);
+    expect(await claim(b, hash("e"))).toMatchObject({ plan: "agency" });
+    await expect(claim(b, hash("9"))).rejects.toThrow(/gift:better/);
+    expect(await as(b, "select app.billing_state(false) as v")).toMatchObject({ current: { plan: "agency" } });
+
     // Turned off: refused, and founders see who claimed what.
     const off = await make(founder, hash("c"), token("c"), "agency", 30, 10);
     await expect(as(a, "select app.founder_end_gift_link($1::uuid)::text as v", [off])).rejects.toThrow();
     await as(founder, "select app.founder_end_gift_link($1::uuid)::text as v", [off]);
     await expect(claim(c, hash("c"))).rejects.toThrow(/gift:off/);
     const links = await as<{ token: string; used: number; state: string; claims: { email: string }[] }[]>(founder, "select app.founder_gift_links() as v");
-    expect(links.map((l) => [l.token[0], l.used, l.state])).toEqual([["c", 0, "off"], ["b", 1, "open"], ["a", 2, "used"]]);
-    expect(links[2]!.claims.map((x) => x.email).sort()).toEqual(["a@example.com", "b@example.com"]);
+    expect(links.map((l) => [l.token[0], l.used, l.state])).toEqual([["c", 0, "off"], ["9", 0, "open"], ["e", 1, "open"], ["b", 1, "open"], ["a", 2, "used"]]);
+    expect(links[4]!.claims.map((x) => x.email).sort()).toEqual(["a@example.com", "b@example.com"]);
     await expect(as(a, "select app.founder_gift_links() as v")).rejects.toThrow();
 
     // Expired links are refused; tables can't be read or written directly.
