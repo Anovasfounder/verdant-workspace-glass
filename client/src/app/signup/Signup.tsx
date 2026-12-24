@@ -20,9 +20,12 @@ const sizes = TEAM_SIZES;
 type SignupProps = {
   googleEnabled?: boolean;
   googleAccount?: { id: string; name: string; email: string; next: string };
+  /** A gift link to return to once the account exists (/gift/<token>). */
+  next?: string;
 };
 
-export default function Signup({ googleEnabled, googleAccount }: SignupProps) {
+export default function Signup({ googleEnabled, googleAccount, next: back = "" }: SignupProps) {
+  const login = back ? `/login?next=${encodeURIComponent(back)}` : "/login";
   const [step, setStep] = useState(0);
   const [dir, setDir] = useState(1);
   const [error, setError] = useState("");
@@ -44,13 +47,13 @@ export default function Signup({ googleEnabled, googleAccount }: SignupProps) {
         setError(result.error);
         return;
       }
-      const result = await signUp(f);
+      const result = await signUp(back ? { ...f, next: back } : f);
       if ("exists" in result && result.exists) {
         go(0);
         setError(result.error);
         toast("You already have an account", {
           description: "Sign in, or use Forgot password to get back into your workspace.",
-          action: <Link href="/login" className="type-subhead ml-auto shrink-0 rounded-full bg-ink px-3 py-1.5 font-medium text-ink-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">Sign in</Link>,
+          action: <Link href={login} className="type-subhead ml-auto shrink-0 rounded-full bg-ink px-3 py-1.5 font-medium text-ink-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">Sign in</Link>,
         });
       } else if (result.error) setError(result.error);
       else {
@@ -64,7 +67,7 @@ export default function Signup({ googleEnabled, googleAccount }: SignupProps) {
   function continueWithGoogle() {
     setError("");
     start(async () => {
-      const result = await signInWithGoogle("");
+      const result = await signInWithGoogle(back);
       setError(result.error);
     });
   }
@@ -79,7 +82,7 @@ export default function Signup({ googleEnabled, googleAccount }: SignupProps) {
   const [title, sub] = done ? ["Check your email", `Enter the 6-digit code we sent to ${f.email.trim()}.`] : titles[step]!;
 
   return (
-    <AuthShell title={title} sub={sub} footer={step === 0 && !googleAccount ? <>Already have an account? <Link href="/login" className="font-semibold text-foreground underline-offset-4 hover:underline">Sign in</Link></> : undefined}>
+    <AuthShell title={title} sub={sub} footer={step === 0 && !googleAccount ? <>Already have an account? <Link href={login} className="font-semibold text-foreground underline-offset-4 hover:underline">Sign in</Link></> : undefined}>
       {!done && (
         <ol className="mb-7 flex items-center gap-2" aria-label="Progress">
           {steps.map((s, i) => (
@@ -139,8 +142,8 @@ export default function Signup({ googleEnabled, googleAccount }: SignupProps) {
 
           {done && (
             <div className="flex flex-col gap-6">
-              <VerifyCode email={f.email.trim()} />
-              <p className="type-subhead text-center text-muted-foreground">Already registered? <Link href="/login" className="font-semibold text-foreground underline-offset-4 hover:underline">Sign in</Link> or use Forgot password on the sign-in page.</p>
+              <VerifyCode email={f.email.trim()} next={back} />
+              <p className="type-subhead text-center text-muted-foreground">Already registered? <Link href={login} className="font-semibold text-foreground underline-offset-4 hover:underline">Sign in</Link> or use Forgot password on the sign-in page.</p>
             </div>
           )}
         </motion.div>

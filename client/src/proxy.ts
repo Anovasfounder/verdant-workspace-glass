@@ -16,7 +16,7 @@ import { contentSecurityPolicy, newNonce } from "@/lib/csp";
 const PAYMENT_PAGES = /^\/(client|admin)?$/;
 // The founder console has its own session (src/lib/supabase.ts), refreshed the same way.
 const ADMIN_PATH = /^\/admin$/;
-const AUTH_PATHS = /^\/(client|reset-password|signup\/workspace|portal|c(\/.*)?|join(\/.*)?)?$/;
+const AUTH_PATHS = /^\/(client|reset-password|signup\/workspace|portal|c(\/.*)?|join(\/.*)?|gift(\/.*)?)?$/;
 
 export async function proxy(request: NextRequest) {
   const nonce = newNonce();

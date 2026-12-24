@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { isGiftPath } from "@/lib/identity";
 import { ArrowRight } from "lucide-react";
 import { useState, useTransition } from "react";
 import { requestPasswordReset, signIn, signInWithGoogle } from "@/app/auth/actions";
@@ -68,7 +69,7 @@ export default function Login({ next, reset: startReset, notice, google }: { nex
   return (
     <AuthShell title={reset ? "Reset your password" : "Welcome back"}
       sub={reset ? "Enter your account email and we’ll send you a way back in." : "Sign in to your workspace or client portal."}
-      footer={reset ? undefined : <>New here? <Link href="/signup" className="font-semibold text-foreground underline-offset-4 hover:underline">Create an account</Link></>}>
+      footer={reset ? undefined : <>New here? <Link href={isGiftPath(next) ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="font-semibold text-foreground underline-offset-4 hover:underline">Create an account</Link></>}>
       <form onSubmit={(event) => { event.preventDefault(); submit(); }} className="flex flex-col gap-4">
         <Field label="Email"><Input required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@studio.com" /></Field>
         {!reset && <Field label="Password">

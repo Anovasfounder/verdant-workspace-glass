@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { User } from "@supabase/supabase-js";
 import { actorOf } from "@/lib/session";
-import { adminDestination, afterLogin, googleWorkspaceSetupPath, isJoinPath, needsGoogleWorkspaceSetup, portalDestination, sessionFromUser, withMembership } from "@/lib/identity";
+import { adminDestination, afterLogin, googleWorkspaceSetupPath, isGiftPath, isJoinPath, needsGoogleWorkspaceSetup, portalDestination, sessionFromUser, withMembership } from "@/lib/identity";
 import { isSessionCookie } from "@/lib/supabase";
 import { persisted, setAccountScope } from "@/lib/store";
 import { GSTIN_RE, PAN_RE } from "@/components/portal/ClientForm";
@@ -63,6 +63,18 @@ describe("authenticated identity", () => {
     expect(afterLogin("client", join)).toBe("/client");
     for (const bad of [`/join/${"a".repeat(42)}`, `/join/${"a".repeat(43)}/x`, `//join/${"a".repeat(43)}`, `/join/${"a".repeat(40)}%2F..`]) {
       expect(isJoinPath(bad)).toBe(false);
+      expect(afterLogin("freelancer", bad)).toBe("/");
+    }
+  });
+
+  it("returns to a gift link after sign-in or workspace setup, never for client logins", () => {
+    const gift = `/gift/${"b".repeat(43)}`;
+    expect(isGiftPath(gift)).toBe(true);
+    expect(afterLogin("freelancer", gift)).toBe(gift);
+    expect(afterLogin("client", gift)).toBe("/client");
+    expect(googleWorkspaceSetupPath(gift)).toBe(`/signup/workspace?next=${encodeURIComponent(gift)}`);
+    for (const bad of [`/gift/${"b".repeat(42)}`, `/gift/${"b".repeat(43)}/x`, `https://evil.example/gift/${"b".repeat(43)}`]) {
+      expect(isGiftPath(bad)).toBe(false);
       expect(afterLogin("freelancer", bad)).toBe("/");
     }
   });

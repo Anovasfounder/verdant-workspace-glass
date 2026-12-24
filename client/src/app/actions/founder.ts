@@ -6,6 +6,7 @@ import { asUser } from "@/db/client";
 import { requireFounder } from "@/server/auth";
 import { syncPurchase } from "@/server/billing";
 import { razorpay } from "@/server/razorpay";
+import { newSecret, sha256 } from "@/server/client-access";
 import type { Ticket } from "@/data/admin";
 import { festivals, weathers, type FestivalId, type SceneId, type SeasonSetting, type WeatherId } from "@/data/season";
 import { saveSeason } from "@/server/season";
@@ -170,6 +171,62 @@ export async function endGift(id: string): Promise<boolean> {
     const { userId } = await requireFounder();
     const gift = z.string().regex(/^grant_[a-f0-9]{32}$/).parse(id);
     await asUser(userId, (d) => [d.execute(sql`select app.founder_end_gift(${gift})`)]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export type GiftLink = {
+  id: string; token: string; plan: string; days: number; uses: number; used: number;
+  for: string | null; from: string; message: string | null; note: string | null;
+  created: string; expires: string; state: "open" | "used" | "expired" | "off";
+  claims: { at: string; studio: string; email: string }[];
+};
+const linkInput = z.strictObject({
+  plan: z.enum(giftPlans),
+  days: z.number().int().min(1).max(730),
+  uses: z.number().int().min(1).max(1000),
+  valid: z.number().int().min(1).max(365),
+  for: z.string().trim().max(80).optional(),
+  from: z.string().trim().max(80).optional(),
+  message: z.string().trim().max(280).optional(),
+  note: z.string().trim().max(200).optional(),
+});
+
+/** Every gift link, newest first, with who unwrapped each. Founders only. */
+export async function loadGiftLinks(): Promise<GiftLink[] | null> {
+  try {
+    const { userId } = await requireFounder();
+    const [r] = await asUser(userId, (d) => [d.execute<{ v: GiftLink[] }>(sql`select app.founder_gift_links() as v`)]);
+    return r.rows[0]?.v ?? [];
+  } catch {
+    return null;
+  }
+}
+
+/** Makes /gift/<token> (drizzle/0034_gift_links.sql). Returns the token so the page can show the link. */
+export async function makeGiftLink(data: z.input<typeof linkInput>): Promise<string | null> {
+  try {
+    const { userId } = await requireFounder();
+    const g = linkInput.parse(data);
+    const token = newSecret();
+    const hash = await sha256(token);
+    await asUser(userId, (d) => [d.execute(sql`select app.founder_make_gift_link(${hash}, ${token}, ${g.plan}, ${g.days}, ${g.uses}, ${g.valid},
+      ${g.for ?? null}, ${g.from ?? null}, ${g.message ?? null}, ${g.note ?? null})`)]);
+    return token;
+  } catch (e) {
+    console.error("[founder] gift link", (e as Error)?.message?.slice(0, 200));
+    return null;
+  }
+}
+
+/** Turns a gift link off; gifts already unwrapped stay. */
+export async function endGiftLink(id: string): Promise<boolean> {
+  try {
+    const { userId } = await requireFounder();
+    const link = z.uuid().parse(id);
+    await asUser(userId, (d) => [d.execute(sql`select app.founder_end_gift_link(${link}::uuid)`)]);
     return true;
   } catch {
     return false;

@@ -71,11 +71,14 @@ export function adminDestination(next: unknown) {
 /** A teammate invite page: /join/<43-character token>. */
 const JOIN_RE = /^\/join\/[A-Za-z0-9_-]{43}$/;
 export const isJoinPath = (path: string) => typeof path === "string" && JOIN_RE.test(path);
+/** A gift link: /gift/<43-character token>. New accounts set up their workspace first, then come back. */
+const GIFT_RE = /^\/gift\/[A-Za-z0-9_-]{43}$/;
+export const isGiftPath = (path: string) => typeof path === "string" && GIFT_RE.test(path);
 
 export function afterLogin(kind: AccountKind, next: string) {
   const home = kind === "client" ? "/client" : "/";
   if (typeof next !== "string") return home;
-  if (isJoinPath(next)) return kind === "client" ? home : next;
+  if (isJoinPath(next) || isGiftPath(next)) return kind === "client" ? home : next;
   const match = /^(\/client|\/)(?:\?sheet=([a-z-]{1,40}))?$/.exec(next);
   if (!match || (kind === "client" && match[1] !== "/client")) return home;
   return portalDestination(match[1] as PortalPath, { sheet: match[2] });
