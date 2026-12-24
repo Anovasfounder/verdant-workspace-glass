@@ -137,7 +137,7 @@ export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c:
         )}
         {at === 4 && (
           <div>
-            <Question title={`Give ${first} a portal login?`} sub="They sign in to see progress, approve work and pay." />
+            <Question title={`Give ${first} a portal?`} sub="We make their link as soon as you save. They see progress, approve work and pay." />
             <PortalSettings value={{ ...f.portal, email: portalEmail }} onChange={(p) => set("portal", p)} who={{ name: f.name, company: f.company, city: f.city }} />
           </div>
         )}
@@ -170,7 +170,7 @@ export function ClientForm({ onClose, onAdd }: { onClose: () => void; onAdd: (c:
                 [2, "Business", [f.company, f.industry, f.source].filter(Boolean).join(" · ")],
                 [3, "Tax", [f.gstin && `GSTIN ${f.gstin}`, f.pan && `PAN ${f.pan}`].filter(Boolean).join(" · ") || "Not added"],
                 [3, "Billing", `${[f.line, f.city, f.state, f.pin].filter(Boolean).join(", ")} · ${f.currency} · ${f.paymentTerms}`],
-                [4, "Portal", f.portal.enabled ? `${portalEmail} · ${f.portal.permissions.length} preferences` : "Off"],
+                [4, "Portal", f.portal.enabled ? `Link made on save · ${f.portal.permissions.length} of ${portalPermissions.length} permissions` : "Off"],
                 [5, "Notes", f.notes.trim() || (f.contacts.length ? `${f.contacts.length} more people` : "None")],
               ] as const).map(([step, k, v]) => (
                 <button key={k} type="button" onClick={() => setAt(step)} className="flex w-full items-start justify-between gap-4 border-b border-[var(--hairline)] px-4 py-3 text-left transition-colors last:border-0 hover:bg-foreground/[0.04]">
@@ -194,13 +194,13 @@ export function PortalSettings({ value: p, onChange, who }: { value: PortalAcces
     <div className="space-y-4">
       <div className="form-field flex items-center justify-between gap-3 px-4 py-3">
         <span className="flex items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-[8px] bg-foreground/[0.06]"><KeyRound className="h-4 w-4" /></span>
-          <span><span className="type-callout block font-semibold">Client portal preferences</span><span className="type-footnote block text-muted-foreground">Sign-in access is managed in Supabase.</span></span></span>
-        <Switch on={p.enabled} onChange={(v) => set("enabled", v)} label="Client portal preferences" />
+          <span><span className="type-callout block font-semibold">Client portal</span><span className="type-footnote block text-muted-foreground">{p.enabled ? "No password. They open a link and you allow their device." : "Off. You can turn it on later."}</span></span></span>
+        <Switch on={p.enabled} onChange={(v) => set("enabled", v)} label="Client portal" />
       </div>
       {p.enabled && (
         <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
           <Label label="Portal contact email"><input type="email" value={p.email} onChange={(e) => set("email", e.target.value)} className={fieldCls} /></Label>
-          <Panel title="Permission preferences" right={<span className="type-footnote text-muted-foreground">{p.permissions.length} of {portalPermissions.length}</span>}>
+          <Panel title="What they can do" right={<span className="type-footnote text-muted-foreground">{p.permissions.length} of {portalPermissions.length}</span>}>
             <ul className="divide-y divide-[var(--hairline)]">
               {portalPermissions.map((x) => (
                 <li key={x.id} className="flex items-center justify-between gap-3 py-2.5"><span className="min-w-0"><span className="type-callout block font-medium">{x.label}</span><span className="type-footnote block truncate text-muted-foreground">{x.hint}</span></span><Switch on={p.permissions.includes(x.id)} onChange={() => togglePerm(x.id)} label={x.label} /></li>

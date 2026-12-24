@@ -1,4 +1,5 @@
 // Resources: messages to copy and send. Open one to fill its blanks, or write your own.
+import { removeWithUndo } from "../UndoToast";
 import { AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { Copy, FileText, Pencil } from "lucide-react";
@@ -11,7 +12,7 @@ import { SearchBox } from "../SearchBox";
 import { haptic } from "../Sheet";
 import { Segmented } from "../Widgets";
 import { NewButton, PageFooter, Select, Surface, Tag, Toolbar } from "./kit";
-import { newId, upsert, useBoard } from "./store";
+import { newId, putBack, upsert, useBoard } from "./store";
 
 const isStarter = (t: Template) => t.id.startsWith("starter-");
 
@@ -37,7 +38,13 @@ export function ResourcesTab({ onToast }: { onToast: (m: string) => void }) {
     update((b) => ({ templates: upsert(b.templates ?? [], own ? t : { ...t, id: newId("tpl") }) }));
     setOpen(null); haptic(14); onToast(own ? "Saved" : "Template added");
   };
-  const remove = (id: string) => { update((b) => ({ templates: (b.templates ?? []).filter((t) => t.id !== id) })); setOpen(null); };
+  const remove = (id: string) => {
+    const t = (board.templates ?? []).find((x) => x.id === id), at = (board.templates ?? []).findIndex((x) => x.id === id);
+    if (!t) return;
+    void removeWithUndo({ title: `Delete ${t.title || "this template"}?`, confirm: "Delete template", done: "Template deleted",
+      remove: () => { update((b) => ({ templates: (b.templates ?? []).filter((x) => x.id !== id) })); setOpen(null); },
+      undo: () => update((b) => ({ templates: putBack(b.templates ?? [], t, at) })) });
+  };
   return (
     <Surface>
       <Toolbar>

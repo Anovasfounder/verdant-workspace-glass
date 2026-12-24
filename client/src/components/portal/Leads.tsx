@@ -1,4 +1,3 @@
-import { playSound } from "@/lib/chime";
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, FileText, Flame, FolderPlus, Globe, Hand, Instagram, Linkedin, MessageCircle, Plus, Snowflake, Sun, UserPlus, Users, X, Briefcase } from "lucide-react";
@@ -6,7 +5,7 @@ import { Layer, SectionHead, Segmented } from "./Widgets";
 import { Chips, GhostBtn, InkBtn, Label, Modal, areaCls, fieldCls, intent } from "./Forms";
 import { Lee } from "@/components/brand/Brand";
 import { docLabel, leeFollowUp, needsProject, packFor, totals, type PDoc } from "@/data/pipeline";
-import { docOpener, leadOpener, publishDocuments, pipe, toast, useNow, usePipeline } from "@/lib/pipeline-store";
+import { docOpener, leadOpener, pipelineStore, publishDocuments, pipe, toast, useNow, usePipeline } from "@/lib/pipeline-store";
 import { projectsStore, useSession } from "@/lib/session";
 import { DocSteps } from "./DocPaper";
 import { setProjectPrefill } from "./projectPrefill";
@@ -14,7 +13,7 @@ import { prefillProject } from "@/lib/project-start";
 import { haptic, useSheet } from "./Sheet";
 import { nextStage, pipelineValue, prevStage, qualities, sources, stages, type Lead, type LeadQuality, type LeadSource } from "@/data/leads";
 import { DeleteButton } from "./DeleteButton";
-import { ask } from "./ConfirmDialog";
+import { removeWithUndo } from "./UndoToast";
 import { SearchBox } from "./SearchBox";
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
@@ -217,7 +216,9 @@ function LeadDetail({ lead, onClose, onChange }: { lead: Lead; onClose: () => vo
       </div>
       <div className="mt-4 flex justify-center">
         <DeleteButton onClick={()=>{
-          void ask({ title: `Delete ${lead.name}?`, body: "Existing documents will be kept.", confirm: "Delete lead", danger: true }).then((ok)=>{ if(ok){pipe.deleteLead(lead.id);playSound("delete");onClose();} });
+          const at = pipelineStore.get().leads.findIndex((l) => l.id === lead.id);
+          void removeWithUndo({ title: `Delete ${lead.name}?`, body: "Existing documents will be kept.", confirm: "Delete lead", done: `${lead.name} deleted`,
+            remove: () => { pipe.deleteLead(lead.id); onClose(); }, undo: () => pipe.restoreLead(lead, at) });
         }}>Delete lead</DeleteButton>
       </div>
     </Sheet>

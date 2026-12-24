@@ -4,6 +4,7 @@ import { unlockChime } from "@/lib/chime";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { AccessRequestPrompts } from "./ClientAccess";
+import { PaymentInvoiceFill } from "./PaymentInvoiceFill";
 import { PlanWatch } from "./PlanEnded";
 import { NotificationAlerts } from "./NotificationAlerts";
 import type { Session } from "@/lib/identity";
@@ -65,6 +66,7 @@ export function Gate({ session, seeds, data, device, children }: { session: Sess
       {(fromServer || seeds) && <Toaster position="bottom-center" closeButton />}
       {fromServer && kind !== "client" && <AccessRequestPrompts />}
       {fromServer && kind !== "client" && <NotificationAlerts />}
+      {fromServer && kind !== "client" && !data?.plan?.ended && <PaymentInvoiceFill />}
       {data?.plan && <PlanWatch plan={data.plan} />}
     </SessionContext.Provider>
   );

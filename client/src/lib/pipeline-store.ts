@@ -3,7 +3,7 @@
 // synced across tabs, so a contract signed in the client portal shows up in the studio at once.
 import { useSyncExternalStore } from "react";
 import {
-  afterClientSigned, claimPaid, confirmClaim, declineDoc, dismissClaim, duplicateDoc, shareDoc, editDoc, emptyPipeline, markSigned, nudgeDoc, payDoc, proposalFromLead, requestChanges, linkInvoice, sendDoc, signDoc, updateLead, viewDoc, voidDoc, createDoc,
+  afterClientSigned, claimPaid, confirmClaim, declineDoc, dismissClaim, duplicateDoc, shareDoc, editDoc, emptyPipeline, markSigned, nudgeDoc, payDoc, proposalFromLead, requestChanges, linkInvoice, tagProject, sendDoc, signDoc, updateLead, viewDoc, voidDoc, createDoc,
   totals, type DocDraft, type NextAction, type PDoc, type PayVia, type Pipeline,
 } from "@/data/pipeline";
 import type { Lead } from "@/data/leads";
@@ -65,6 +65,8 @@ function settle(id: string) {
 
 export const pipe = {
   deleteLead: (id:string) => apply(p=>({...p,leads:p.leads.filter(l=>l.id!==id)})),
+  /** Puts a deleted lead back where it was (Undo). */
+  restoreLead: (l: Lead, at: number) => apply((p) => (p.leads.some((x) => x.id === l.id) ? p : { ...p, leads: at < 0 ? [l, ...p.leads] : [...p.leads.slice(0, at), l, ...p.leads.slice(at)] })),
   addLead: (l: Lead) => apply((p) => ({ ...p, leads: [{ ...l, addedAt: l.addedAt ?? new Date().toISOString() }, ...p.leads] })),
   saveLead: (l: Lead) => apply((p) => updateLead(p, l.id, l)),
   draftProposal(leadId: string): PDoc | null {
@@ -98,6 +100,7 @@ export const pipe = {
   afterClientSigned: (id: string) => apply((p) => afterClientSigned(p, id, now())),
   confirmClaim: (id: string) => { apply((p) => confirmClaim(p, id, now())); settle(id); },
   linkInvoice: (id: string, projectId: string, milestoneId: string) => { apply((p) => linkInvoice(p, id, projectId, milestoneId)); settle(id); },
+  tagProject: (ids: string[], projectId: string) => apply((p) => tagProject(p, ids, projectId)),
   dismissClaim: (id: string) => apply((p) => dismissClaim(p, id, now())),
   share: (id: string, clientId: string) => apply((p) => shareDoc(p, id, clientId, now())),
   duplicate(id: string): PDoc | null {

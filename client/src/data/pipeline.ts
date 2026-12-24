@@ -223,7 +223,7 @@ export function createDoc(p: Pipeline, draft: DocDraft, now: string, who: PWho =
     ...(draft.due ? { due: draft.due } : {}),
     ...(draft.leadId ? { leadId: draft.leadId } : {}),
     ...(draft.parentId ? { parentId: draft.parentId } : {}),
-    ...(draft.projectId && (draft.kind === "invoice" || draft.tool === "handover") ? { projectId: draft.projectId, ...(draft.kind === "invoice" && draft.milestoneId ? { milestoneId: draft.milestoneId } : {}) } : {}),
+    ...(draft.projectId && draft.kind !== "receipt" ? { projectId: draft.projectId, ...(draft.kind === "invoice" && draft.milestoneId ? { milestoneId: draft.milestoneId } : {}) } : {}),
     ...(draft.kind === "invoice" && draft.payTo?.length ? { payTo: [...new Set(draft.payTo)] } : {}),
     ...(draft.tool ? { tool: draft.tool } : {}),
     ...(draft.intro?.trim() ? { intro: draft.intro.trim() } : {}),
@@ -405,6 +405,11 @@ export function shareDoc(p: Pipeline, id: string, clientId: string, now: string)
 }
 
 /** Ties an invoice to the project payment it asks for (made before the project existed, like the advance). */
+/** Files a deal's papers under the project it became, whatever stage they are at. */
+export function tagProject(p: Pipeline, ids: string[], projectId: string): Pipeline {
+  return { ...p, docs: p.docs.map((d) => (ids.includes(d.id) && !d.projectId ? { ...d, projectId } : d)) };
+}
+
 export function linkInvoice(p: Pipeline, id: string, projectId: string, milestoneId: string): Pipeline {
   const d = find(p, id);
   if (!d || d.kind !== "invoice" || d.stage === "void" || d.milestoneId) return p;

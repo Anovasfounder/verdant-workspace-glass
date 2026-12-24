@@ -8,7 +8,7 @@ import { ArrowLeft, ArrowRight, Briefcase, CalendarDays, Check, ChevronRight, Cr
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { milestoneAmounts, quoteTotals, statusLabel, type LineItem, type PayMilestone, type Priority, type ProjectFile, type ProjectFull, type ProjectStatus } from "@/data/projects";
-import { newProjectStages, stageDetailsFor, stageListOk, stagePlace, stageProgress, stagesForType, stagesForWork } from "@/data/project-stages";
+import { newProjectStages, projectProgress, stageDetailsFor, stageListOk, stagePlace, stagesForType, stagesForWork } from "@/data/project-stages";
 import type { ClientProfile } from "@/data/clients";
 import { roles } from "@/data/team";
 import { canCreateProject, canSee } from "@/lib/access";
@@ -26,6 +26,7 @@ import { Chips, GhostBtn, InkBtn, Label, Modal, Panel, Slider, StepBody, StepRai
 import { haptic } from "./Sheet";
 import { NestSlot, Pager, SectionHead, Segmented, Switch, Toast } from "./Widgets";
 import { paginate, totalOf } from "@/data/pipeline";
+import { paymentInvoices, projectDocs, starterDocs } from "@/data/project-docs";
 import { pipe, pipelineStore } from "@/lib/pipeline-store";
 import { StageListInput } from "./StageListInput";
 import { AvatarStack, MemberAvatar, useAccess, useMyProjects } from "./Workspace";
@@ -121,7 +122,7 @@ export function ProjectsPage() {
 
       <AnimatePresence>
         {current && <ProjectPage key="d" p={current} onClose={() => setOpenId(null)} onToast={setToast} />}
-        {wizard && <ProjectWizard key="w" onClose={() => setWizard(false)} onCreated={(p) => { setWizard(false); setToast(`${p.name} created`); setOpenId(p.id); }} />}
+        {wizard && <ProjectWizard key="w" onClose={() => setWizard(false)} onCreated={(p, drafted) => { setWizard(false); setToast(drafted ? `${p.name} created · ${drafted} documents drafted for you to check` : `${p.name} created`); setOpenId(p.id); }} />}
       </AnimatePresence>
       <Toast msg={toast} onDone={() => setToast(null)} />
     </>
@@ -131,7 +132,7 @@ export function ProjectsPage() {
 function ProjectCard({ p, i, onOpen }: { p: ProjectFull; i: number; onOpen: () => void }) {
   const left = Math.max(0, p.commitments.revisions - p.commitments.revisionsUsed);
   const stage = stageDetailsFor(p, p.stage);
-  const progress = stageProgress(stage);
+  const progress = projectProgress(p);
   const place = stagePlace(p);
   return (
     <motion.article layout="position" {...reveal(i)}
@@ -194,8 +195,8 @@ function blank(gst: boolean, type: string): Draft {
   };
 }
 
-function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated: (p: ProjectFull) => void }) {
-  const { agency, actor } = useAccess();
+function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated: (p: ProjectFull, drafted: number) => void }) {
+  const { agency, actor, can } = useAccess();
   const clients = useClientsWithProjects();
   const { gst } = useBusiness();
   const types = typeChoices(useServices());
@@ -252,6 +253,18 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
     const from = started.current?.proposalId;
     const advance = from ? pipelineStore.get().docs.find((x) => x.parentId === from && x.kind === "invoice" && x.stage !== "void") : undefined;
     if (advance && p.milestones[0] && totalOf(advance) === milestoneAmounts(quoteTotals(p.quote).total, p.milestones.map((m) => m.share))[0]) pipe.linkInvoice(advance.id, p.id, p.milestones[0].id);
+    // The papers a project needs are waiting in its Documents tab: the signed deal's, or fresh drafts.
+    let drafted = 0;
+    const contact = client?.name ?? newClient?.name ?? clientName, at = new Date().toISOString();
+    if (from) {
+      pipe.tagProject(projectDocs(pipelineStore.get().docs, p, from).map((x) => x.id), p.id);
+      // The deal's advance covers the first payment; the rest of the split gets its invoices.
+      if (can("documents")) {
+        const { drafts, links } = paymentInvoices(p, pipelineStore.get().docs, contact, at);
+        for (const l of links) pipe.linkInvoice(l.id, p.id, l.milestoneId);
+        for (const draft of drafts) { pipe.create(draft, "lee"); drafted++; }
+      }
+    } else if (can("documents")) for (const draft of starterDocs(p, contact, at)) { pipe.create(draft, "lee"); drafted++; }
     if (usesServerData() || isDemo()) {
       const picked = d.files.filter((f) => d.blobs[f.id]);
       for (const [i, f] of picked.entries()) {
@@ -262,7 +275,7 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
     }
     setBusy(false);
     haptic(14);
-    onCreated(p);
+    onCreated(p, drafted);
   };
 
   const last = at === stepList.length - 1;

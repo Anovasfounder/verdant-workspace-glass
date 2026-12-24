@@ -2,7 +2,7 @@
 
 // A project's Files tab on a real workspace: files in storage (Supabase), who sees each one, the
 // client's answers, and whether the project shows in the client portal at all.
-import { playSound } from "@/lib/chime";
+import { removeWithUndo } from "./UndoToast";
 import { BlockSkeleton } from "./Skeleton";
 import { GlossIcon } from "@/components/brand/GlossIcon";
 import { Check, Download, FileText, Loader2, MessageSquareText, UploadCloud } from "lucide-react";
@@ -31,7 +31,8 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
   const [state, setState] = useState<ProjectFilesState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState<Uploading[]>([]);
-  const [confirm, setConfirm] = useState<string | null>(null);
+  // Files deleted but still under the Undo toast: hidden here, removed on the server once it goes.
+  const [hidden, setHidden] = useState<string[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const [room, refreshRoom] = useStorageRoom();
 
@@ -52,6 +53,12 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
     }
     refreshRoom();
   };
+  const remove = (f: StoredProjectFile) => void removeWithUndo({
+    title: `Delete ${f.name}?`, body: f.status === "private" ? undefined : "The client won't see it any more.", confirm: "Delete file", done: `${f.name} deleted`,
+    remove: () => setHidden((h) => [...h, f.id]),
+    undo: () => setHidden((h) => h.filter((x) => x !== f.id)),
+    commit: async () => { await run({ op: "remove", id: f.id }); setHidden((h) => h.filter((x) => x !== f.id)); refreshRoom(); },
+  });
   const open = async (f: StoredProjectFile) => {
     const r = await projectFileLink(projectId, f.id, previewable(f.mime));
     if (!r.ok) return void toast.error(r.message);
@@ -61,7 +68,8 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
 
   if (error) return <p className="type-footnote text-muted-foreground">{error}</p>;
   if (!state) return <BlockSkeleton rows={3} label="Loading files" />;
-  const waiting = state.files.filter((f) => f.status === "review").length;
+  const files = state.files.filter((f) => !hidden.includes(f.id));
+  const waiting = files.filter((f) => f.status === "review").length;
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3 rounded-[20px] bg-foreground/[0.035] px-4 py-3">
@@ -78,7 +86,7 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
 
       {room && <StorageRoom {...room} />}
 
-      {(uploading.length > 0 || state.files.length > 0) && (
+      {(uploading.length > 0 || files.length > 0) && (
         <Panel title="Files" right={waiting ? <span className="tag tag-peach type-footnote rounded-full px-2.5 py-1 font-medium">{waiting} waiting for the client</span> : undefined}>
           <ul className="space-y-2">
             {uploading.map((u) => (
@@ -88,7 +96,7 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
                 <span className="type-footnote tabular-nums text-muted-foreground">{Math.round(u.share * 100)}%</span>
               </li>
             ))}
-            {state.files.map((f) => {
+            {files.map((f) => {
               const mayRemove = state.canEdit || (!!state.me && f.uploadedBy === state.me);
               const answered = f.status === "approved" || f.status === "changes";
               return (
@@ -100,12 +108,7 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
                       <p className="type-footnote truncate text-muted-foreground"><span className="capitalize">{f.kind}</span> · {fileSize(f.size)}{f.uploader ? ` · ${f.uploader.split(" ")[0]}` : ""} · {dayMonth(f.createdAt.slice(0, 10))}</p>
                     </div>
                     <button type="button" aria-label={`Download ${f.name}`} onClick={() => void open(f)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground"><Download className="h-4 w-4" /></button>
-                    {mayRemove && (confirm === f.id
-                      ? <DeleteButton onClick={async () => {
-                          setConfirm(null);
-                          if (await run({ op: "remove", id: f.id })) { playSound("delete"); refreshRoom(); }
-                        }} />
-                      : <DeleteButton iconOnly aria-label={`Delete ${f.name}`} onClick={() => setConfirm(f.id)} />)}
+                    {mayRemove && <DeleteButton iconOnly aria-label={`Delete ${f.name}`} onClick={() => remove(f)} />}
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-2 pl-12">
                     <span className={`${tone[f.status]} type-footnote flex items-center gap-1 rounded-full px-2.5 py-1 font-medium`}>{f.status === "approved" && <Check className="h-3 w-3" strokeWidth={3} />}{statusText[f.status]}{answered && f.decidedAt ? ` · ${dayMonth(f.decidedAt.slice(0, 10))}` : ""}</span>
@@ -120,10 +123,10 @@ export function ProjectFilesLive({ projectId, listed }: { projectId: string; lis
               );
             })}
           </ul>
-          {!state.shared && state.files.some((f) => f.status !== "private") && <p className="type-footnote mt-3 text-muted-foreground">This project is hidden from the portal, so the client can't see shared files yet.</p>}
+          {!state.shared && files.some((f) => f.status !== "private") && <p className="type-footnote mt-3 text-muted-foreground">This project is hidden from the portal, so the client can't see shared files yet.</p>}
         </Panel>
       )}
-      {!uploading.length && !state.files.length && <p className="type-footnote text-muted-foreground">No files yet. Upload briefs, designs or deliveries here, then share them or ask the client to approve.</p>}
+      {!uploading.length && !files.length && <p className="type-footnote text-muted-foreground">No files yet. Upload briefs, designs or deliveries here, then share them or ask the client to approve.</p>}
 
       {listed.length > 0 && (
         <Panel title="Listed without a file">
