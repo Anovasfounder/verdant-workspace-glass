@@ -3,7 +3,7 @@
 // synced across tabs, so a contract signed in the client portal shows up in the studio at once.
 import { useSyncExternalStore } from "react";
 import {
-  afterClientSigned, claimPaid, confirmClaim, declineDoc, dismissClaim, duplicateDoc, shareDoc, editDoc, emptyPipeline, markSigned, nudgeDoc, payDoc, proposalFromLead, requestChanges, linkInvoice, sendDoc, signDoc, updateLead, viewDoc, voidDoc, createDoc,
+  afterClientSigned, claimPaid, confirmClaim, declineDoc, dismissClaim, duplicateDoc, shareDoc, editDoc, emptyPipeline, markSigned, nudgeDoc, payDoc, proposalFromLead, requestChanges, linkInvoice, tagProject, sendDoc, signDoc, updateLead, viewDoc, voidDoc, createDoc,
   totals, type DocDraft, type NextAction, type PDoc, type PayVia, type Pipeline,
 } from "@/data/pipeline";
 import type { Lead } from "@/data/leads";
@@ -100,6 +100,7 @@ export const pipe = {
   afterClientSigned: (id: string) => apply((p) => afterClientSigned(p, id, now())),
   confirmClaim: (id: string) => { apply((p) => confirmClaim(p, id, now())); settle(id); },
   linkInvoice: (id: string, projectId: string, milestoneId: string) => { apply((p) => linkInvoice(p, id, projectId, milestoneId)); settle(id); },
+  tagProject: (ids: string[], projectId: string) => apply((p) => tagProject(p, ids, projectId)),
   dismissClaim: (id: string) => apply((p) => dismissClaim(p, id, now())),
   share: (id: string, clientId: string) => apply((p) => shareDoc(p, id, clientId, now())),
   duplicate(id: string): PDoc | null {

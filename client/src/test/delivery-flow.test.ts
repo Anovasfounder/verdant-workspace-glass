@@ -86,8 +86,11 @@ describe("handover note", () => {
     expect(handoverFor(p.docs, { ...project, id: "p2" })).toBeUndefined();
     expect(writes.safeParse([{ bucket: "docs", id: d.id, previous: null, revision: crypto.randomUUID(), payload: JSON.parse(JSON.stringify(d)) }]).success).toBe(true);
   });
-  test("other documents don't pick up a project", () => {
-    expect(createDoc(emptyPipeline, { ...deal, projectId: "p1" }, now)[1].projectId).toBeUndefined();
+  test("a project's papers are filed under it, receipts aren't, and none is taken for the handover", () => {
+    const [p, d] = createDoc(emptyPipeline, { ...deal, projectId: "p1" }, now);
+    expect(d.projectId).toBe("p1");
+    expect(handoverFor(p.docs, project)).toBeUndefined();
+    expect(createDoc(emptyPipeline, { ...deal, kind: "receipt", projectId: "p1" }, now)[1].projectId).toBeUndefined();
   });
 });
 

@@ -134,8 +134,15 @@ export function projectProgress(project: StagedProject) {
   if (!hasStages(project.stageDetails)) return project.progress;
   if (project.status === "completed") return 100;
   const names = stageNames(project);
+  // Moving on to a stage means the untouched ones before it are finished, even if nobody ticked
+  // them off. A stage someone tracked (status, progress or tasks) keeps its own number.
+  const at = names.indexOf(project.stage);
+  const untouched = (d: ProjectStageDetails) => d.status === "planning" && !d.progress && !d.tasks.length;
   return Math.round(
-    names.reduce((total, name) => total + stageProgress(stageDetailsFor(project, name)), 0) / names.length,
+    names.reduce((total, name, i) => {
+      const d = stageDetailsFor(project, name);
+      return total + (i < at && untouched(d) ? 100 : stageProgress(d));
+    }, 0) / names.length,
   );
 }
 

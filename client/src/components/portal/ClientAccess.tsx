@@ -47,7 +47,20 @@ export function PortalLinkPanel({ c }: { c: ClientProfile }) {
   const [confirmReset, setConfirmReset] = useState(false);
   const planGap = usePlanGap("portal");
 
-  const load = useCallback(async () => { const r = await getClientAccessAction(c.id); if (r.ok) setAccess(r.data); }, [c.id]);
+  const portalWanted = !!c.portal?.enabled;
+  const auto = useRef(false);
+  const load = useCallback(async () => {
+    const r = await getClientAccessAction(c.id);
+    if (!r.ok) return;
+    setAccess(r.data);
+    // Portal on but never given a link: make it now, so it is waiting to be sent. A link that
+    // was turned off on purpose (hadLink) stays off.
+    if (portalWanted && !r.data.token && !r.data.hadLink && !auto.current) {
+      auto.current = true;
+      const made = await createClientLinkAction(c.id);
+      if (made.ok) { setAccess(made.data.access); setClientPortal(c.id, made.data.portal as ClientProfile["portal"]); }
+    }
+  }, [c.id, portalWanted]);
   useEffect(() => { if (server) void load(); }, [server, load]);
   usePoll(load, 5000, server);
 
