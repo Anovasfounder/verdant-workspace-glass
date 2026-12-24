@@ -23,7 +23,7 @@ function star(s,x,y,z,k){const h=new THREE.Shape();for(let i=0;i<10;i++){const a
 // a photo studio: soft grey room, a big softbox above, a tall one left and a strip right, nothing in front
 function studio(){const s=new THREE.Scene(),b=(c,i,w,h,x,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:C(c).multiplyScalar(i),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};s.background=C('#7d7d7d');b('#fff',7,9,9,0,11,2);b('#fff',9,5,11,-11,4,4);b('#fff',8,1.8,11,11,3,3);b('#fff',2,30,8,0,-2,-14);return s}
 const scenes={
- tree(s,cam){cyc(s,'#d6fa5e');cam.fov=22.8;cam.position.set(0,7,37);cam.lookAt(0,4.95,0)
+ tree(s,cam){cyc(s,'#d6fa5e');cam.fov=25;cam.position.set(0,7,37);cam.lookAt(0,4.72,0)
   const rows=[['Hi',1.7],['Quick one',2.9],['Tiny change',3.75],['One last change',4.75],['Can we see option 1 again?',5.85],['It’ll only take you 5 mins',6.75],['Final_final_v7 is approved!!',7.6]],G=['#19c386','#13b67b','#0ea870','#0b9a66','#0a8b5c','#097c52','#086c48'],h=.86,st=1.0
   let y=1.35+6*st+h/2;star(s,0,y+1.12,0,.52)
   rows.forEach(([t,w],i)=>{const g=new THREE.Group();g.position.set(0,y,0);g.rotation.y=[.10,-.08,.07,-.06,.05,-.045,.04][i];s.add(g);const d=1+i*.13,r=[.3,.3,.3,.3];r[i%2?1:0]=.08;const e=new THREE.ExtrudeGeometry(rr(w-.12,h-.12,r),{depth:d-.12,bevelEnabled:true,bevelThickness:.06,bevelSize:.06,bevelSegments:6,curveSegments:16});e.translate(0,0,-d/2+.06);add(g,e,M(G[i],{roughness:.3,clearcoat:.8}))
@@ -34,9 +34,9 @@ const scenes={
    const mats=[()=>M(RED,{roughness:.15,clearcoat:1,envMapIntensity:1}),GOLD,()=>M('#ffffff',{roughness:.2,clearcoat:1})];[-1,1].forEach((k,j)=>{const m=mats[(i+j*2)%3]();add(g,new THREE.SphereGeometry(.17,40,28),m,k*(w/2-.3),-h/2-.13,d/2+.06);add(g,new THREE.CylinderGeometry(.045,.045,.07,20),GOLD(),k*(w/2-.3),-h/2+.05,d/2+.06)})
    y-=st})
   add(s,new RoundedBoxGeometry(1.7,1.3,1.2,5,.1),M('#8a5630',{roughness:.6}),0,.62,0);const pl=new THREE.Mesh(new THREE.PlaneGeometry(1.7,1),label('Paid?',1.7,1,.5,'#fff',700));pl.position.set(0,.5,.612);s.add(pl)
-  const L=lee();L.scale.setScalar(.114);L.position.set(4.02,0,2.2);L.rotation.y=-.38;s.add(L)
+  const L=lee();L.scale.setScalar(.114);L.position.set(3.82,0,2.2);L.rotation.y=-.38;s.add(L)
   gift(s,-3.55,1.6,1.2,.98,.45,RED,'#ffffff');gift(s,-2.3,2.5,.78,.66,-.3,'#0d8f62','#ffc21f');gift(s,-4.35,2.8,.58,.46,.2,'#ffffff',RED)},
- globe(s,cam){cyc(s,'#c4111d');cam.fov=22.5;cam.position.set(0,6.6,37);cam.lookAt(0,4.72,0)
+ globe(s,cam){cyc(s,'#c4111d');cam.fov=24;cam.position.set(0,6.6,37);cam.lookAt(0,4.6,0)
   const g=new THREE.Group();g.position.set(0,0,0);s.add(g);const Rg=3.25,cy=4.35
   const ink=M('#0b2a1e',{roughness:.22,clearcoat:1,envMapIntensity:.9});const lp=[[0,0],[2.72,0],[2.8,.08],[2.8,.3],[2.62,.45],[2.42,1.35],[2.5,1.48],[2.5,1.62],[2.3,1.72],[0,1.72]].map(a=>new THREE.Vector2(...a));add(g,new THREE.LatheGeometry(lp,128),ink)
   ;[[2.8,.2,.05],[2.5,1.55,.075]].forEach(([r,y,t])=>{const m=add(g,new THREE.TorusGeometry(r,t,20,160),GOLD(),0,y,0);m.rotation.x=Math.PI/2})
