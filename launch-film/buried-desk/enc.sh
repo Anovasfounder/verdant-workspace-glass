@@ -1,0 +1,3 @@
+LU=$(ffmpeg -hide_banner -nostats -i raw.wav -af ebur128 -f null - 2>&1 | awk '/^ +I:/{v=$2} END{print v}')
+ffmpeg -v error -y -i raw.wav -af "volume=$(python3 -c "print(-16-($LU))")dB,alimiter=limit=0.8:level=0:attack=2:release=80" -ar 48000 mix.wav
+ffmpeg -v error -y -framerate 180 -i "$1/%06d.jpg" -i mix.wav -vf "tmix=frames=3,select='eq(mod(n,3),2)',setpts=N/60/TB,noise=alls=3:allf=t,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" -r 60 -frames:v 396 -c:v libx264 -preset medium -crf 17 -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 256k -movflags +faststart Quicklee-Buried-Desk-Motion-Test.mp4
