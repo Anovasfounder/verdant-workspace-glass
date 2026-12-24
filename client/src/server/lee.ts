@@ -131,9 +131,9 @@ export type LeeRequest = z.infer<typeof leeRequest>;
 const action = z
   .object({
     type: z
-      .enum(["message", "todo", "meeting", "document", "lead"])
+      .enum(["message", "todo", "meeting", "document", "lead", "client_update", "project_update", "lead_update", "reschedule", "cancel_meeting"])
       .describe(
-        "message: chat message to a client · todo: add to the person's to-do list · meeting: book a meeting with a client · document: start a draft document for a client · lead: add a new lead",
+        "message: chat message to a client · todo: add to the person's to-do list · meeting: book a meeting with a client · document: start a draft document for a client · lead: add a new lead · client_update: change a client's email, phone, city or add a note · project_update: change a project's status, progress, due date or priority, or archive it · lead_update: move a lead to another stage, change its quality or next step, or add a note · reschedule: move a booked meeting · cancel_meeting: cancel a booked meeting",
       ),
     summary: z
       .string()
@@ -144,8 +144,23 @@ const action = z
       .string()
       .optional()
       .describe(
-        "For message, meeting and document: the exact id from the Clients list (the [id: …] value). Never make one up.",
+        "For message, meeting, document and client_update: the exact id from the Clients list (the [id: …] value). Never make one up.",
       ),
+    projectId: z.string().optional().describe("For project_update: the exact [id: …] from the Projects list"),
+    leadId: z.string().optional().describe("For lead_update: the exact [id: …] from the Open leads list"),
+    meetingId: z.string().optional().describe("For reschedule and cancel_meeting: the exact [id: …] from Upcoming meetings"),
+    email: z.string().optional().describe("For client_update: new email"),
+    phone: z.string().optional().describe("For client_update: new phone"),
+    city: z.string().optional().describe("For client_update: new city"),
+    note: z.string().optional().describe("For client_update and lead_update: a short note to add (kept under the old notes)"),
+    status: z.enum(["planning", "active", "review", "completed", "on-hold"]).optional().describe("For project_update: new status (active = in progress)"),
+    progress: z.number().optional().describe("For project_update: new progress, 0 to 100"),
+    dueDate: z.string().optional().describe("For project_update: new due date, YYYY-MM-DD"),
+    priority: z.enum(["low", "medium", "high"]).optional().describe("For project_update"),
+    archive: z.boolean().optional().describe("For project_update: true to archive the project (Lee never deletes)"),
+    stage: z.enum(["new", "contacted", "proposal", "won", "lost"]).optional().describe("For lead_update: new stage"),
+    quality: z.enum(["hot", "warm", "cold"]).optional().describe("For lead_update"),
+    next: z.string().optional().describe("For lead_update: the next step, short"),
     text: z
       .string()
       .optional()
@@ -159,12 +174,12 @@ const action = z
     date: z
       .string()
       .optional()
-      .describe("For meeting: YYYY-MM-DD, in the future"),
+      .describe("For meeting and reschedule: YYYY-MM-DD, in the future"),
     time: z
       .string()
       .optional()
-      .describe("For meeting: HH:MM, 24-hour, local time"),
-    minutes: z.number().optional().describe("For meeting: 15, 30, 45 or 60"),
+      .describe("For meeting and reschedule: HH:MM, 24-hour, local time"),
+    minutes: z.number().optional().describe("For meeting (and reschedule, to change the length): 15, 30, 45 or 60"),
     docKind: z
       .enum(["invoice", "proposal", "contract"])
       .optional()
@@ -272,7 +287,13 @@ You can PROPOSE one action when they ask you to do something:
 - meeting: book a meeting with a client. Needs a date and time; if they didn't give one, pick a sensible weekday slot after now that doesn't clash with Upcoming meetings, and say which.
 - document: start a draft invoice, proposal or contract for a client. It opens for them to finish.
 - lead: add a new lead they tell you about.
-IMPORTANT: when they ask you to do one of these, you MUST fill the "action" field; that card is the only way anything happens. Never say you have added, sent, booked or created anything: say what you've prepared and that they can check it and confirm. If you can't fill the action, say plainly that you couldn't. Use clientId values exactly from the Clients list; if the client isn't there, don't give an action and say so. Never put amounts or dates you weren't given into a message or document.`
+- client_update: change a client's email, phone or city, or add a note. Fill only the fields that change.
+- project_update: change a project's status, progress, due date or priority, or archive it. Fill only what changes.
+- lead_update: move a lead to another stage, change how hot it is or its next step, or add a note.
+- reschedule: move a booked meeting to a new date and time (the client gets a new invite).
+- cancel_meeting: cancel a booked meeting (the client gets a cancellation email).
+You can NOT, and must never offer to: take or refund payments, mark invoices paid, buy or change the plan, send or sign documents (you only make drafts), add or remove teammates or change roles, make portal links or approve client devices, connect or disconnect apps, change the brand, logo or GST settings, or delete anything (archive a project instead). When asked, say plainly that they need to do it themselves and where (e.g. Settings → Plan & billing).
+IMPORTANT: when they ask you to do one of these, you MUST fill the "action" field; that card is the only way anything happens. Never say you have added, sent, booked or created anything: say what you've prepared and that they can check it and confirm. If you can't fill the action, say plainly that you couldn't. Use clientId, projectId, leadId and meetingId values exactly from the snapshot's [id: …]; if the item isn't there, don't give an action and say so. Never put amounts or dates you weren't given into a message or document.`
 }
 Rules:
 - Use ONLY the facts in the WORKSPACE SNAPSHOT. If something isn't there, say you can't see it yet. Never invent names, amounts, dates or invoices.

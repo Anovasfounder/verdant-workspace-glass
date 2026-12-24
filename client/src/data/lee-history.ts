@@ -3,7 +3,7 @@ import type { RunResult } from "@/lib/lee-actions";
 
 export type ActionProgress = {
   action: NonNullable<AiReply["action"]>;
-  status: "ready" | "busy" | "done" | "cancelled";
+  status: "ready" | "busy" | "done" | "cancelled" | "undone";
   result: RunResult | null;
 };
 

@@ -2,7 +2,7 @@ import { playSound } from "@/lib/chime";
 import { AnimatePresence, motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/motion-pref";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ChartNoAxesCombined, Zap, Check, Copy, History as HistoryIcon, LayoutGrid, Maximize2, Menu, MessageSquare, Minimize2, PanelRightOpen, Plus, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChartNoAxesCombined, Zap, Check, Copy, History as HistoryIcon, LayoutGrid, Maximize2, Menu, MessageSquare, Minimize2, PanelRightOpen, Plus, Undo2, X } from "lucide-react";
 import { LeeThumb } from "./LeeThumb";
 import { rateLeeAction } from "@/app/actions/lee-feedback";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
@@ -23,6 +23,8 @@ import { useWorkspaceData } from "@/data/workspace";
 import { automationsStore, clientsStore, meetingsStore, useActor, useSession } from "@/lib/session";
 import { useConnections } from "@/lib/connections";
 import { prepareAction, runAction, type LeeAction, type RunEnv, type RunResult } from "@/lib/lee-actions";
+import { activityKey, logLeeDone, markLeeUndone } from "@/lib/lee-activity";
+import { pipelineStore } from "@/lib/pipeline-store";
 import { usesServerData } from "@/lib/store";
 import { areaCls, fieldCls } from "./Forms";
 import { useMyProjects } from "./Workspace";
@@ -95,6 +97,8 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
   const clients = clientsStore.use();
   const meetings = meetingsStore.use();
   const actor = useActor();
+  const leads = pipelineStore.use().leads;
+  const doneKey = activityKey(historyKey);
   const conns = useConnections();
   const autos = automationsStore.use();
   const ctx: AiContext = useMemo(() => ({
@@ -116,11 +120,18 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
   }, [who, can, clients, mine, sheet]); // eslint-disable-line react-hooks/exhaustive-deps
   // What a confirmed action needs; read fresh each time so a card confirmed later still sees today's data.
   const runEnv: RunEnv = {
-    real: usesServerData(), clients, meetings, todoKey, todoFallback: data.todos,
+    real: usesServerData(), clients, meetings, projects: mine, leads, todoKey, todoFallback: data.todos,
     meet: !!conns["google-meet"],
     toCalendar: (mode) => !!conns["google-calendar"] && (mode === "meet" || autos["meeting-scheduler"] !== false),
   };
-  const run = (a: LeeAction) => runAction(a, runEnv);
+  // Every confirmed action goes into "Done by Lee" (history panel), and an undo marks it undone.
+  const run = async (a: LeeAction): Promise<RunResult> => {
+    const r = await runAction(a, runEnv);
+    if (!r.ok) return r;
+    const logged = logLeeDone(doneKey, { summary: a.summary, kind: a.type, by: session?.name ?? "" });
+    const undo = r.undo;
+    return undo ? { ...r, undo: async () => { const back = await undo(); if (back) markLeeUndone(doneKey, logged); return back; } } : r;
+  };
   const entities = useMemo(() => aiEntities(data), [data]);
 
   useEffect(() => {
@@ -200,7 +211,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
     const ctrl = new AbortController();
     requests.current.set(id, ctrl);
     const start = performance.now();
-    const prepare = (raw: Parameters<typeof prepareAction>[0]) => (who === "client" ? null : prepareAction(raw, { clients, actor }));
+    const prepare = (raw: Parameters<typeof prepareAction>[0]) => (who === "client" ? null : prepareAction(raw, { clients, actor, projects: mine, leads, meetings }));
     askLee({ question: t, who, snapshot: leeSnapshot(who, ctx), history: turns }, ctrl.signal, () => aiReply(t, who, ctx), prepare).then((reply) => {
       requests.current.delete(id);
       if (ctrl.signal.aborted) return;
@@ -338,7 +349,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
           <motion.div className="absolute inset-0 z-10 flex overflow-hidden rounded-[inherit] bg-black/20 p-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
             <motion.div className="flex w-[min(340px,88%)] flex-col rounded-[22px] bg-surface shadow-xl"
               initial={{ x: -38 }} animate={{ x: 0 }} exit={{ x: -38 }} transition={spring}>
-              <LeeHistoryPanel history={history} onSelect={selectThread} onActions={() => setView("shortcuts")} onClose={() => setView("thread")} />
+              <LeeHistoryPanel doneKey={doneKey} history={history} onSelect={selectThread} onActions={() => setView("shortcuts")} onClose={() => setView("thread")} />
             </motion.div>
             <button type="button" aria-label="Dismiss history" tabIndex={-1} className="flex-1" onClick={() => setView("thread")} />
           </motion.div>
@@ -533,8 +544,10 @@ function Card({ card, who, onLeave, onDone }: { card: AiCard; who: Audience; onL
   );
 }
 
-const actionIcon: Record<LeeAction["type"], GlossName> = { message: "chat", todo: "todo", meeting: "calendar", document: "documents", lead: "briefcase" };
-const actionCta: Record<LeeAction["type"], string> = { message: "Send", todo: "Add", meeting: "Book", document: "Create draft", lead: "Add lead" };
+const actionIcon: Record<LeeAction["type"], GlossName> = { message: "chat", todo: "todo", meeting: "calendar", document: "documents", lead: "briefcase", edit: "folder", reschedule: "calendar", cancel_meeting: "calendar" };
+const editIcon: Record<Extract<LeeAction, { type: "edit" }>["target"], GlossName> = { client: "users", project: "folder", lead: "briefcase" };
+const actionCta: Record<LeeAction["type"], string> = { message: "Send", todo: "Add", meeting: "Book", document: "Create draft", lead: "Add lead", edit: "Save changes", reschedule: "Move meeting", cancel_meeting: "Cancel meeting" };
+const UNDO_FOR = 10;
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 /**
@@ -545,17 +558,37 @@ function ActionCard({ progress, onChange, run, onDone }: { progress: ActionProgr
   const { action: a, status: state, result } = progress;
   const edit = (patch: Partial<LeeAction>) => onChange({ ...progress, action: { ...a, ...patch } as LeeAction });
   const ready = state === "ready";
+  // Undo lives only on screen for a few seconds after a change (it can't be saved in history).
+  const [undo, setUndo] = useState<{ go: () => Promise<boolean>; left: number } | null>(null);
+  useEffect(() => {
+    if (!undo) return;
+    if (undo.left <= 0) { setUndo(null); return; }
+    const t = window.setTimeout(() => setUndo((u) => u && { ...u, left: u.left - 1 }), 1000);
+    return () => window.clearTimeout(t);
+  }, [undo]);
   const confirm = async () => {
     onChange({ action: a, status: "busy", result: null });
     const r = await run(a);
-    onChange({ action: a, status: r.ok ? "done" : "ready", result: r });
+    const { undo: back, ...kept } = r.ok ? r : { undo: undefined, ...r };
+    onChange({ action: a, status: r.ok ? "done" : "ready", result: kept as RunResult });
+    if (back) setUndo({ go: back, left: UNDO_FOR });
     if (r.ok) onDone();
   };
-  const meta = a.type === "message" ? `Chat · to ${a.client}` : a.type === "todo" ? "Your to-do list" : a.type === "meeting" ? `Meeting · ${a.client} · ${a.minutes} min` : a.type === "document" ? `Draft ${a.docKind} · ${a.client}` : `Lead · ${a.source}`;
+  const takeBack = async () => {
+    const go = undo?.go;
+    setUndo(null);
+    if (!go) return;
+    const back = await go();
+    onChange({ action: a, status: back ? "undone" : "done", result: back ? null : { ok: false, message: "Couldn't undo it. Change it back by hand." } });
+  };
+  const meta = a.type === "message" ? `Chat · to ${a.client}` : a.type === "todo" ? "Your to-do list" : a.type === "meeting" ? `Meeting · ${a.client} · ${a.minutes} min` : a.type === "document" ? `Draft ${a.docKind} · ${a.client}`
+    : a.type === "edit" ? `${a.target === "client" ? "Client" : a.target === "project" ? "Project" : "Lead"} · ${a.name}`
+    : a.type === "reschedule" ? `Meeting · ${a.client} · now ${a.from}`
+    : a.type === "cancel_meeting" ? `Meeting · ${a.client} · ${a.when}` : `Lead · ${a.source}`;
   return (
     <div className="mt-4">
       <div className="flex items-center gap-3.5">
-        <GlossIcon name={actionIcon[a.type]} className="h-14 w-14" />
+        <GlossIcon name={a.type === "edit" ? editIcon[a.target] : actionIcon[a.type]} className="h-14 w-14" />
         <div className="min-w-0 flex-1">
           <p className="type-callout font-medium">{a.summary}</p>
           <p className="type-footnote truncate text-muted-foreground">{meta}</p>
@@ -579,6 +612,25 @@ function ActionCard({ progress, onChange, run, onDone }: { progress: ActionProgr
             {a.lines.map((l, i) => <li key={i} className="flex justify-between gap-3"><span className="truncate">{l.label}</span><span className="tabular-nums">{inr(l.amount)}</span></li>)}
           </ul>
         )}
+        {a.type === "edit" && (
+          <ul aria-label="Changes" className="type-footnote space-y-1 rounded-[18px] bg-foreground/[0.04] px-3.5 py-2.5">
+            {a.changes.map((c) => (
+              <li key={c.label} className="flex items-baseline gap-2">
+                <span className="w-20 shrink-0 text-muted-foreground">{c.label}</span>
+                <span className="min-w-0 break-words">{c.from !== "…" && c.from !== "—" && <><span className="text-muted-foreground line-through">{c.from}</span> → </>}<span className="font-medium">{c.to}</span></span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {a.type === "reschedule" && (
+          <div className="flex gap-2">
+            <input type="date" value={a.date} onChange={(e) => edit({ date: e.target.value })} aria-label="New date" className={`${fieldCls} type-footnote h-10`} />
+            <input type="time" value={a.time} onChange={(e) => edit({ time: e.target.value })} aria-label="New time" className={`${fieldCls} type-footnote h-10 w-28 shrink-0`} />
+          </div>
+        )}
+        {(a.type === "reschedule" || a.type === "cancel_meeting") && (
+          <p className="type-footnote text-muted-foreground">{a.title}. {a.type === "reschedule" ? "If they got an invite, they get a new one and the old one is cancelled." : "If they got an invite, they get a cancellation email. This can't be undone."}</p>
+        )}
         {a.type === "lead" && (
           <p className="type-footnote rounded-[18px] bg-foreground/[0.04] px-3.5 py-2.5">{a.name}{a.company ? ` · ${a.company}` : ""}{a.need ? ` · ${a.need}` : ""}{a.value ? ` · ${inr(a.value)}` : ""}</p>
         )}
@@ -588,8 +640,11 @@ function ActionCard({ progress, onChange, run, onDone }: { progress: ActionProgr
         {state === "done" ? (
           <>
             <span className="capsule-done type-footnote flex h-8 items-center gap-1.5 rounded-full px-3 font-medium"><Check className="h-3.5 w-3.5" strokeWidth={2.6} /> Done</span>
-            {result?.ok && result.open && <button onClick={result.open.go} className="gloss-btn type-footnote flex h-8 items-center gap-1.5 rounded-full px-3 font-medium">{result.open.label}<ArrowRight className="h-3.5 w-3.5" /></button>}
+            {undo && <button onClick={() => void takeBack()} className="type-footnote flex h-8 items-center gap-1.5 rounded-full px-3 font-medium text-muted-foreground hover:text-foreground"><Undo2 className="h-3.5 w-3.5" /> Undo <span className="tabular-nums">{undo.left}s</span></button>}
+            {result?.ok && result.open?.go && <button onClick={result.open.go} className="gloss-btn type-footnote flex h-8 items-center gap-1.5 rounded-full px-3 font-medium">{result.open.label}<ArrowRight className="h-3.5 w-3.5" /></button>}
           </>
+        ) : state === "undone" ? (
+          <span className="type-footnote flex h-8 items-center gap-1.5 text-muted-foreground"><Undo2 className="h-3.5 w-3.5" /> Undone. It's back as it was.</span>
         ) : state === "cancelled" ? (
           <span className="type-footnote text-muted-foreground">Cancelled. Nothing was changed.</span>
         ) : (

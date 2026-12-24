@@ -52,7 +52,7 @@ function freelancer({
         upcoming,
         12,
         (m) =>
-          `${when(m.start)} · ${m.minutes} min · ${m.title} with ${m.company || m.clientName}`,
+          `${when(m.start)} · ${m.minutes} min · ${m.title} with ${m.company || m.clientName} [id: ${m.id}]`,
       ),
       "None booked",
     ),
@@ -100,7 +100,7 @@ function freelancer({
         projects,
         20,
         (p) =>
-          `${p.name} for ${p.client} · ${p.stage} · ${p.progress}% · due ${p.due} · revisions ${p.revisionsUsed}/${p.revisionsIncluded}`,
+          `${p.name} for ${p.client} · ${p.stage} · ${p.progress}% · due ${p.due} · revisions ${p.revisionsUsed}/${p.revisionsIncluded} [id: ${p.id}]`,
       ),
       "No projects yet",
     ),
@@ -110,7 +110,7 @@ function freelancer({
         leads.filter((l) => l.stage !== "won" && l.stage !== "lost"),
         15,
         (l) =>
-          `${l.name} (${l.company}) · wants ${l.need} · ${inr(l.value)} · ${l.stage} · next: ${l.next}`,
+          `${l.name} (${l.company}) · wants ${l.need} · ${inr(l.value)} · ${l.stage} · ${l.quality} · next: ${l.next} [id: ${l.id}]`,
       ),
       "No open leads",
     ),
