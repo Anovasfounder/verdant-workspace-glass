@@ -288,6 +288,13 @@
       "when": 1798170400000,
       "tag": "0040_lee_replies",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798170500000,
+      "tag": "0041_brand_mail",
+      "breakpoints": true
     }
   ]
 }

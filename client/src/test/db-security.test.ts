@@ -465,6 +465,16 @@ describe.skipIf(!sql)("plan limits", () => {
     expect(v(await add(Array.from({ length: 12 }, (_, i) => mail(`cap-${i}`))))).toBe(8);
   });
 
+  it("sends Quicklee's welcome once, only for a new workspace's owner", async () => {
+    const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
+    const first = v(await as(userA, q`select app.welcome_mail() as v`)) as { email: string } | null;
+    const again = v(await as(userA, q`select app.welcome_mail() as v`));
+    expect(again).toBeNull();
+    if (first) expect(first.email).toBe("a@example.com"); // null when an earlier run of this suite already sent it
+    expect(v(await as(userB, q`select app.thanks_mail('pay_none') as v`))).toBeNull();
+    await expect(as(userA, q`select * from app.brand_mail`)).rejects.toThrow();
+  });
+
   it("ties a client's reply to the email Lee sent, keeps only what Lee understood, once", async () => {
     const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
     const sent = (v(await as(userA, q`select app.lee_outbox() as v`)) as { id: string; status: string; ref: string }[]).find((r) => r.status === "sent")!;

@@ -5,6 +5,7 @@ import { planOf, type BillingState } from "@/data/billing";
 import { chargeOf, type Cycle } from "@/data/pricing";
 import { isFounder } from "./founder";
 import { autopayOn, razorpay, rzp } from "./razorpay";
+import { sendThanks } from "./brand-mail";
 
 /**
  * Quicklee plans. Razorpay is the source of truth: after a checkout or a webhook, `syncPurchase`
@@ -109,6 +110,8 @@ export async function syncPurchase(id: string): Promise<void> {
   const p = await readPurchase(id);
   const r = await db().execute(sql`select to_jsonb(app.billing_apply(${id}, ${p.status}, ${p.ends}::bigint, ${JSON.stringify(p.payments)}::jsonb)) as old`);
   const old = (r.rows[0]?.["old"] ?? []) as string[];
+  // A thank-you for each new payment, once (app.thanks_mail). Never holds up or fails the purchase.
+  await sendThanks(p.payments.map((x) => x.id));
   for (const o of old) {
     if (o === id) continue;
     await stop(o, false);
