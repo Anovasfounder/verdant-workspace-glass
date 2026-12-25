@@ -4,9 +4,9 @@
 // Lee's menu. "Do it" asks Lee to do the work in a new chat (with its usual cards to confirm) and
 // hides the card for 3 days; Later hides it until tomorrow morning; ✕ dismisses it. A card goes
 // away by itself once the situation ends (paid, signed, moved on). Rules: src/data/lee-brain.ts.
-import { AlertTriangle, CalendarClock, Check, Clock, FileClock, IndianRupee, Sparkles, UserRound, X } from "lucide-react";
+import { AlertTriangle, CalendarClock, Check, Clock, FileClock, IndianRupee, Mail, Sparkles, UserRound, X } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { leeTodayAction, setTodayAction, type TodayList } from "@/app/actions/lee-today";
+import { leeOutboxAction, leeTodayAction, setTodayAction, stopLeeEmailAction, type OutboxItem, type TodayList } from "@/app/actions/lee-today";
 import type { TodayItem, TodayKind } from "@/data/lee-brain";
 
 const icon: Record<TodayKind, typeof Clock> = {
@@ -38,7 +38,11 @@ const ago = (iso: string) => {
 export function LeeToday({ compact, onAsk, onMore, onOpen }: { compact: boolean; onAsk: (q: string) => void; onMore: () => void; onOpen: (o: NonNullable<TodayItem["open"]>) => void }) {
   const data = useList();
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
-  useEffect(() => { void refreshToday(); }, []);
+  const [waiting, setWaiting] = useState<OutboxItem[]>([]);
+  useEffect(() => {
+    void refreshToday();
+    void leeOutboxAction().then((list) => setWaiting(list.filter((m) => m.status === "queued")));
+  }, []);
   const items = (data?.items ?? []).filter((i) => !hidden.has(i.key));
   if (!data?.scanned) return null;
 
@@ -47,6 +51,10 @@ export function LeeToday({ compact, onAsk, onMore, onOpen }: { compact: boolean;
     void setTodayAction({ key, state, ...(until ? { until: until.toISOString() } : {}) }).then(() => refreshToday());
   };
   const shown = compact ? items.slice(0, 3) : items;
+  const stop = (m: OutboxItem) => {
+    setWaiting((w) => w.filter((x) => x.id !== m.id));
+    void stopLeeEmailAction(m.id);
+  };
 
   return (
     <section aria-label="Today" className="mb-2 px-1">
@@ -56,6 +64,13 @@ export function LeeToday({ compact, onAsk, onMore, onOpen }: { compact: boolean;
         </h3>
         <span className="text-[11px] text-muted-foreground">Lee checked {ago(data.scanned)}</span>
       </div>
+      {waiting.map((m) => (
+        <div key={m.id} className="mb-1.5 flex items-center gap-2.5 rounded-[18px] bg-primary/[0.08] p-2.5">
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/15 text-primary"><Mail size={14} /></span>
+          <p className="type-footnote min-w-0 flex-1"><span className="font-medium">Lee will email {m.client ?? m.to}</span>: {m.subject}. Goes out with his next check.</p>
+          <button type="button" onClick={() => stop(m)} className="gloss-btn type-footnote h-7 shrink-0 rounded-full px-3 font-medium">Stop</button>
+        </div>
+      ))}
       {!items.length ? (
         <p className="type-footnote rounded-2xl bg-foreground/[0.04] px-3 py-2.5 text-muted-foreground">Nothing needs you right now. Lee checks again every hour.</p>
       ) : (

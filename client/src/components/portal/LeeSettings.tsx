@@ -4,6 +4,7 @@ import { Ban } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { cleanOff, LEE_SKILLS, leeSkillInfo, toggleSkill, type LeeSkill } from "@/data/lee-skills";
 import { setBusiness, useBusiness, useCanEditBusiness } from "@/lib/business";
+import { LeeAutopilot } from "./LeeAutopilot";
 import { haptic } from "./Sheet";
 import { Switch, Widget } from "./Widgets";
 
@@ -35,12 +36,13 @@ export function LeeSettings({ onToast }: { onToast: (m: string) => void }) {
 
   return (
     <div className="gap-s grid grid-cols-[minmax(0,1fr)] items-start xl:grid-cols-12">
-      <Widget i={0} className="xl:col-span-7" innerClassName="p-5">
+      <LeeAutopilot onToast={onToast} />
+      <Widget i={1} className="xl:col-span-7" innerClassName="p-5">
         <div className="flex flex-wrap items-center gap-4">
           <GlossIcon name="wand" className="!h-14 !w-14" />
           <div className="min-w-[12rem] flex-1">
             <p className="type-headline">What Lee can do</p>
-            <p className="type-footnote text-muted-foreground">Lee prepares a card and you check it and confirm. Nothing happens on its own. Turn off what you'd rather do yourself.</p>
+            <p className="type-footnote text-muted-foreground">In chat, Lee prepares a card and you check it and confirm. Only what you put on Autopilot above happens on its own. Turn off what you'd rather do yourself.</p>
           </div>
           {canEdit && (
             <button type="button" className="gloss-btn type-footnote h-9 shrink-0 rounded-full px-3.5 font-medium"
@@ -73,7 +75,7 @@ export function LeeSettings({ onToast }: { onToast: (m: string) => void }) {
         </p>
       </Widget>
 
-      <Widget i={1} className="xl:col-span-5" innerClassName="p-5">
+      <Widget i={2} className="xl:col-span-5" innerClassName="p-5">
         <p className="type-headline">Lee never does these</p>
         <p className="type-footnote text-muted-foreground">Whatever is switched on. You do them yourself, where they live in the app.</p>
         <ul className="mt-4 space-y-2.5">

@@ -267,6 +267,13 @@
       "when": 1798170100000,
       "tag": "0037_lee_brain",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798170200000,
+      "tag": "0038_lee_autopilot",
+      "breakpoints": true
     }
   ]
 }

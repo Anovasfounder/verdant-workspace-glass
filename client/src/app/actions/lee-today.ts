@@ -44,3 +44,28 @@ export async function setTodayAction(input: z.input<typeof setShape>): Promise<b
     return false;
   }
 }
+
+/** Lee's emails from the last 30 days (owner and admins; others get none). */
+export type OutboxItem = { id: string; kind: "reminder" | "summary"; ref: string; step: number; to: string; client: string | null; subject: string; status: "queued" | "sending" | "sent" | "failed" | "skipped" | "stopped"; sendAfter: string; created: string; done: string | null; error: string | null };
+
+export async function leeOutboxAction(): Promise<OutboxItem[]> {
+  if (!dbConfigured) return [];
+  try {
+    const { userId } = await requireDbActor();
+    const [r] = await asUser(userId, (d) => [d.execute(sql`select app.lee_outbox() as v`)] as const);
+    return ((r.rows[0] as { v: OutboxItem[] } | undefined)?.v) ?? [];
+  } catch {
+    return [];
+  }
+}
+
+export async function stopLeeEmailAction(id: string): Promise<boolean> {
+  if (!dbConfigured || !z.uuid().safeParse(id).success) return false;
+  try {
+    const { userId } = await requireDbActor();
+    const [r] = await asUser(userId, (d) => [d.execute(sql`select app.lee_outbox_stop(${id}::uuid) as v`)] as const);
+    return (r.rows[0] as { v: boolean }).v;
+  } catch {
+    return false;
+  }
+}

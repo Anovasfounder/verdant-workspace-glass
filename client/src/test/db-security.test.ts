@@ -9,6 +9,8 @@ const url = process.env["DATABASE_URL_TEST"];
 const sql = url ? neon(url) : null;
 const userA = crypto.randomUUID(), userB = crypto.randomUUID();
 const tag = crypto.randomUUID().slice(0, 8);
+/** Lee's hourly run token, claimed once (45 minutes apart) and shared by the tests that need it. */
+let runToken: string | null = null;
 // Chat bodies must be sealed with one of the conversation's keys (drizzle/0017_chat_e2e.sql).
 const devKey = "K".repeat(87);
 const newKey = (cid: string, keyId: string) => q`select app.chat_e2e(${cid}, null, ${JSON.stringify({ op: "share", publicKey: devKey, create: keyId, keys: [] })}::jsonb)`;
@@ -419,7 +421,7 @@ describe.skipIf(!sql)("plan limits", () => {
     await expect(as(userA, q`select app.brain_facts_for(app.workspace_id())`)).rejects.toThrow();
     await expect(as(userB, q`select app.brain_facts(${crypto.randomUUID()}::uuid, (select workspace_id from app.me()))`)).rejects.toThrow(/lee_brain:token/);
     await expect(as(userB, q`select app.brain_queue(null, 10)`)).rejects.toThrow(/lee_brain:token/);
-    const token = v(await as(userB, q`select app.brain_claim() as v`)) as string | null;
+    const token = runToken = v(await as(userB, q`select app.brain_claim() as v`)) as string | null;
     if (token) {
       expect(v(await as(userB, q`select app.brain_claim() as v`))).toBeNull(); // once per 45 minutes
       const [queue] = await as(userB, q`select * from app.brain_queue(${token}::uuid, 500)`);
@@ -428,6 +430,39 @@ describe.skipIf(!sql)("plan limits", () => {
       expect(JSON.stringify(v(await as(userB, q`select app.brain_facts(${token}::uuid, ${mine["workspace_id"]}::uuid) as v`)))).toContain("INV-901");
       await expect(as(userB, q`select app.brain_save(${token}::uuid, ${mine["workspace_id"]}::uuid, ${userB}::uuid, '[]'::jsonb)`)).rejects.toThrow(/lee_brain:owner/);
     }
+  });
+
+  it("keeps Lee's outbox to the run that holds a token, once per reminder step, stoppable by the owner", async () => {
+    const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
+    const ws = v(await as(userA, q`select app.workspace_id() as v`)) as string;
+    const mail = (ref: string, step = 1, sendAfter = new Date(Date.now() - 60_000).toISOString()) =>
+      ({ kind: "reminder", ref, step, to: "asha@example.com", client: "Asha Foods", subject: "Friendly reminder", text: "Hi Asha", sendAfter });
+    await expect(as(userA, q`select app.brain_outbox_add(${crypto.randomUUID()}::uuid, ${ws}::uuid, '[]'::jsonb)`)).rejects.toThrow(/lee_brain:token/);
+    // The run token the brain test above claimed (a fresh database always has one).
+    const token = runToken;
+    expect(token).toBeTruthy();
+    if (!token) return;
+    const add = (mails: unknown[]) => as(userB, q`select app.brain_outbox_add(${token}::uuid, ${ws}::uuid, ${JSON.stringify(mails)}::jsonb) as v`);
+    expect(v(await add([mail("inv-1"), mail("inv-1")]))).toBe(1); // the same step only once
+    expect(v(await add([mail("inv-1", 2, new Date(Date.now() + 3_600_000).toISOString())]))).toBe(1);
+    // Nobody reads it but the owner and admins; the table is closed.
+    await expect(as(userA, q`select * from app.lee_outbox`)).rejects.toThrow();
+    expect(v(await as(userB, q`select app.lee_outbox() as v`))).toEqual([]);
+    const list = v(await as(userA, q`select app.lee_outbox() as v`)) as { id: string; step: number; status: string }[];
+    expect(list.map((r) => [r.step, r.status]).sort()).toEqual([[1, "queued"], [2, "queued"]]);
+    // The owner stops step 2; the run takes only what's due (step 1), once.
+    const later = list.find((r) => r.step === 2)!;
+    expect(v(await as(userB, q`select app.lee_outbox_stop(${later.id}::uuid) as v`))).toBe(false);
+    expect(v(await as(userA, q`select app.lee_outbox_stop(${later.id}::uuid) as v`))).toBe(true);
+    const taken = v(await as(userB, q`select app.brain_outbox_take(${token}::uuid, ${ws}::uuid) as v`)) as { id: string; ref: string }[];
+    expect(taken.map((r) => r.ref)).toEqual(["inv-1"]);
+    expect(v(await as(userB, q`select app.brain_outbox_take(${token}::uuid, ${ws}::uuid) as v`))).toEqual([]);
+    expect(v(await as(userB, q`select app.brain_outbox_done(${token}::uuid, ${taken[0]!.id}::uuid, 'sent', 're_1', null) as v`))).toBe(true);
+    expect(v(await as(userB, q`select app.brain_outbox_done(${token}::uuid, ${taken[0]!.id}::uuid, 'sent', 're_1', null) as v`))).toBe(false);
+    // The brain sees what was emailed, so it never repeats a step.
+    expect(JSON.stringify(v(await as(userA, q`select app.my_brain_facts() as v`)))).toContain('"status":"sent"');
+    // At most 10 reminders a day per workspace.
+    expect(v(await add(Array.from({ length: 12 }, (_, i) => mail(`cap-${i}`))))).toBe(8);
   });
 
   it("keeps Lee's jobs for later private to the person who made them", async () => {

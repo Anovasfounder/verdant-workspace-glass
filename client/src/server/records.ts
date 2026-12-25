@@ -189,7 +189,7 @@ const shapes = {
     hidden: z.array(key).max(2000).optional(),
   }),
   business: z
-    .object({ services: z.array(z.string().trim().min(1).max(SERVICE_LENGTH)).max(MAX_SERVICES), gst: z.boolean(), leeOff: z.array(z.enum(LEE_SKILLS)).max(LEE_SKILLS.length) })
+    .object({ services: z.array(z.string().trim().min(1).max(SERVICE_LENGTH)).max(MAX_SERVICES), gst: z.boolean(), leeOff: z.array(z.enum(LEE_SKILLS)).max(LEE_SKILLS.length), leeAuto: z.object({ reminders: z.enum(["off", "ask", "auto"]), summary: z.boolean(), paused: z.boolean() }).partial() })
     .partial(),
   methods: z
     .array(
