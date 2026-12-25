@@ -4,7 +4,7 @@ import { Nav } from "@/components/landing/Hero";
 import { LandingJsonLd } from "@/components/landing/Landing";
 import { Faq } from "@/components/landing/More";
 import { PricingPage } from "@/components/landing/Plans";
-import { SITE_URL } from "@/lib/site";
+import { SITE_URL, SOCIAL_IMAGE } from "@/lib/site";
 import "@/components/landing/landing.css";
 
 const title = "Pricing · Quicklee";
@@ -15,7 +15,8 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: "/pricing" },
-  openGraph: { title, description, url: "/pricing", siteName: "Quicklee", type: "website", locale: "en_IN" },
+  openGraph: { title, description, url: "/pricing", siteName: "Quicklee", type: "website", locale: "en_IN", images: [SOCIAL_IMAGE] },
+  twitter: { card: "summary_large_image", title, description, images: [SOCIAL_IMAGE] },
 };
 
 /** Plans (freelancer / agency, monthly / yearly), the full comparison, the FAQ and the footer. */
