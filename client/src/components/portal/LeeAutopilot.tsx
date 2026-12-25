@@ -50,7 +50,8 @@ export function LeeAutopilot({ onToast }: { onToast: (m: string) => void }) {
   };
   const send = async (m: OutboxItem) => {
     setMails((list) => list?.map((x) => (x.id === m.id ? { ...x, status: "queued", sendAfter: new Date().toISOString() } : x)) ?? null);
-    onToast((await sendLeeEmailAction(m.id)) ? "It goes with Lee's next check, within the hour" : "Couldn't send that one");
+    const r = await sendLeeEmailAction(m.id);
+    onToast(r.ok ? (r.sent ? `Sent to ${m.client ?? m.to}` : r.note) : r.message);
     load();
   };
 

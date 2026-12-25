@@ -526,6 +526,36 @@ describe.skipIf(!sql)("plan limits", () => {
     await expect(as(userB, q`select app.brain_review_ask(${got.token}::uuid, ${other}::uuid, 'c', ${hash})`)).rejects.toThrow(/lee_brain:token/);
   });
 
+  it("lets the owner email a client from Lee's chat and send it at once, with their own run token", async () => {
+    const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
+    const ws = v(await as(userA, q`select app.workspace_id() as v`)) as string;
+    const other = v(await as(userB, q`select app.workspace_id() as v`)) as string;
+    const cid = `mail-${crypto.randomUUID().slice(0, 8)}`;
+    await as(userA, q`insert into clients (workspace_id, id, name, company, email) values (app.workspace_id(), ${cid}, 'Rahul', 'Acme', 'rahul@acme.in')`,
+      q`insert into clients (workspace_id, id, name, company) values (app.workspace_id(), ${`${cid}-x`}, 'No', 'Mail')`);
+    // Only to a client of this workspace with an email saved, with a subject and text.
+    await expect(as(userA, q`select app.lee_mail_client(${`${cid}-x`}, 'Hi', 'Hello')`)).rejects.toThrow(/lee_outbox:client/);
+    await expect(as(userB, q`select app.lee_mail_client(${cid}, 'Hi', 'Hello')`)).rejects.toThrow(/lee_outbox:client/);
+    await expect(as(userA, q`select app.lee_mail_client(${cid}, '', 'Hello')`)).rejects.toThrow(/lee_outbox:text/);
+    const id = v(await as(userA, q`select app.lee_mail_client(${cid}, 'Tuesday works', 'Hi Rahul, Tuesday at 4 works.') as v`)) as string;
+    const row = (v(await as(userA, q`select app.lee_outbox() as v`)) as { id: string; kind: string; status: string; to: string; client: string }[]).find((r) => r.id === id);
+    expect(row).toMatchObject({ kind: "direct", status: "queued", to: "rahul@acme.in", client: "Acme" });
+    // The owner's token works for their own workspace only, and hands the email to this run.
+    const got = v(await as(userA, q`select app.brain_owner_token() as v`)) as { token: string; workspace: string };
+    expect(got.workspace).toBe(ws);
+    await expect(as(userA, q`select app.brain_facts(${got.token}::uuid, ${other}::uuid)`)).rejects.toThrow(/lee_brain:token/);
+    const taken = v(await as(userA, q`select app.brain_outbox_take(${got.token}::uuid, ${ws}::uuid) as v`)) as { id: string; text: string }[];
+    const mine = taken.find((t) => t.id === id)!;
+    expect(mine.text).toContain("Sent by Lee for");
+    // Nobody else can hurry it, and once it's being sent it can't be sent again.
+    expect(v(await as(userB, q`select app.lee_outbox_now(${id}::uuid) as v`))).toBe(false);
+    expect(v(await as(userA, q`select app.lee_outbox_now(${id}::uuid) as v`))).toBe(false);
+    for (const t of taken) await as(userA, q`select app.brain_outbox_done(${got.token}::uuid, ${t.id}::uuid, 'skipped', null, null)`);
+    // Autopilot's own run can't make one up.
+    const fake = { kind: "direct", ref: "x", step: 0, to: "x@example.com", subject: "Hi", text: "Hi", sendAfter: new Date().toISOString() };
+    await expect(as(userA, q`select app.brain_outbox_add(${got.token}::uuid, ${ws}::uuid, ${JSON.stringify([fake])}::jsonb)`)).rejects.toThrow(/lee_outbox:kind/);
+  });
+
   it("keeps Lee's jobs for later private to the person who made them", async () => {
     const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
     const job = q`select app.lee_job_add(now() - interval '1 minute', 'Remind Acme', '{"kind":"todo"}'::jsonb) as v`;

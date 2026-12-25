@@ -3,7 +3,7 @@
 // skill added later starts on. Used by the settings screen, prepareAction (cards for a skill that is
 // off are dropped) and the server (the prompt leaves them out and a stray one is stripped).
 
-export const LEE_SKILLS = ["messages", "meetings", "clients", "projects", "leads", "documents", "todos", "later", "today"] as const;
+export const LEE_SKILLS = ["messages", "meetings", "clients", "projects", "leads", "documents", "todos", "later", "today", "emails"] as const;
 export type LeeSkill = (typeof LEE_SKILLS)[number];
 
 export const leeSkillInfo: Record<LeeSkill, { label: string; body: string }> = {
@@ -15,6 +15,7 @@ export const leeSkillInfo: Record<LeeSkill, { label: string; body: string }> = {
   documents: { label: "Start draft documents", body: "Invoices, proposals and contracts as drafts. Nothing is sent." },
   todos: { label: "Add to-dos", body: "Tasks in your to-do list." },
   today: { label: "Plan my day", body: "Every hour Lee checks money owed, papers with no reply, leads, projects and meetings, and lists what needs you." },
+  emails: { label: "Email clients and run Autopilot", body: "Email a client now, change Autopilot, and send or stop the emails Lee has waiting. Owner and admins only." },
   later: { label: "Follow up later", body: "Check something on a date you pick, then ask you before doing it." },
 };
 
@@ -29,6 +30,7 @@ export function skillOf(type: string, target?: string): LeeSkill | null {
     case "document": return "documents";
     case "todo": return "todos";
     case "later": return "later";
+    case "email": case "autopilot": case "outbox": return "emails";
     case "edit": return target === "client" ? "clients" : target === "project" ? "projects" : target === "lead" ? "leads" : null;
     default: return null;
   }

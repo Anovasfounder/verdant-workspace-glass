@@ -3,6 +3,7 @@
 // reaches past their own view: a client only gets their own portal, never the studio's books.
 // Chat message text is left out on purpose (chats are end-to-end encrypted); only counts go in.
 import type { AiContext, Audience } from "./assistant";
+import { autoLabel, autoSettings, FOLLOW_UPS, kindLabel, modeLabel, type MailKind } from "./lee-autopilot";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const MAX = 16_000;
@@ -243,4 +244,21 @@ export function leeSnapshot(who: Audience, ctx: AiContext): string {
     ...(who === "client" ? client(ctx) : freelancer(ctx)),
   ].join("\n\n");
   return text.length > MAX ? `${text.slice(0, MAX)}\n…(cut short)` : text;
+}
+
+/**
+ * Autopilot as it is now and the emails Lee has waiting, so Lee can change it from chat (the owner and
+ * admins; for others it only says who can). Kept short: at most 15 waiting emails, each with its id.
+ */
+export function autopilotSnapshot(auto: unknown, waiting: { id: string; kind: MailKind; status: string; subject: string; to: string; client: string | null }[], canRun: boolean): string {
+  const s = autoSettings(auto);
+  const lines = [
+    `Lee's Autopilot (Settings → Lee): ${FOLLOW_UPS.map((k) => `${autoLabel[k]}: ${modeLabel[s[k]]}`).join("; ")}; Morning summary: ${s.summary ? "On" : "Off"}; ${s.paused ? "Lee is PAUSED (nothing goes out)" : "Lee is running"}.`,
+  ];
+  if (!canRun) return [...lines, "Only the owner or an admin can change Autopilot or email clients through Lee."].join("\n");
+  const list = waiting.filter((m) => m.status === "held" || m.status === "queued").slice(0, 15);
+  lines.push("Lee's waiting emails:", ...(list.length
+    ? list.map((m) => `- ${m.subject} · to ${m.client ? `${m.client} (${m.to})` : m.to} · ${kindLabel[m.kind]}, ${m.status === "held" ? "waiting for their Send" : "going out soon"} [id: ${m.id}]`)
+    : ["- None"]));
+  return lines.join("\n");
 }

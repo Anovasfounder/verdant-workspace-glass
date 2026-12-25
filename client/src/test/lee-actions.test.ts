@@ -180,3 +180,42 @@ describe("prepareAction: changes", () => {
     expect(prepareAction({ type: "cancel_meeting", summary: "x", meetingId: "m1" }, noLeads)).toBeNull();
   });
 });
+
+describe("Autopilot from chat", () => {
+  const withMail = [{ ...client("c1"), email: "rahul@acme.in" } as ClientProfile, client("c2")];
+  const owner = { clients: withMail, actor: null };
+  const member = { clients: withMail, actor: { role: "member", sections: ["clients", "chats"], projects: [] } as Pick<Member, "role" | "sections" | "projects"> };
+  const mail = (over: Partial<RawAction> = {}): RawAction => ({ type: "email", summary: "Email Rahul", clientId: "c1", subject: "Tuesday", text: "Hi Rahul", ...over });
+
+  test("an email goes only to a client with an email saved, from the owner or an admin", () => {
+    expect(prepareAction(mail({ now: true }), owner)).toMatchObject({ type: "email", to: "rahul@acme.in", client: "Acme Foods", subject: "Tuesday", now: true });
+    expect(prepareAction(mail(), owner)).toMatchObject({ now: false });
+    expect(prepareAction(mail({ clientId: "c2" }), owner)).toBeNull(); // no email saved
+    expect(prepareAction(mail({ subject: " " }), owner)).toBeNull();
+    expect(prepareAction(mail(), member)).toBeNull();
+    expect(prepareAction(mail(), { ...owner, off: ["emails"] })).toBeNull();
+  });
+
+  test("changes to Autopilot show only what really changes", () => {
+    const env = { ...owner, auto: { reminders: "ask", summary: true } };
+    expect(prepareAction({ type: "autopilot", summary: "Chase late invoices", followUp: "reminders", mode: "auto" }, env)).toMatchObject({
+      type: "autopilot", patch: { reminders: "auto" }, changes: [{ label: "Payment reminders", from: "Ask me", to: "Autopilot" }],
+    });
+    const all = prepareAction({ type: "autopilot", summary: "All on", followUp: "all", mode: "ask", morning: false }, env);
+    expect(all).toMatchObject({ patch: { enquiries: "ask", papers: "ask", meetings: "ask", reviews: "ask", summary: false } });
+    expect(all && "patch" in all && "reminders" in all.patch).toBe(false); // already Ask me
+    expect(prepareAction({ type: "autopilot", summary: "Pause", paused: true }, env)).toMatchObject({ patch: { paused: true } });
+    expect(prepareAction({ type: "autopilot", summary: "Nothing", followUp: "reminders", mode: "ask" }, env)).toBeNull();
+    expect(prepareAction({ type: "autopilot", summary: "Pause", paused: true }, { ...member, auto: {} })).toBeNull();
+  });
+
+  test("Send now / Stop only for an email Lee really has waiting", () => {
+    const waiting = [
+      { id: "m1", kind: "reminder" as const, status: "held" as const, subject: "Friendly reminder", to: "rahul@acme.in", client: "Acme Foods" },
+      { id: "m2", kind: "reminder" as const, status: "sent" as const, subject: "Old", to: "rahul@acme.in", client: null },
+    ];
+    expect(prepareAction({ type: "outbox", summary: "Send it", mailId: "m1", op: "send" }, { ...owner, waiting })).toMatchObject({ type: "outbox", op: "send", to: "Acme Foods (rahul@acme.in)" });
+    expect(prepareAction({ type: "outbox", summary: "Stop it", mailId: "m2", op: "stop" }, { ...owner, waiting })).toBeNull();
+    expect(prepareAction({ type: "outbox", summary: "Made up", mailId: "nope", op: "send" }, { ...owner, waiting })).toBeNull();
+  });
+});

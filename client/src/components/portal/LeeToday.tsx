@@ -57,7 +57,7 @@ export function LeeToday({ compact, onAsk, onMore, onOpen }: { compact: boolean;
   };
   const send = (m: OutboxItem) => {
     setWaiting((w) => w.map((x) => (x.id === m.id ? { ...x, status: "queued" } : x)));
-    void sendLeeEmailAction(m.id);
+    void sendLeeEmailAction(m.id).then((r) => { if (r.ok && r.sent) setWaiting((w) => w.filter((x) => x.id !== m.id)); });
   };
 
   return (

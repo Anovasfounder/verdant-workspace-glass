@@ -121,7 +121,7 @@ export const leeRequest = z.object({
   question: z.string().trim().min(1).max(1000),
   who: z.enum(["freelancer", "client"]),
   model: z.enum(["quick", "deep"]),
-  snapshot: z.string().max(16_000),
+  snapshot: z.string().max(20_000), // the 16,000-character snapshot plus Autopilot and Lee's waiting emails
   history: z
     .array(z.object({ from: z.enum(["me", "ai"]), text: z.string().max(2000) }))
     .max(12),
@@ -134,9 +134,9 @@ export type LeeRequest = z.infer<typeof leeRequest>;
 const action = z
   .object({
     type: z
-      .enum(["message", "todo", "meeting", "document", "lead", "client_update", "project_update", "lead_update", "reschedule", "cancel_meeting"])
+      .enum(["message", "todo", "meeting", "document", "lead", "client_update", "project_update", "lead_update", "reschedule", "cancel_meeting", "email", "autopilot", "outbox"])
       .describe(
-        "message: chat message to a client · todo: add to the person's to-do list · meeting: book a meeting with a client · document: start a draft document for a client · lead: add a new lead · client_update: change a client's email, phone, city or add a note · project_update: change a project's status, progress, due date or priority, or archive it · lead_update: move a lead to another stage, change its quality or next step, or add a note · reschedule: move a booked meeting · cancel_meeting: cancel a booked meeting",
+        "message: chat message to a client · todo: add to the person's to-do list · meeting: book a meeting with a client · document: start a draft document for a client · lead: add a new lead · client_update: change a client's email, phone, city or add a note · project_update: change a project's status, progress, due date or priority, or archive it · lead_update: move a lead to another stage, change its quality or next step, or add a note · reschedule: move a booked meeting · cancel_meeting: cancel a booked meeting · email: email a client now · autopilot: change Lee's Autopilot settings · outbox: send now or stop an email Lee has waiting",
       ),
     summary: z
       .string()
@@ -150,6 +150,14 @@ const action = z
         "For message, meeting, document and client_update: the exact id from the Clients list (the [id: …] value). Never make one up.",
       ),
     projectId: z.string().optional().describe("For project_update: the exact [id: …] from the Projects list"),
+    subject: z.string().optional().describe("For email: the subject line, short"),
+    now: z.boolean().optional().describe("For email: true only when they clearly said to send it (\"email Rahul now\", \"send it\"); false or left out when they asked for a draft"),
+    followUp: z.enum(["reminders", "enquiries", "papers", "meetings", "reviews", "all"]).optional().describe("For autopilot: which client emails to change (all = every kind)"),
+    mode: z.enum(["off", "ask", "auto"]).optional().describe("For autopilot with followUp: off, ask (Lee writes it, they tap Send) or auto (Lee sends it himself)"),
+    paused: z.boolean().optional().describe("For autopilot: true pauses everything Lee sends, false resumes"),
+    morning: z.boolean().optional().describe("For autopilot: turn the owner's morning summary email on (true) or off (false)"),
+    mailId: z.string().optional().describe("For outbox: the exact [id: …] from \"Lee's waiting emails\""),
+    op: z.enum(["send", "stop"]).optional().describe("For outbox: send it now, or stop it"),
     leadId: z.string().optional().describe("For lead_update: the exact [id: …] from the Open leads list"),
     meetingId: z.string().optional().describe("For reschedule and cancel_meeting: the exact [id: …] from Upcoming meetings"),
     email: z.string().optional().describe("For client_update: new email"),
@@ -168,7 +176,7 @@ const action = z
       .string()
       .optional()
       .describe(
-        "For message: the full message, signed with the person's first name. For todo: the task, short.",
+        "For message and email: the full message, signed with the person's first name. For todo: the task, short.",
       ),
     title: z
       .string()
@@ -301,7 +309,7 @@ const howToAnswer = (m: LeeRequest["model"]) => `HOW TO ANSWER
 
 /** Each action Lee may propose; the owner can turn skills off in Settings → Lee. */
 const ACTION_LINES: [type: string, line: string][] = [
-  ["message", "- message: write a chat message to one of their clients (reminders, follow-ups, updates). Chat is the only channel you can send on; for email or WhatsApp, use a draft card instead."],
+  ["message", "- message: write a chat message to one of their clients (reminders, follow-ups, updates). This is Quicklee chat; for email use the email action when it is listed here, and for WhatsApp (or email when it isn't listed) a draft card."],
   ["todo", "- todo: add a task to their to-do list."],
   ["meeting", "- meeting: book a meeting with a client. Needs a date and time; if they didn't give one, pick a sensible weekday slot after now that doesn't clash with Upcoming meetings, and say which."],
   ["document", "- document: start a draft invoice, proposal or contract for a client. It opens for them to finish."],
@@ -311,6 +319,9 @@ const ACTION_LINES: [type: string, line: string][] = [
   ["lead_update", "- lead_update: move a lead to another stage, change how hot it is or its next step, or add a note."],
   ["reschedule", "- reschedule: move a booked meeting to a new date and time (the client gets a new invite)."],
   ["cancel_meeting", "- cancel_meeting: cancel a booked meeting (the client gets a cancellation email)."],
+  ["email", "- email: email one client at the address saved for them (Clients list shows it; none saved = you can't), from \"<studio> via Quicklee\". Subject + the full text, signed with the person's first name. Set now: true only when they said to send it; it then goes by itself after a 10-second countdown they can cancel. When the client replies, Lee reads it and forwards it to them."],
+  ["autopilot", "- autopilot: change Autopilot (see \"Lee's Autopilot\" in the snapshot): one kind of client email (or all) to off / ask / auto, pause or resume everything, or the morning summary on or off. Fill only what changes; for several kinds, use a plan."],
+  ["outbox", "- outbox: send now (op send) or stop (op stop) one of \"Lee's waiting emails\", by its [id: …]."],
 ];
 const actionList = (off: readonly string[] = []) => {
   const lines = ACTION_LINES.filter(([t]) => skillAllowed(off, t)).map(([, l]) => l);

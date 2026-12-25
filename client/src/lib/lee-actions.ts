@@ -10,6 +10,9 @@
 //   lead     → added to Leads
 //   client_update / project_update / lead_update → changes fields on one record, with Undo
 //   reschedule / cancel_meeting → moves or cancels a booked meeting (the client is told)
+//   email     → emails a client at their saved address, now (owner/admin; drizzle/0042)
+//   autopilot → changes Settings → Lee → Autopilot, with Undo (owner/admin)
+//   outbox    → sends now or stops an email Lee has waiting (owner/admin)
 // Lee never deletes (a project can only be archived), and never touches payments, sending or
 // signing documents, the team, portal access, connections, brand or GST settings.
 import { playSound } from "@/lib/chime";
@@ -37,6 +40,10 @@ import { limitMessage, planOf } from "@/data/billing";
 import { currentPlan } from "@/lib/plan-badge";
 import { sealMessage, syncChatKeys } from "@/lib/e2e/chat-keys";
 import { pingChat } from "@/lib/live-chat";
+import { emailClientAction, sendLeeEmailAction, stopLeeEmailAction, type OutboxItem } from "@/app/actions/lee-today";
+import { autoLabel, autoSettings, FOLLOW_UPS, modeLabel, type AutoMode, type AutoSettings, type FollowUp } from "@/data/lee-autopilot";
+import { businessStore } from "@/lib/session";
+import { intent } from "@/components/portal/formIntent";
 import { MAX_MESSAGE } from "@/lib/messages";
 import { navigateSheet } from "@/lib/navigate-sheet";
 import { docOpener, pipe } from "@/lib/pipeline-store";
@@ -45,8 +52,16 @@ import { uid } from "@/lib/store";
 
 /** What the model sends (flat, every field optional; see `action` in src/server/lee.ts). */
 export interface RawAction {
-  type: "message" | "todo" | "meeting" | "document" | "lead" | "client_update" | "project_update" | "lead_update" | "reschedule" | "cancel_meeting";
+  type: "message" | "todo" | "meeting" | "document" | "lead" | "client_update" | "project_update" | "lead_update" | "reschedule" | "cancel_meeting" | "email" | "autopilot" | "outbox";
   summary: string;
+  subject?: string;
+  now?: boolean;
+  followUp?: FollowUp | "all";
+  mode?: AutoMode;
+  paused?: boolean;
+  morning?: boolean;
+  mailId?: string;
+  op?: "send" | "stop";
   projectId?: string;
   leadId?: string;
   meetingId?: string;
@@ -109,6 +124,9 @@ export type LeeAction = { summary: string } & (
   | { type: "edit"; target: EditTarget; id: string; name: string; changes: Change[]; patch: Fields }
   | { type: "reschedule"; meetingId: string; title: string; client: string; from: string; date: string; time: string; minutes: number }
   | { type: "cancel_meeting"; meetingId: string; title: string; client: string; when: string }
+  | ({ type: "email"; to: string; subject: string; text: string; /** They said "send it": goes by itself after a countdown. */ now: boolean } & Who)
+  | { type: "autopilot"; patch: Partial<AutoSettings>; changes: Change[] }
+  | { type: "outbox"; mailId: string; op: "send" | "stop"; subject: string; to: string }
 );
 
 export interface ActionEnv {
@@ -122,7 +140,13 @@ export interface ActionEnv {
   now?: Date;
   /** Settings → Lee: skills the owner turned off. Their cards are never shown. */
   off?: readonly string[];
+  /** Autopilot as saved now, and the emails Lee has waiting (owner and admins only). */
+  auto?: unknown;
+  waiting?: Pick<OutboxItem, "id" | "kind" | "status" | "subject" | "to" | "client">[];
 }
+
+/** Owners, admins and solo freelancers run Autopilot and email clients (the database checks the same). */
+const runsAutopilot = (actor: ActionEnv["actor"]) => !actor || actor.role === "owner" || actor.role === "admin";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^\d{2}:\d{2}$/;
@@ -267,6 +291,32 @@ export function prepareAction(
       if (!DAY.test(raw.date ?? "") || !TIME.test(raw.time ?? "")) return null;
       const minutes = [15, 30, 45, 60].includes(raw.minutes ?? 0) ? raw.minutes! : m.minutes;
       return { type: "reschedule", summary, ...base, from: meetingWhen(m.start), date: raw.date!, time: raw.time!, minutes };
+    }
+    case "email": {
+      const to = c?.email?.trim() ?? "";
+      const subject = clean(raw.subject, 200);
+      const text = clean(raw.text, 6000);
+      return who && EMAIL.test(to) && subject && text && runsAutopilot(env.actor)
+        ? { type: "email", summary, to, subject, text, now: raw.now === true, ...who }
+        : null;
+    }
+    case "autopilot": {
+      if (!runsAutopilot(env.actor)) return null;
+      const s = autoSettings(env.auto);
+      const kinds = raw.followUp === "all" ? [...FOLLOW_UPS] : raw.followUp && FOLLOW_UPS.includes(raw.followUp) ? [raw.followUp] : [];
+      const mode = raw.mode && ["off", "ask", "auto"].includes(raw.mode) ? raw.mode : undefined;
+      const onOff = (v: string | number | boolean | undefined) => (v ? "On" : "Off");
+      const d = diff([
+        ...kinds.map((k): Parameters<typeof diff>[0][number] => [k, autoLabel[k], s[k], mode, (v) => modeLabel[v as AutoMode]]),
+        ["paused", "Pause Lee", s.paused, typeof raw.paused === "boolean" ? raw.paused : undefined, (v) => (v ? "Paused" : "Running")],
+        ["summary", "Morning summary", s.summary, typeof raw.morning === "boolean" ? raw.morning : undefined, onOff],
+      ]);
+      return d ? { type: "autopilot", summary, patch: d.patch as Partial<AutoSettings>, changes: d.changes } : null;
+    }
+    case "outbox": {
+      const m = env.waiting?.find((x) => x.id === raw.mailId && (x.status === "held" || x.status === "queued"));
+      const op = raw.op === "stop" ? "stop" : raw.op === "send" ? "send" : null;
+      return m && op && runsAutopilot(env.actor) ? { type: "outbox", summary, mailId: m.id, op, subject: m.subject, to: m.client ? `${m.client} (${m.to})` : m.to } : null;
     }
     case "lead": {
       const name = clean(raw.name, 80);
@@ -491,6 +541,32 @@ export async function runAction(a: LeeAction, env: RunEnv): Promise<RunResult> {
           },
         };
       }
+      case "email": {
+        if (!env.real) return { ok: false, message: "Emailing only works in your real workspace, not in the demo." };
+        const r = await emailClientAction({ clientId: a.clientId, subject: a.subject, text: a.text });
+        if (!r.ok) return r;
+        return { ok: true, note: r.sent ? `Sent to ${a.client} (${a.to}). When they reply, Lee reads it and forwards it to you.` : r.note, open: lettersOpen };
+      }
+      case "outbox": {
+        if (!env.real) return { ok: false, message: "This only works in your real workspace, not in the demo." };
+        if (a.op === "stop") {
+          return (await stopLeeEmailAction(a.mailId))
+            ? { ok: true, note: "Stopped. Lee leaves this one to you.", open: lettersOpen }
+            : { ok: false, message: "Too late to stop that one: it already went, or was stopped." };
+        }
+        const r = await sendLeeEmailAction(a.mailId);
+        return r.ok ? { ok: true, note: r.sent ? `Sent to ${a.to}.` : r.note, open: lettersOpen } : r;
+      }
+      case "autopilot": {
+        // Read fresh, so Undo puts back what was really there when it ran.
+        const before = autoSettings(businessStore.get().leeAuto);
+        const back = Object.fromEntries(Object.keys(a.patch).map((k) => [k, before[k as keyof AutoSettings]])) as Partial<AutoSettings>;
+        businessStore.set((b) => ({ ...b, leeAuto: { ...autoSettings(b.leeAuto), ...a.patch } }));
+        return {
+          ok: true, note: "Autopilot is updated. You can see it in Settings → Lee.", open: lettersOpen,
+          undo: async () => { businessStore.set((b) => ({ ...b, leeAuto: { ...autoSettings(b.leeAuto), ...back } })); return true; },
+        };
+      }
     }
   } catch {
     return { ok: false, message: "Something went wrong. Nothing was changed." };
@@ -498,6 +574,9 @@ export async function runAction(a: LeeAction, env: RunEnv): Promise<RunResult> {
 }
 
 const sheetOf: Record<EditTarget, string> = { client: "clients", project: "projects", lead: "leads" };
+/** Settings → Lee, where Autopilot and Lee's emails are listed. */
+const lettersOpen: Opened = { label: "See Lee's emails", go: () => { intent.set("settings:lee"); navigateSheet("settings", { replace: false }); } };
+
 
 /** Saves the fields Lee changed (read fresh, so a card confirmed later still undoes to the real old values). */
 async function runEdit(a: Extract<LeeAction, { type: "edit" }>, env: RunEnv): Promise<RunResult> {
@@ -534,9 +613,9 @@ export const MAX_PLAN = 3;
  * can still put everything back, and a message about a meeting goes out only once it is booked.
  */
 const rank = (a: LeeAction) =>
-  a.type === "edit" || a.type === "todo" || a.type === "lead" ? 0
+  a.type === "edit" || a.type === "todo" || a.type === "lead" || a.type === "autopilot" ? 0
   : a.type === "document" ? 1
-  : a.type === "message" ? 3 : 2;
+  : a.type === "message" || a.type === "email" || a.type === "outbox" ? 3 : 2;
 export const planOrder = (steps: LeeAction[]) =>
   steps.map((a, i) => [a, i] as const).sort(([a, i], [b, j]) => rank(a) - rank(b) || i - j).map(([a]) => a);
 
@@ -545,7 +624,7 @@ export const reachesClient = (a: LeeAction) => rank(a) >= 2;
 
 /** What one step touches, so a plan never does two things to the same record. */
 const touches = (a: LeeAction) =>
-  a.type === "edit" ? `${a.target}:${a.id}` : a.type === "reschedule" || a.type === "cancel_meeting" ? `meeting:${a.meetingId}` : null;
+  a.type === "edit" ? `${a.target}:${a.id}` : a.type === "reschedule" || a.type === "cancel_meeting" ? `meeting:${a.meetingId}` : a.type === "outbox" ? `mail:${a.mailId}` : null;
 
 /**
  * Checks each step like a single card (prepareAction). One step that doesn't check out drops the

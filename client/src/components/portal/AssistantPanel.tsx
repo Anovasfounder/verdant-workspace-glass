@@ -15,7 +15,8 @@ import {
   type AiContext,
   type Audience,
 } from "@/data/assistant";
-import { leeSnapshot } from "@/data/lee-snapshot";
+import { autopilotSnapshot, leeSnapshot } from "@/data/lee-snapshot";
+import { leeOutboxAction, type OutboxItem } from "@/app/actions/lee-today";
 import { askLee } from "@/data/lee-client";
 import { seePlans } from "@/lib/plan-limits";
 import { readLeeHistory, saveLeeHistory, type ActionProgress, type LaterProgress, type LeeMessage, type PlanProgress } from "@/data/lee-history";
@@ -109,7 +110,15 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
   const clients = clientsStore.use();
   const meetings = meetingsStore.use();
   const actor = useActor();
-  const leeOff = cleanOff(useBusiness().leeOff);
+  const business = useBusiness();
+  const leeOff = cleanOff(business.leeOff);
+  // Autopilot from chat (owner and admins): Lee sees the settings and the emails he has waiting.
+  const runsAutopilot = !actor || actor.role === "owner" || actor.role === "admin";
+  const [waiting, setWaiting] = useState<OutboxItem[]>([]);
+  useEffect(() => {
+    if (!open || who === "client" || !runsAutopilot || !usesServerData()) return;
+    void leeOutboxAction().then((list) => setWaiting(list.filter((m) => m.status === "held" || m.status === "queued")));
+  }, [open, who, runsAutopilot]);
   const { can } = useAccess();
   const { leads, docs } = pipelineStore.use();
   const doneKey = activityKey(historyKey);
@@ -141,6 +150,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
   const run = async (a: LeeAction): Promise<RunResult> => {
     const r = await runAction(a, runEnv);
     if (!r.ok) return r;
+    if (a.type === "outbox" || a.type === "email") void leeOutboxAction().then((list) => setWaiting(list.filter((m) => m.status === "held" || m.status === "queued")));
     const logged = logLeeDone(doneKey, { summary: a.summary, kind: a.type, by: session?.name ?? "" });
     const undo = r.undo;
     return undo ? { ...r, undo: async () => { const back = await undo(); if (back) markLeeUndone(doneKey, logged); return back; } } : r;
@@ -261,11 +271,15 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
     const ctrl = new AbortController();
     requests.current.set(id, ctrl);
     const start = performance.now();
-    const env = { clients, actor, projects: mine, leads, meetings, off: leeOff };
-    const prepare = (raw: Parameters<typeof prepareAction>[0]) => (who === "client" ? null : prepareAction(raw, env));
+    const env = { clients, actor, projects: mine, leads, meetings, off: leeOff, auto: business.leeAuto, waiting };
+    const prepare = (raw: Parameters<typeof prepareAction>[0]) => {
+      const a = who === "client" ? null : prepareAction(raw, env);
+      if (a?.type === "email" && a.now) sendSoon.add(a);
+      return a;
+    };
     const plan = (raws: Parameters<typeof preparePlan>[0]) => (who === "client" ? null : preparePlan(raws, env));
     const laterPrep = (raw: Parameters<typeof prepareLater>[0]) => (who === "client" ? null : prepareLater(raw, { ...env, docs }));
-    askLee({ question: t, who, snapshot: leeSnapshot(who, ctx), history: turns, ...(who !== "client" && leeOff.length ? { off: leeOff } : {}) }, ctrl.signal, () => aiReply(t, who, ctx), prepare, plan, laterPrep).then((reply) => {
+    askLee({ question: t, who, snapshot: who === "client" ? leeSnapshot(who, ctx) : `${leeSnapshot(who, ctx)}\n\n${autopilotSnapshot(business.leeAuto, waiting, runsAutopilot)}`, history: turns, ...(who !== "client" && leeOff.length ? { off: leeOff } : {}) }, ctrl.signal, () => aiReply(t, who, ctx), prepare, plan, laterPrep).then((reply) => {
       requests.current.delete(id);
       if (ctrl.signal.aborted) return;
       playSound("victory");
@@ -620,10 +634,13 @@ function Card({ card, who, onLeave, onDone }: { card: AiCard; who: Audience; onL
   );
 }
 
-const actionIcon: Record<LeeAction["type"], GlossName> = { message: "chat", todo: "todo", meeting: "calendar", document: "documents", lead: "briefcase", edit: "folder", reschedule: "calendar", cancel_meeting: "calendar" };
+const actionIcon: Record<LeeAction["type"], GlossName> = { message: "chat", todo: "todo", meeting: "calendar", document: "documents", lead: "briefcase", edit: "folder", reschedule: "calendar", cancel_meeting: "calendar", email: "chat", autopilot: "wand", outbox: "chat" };
 const editIcon: Record<Extract<LeeAction, { type: "edit" }>["target"], GlossName> = { client: "users", project: "folder", lead: "briefcase" };
-const actionCta: Record<LeeAction["type"], string> = { message: "Send", todo: "Add", meeting: "Book", document: "Create draft", lead: "Add lead", edit: "Save changes", reschedule: "Move meeting", cancel_meeting: "Cancel meeting" };
+const actionCta: Record<LeeAction["type"], string> = { message: "Send", todo: "Add", meeting: "Book", document: "Create draft", lead: "Add lead", edit: "Save changes", reschedule: "Move meeting", cancel_meeting: "Cancel meeting", email: "Send email", autopilot: "Save changes", outbox: "Send now" };
 const UNDO_FOR = 10;
+/** Emails Lee was told to send ("email Rahul now"), prepared in this page load: they go by themselves after this many seconds unless cancelled or edited. Not saved, so an old card never sends on its own. */
+const SEND_IN = 10;
+const sendSoon = new WeakSet<LeeAction>();
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 /** A step's picture, one-line summary and what it touches. */
@@ -631,7 +648,10 @@ function StepHead({ a, small = false }: { a: LeeAction; small?: boolean }) {
   const meta = a.type === "message" ? `Chat · to ${a.client}` : a.type === "todo" ? "Your to-do list" : a.type === "meeting" ? `Meeting · ${a.client} · ${a.minutes} min` : a.type === "document" ? `Draft ${a.docKind} · ${a.client}`
     : a.type === "edit" ? `${a.target === "client" ? "Client" : a.target === "project" ? "Project" : "Lead"} · ${a.name}`
     : a.type === "reschedule" ? `Meeting · ${a.client} · now ${a.from}`
-    : a.type === "cancel_meeting" ? `Meeting · ${a.client} · ${a.when}` : `Lead · ${a.source}`;
+    : a.type === "cancel_meeting" ? `Meeting · ${a.client} · ${a.when}`
+    : a.type === "email" ? `Email · to ${a.client} (${a.to})`
+    : a.type === "autopilot" ? "Autopilot · Settings → Lee"
+    : a.type === "outbox" ? `Lee's email · to ${a.to}` : `Lead · ${a.source}`;
   return (
       <div className="flex items-center gap-3.5">
         <GlossIcon name={a.type === "edit" ? editIcon[a.target] : actionIcon[a.type]} className={small ? "h-10 w-10" : "h-14 w-14"} />
@@ -647,6 +667,16 @@ function StepHead({ a, small = false }: { a: LeeAction; small?: boolean }) {
 function StepFields({ a, edit }: { a: LeeAction; edit: (patch: Partial<LeeAction>) => void }) {
   return (
     <>
+        {a.type === "email" && (
+          <input value={a.subject} onChange={(e) => edit({ subject: e.target.value })} placeholder="Subject" aria-label="Subject" className={`${fieldCls} type-footnote h-10`} />
+        )}
+        {a.type === "email" && (
+          <textarea value={a.text} onChange={(e) => edit({ text: e.target.value })} rows={6} aria-label="Email" className={`${areaCls} type-footnote`} />
+        )}
+        {a.type === "email" && <p className="type-footnote text-muted-foreground">From your studio via Quicklee. When they reply, Lee reads it and forwards it to you.</p>}
+        {a.type === "outbox" && (
+          <p className="type-footnote rounded-[18px] bg-foreground/[0.04] px-3.5 py-2.5">{a.subject}</p>
+        )}
         {(a.type === "message" || a.type === "todo") && (
           <textarea value={a.text} onChange={(e) => edit({ text: e.target.value })} rows={a.type === "message" ? 5 : 2} aria-label={a.type === "message" ? "Message" : "Task"} className={`${areaCls} type-footnote`} />
         )}
@@ -664,7 +694,7 @@ function StepFields({ a, edit }: { a: LeeAction; edit: (patch: Partial<LeeAction
             {a.lines.map((l, i) => <li key={i} className="flex justify-between gap-3"><span className="truncate">{l.label}</span><span className="tabular-nums">{inr(l.amount)}</span></li>)}
           </ul>
         )}
-        {a.type === "edit" && (
+        {(a.type === "edit" || a.type === "autopilot") && (
           <ul aria-label="Changes" className="type-footnote space-y-1 rounded-[18px] bg-foreground/[0.04] px-3.5 py-2.5">
             {a.changes.map((c) => (
               <li key={c.label} className="flex items-baseline gap-2">
@@ -696,8 +726,17 @@ function StepFields({ a, edit }: { a: LeeAction; edit: (patch: Partial<LeeAction
  */
 function ActionCard({ progress, onChange, run, onDone }: { progress: ActionProgress; onChange: (progress: ActionProgress) => void; run: (a: LeeAction) => Promise<RunResult>; onDone: () => void }) {
   const { action: a, status: state, result } = progress;
-  const edit = (patch: Partial<LeeAction>) => onChange({ ...progress, action: { ...a, ...patch } as LeeAction });
+  const edit = (patch: Partial<LeeAction>) => { setSoon(null); onChange({ ...progress, action: { ...a, ...patch } as LeeAction }); };
   const ready = state === "ready";
+  // "Email Rahul now": counts down and sends unless they cancel or change it first.
+  const [soon, setSoon] = useState<number | null>(() => (state === "ready" && sendSoon.has(a) ? SEND_IN : null));
+  const go = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (soon === null) return;
+    if (soon <= 0) { setSoon(null); go.current(); return; }
+    const t = window.setTimeout(() => setSoon((n) => (n === null ? null : n - 1)), 1000);
+    return () => window.clearTimeout(t);
+  }, [soon]);
   // Undo lives only on screen for a few seconds after a change (it can't be saved in history).
   const [undo, setUndo] = useState<{ go: () => Promise<boolean>; left: number } | null>(null);
   useEffect(() => {
@@ -714,6 +753,7 @@ function ActionCard({ progress, onChange, run, onDone }: { progress: ActionProgr
     if (back) setUndo({ go: back, left: UNDO_FOR });
     if (r.ok) onDone();
   };
+  go.current = () => void confirm();
   const takeBack = async () => {
     const go = undo?.go;
     setUndo(null);
@@ -739,11 +779,11 @@ function ActionCard({ progress, onChange, run, onDone }: { progress: ActionProgr
           <span className="type-footnote text-muted-foreground">Cancelled. Nothing was changed.</span>
         ) : (
           <>
-            <button onClick={() => void confirm()} disabled={state === "busy" || ((a.type === "message" || a.type === "todo") && !a.text.trim())}
+            <button onClick={() => { setSoon(null); void confirm(); }} disabled={state === "busy" || ((a.type === "message" || a.type === "todo" || a.type === "email") && !a.text.trim()) || (a.type === "email" && !a.subject.trim())}
               className="ink-ball type-footnote flex h-8 items-center gap-1.5 rounded-full px-3.5 font-medium disabled:opacity-50">
-              {state === "busy" ? "Working…" : actionCta[a.type]}
+              {state === "busy" ? "Working…" : soon !== null ? <>Sending in <span className="tabular-nums">{soon}s</span></> : actionCta[a.type]}
             </button>
-            <button onClick={() => onChange({ ...progress, status: "cancelled", result: null })} disabled={state === "busy"} className="type-footnote h-8 rounded-full px-3 font-medium text-muted-foreground hover:text-foreground">Cancel</button>
+            <button onClick={() => { setSoon(null); onChange({ ...progress, status: "cancelled", result: null }); }} disabled={state === "busy"} className="type-footnote h-8 rounded-full px-3 font-medium text-muted-foreground hover:text-foreground">Cancel</button>
           </>
         )}
       </div>

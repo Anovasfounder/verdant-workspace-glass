@@ -7,7 +7,7 @@ import { z } from "zod";
 import { asUser, dbConfigured } from "@/db/client";
 import type { TodayItem } from "@/data/lee-brain";
 import type { MailKind } from "@/data/lee-autopilot";
-import { refreshMine } from "@/server/lee-brain";
+import { refreshMine, sendNow } from "@/server/lee-brain";
 import { requireDbActor } from "@/server/auth";
 
 export type TodayList = { scanned: string | null; items: (TodayItem & { state: string })[] };
@@ -71,14 +71,46 @@ export async function stopLeeEmailAction(id: string): Promise<boolean> {
   }
 }
 
-/** Sends an email Lee wrote and held for the owner ("Ask me"): it goes with Lee's next check. */
-export async function sendLeeEmailAction(id: string): Promise<boolean> {
-  if (!dbConfigured || !z.uuid().safeParse(id).success) return false;
+/** What happened to an email the owner asked to go now. */
+export type SendNow = { ok: true; sent: boolean; note: string } | { ok: false; message: string };
+const outcome = (o: { status: string; error: string | null } | undefined): SendNow =>
+  o?.status === "sent" ? { ok: true, sent: true, note: "Sent." }
+    : o?.status === "failed" ? { ok: false, message: `It didn't send: ${o.error ?? "the email service refused it"}. Try again in a minute.` }
+      : o?.status === "skipped" ? { ok: false, message: o.error ?? "Lee didn't send it: it isn't needed any more." }
+        : { ok: true, sent: false, note: "It's on its way with Lee's next check, within the hour." };
+
+/** Sends an email Lee wrote and is holding ("Ask me") or waiting to send, right now (owner and admins). */
+export async function sendLeeEmailAction(id: string): Promise<SendNow> {
+  if (!dbConfigured || !z.uuid().safeParse(id).success) return { ok: false, message: "Couldn't find that email." };
   try {
     const { userId } = await requireDbActor();
-    const [r] = await asUser(userId, (d) => [d.execute(sql`select app.lee_outbox_send(${id}::uuid) as v`)] as const);
-    return (r.rows[0] as { v: boolean }).v;
+    const [r] = await asUser(userId, (d) => [d.execute(sql`select app.lee_outbox_now(${id}::uuid) as v`)] as const);
+    if (!(r.rows[0] as { v: boolean }).v) return { ok: false, message: "That one already went, or was stopped." };
+    return outcome((await sendNow(userId, [id])).get(id));
   } catch {
-    return false;
+    return { ok: false, message: "Couldn't send that one." };
+  }
+}
+
+const mailShape = z.object({ clientId: z.string().min(1).max(200), subject: z.string().trim().min(1).max(200), text: z.string().trim().min(1).max(6000) });
+
+/**
+ * An email to one of the studio's clients that the owner (or an admin) confirmed in Lee's chat. It goes
+ * to the address saved on the client, from "<studio> via Quicklee", now; a reply is read like any other.
+ */
+export async function emailClientAction(input: z.input<typeof mailShape>): Promise<SendNow> {
+  const p = mailShape.safeParse(input);
+  if (!dbConfigured) return { ok: false, message: "Emailing works in your real workspace, not in the demo." };
+  if (!p.success) return { ok: false, message: "The email needs a subject and a message." };
+  try {
+    const { userId } = await requireDbActor();
+    const [r] = await asUser(userId, (d) => [d.execute(sql`select app.lee_mail_client(${p.data.clientId}, ${p.data.subject}, ${p.data.text}) as v`)] as const);
+    const id = (r.rows[0] as { v: string }).v;
+    return outcome((await sendNow(userId, [id])).get(id));
+  } catch (e) {
+    const m = String((e as Error)?.message ?? "");
+    return { ok: false, message: m.includes("lee_outbox:cap") ? "That's 20 emails from chat today, the most for one day. Try again tomorrow."
+      : m.includes("lee_outbox:client") ? "This client has no valid email saved. Add one in Clients first."
+        : m.includes("lee_outbox:role") ? "Only the owner or an admin can email clients through Lee." : "Couldn't send the email." };
   }
 }

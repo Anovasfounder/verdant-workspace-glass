@@ -25,9 +25,14 @@ export const autoSettings = (raw: unknown): AutoSettings => {
   };
 };
 
-export type MailKind = "reminder" | "enquiry" | "paper" | "meeting" | "review" | "summary";
+/** "direct": an email the owner asked Lee for in chat (drizzle/0042), not one of Autopilot's own. */
+/** Names for Autopilot's switches and modes, as the settings screen says them (also Lee's chat). */
+export const autoLabel: Record<FollowUp, string> = { reminders: "Payment reminders", enquiries: "Enquiry replies", papers: "Proposal nudges", meetings: "Meeting reminders", reviews: "Review requests" };
+export const modeLabel: Record<AutoMode, string> = { off: "Off", ask: "Ask me", auto: "Autopilot" };
+
+export type MailKind = "reminder" | "enquiry" | "paper" | "meeting" | "review" | "summary" | "direct";
 /** Which switch decides each kind of email. */
-export const switchOf: Record<Exclude<MailKind, "summary">, FollowUp> = {
+export const switchOf: Record<Exclude<MailKind, "summary" | "direct">, FollowUp> = {
   reminder: "reminders", enquiry: "enquiries", paper: "papers", meeting: "meetings", review: "reviews",
 };
 
@@ -244,7 +249,7 @@ export function plannedClientMails(f: AutoFacts, now = new Date()): Mail[] {
 export const plannedReminders = (f: AutoFacts, now = new Date()) => plannedClientMails(f, now).filter((m) => m.kind === "reminder");
 
 export const kindLabel: Record<MailKind, string> = {
-  reminder: "payment reminder", enquiry: "enquiry reply", paper: "follow-up", meeting: "meeting reminder", review: "review request", summary: "summary",
+  reminder: "payment reminder", enquiry: "enquiry reply", paper: "follow-up", meeting: "meeting reminder", review: "review request", summary: "summary", direct: "email",
 };
 const stepWord = ["", "first ", "second ", "final "];
 
@@ -279,16 +284,21 @@ export function plannedSummary(f: AutoFacts, items: TodayItem[], now = new Date(
   };
 }
 
-/** Right before sending, is a queued email still right? (Paid, answered, moved, reviewed, paused, turned off…) */
-export function stillSend(row: OutboxRow, f: AutoFacts, now = new Date()): boolean {
+/**
+ * Right before sending, is a queued email still right? (Paid, answered, moved, reviewed, paused, turned off…)
+ * `byHand`: the owner just said "send it" (chat or the Send button), so the hours, Pause and the
+ * switch don't hold it back; whether it's still needed (paid, answered, moved) still does.
+ */
+export function stillSend(row: OutboxRow, f: AutoFacts, now = new Date(), byHand = false): boolean {
+  if (row.kind === "direct") return true; // written and confirmed by the owner a moment ago
   const s = autoSettings(f.auto);
-  if (s.paused) return false;
+  if (s.paused && !byHand) return false;
   const age = now.getTime() - Date.parse(row.created);
   if (row.kind === "summary") return s.summary && age < 6 * 3_600_000;
-  if (s[switchOf[row.kind]] === "off") return false;
+  if (s[switchOf[row.kind]] === "off" && !byHand) return false;
   if (row.kind !== "meeting" && holdsChasing(f.replies ?? [], row.kind, row.ref, now)) return false;
-  if (row.kind === "enquiry") return replyHours(now) && age < 3 * DAY && f.leads.some((l) => l.id === row.ref && l.stage === "new");
-  if (!workHours(now)) return false;
+  if (row.kind === "enquiry") return (byHand || replyHours(now)) && age < 3 * DAY && f.leads.some((l) => l.id === row.ref && l.stage === "new");
+  if (!workHours(now) && !byHand) return false;
   if (row.kind === "meeting") {
     const m = f.meetings.find((x) => `${x.id}@${x.start}`.slice(0, 200) === row.ref);
     return !!m && m.status === "scheduled" && Date.parse(m.start) > now.getTime();

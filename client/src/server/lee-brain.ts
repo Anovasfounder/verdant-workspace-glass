@@ -69,7 +69,7 @@ export async function runBrain(now = new Date()): Promise<{ ran: boolean; worksp
         d.execute(sql`select app.brain_save(${token}::uuid, ${w.workspace_id}::uuid, ${w.user_id}::uuid, ${JSON.stringify(items)}::jsonb)`),
         ...(mails.length ? [d.execute(sql`select app.brain_outbox_add(${token}::uuid, ${w.workspace_id}::uuid, ${JSON.stringify(mails)}::jsonb)`)] : []),
       ] as unknown as readonly [ReturnType<typeof d.execute>]);
-      sent += await sendDue(token, w.workspace_id, f, now);
+      sent += (await sendDue(token, w.workspace_id, f, now)).sent;
     } catch {
       failed++;
     }
@@ -78,23 +78,51 @@ export async function runBrain(now = new Date()): Promise<{ ran: boolean; worksp
   return { ran: true, workspaces: rows.length, failed, sent };
 }
 
-/** Sends what's due for one workspace, checking each again first (paid since? paused? stopped?). */
-async function sendDue(token: string, ws: string, f: AutoFacts, now: Date): Promise<number> {
+type Outcome = { status: "sent" | "failed" | "skipped" | "queued"; error: string | null };
+/**
+ * Sends what's due for one workspace, checking each again first (paid since? paused? stopped?).
+ * `byHand`: ids the owner just asked to send, which go now whatever the hour.
+ */
+async function sendDue(token: string, ws: string, f: AutoFacts, now: Date, byHand: ReadonlySet<string> = new Set()): Promise<{ sent: number; outcomes: Map<string, Outcome> }> {
   const [taken] = await asDevice((d) => [d.execute(sql`select app.brain_outbox_take(${token}::uuid, ${ws}::uuid) as v`)] as const);
   const rows = (first(taken) ?? []) as (OutboxRow & { id: string; text: string })[];
   let sent = 0;
+  const outcomes = new Map<string, Outcome>();
   for (const row of rows) {
     let status: "sent" | "failed" | "skipped" | "queued" = "skipped", provider: string | null = null, error: string | null = null;
-    if (row.kind !== "summary" && row.kind !== "enquiry" && !workHours(now)) status = "queued"; // goes in the morning
-    else if (stillSend(row, f, now)) {
+    const now_ = byHand.has(row.id);
+    if (!now_ && row.kind !== "summary" && row.kind !== "enquiry" && row.kind !== "direct" && !workHours(now)) status = "queued"; // goes in the morning
+    else if (stillSend(row, f, now, now_)) {
       const text = await withReviewLink(token, ws, row, f);
       const r = text === null ? { ok: false as const, error: "Couldn't make the review link." }
         : await sendEmail({ fromName: row.kind === "summary" ? "Lee" : f.studio, to: row.to, replyTo: row.kind === "summary" ? null : replyTo(row.id, f.ownerEmail), subject: row.subject ?? "", text, key: row.id });
       if (r.ok) { status = "sent"; provider = r.id; sent++; } else { status = "failed"; error = r.error; }
     } else error = "No longer needed (answered, paid, moved, paused or turned off).";
     await asDevice((d) => [d.execute(sql`select app.brain_outbox_done(${token}::uuid, ${row.id}::uuid, ${status}, ${provider}, ${error})`)] as const).catch(() => {});
+    outcomes.set(row.id, { status, error });
   }
-  return sent;
+  return { sent, outcomes };
+}
+
+/**
+ * The owner said "send it" (in chat, or Send on a waiting email): sends those emails now with a
+ * run token for their own workspace (app.brain_owner_token, owner and admins), not the hourly one.
+ * Says what happened to each; one still waiting (another run had it) goes with the next check.
+ */
+export async function sendNow(userId: string, ids: string[], now = new Date()): Promise<Map<string, Outcome>> {
+  const out = new Map<string, Outcome>();
+  if (!dbConfigured || !ids.length) return out;
+  try {
+    const [t] = await asUser(userId, (d) => [d.execute(sql`select app.brain_owner_token() as v`)] as const);
+    const got = first(t) as { token: string; workspace: string } | null;
+    if (!got) return out;
+    const [facts] = await asDevice((d) => [d.execute(sql`select app.brain_facts(${got.token}::uuid, ${got.workspace}::uuid) as v`)] as const);
+    const { outcomes } = await sendDue(got.token, got.workspace, cleanAuto(first(facts)), now, new Set(ids));
+    for (const id of ids) { const o = outcomes.get(id); if (o) out.set(id, o); }
+  } catch (e) {
+    console.error("[lee-brain] send now failed", (e as { code?: string })?.code ?? (e as Error)?.name);
+  }
+  return out;
 }
 
 /** Where a client's reply goes: Lee's reply address for this email when receiving is set up (he reads it, then forwards it to the owner), else the owner. */
