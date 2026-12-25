@@ -3,17 +3,18 @@
 // new enquiries, leads going quiet, projects slipping, today's meetings. Pure rules, no AI, so it
 // costs nothing and nothing leaves Quicklee; tested in lee-brain.test.ts. Tapping a card asks Lee
 // (the normal chat, with its action cards) to do the work. Storage: drizzle/0037_lee_brain.sql.
+import { replyItems, type Reply } from "./lee-replies";
 import type { Lead } from "./leads";
 import { overdueDays, totalOf, type PDoc } from "./pipeline";
 import type { ProjectStatus } from "./projects";
 
 export type BrainProject = { id: string; name: string; client: string; status: ProjectStatus; progress: number; due: string | null };
 export type BrainMeeting = { id: string; client: string; title: string; start: string; status: string };
-export type BrainFacts = { docs: PDoc[]; leads: Lead[]; projects: BrainProject[]; meetings: BrainMeeting[] };
+export type BrainFacts = { docs: PDoc[]; leads: Lead[]; projects: BrainProject[]; meetings: BrainMeeting[]; replies?: Reply[] };
 
 export type TodayKind =
   | "payment_claimed" | "invoice_late" | "enquiry_new" | "project_late" | "meeting_today"
-  | "paper_quiet" | "project_risk" | "lead_quiet" | "invoice_due";
+  | "paper_quiet" | "project_risk" | "lead_quiet" | "invoice_due" | "client_replied";
 
 /** One thing that needs the owner. `key` stays the same while it's the same situation, so a
  * dismissed card doesn't come back next hour; `ask` is what Lee is asked when they tap "Do it". */
@@ -111,6 +112,7 @@ export function brainToday(f: BrainFacts, now = new Date()): TodayItem[] {
       ask: `Brief me for my meeting with ${m.client} at ${indiaTime(m.start)} today ("${m.title}"): what we agreed last time, open projects and documents, and money owed.` });
   }
 
+  out.push(...replyItems(f.replies ?? [], now));
   return out.sort((a, b) => b.rank - a.rank).slice(0, MAX_TODAY);
 }
 

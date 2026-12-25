@@ -11,9 +11,9 @@ import type { TodayItem, TodayKind } from "@/data/lee-brain";
 
 const icon: Record<TodayKind, typeof Clock> = {
   payment_claimed: Check, invoice_late: IndianRupee, invoice_due: IndianRupee, enquiry_new: Sparkles,
-  project_late: AlertTriangle, project_risk: Clock, meeting_today: CalendarClock, paper_quiet: FileClock, lead_quiet: UserRound,
+  project_late: AlertTriangle, project_risk: Clock, meeting_today: CalendarClock, paper_quiet: FileClock, lead_quiet: UserRound, client_replied: Mail,
 };
-const urgent = new Set<TodayKind>(["payment_claimed", "invoice_late", "project_late", "enquiry_new"]);
+const urgent = new Set<TodayKind>(["payment_claimed", "invoice_late", "project_late", "enquiry_new", "client_replied"]);
 
 // One list per page, so reopening the menu shows it at once while it refreshes.
 let list: TodayList | null = null;

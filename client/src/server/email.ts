@@ -7,7 +7,9 @@ import { cleanName, validEmail } from "@/data/lee-autopilot";
 
 export const emailConfigured = () => !!process.env["RESEND_API_KEY"];
 
-export async function sendEmail(m: { fromName: string; to: string; replyTo?: string | null; subject: string; text: string; key: string }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+export type Attachment = { filename: string; content: string; content_type: string };
+
+export async function sendEmail(m: { fromName: string; to: string; replyTo?: string | null; subject: string; text: string; key: string; attachments?: Attachment[]; headers?: Record<string, string> }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const apiKey = process.env["RESEND_API_KEY"];
   if (!apiKey) return { ok: false, error: "Email isn't set up on this server (RESEND_API_KEY)." };
   if (!validEmail(m.to)) return { ok: false, error: "No valid email address." };
@@ -16,7 +18,7 @@ export async function sendEmail(m: { fromName: string; to: string; replyTo?: str
     const res = await fetch(`${process.env["RESEND_BASE_URL"] || "https://api.resend.com"}/emails`, {
       method: "POST",
       headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json", "idempotency-key": m.key, "user-agent": "quicklee-lee/1" },
-      body: JSON.stringify({ from, to: [m.to], subject: m.subject.slice(0, 200), text: m.text, ...(validEmail(m.replyTo) ? { reply_to: m.replyTo } : {}) }),
+      body: JSON.stringify({ from, to: [m.to], subject: m.subject.slice(0, 200), text: m.text, ...(validEmail(m.replyTo) ? { reply_to: m.replyTo } : {}), ...(m.attachments?.length ? { attachments: m.attachments } : {}), ...(m.headers ? { headers: m.headers } : {}) }),
       signal: AbortSignal.timeout(10_000),
     });
     const body = (await res.json().catch(() => ({}))) as { id?: string; message?: string; name?: string };

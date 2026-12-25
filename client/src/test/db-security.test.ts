@@ -465,6 +465,24 @@ describe.skipIf(!sql)("plan limits", () => {
     expect(v(await add(Array.from({ length: 12 }, (_, i) => mail(`cap-${i}`))))).toBe(8);
   });
 
+  it("ties a client's reply to the email Lee sent, keeps only what Lee understood, once", async () => {
+    const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
+    const sent = (v(await as(userA, q`select app.lee_outbox() as v`)) as { id: string; status: string; ref: string }[]).find((r) => r.status === "sent")!;
+    expect(sent).toBeTruthy(); // the outbox test above sent one
+    const t = v(await as(userB, q`select app.lee_inbound_target(${sent.id}::uuid) as v`)) as { kind: string; ref: string; ownerEmail: string };
+    expect(t).toMatchObject({ kind: "reminder", ref: sent.ref, ownerEmail: "a@example.com" });
+    expect(v(await as(userB, q`select app.lee_inbound_target(${crypto.randomUUID()}::uuid) as v`))).toBeNull();
+    const save = (provider: string) => as(userB, q`select app.lee_inbound_save(${sent.id}::uuid, ${provider}, 'will_pay', (current_date + 3), 'Will pay by Friday.') as v`);
+    const provider = `re_${crypto.randomUUID()}`;
+    expect(v(await save(provider))).toBe(true);
+    expect(v(await save(provider))).toBe(false); // Resend retried the webhook
+    await expect(as(userA, q`select * from app.lee_replies`)).rejects.toThrow();
+    const facts = v(await as(userA, q`select app.my_brain_facts() as v`)) as { replies: { verdict: string; ref: string }[] };
+    expect(facts.replies).toContainEqual(expect.objectContaining({ verdict: "will_pay", ref: sent.ref }));
+    const list = v(await as(userA, q`select app.lee_outbox() as v`)) as { id: string; reply: { verdict: string } | null }[];
+    expect(list.find((r) => r.id === sent.id)!.reply).toMatchObject({ verdict: "will_pay" });
+  });
+
   it("gives an enquiry its own short token for its workspace only, holds Ask-me emails and makes review links", async () => {
     const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
     const ws = v(await as(userA, q`select app.workspace_id() as v`)) as string;

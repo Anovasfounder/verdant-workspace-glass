@@ -47,7 +47,7 @@ export async function setTodayAction(input: z.input<typeof setShape>): Promise<b
 }
 
 /** Lee's emails from the last 30 days (owner and admins; others get none). */
-export type OutboxItem = { id: string; kind: MailKind; ref: string; step: number; to: string; client: string | null; subject: string; status: "held" | "queued" | "sending" | "sent" | "failed" | "skipped" | "stopped"; sendAfter: string; created: string; done: string | null; error: string | null };
+export type OutboxItem = { id: string; kind: MailKind; ref: string; step: number; to: string; client: string | null; subject: string; status: "held" | "queued" | "sending" | "sent" | "failed" | "skipped" | "stopped"; sendAfter: string; created: string; done: string | null; error: string | null; reply?: { verdict: string; summary: string; at: string } | null };
 
 export async function leeOutboxAction(): Promise<OutboxItem[]> {
   if (!dbConfigured) return [];

@@ -82,7 +82,7 @@ describe("papers, leads, projects, meetings", () => {
 
 describe("cleanFacts", () => {
   test("drops anything that isn't shaped like a record instead of failing", () => {
-    expect(cleanFacts({ docs: [null, 3, { number: "x" }, doc({})], leads: "no", projects: [{ id: "p" }] })).toEqual({ docs: [doc({})], leads: [], projects: [{ id: "p" }] as never, meetings: [] });
-    expect(cleanFacts(null)).toEqual({ docs: [], leads: [], projects: [], meetings: [] });
+    expect(cleanFacts({ docs: [null, 3, { number: "x" }, doc({})], leads: "no", projects: [{ id: "p" }] })).toEqual({ docs: [doc({})], leads: [], projects: [{ id: "p" }] as never, meetings: [], replies: [] });
+    expect(cleanFacts(null)).toEqual({ docs: [], leads: [], projects: [], meetings: [], replies: [] });
   });
 });

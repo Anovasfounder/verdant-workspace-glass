@@ -6,6 +6,7 @@
 // sends it through Resend. Fixed wording, no AI: what goes to a client is predictable and free.
 import { brainToday, indiaDay, owedLine, type BrainFacts, type BrainMeeting, type TodayItem } from "./lee-brain";
 import { overdueDays, totalOf, type PDoc } from "./pipeline";
+import { holdsChasing } from "./lee-replies";
 
 export type AutoMode = "off" | "ask" | "auto";
 /** The kinds of client email, each with its own Off / Ask me / Autopilot switch. */
@@ -173,6 +174,8 @@ export function plannedClientMails(f: AutoFacts, now = new Date()): Mail[] {
   const nextStep = (kind: MailKind, ref: string, step: number) => {
     const mine = clientRows.filter((r) => r.kind === kind && r.ref === ref);
     if (mine.some((r) => r.status === "stopped" || r.status === "queued" || r.status === "held" || r.status === "sending" || r.step >= step)) return false;
+    // The client answered: Lee stops (paid, yes, no) or waits (will pay on a date, a question).
+    if (kind !== "meeting" && kind !== "summary" && holdsChasing(f.replies ?? [], kind, ref, now)) return false;
     return true;
   };
 
@@ -283,6 +286,7 @@ export function stillSend(row: OutboxRow, f: AutoFacts, now = new Date()): boole
   const age = now.getTime() - Date.parse(row.created);
   if (row.kind === "summary") return s.summary && age < 6 * 3_600_000;
   if (s[switchOf[row.kind]] === "off") return false;
+  if (row.kind !== "meeting" && holdsChasing(f.replies ?? [], row.kind, row.ref, now)) return false;
   if (row.kind === "enquiry") return replyHours(now) && age < 3 * DAY && f.leads.some((l) => l.id === row.ref && l.stage === "new");
   if (!workHours(now)) return false;
   if (row.kind === "meeting") {

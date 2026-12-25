@@ -9,6 +9,7 @@ import { asDevice, asUser, dbConfigured } from "@/db/client";
 import { brainToday, type BrainFacts } from "@/data/lee-brain";
 import { autopilot, plannedClientMails, REVIEW_LINK, stillSend, workHours, type AutoFacts, type OutboxRow } from "@/data/lee-autopilot";
 import { newSecret, sha256 } from "@/server/client-access";
+import { replyAddress } from "@/data/lee-replies";
 import { skillAllowed } from "@/data/lee-skills";
 import { sendEmail } from "@/server/email";
 
@@ -40,6 +41,7 @@ export function cleanFacts(raw: unknown): BrainFacts {
     leads: list(f.leads).filter((l) => typeof l.id === "string" && typeof l.name === "string") as BrainFacts["leads"],
     projects: list(f.projects).filter((p) => typeof p.id === "string") as BrainFacts["projects"],
     meetings: list(f.meetings).filter((m) => typeof m.start === "string") as BrainFacts["meetings"],
+    replies: list((f as Record<string, unknown>)["replies"]).filter((r) => typeof r.ref === "string" && typeof r.verdict === "string" && typeof r.at === "string") as NonNullable<BrainFacts["replies"]>,
   };
 }
 
@@ -87,13 +89,19 @@ async function sendDue(token: string, ws: string, f: AutoFacts, now: Date): Prom
     else if (stillSend(row, f, now)) {
       const text = await withReviewLink(token, ws, row, f);
       const r = text === null ? { ok: false as const, error: "Couldn't make the review link." }
-        : await sendEmail({ fromName: row.kind === "summary" ? "Lee" : f.studio, to: row.to, replyTo: row.kind === "summary" ? null : f.ownerEmail, subject: row.subject ?? "", text, key: row.id });
+        : await sendEmail({ fromName: row.kind === "summary" ? "Lee" : f.studio, to: row.to, replyTo: row.kind === "summary" ? null : replyTo(row.id, f.ownerEmail), subject: row.subject ?? "", text, key: row.id });
       if (r.ok) { status = "sent"; provider = r.id; sent++; } else { status = "failed"; error = r.error; }
     } else error = "No longer needed (answered, paid, moved, paused or turned off).";
     await asDevice((d) => [d.execute(sql`select app.brain_outbox_done(${token}::uuid, ${row.id}::uuid, ${status}, ${provider}, ${error})`)] as const).catch(() => {});
   }
   return sent;
 }
+
+/** Where a client's reply goes: Lee's reply address for this email when receiving is set up (he reads it, then forwards it to the owner), else the owner. */
+const replyTo = (id: string, owner: string | null) => {
+  const domain = process.env["LEE_REPLY_DOMAIN"];
+  return domain && /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain) ? replyAddress(id, domain) : owner;
+};
 
 /** A review request gets its own review link (/r/<token>), made only now that it's being sent. */
 async function withReviewLink(token: string, ws: string, row: OutboxRow & { text: string }, f: AutoFacts): Promise<string | null> {

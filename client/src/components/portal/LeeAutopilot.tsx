@@ -117,6 +117,9 @@ export function LeeAutopilot({ onToast }: { onToast: (m: string) => void }) {
                             {m.status === "queued" ? `from ${when(m.sendAfter)}, with Lee's next check` : m.status === "held" ? "tap Send to let it go" : when(m.done ?? m.created)}
                             {m.status === "failed" && m.error ? ` · ${m.error}` : ""}
                           </span>
+                          {m.reply && m.reply.verdict !== "auto" && (
+                            <span className="type-footnote mt-0.5 block truncate font-medium text-primary">↩ Replied: {m.reply.summary}</span>
+                          )}
                         </span>
                         {m.status === "held" && canEdit && (
                           <button type="button" onClick={() => void send(m)} className="ink-ball type-footnote h-8 shrink-0 rounded-full px-3 font-medium">Send</button>
