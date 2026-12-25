@@ -1,37 +1,68 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
 <meta name="color-scheme" content="light only">
 <meta name="supported-color-schemes" content="light">
 <title>Confirm your new email</title>
 </head>
-<body style="margin:0;padding:0;background:#F3F5EF;-webkit-text-size-adjust:100%;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Confirm the new email address for your Quicklee account.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F3F5EF;">
-  <tr><td align="center" style="padding:40px 16px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
-      <tr><td align="left" style="padding:0 8px 20px;">
-        <a href="https://www.quicklee.pro" style="text-decoration:none;"><img src="https://www.quicklee.pro/email/quicklee-logo.png" width="118" height="32" alt="Quicklee" style="display:block;border:0;outline:none;width:118px;height:32px;"></a>
-      </td></tr>
-      <tr><td style="background:#FFFFFF;border:1px solid #E3E8DC;border-radius:20px;padding:36px 32px 32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#10231A;">
-        <h1 style="margin:0 0 10px;font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-0.3px;color:#10231A;">Confirm your new email</h1>
-        <p style="margin:0 0 26px;font-size:15px;line-height:1.6;color:#4A5B52;">Type this code in Quicklee to move your account to <strong>{{ .NewEmail }}</strong>.</p>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
-          <tr><td align="center" style="background:#EEFBF3;border:1px solid #BDEBD0;border-radius:14px;padding:20px 12px 22px;">
-            <div style="font-size:12px;line-height:1;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:#0E7A55;margin-bottom:12px;">Your code</div>
-            <div style="font-family:'SF Mono',SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:34px;line-height:1.1;font-weight:700;letter-spacing:8px;color:#10231A;">{{ .Token }}</div>
-          </td></tr>
-        </table>
-        <p style="margin:0;font-size:13px;line-height:1.6;color:#7C8A82;">The code works for one hour. If you didn't ask for this change, ignore this email and contact us.</p>
-      </td></tr>
-      <tr><td style="padding:22px 8px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#7C8A82;">
-        You're getting this because an email change was asked for on your Quicklee account.<br>
-        Quicklee &middot; the workspace for freelancers and studios &middot; <a href="https://www.quicklee.pro" style="color:#0E9F6E;text-decoration:none;">quicklee.pro</a>
-      </td></tr>
-    </table>
-  </td></tr>
+<body style="margin:0;padding:0;background:#EEF3E8;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;">Confirm the new email for your Quicklee account.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#EEF3E8;">
+<tr><td align="center" style="padding:32px 12px 40px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+
+    <!-- Card -->
+    <tr><td style="background:#FFFFFF;border-radius:24px;overflow:hidden;box-shadow:0 1px 2px rgba(11,26,18,0.06),0 12px 32px -12px rgba(11,26,18,0.18);">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr><td style="padding:0;line-height:0;font-size:0;">
+          <img src="https://www.quicklee.pro/email/quicklee-meadow.jpg" width="520" alt="Lee, the Quicklee squirrel, in a meadow" style="display:block;width:100%;max-width:520px;height:auto;border:0;border-radius:24px 24px 0 0;">
+        </td></tr>
+        <tr><td style="padding:34px 36px 8px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0B1A12;">
+          <p style="margin:0 0 10px;font-size:12px;line-height:1;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#0E9F6E;">Email change</p>
+          <h1 style="margin:0 0 12px;font-size:28px;line-height:1.2;font-weight:800;letter-spacing:-0.6px;color:#0B1A12;">Confirm your new email</h1>
+          <p style="margin:0 0 26px;font-size:16px;line-height:1.6;color:#41544A;">Type this code in Quicklee to move your account to <strong style="color:#0B1A12;">{{ .NewEmail }}</strong>.</p>
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
+            <tr><td align="center" style="background:#0B1A12;border-radius:18px;padding:22px 12px 24px;">
+              <p style="margin:0 0 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:1;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:#7CF5B0;">Your code</p>
+              <p style="margin:0;font-family:'SF Mono',SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:40px;line-height:1.1;font-weight:700;letter-spacing:10px;color:#E2FF7A;padding-left:10px;">{{ .Token }}</p>
+              <p style="margin:12px 0 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1;color:#8FA89A;">Works for 1 hour</p>
+            </td></tr>
+          </table>
+          <p style="margin:0 0 28px;font-size:14px;line-height:1.6;color:#6B7C72;">Didn't ask for this? Ignore this email and your account stays as it is.</p>
+        </td></tr>
+        <!-- Sign-off -->
+        <tr><td style="padding:0 36px 32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #E7ECE3;">
+            <tr><td style="padding-top:20px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+                <td style="vertical-align:middle;padding-right:12px;line-height:0;">
+                  <img src="https://www.quicklee.pro/email/lee-56.png" width="32" height="28" alt="" style="display:block;width:32px;height:28px;border:0;">
+                </td>
+                <td style="vertical-align:middle;font-size:14px;line-height:1.4;color:#41544A;">
+                  <strong style="color:#0B1A12;">Lee</strong><br>
+                  <span style="color:#6B7C72;">Your assistant at Quicklee</span>
+                </td>
+              </tr></table>
+            </td></tr>
+          </table>
+        </td></tr>
+      </table>
+    </td></tr>
+
+    <!-- Footer -->
+    <tr><td align="center" style="padding:28px 24px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+      <a href="https://www.quicklee.pro" style="text-decoration:none;"><img src="https://www.quicklee.pro/email/quicklee-logo.png" width="96" height="26" alt="Quicklee" style="display:block;margin:0 auto 14px;width:96px;height:26px;border:0;opacity:0.85;"></a>
+      <p style="margin:0 0 10px;font-size:13px;line-height:1.5;color:#6B7C72;">
+        <a href="https://www.quicklee.pro/contact" style="color:#41544A;text-decoration:none;font-weight:600;">Help</a>&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a href="https://www.quicklee.pro/privacy" style="color:#41544A;text-decoration:none;font-weight:600;">Privacy</a>&nbsp;&nbsp;&middot;&nbsp;&nbsp;<a href="https://www.quicklee.pro/terms" style="color:#41544A;text-decoration:none;font-weight:600;">Terms</a>
+      </p>
+      <p style="margin:0;font-size:12px;line-height:1.6;color:#8A9A90;">You got this because an email change was asked for on your Quicklee account.<br>Made for people who work for themselves.</p>
+    </td></tr>
+
+  </table>
+</td></tr>
 </table>
 </body>
 </html>
