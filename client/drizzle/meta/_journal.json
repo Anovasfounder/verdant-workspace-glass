@@ -274,6 +274,13 @@
       "when": 1798170200000,
       "tag": "0038_lee_autopilot",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798170300000,
+      "tag": "0039_lee_follow_ups",
+      "breakpoints": true
     }
   ]
 }

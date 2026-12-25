@@ -6,6 +6,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { asUser, dbConfigured } from "@/db/client";
 import type { TodayItem } from "@/data/lee-brain";
+import type { MailKind } from "@/data/lee-autopilot";
 import { refreshMine } from "@/server/lee-brain";
 import { requireDbActor } from "@/server/auth";
 
@@ -46,7 +47,7 @@ export async function setTodayAction(input: z.input<typeof setShape>): Promise<b
 }
 
 /** Lee's emails from the last 30 days (owner and admins; others get none). */
-export type OutboxItem = { id: string; kind: "reminder" | "summary"; ref: string; step: number; to: string; client: string | null; subject: string; status: "queued" | "sending" | "sent" | "failed" | "skipped" | "stopped"; sendAfter: string; created: string; done: string | null; error: string | null };
+export type OutboxItem = { id: string; kind: MailKind; ref: string; step: number; to: string; client: string | null; subject: string; status: "held" | "queued" | "sending" | "sent" | "failed" | "skipped" | "stopped"; sendAfter: string; created: string; done: string | null; error: string | null };
 
 export async function leeOutboxAction(): Promise<OutboxItem[]> {
   if (!dbConfigured) return [];
@@ -64,6 +65,18 @@ export async function stopLeeEmailAction(id: string): Promise<boolean> {
   try {
     const { userId } = await requireDbActor();
     const [r] = await asUser(userId, (d) => [d.execute(sql`select app.lee_outbox_stop(${id}::uuid) as v`)] as const);
+    return (r.rows[0] as { v: boolean }).v;
+  } catch {
+    return false;
+  }
+}
+
+/** Sends an email Lee wrote and held for the owner ("Ask me"): it goes with Lee's next check. */
+export async function sendLeeEmailAction(id: string): Promise<boolean> {
+  if (!dbConfigured || !z.uuid().safeParse(id).success) return false;
+  try {
+    const { userId } = await requireDbActor();
+    const [r] = await asUser(userId, (d) => [d.execute(sql`select app.lee_outbox_send(${id}::uuid) as v`)] as const);
     return (r.rows[0] as { v: boolean }).v;
   } catch {
     return false;

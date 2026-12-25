@@ -1,5 +1,6 @@
 // Settings → Business: what the studio offers and whether it charges GST. One record per
 // workspace; forms, documents and the public page follow it. Pure rules, tested in business.test.ts.
+import type { AutoMode } from "./lee-autopilot";
 import { projectTypes } from "./projects";
 
 export interface Business {
@@ -10,7 +11,7 @@ export interface Business {
   /** Settings → Lee: skills the owner turned off (src/data/lee-skills.ts). Missing = all on. */
   leeOff?: string[];
   /** Settings → Lee → Autopilot (src/data/lee-autopilot.ts). Missing = reminders off, summary on. */
-  leeAuto?: { reminders?: "off" | "ask" | "auto"; summary?: boolean; paused?: boolean };
+  leeAuto?: { reminders?: AutoMode; enquiries?: AutoMode; papers?: AutoMode; meetings?: AutoMode; reviews?: AutoMode; summary?: boolean; paused?: boolean };
 }
 export const emptyBusiness: Business = {};
 

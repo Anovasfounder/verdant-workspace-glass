@@ -6,7 +6,7 @@
 // away by itself once the situation ends (paid, signed, moved on). Rules: src/data/lee-brain.ts.
 import { AlertTriangle, CalendarClock, Check, Clock, FileClock, IndianRupee, Mail, Sparkles, UserRound, X } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { leeOutboxAction, leeTodayAction, setTodayAction, stopLeeEmailAction, type OutboxItem, type TodayList } from "@/app/actions/lee-today";
+import { leeOutboxAction, leeTodayAction, sendLeeEmailAction, setTodayAction, stopLeeEmailAction, type OutboxItem, type TodayList } from "@/app/actions/lee-today";
 import type { TodayItem, TodayKind } from "@/data/lee-brain";
 
 const icon: Record<TodayKind, typeof Clock> = {
@@ -41,7 +41,7 @@ export function LeeToday({ compact, onAsk, onMore, onOpen }: { compact: boolean;
   const [waiting, setWaiting] = useState<OutboxItem[]>([]);
   useEffect(() => {
     void refreshToday();
-    void leeOutboxAction().then((list) => setWaiting(list.filter((m) => m.status === "queued")));
+    void leeOutboxAction().then((list) => setWaiting(list.filter((m) => m.status === "queued" || m.status === "held")));
   }, []);
   const items = (data?.items ?? []).filter((i) => !hidden.has(i.key));
   if (!data?.scanned) return null;
@@ -55,6 +55,10 @@ export function LeeToday({ compact, onAsk, onMore, onOpen }: { compact: boolean;
     setWaiting((w) => w.filter((x) => x.id !== m.id));
     void stopLeeEmailAction(m.id);
   };
+  const send = (m: OutboxItem) => {
+    setWaiting((w) => w.map((x) => (x.id === m.id ? { ...x, status: "queued" } : x)));
+    void sendLeeEmailAction(m.id);
+  };
 
   return (
     <section aria-label="Today" className="mb-2 px-1">
@@ -67,8 +71,13 @@ export function LeeToday({ compact, onAsk, onMore, onOpen }: { compact: boolean;
       {waiting.map((m) => (
         <div key={m.id} className="mb-1.5 flex items-center gap-2.5 rounded-[18px] bg-primary/[0.08] p-2.5">
           <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/15 text-primary"><Mail size={14} /></span>
-          <p className="type-footnote min-w-0 flex-1"><span className="font-medium">Lee will email {m.client ?? m.to}</span>: {m.subject}. Goes out with his next check.</p>
-          <button type="button" onClick={() => stop(m)} className="gloss-btn type-footnote h-7 shrink-0 rounded-full px-3 font-medium">Stop</button>
+          {m.status === "held" ? (
+            <p className="type-footnote min-w-0 flex-1"><span className="font-medium">Lee wrote to {m.client ?? m.to}</span>: {m.subject}. Send it?</p>
+          ) : (
+            <p className="type-footnote min-w-0 flex-1"><span className="font-medium">Lee will email {m.client ?? m.to}</span>: {m.subject}. Goes out with his next check.</p>
+          )}
+          {m.status === "held" && <button type="button" onClick={() => send(m)} className="ink-ball type-footnote h-7 shrink-0 rounded-full px-3 font-medium">Send</button>}
+          <button type="button" onClick={() => stop(m)} className="gloss-btn type-footnote h-7 shrink-0 rounded-full px-3 font-medium">{m.status === "held" ? "Skip" : "Stop"}</button>
         </div>
       ))}
       {!items.length ? (

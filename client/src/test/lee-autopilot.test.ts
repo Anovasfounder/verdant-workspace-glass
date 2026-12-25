@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { autopilot, autoSettings, cleanName, plannedReminders, plannedSummary, reminderMail, stillSend, workHours, type AutoFacts, type OutboxRow } from "@/data/lee-autopilot";
+import { autopilot, autoSettings, cleanName, enquiryEmail, firstName, plannedClientMails, plannedReminders, plannedSummary, reminderMail, stillSend, workHours, type AutoFacts, type OutboxRow } from "@/data/lee-autopilot";
 import type { PDoc } from "@/data/pipeline";
 
 // Stage 2: what Lee emails on his own. Clients only on Autopilot, within limits; the owner a summary.
@@ -20,8 +20,9 @@ const row = (over: Partial<OutboxRow>): OutboxRow => ({ kind: "reminder", ref: "
 
 describe("settings", () => {
   test("reminders start off, the summary on, never paused", () => {
-    expect(autoSettings(undefined)).toEqual({ reminders: "off", summary: true, paused: false });
-    expect(autoSettings({ reminders: "weird", summary: false, paused: true })).toEqual({ reminders: "off", summary: false, paused: true });
+    const off = { reminders: "off", enquiries: "off", papers: "off", meetings: "off", reviews: "off" };
+    expect(autoSettings(undefined)).toEqual({ ...off, summary: true, paused: false } as never);
+    expect(autoSettings({ reminders: "weird", papers: "ask", summary: false, paused: true })).toEqual({ ...off, papers: "ask", summary: false, paused: true } as never);
   });
   test("working hours are 9 to 7 India time, not Sundays", () => {
     expect(workHours(now)).toBe(true);
@@ -45,8 +46,11 @@ describe("payment reminders", () => {
     expect(plannedReminders(facts({ docs: [inv({ due: ago(30).slice(0, 10) })], outbox: [row({ step: 3, created: ago(10) })] }), now)).toEqual([]);
     expect(plannedReminders(facts({ outbox: [row({ step: 1, created: ago(8) })] }), now)).toEqual([]);
   });
-  test("nothing unless Autopilot is on, Lee isn't paused, and it's working hours", () => {
-    expect(plannedReminders(facts({ auto: { reminders: "ask" } }), now)).toEqual([]);
+  test("nothing when off, paused or outside working hours; Ask me holds it for the owner's Send", () => {
+    expect(plannedReminders(facts({ auto: { reminders: "off" } }), now)).toEqual([]);
+    expect(plannedReminders(facts({ auto: { reminders: "ask" } }), now)[0]).toMatchObject({ step: 1, hold: true });
+    expect(plannedReminders(facts(), now)[0]!.hold).toBe(false);
+    expect(plannedReminders(facts({ outbox: [row({ status: "held", created: ago(1) })] }), now)).toEqual([]);
     expect(plannedReminders(facts({ auto: { reminders: "auto", paused: true } }), now)).toEqual([]);
     expect(plannedReminders(facts(), new Date("2027-01-20T15:00:00Z"))).toEqual([]);
   });
@@ -97,10 +101,66 @@ describe("morning summary", () => {
   });
   test("lists what Lee emailed since yesterday", () => {
     const m = plannedSummary(facts({ outbox: [row({ subject: "Friendly reminder: invoice INV-104", created: ago(0.3) })] }), [], morning)!;
-    expect(m.text).toContain("Friendly reminder: invoice INV-104 (first reminder, to rahul@acme.in)");
+    expect(m.text).toContain("Friendly reminder: invoice INV-104 (first payment reminder, to rahul@acme.in)");
   });
   test("the hourly pass: Today list (when on) plus the emails", () => {
     expect(autopilot(facts(), true, now).mails.map((m) => m.kind)).toEqual(["reminder"]);
     expect(autopilot(facts(), false, now).items).toEqual([]);
+  });
+});
+
+describe("follow-ups (stage 3)", () => {
+  const all = { reminders: "off", enquiries: "auto", papers: "auto", meetings: "auto", reviews: "auto" };
+  const kinds = (f: AutoFacts, at = now) => plannedClientMails(f, at).map((m) => `${m.kind}:${m.step}`);
+  const lead = { id: "web-1", name: "Riya <a href=x>", company: "—", need: "Logo", value: 0, source: "Website" as const, quality: "warm" as const,
+    stage: "new" as const, next: "", added: "", note: "Contact: riya@mail.in", addedAt: ago(0.01) };
+
+  test("a new website enquiry with an email gets thanked at once, greeted safely, once per address", () => {
+    const [m] = plannedClientMails(facts({ auto: all, docs: [], leads: [lead] }), now);
+    expect(m).toMatchObject({ kind: "enquiry", ref: "web-1", to: "riya@mail.in", client: "Riya <a href=x>", sendAfter: now.toISOString() });
+    expect(m!.text.startsWith("Hi Riya,")).toBe(true);
+    expect(m!.text).not.toContain("Logo"); // never echoes what a stranger typed
+    expect(firstName("<script>")).toBe("there");
+    expect(enquiryEmail("Contact: +91 98765 43210")).toBeNull();
+    expect(kinds(facts({ auto: all, docs: [], leads: [{ ...lead, note: "Contact: 9876543210" }] }))).toEqual([]);
+    expect(kinds(facts({ auto: all, docs: [], leads: [lead], outbox: [row({ kind: "enquiry", ref: "web-0", to: "riya@mail.in", created: ago(5) })] }))).toEqual([]);
+    expect(kinds(facts({ auto: all, docs: [], leads: [{ ...lead, addedAt: ago(2) }] }))).toEqual([]);
+    expect(kinds(facts({ auto: all, docs: [], leads: [lead] }), new Date("2027-01-20T18:00:00Z"))).toEqual([]); // 23:30
+  });
+  test("a proposal with no answer is nudged on day 5 and 12, never after signing", () => {
+    const prop = inv({ id: "p1", kind: "proposal", number: "PRO-7", title: "Rebrand", created: ago(6), due: undefined as never, history: [{ at: ago(6), who: "studio", text: "Sent to Rahul" }] } as never);
+    const [m] = plannedClientMails(facts({ auto: all, docs: [prop] }), now);
+    expect(m).toMatchObject({ kind: "paper", step: 1, subject: "Following up on the proposal PRO-7" });
+    expect(kinds(facts({ auto: all, docs: [{ ...prop, history: [{ at: ago(13), who: "studio", text: "Sent" }] }], outbox: [row({ kind: "paper", ref: "p1", created: ago(8) })] }))).toEqual(["paper:2"]);
+    expect(kinds(facts({ auto: all, docs: [{ ...prop, stage: "signed" }] }))).toEqual([]);
+    expect(kinds(facts({ auto: all, docs: [{ ...prop, history: [{ at: ago(3), who: "studio", text: "Sent" }] }] }))).toEqual([]);
+  });
+  test("tomorrow's meeting gets a reminder with the time and link; a moved meeting gets a new one", () => {
+    const start = "2027-01-21T09:30:00.000Z"; // 15:00 India, tomorrow
+    const meet = { id: "m1", clientId: "c1", client: "Acme Foods", title: "Kick-off", start, status: "scheduled", link: "https://meet.google.com/abc" };
+    const [m] = plannedClientMails(facts({ auto: all, docs: [], meetings: [meet] }), now);
+    expect(m).toMatchObject({ kind: "meeting", ref: `m1@${start}` });
+    expect(m!.text).toContain("3:00 pm (India time)");
+    expect(m!.text).toContain("Join here: https://meet.google.com/abc");
+    const sent = row({ kind: "meeting", ref: `m1@${start}`, created: ago(0.1) });
+    expect(kinds(facts({ auto: all, docs: [], meetings: [meet], outbox: [sent] }))).toEqual([]);
+    expect(kinds(facts({ auto: all, docs: [], meetings: [{ ...meet, start: "2027-01-21T10:30:00.000Z" }], outbox: [sent] }))).toEqual(["meeting:1"]);
+    expect(stillSend({ ...sent, status: "sending" }, facts({ auto: all, meetings: [{ ...meet, status: "cancelled" }] }), now)).toBe(false);
+    expect(kinds(facts({ auto: all, docs: [], meetings: [{ ...meet, start: "2027-01-23T09:30:00.000Z" }] }))).toEqual([]);
+  });
+  test("a review is asked 3 days after completion, never twice, never after one was written", () => {
+    const done = [{ id: "pr1", name: "the website", clientId: "c1", at: ago(4) }];
+    const [m] = plannedClientMails(facts({ auto: all, docs: [], done }), now);
+    expect(m).toMatchObject({ kind: "review", ref: "pr1" });
+    expect(m!.text).toContain("{{review_link}}");
+    expect(kinds(facts({ auto: all, docs: [], done, reviewed: ["c1"] }))).toEqual([]);
+    expect(kinds(facts({ auto: all, docs: [], done: [{ ...done[0]!, at: ago(1) }] }))).toEqual([]);
+    expect(kinds(facts({ auto: all, docs: [], done, outbox: [row({ kind: "review", ref: "pr0", created: ago(30) })] }))).toEqual([]);
+  });
+  test("enquiry replies and meeting reminders skip the weekly limit; chasing emails share it", () => {
+    const done = [{ id: "pr1", name: "the website", clientId: "c1", at: ago(4) }];
+    const start = "2027-01-21T09:30:00.000Z";
+    const out = kinds(facts({ auto: { ...all, reminders: "auto" }, done, meetings: [{ id: "m1", clientId: "c1", client: "A", title: "", start, status: "scheduled" }] }));
+    expect(out).toEqual(["meeting:1", "reminder:1"]);
   });
 });

@@ -3,22 +3,27 @@
 // Settings → Lee → Autopilot (stage 2 of the autonomous Lee, src/data/lee-autopilot.ts): payment
 // reminders Lee emails on his own, the morning summary, a Pause switch, and every email Lee sent
 // or is about to send, with Stop. Saved in the business record (owner and admins change it).
-import { CircleCheck, CircleSlash, Clock, OctagonX, Pause, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleSlash, Clock, Hand, OctagonX, Pause, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { leeOutboxAction, stopLeeEmailAction, type OutboxItem } from "@/app/actions/lee-today";
-import { autoSettings, DAILY_CAP, HOLD_MINUTES, LADDER, PER_CLIENT_DAYS, type AutoSettings } from "@/data/lee-autopilot";
+import { leeOutboxAction, sendLeeEmailAction, stopLeeEmailAction, type OutboxItem } from "@/app/actions/lee-today";
+import { autoSettings, DAILY_CAP, HOLD_MINUTES, kindLabel, LADDER, PAPER_DAYS, PER_CLIENT_DAYS, REVIEW_AFTER_DAYS, type AutoMode, type AutoSettings, type FollowUp } from "@/data/lee-autopilot";
 import { setBusiness, useBusiness, useCanEditBusiness } from "@/lib/business";
 import { usesServerData } from "@/lib/store";
 import { haptic } from "./Sheet";
 import { Segmented, Switch, Widget } from "./Widgets";
 
-const modeText: Record<AutoSettings["reminders"], string> = {
-  off: "Lee doesn't chase payments. You'll still see late invoices in Today.",
-  ask: "Late invoices show up in Today with Do it with Lee: Lee writes the reminder, you send it.",
-  auto: `Lee emails your client when an invoice is ${LADDER[0]}, ${LADDER[1]} and ${LADDER[2]} days late: friendly, then firmer, then final. It stops the moment it's paid or the client says they paid.`,
-};
-const stepWord = ["Summary", "1st reminder", "2nd reminder", "Final reminder"];
+/** Each kind of client email: its name and what Lee does on Autopilot. */
+const ROWS: { id: FollowUp; label: string; body: string; turnedOn: string }[] = [
+  { id: "reminders", label: "Payment reminders", body: `When an invoice is ${LADDER[0]}, ${LADDER[1]} and ${LADDER[2]} days late: friendly, then firmer, then final. Stops once it's paid or the client says they paid.`, turnedOn: "Lee will chase late invoices" },
+  { id: "enquiries", label: "Reply to new enquiries", body: "Right after someone fills in your public page: thanks, and that you'll reply within a working day. Only when they left an email.", turnedOn: "Lee will reply to new enquiries" },
+  { id: "papers", label: "Proposal and contract nudges", body: `When a proposal, contract or NDA has no answer ${PAPER_DAYS[0]} and ${PAPER_DAYS[1]} days after you sent it. Stops once it's signed or declined.`, turnedOn: "Lee will nudge unanswered papers" },
+  { id: "meetings", label: "Meeting reminders", body: "The day before a meeting: the time in India time and the join link.", turnedOn: "Lee will remind clients of meetings" },
+  { id: "reviews", label: "Review requests", body: `${REVIEW_AFTER_DAYS} days after a project is marked Complete, with your review link. Never to a client who already reviewed you.`, turnedOn: "Lee will ask for reviews" },
+];
+const modeName: Record<AutoMode, string> = { off: "Off", ask: "Ask me", auto: "Autopilot" };
+const stepWord = (m: OutboxItem) => m.kind === "reminder" ? (["", "1st", "2nd", "Final"][m.step] ?? "") + " reminder" : m.kind === "paper" ? (m.step === 1 ? "1st" : "2nd") + " nudge" : kindLabel[m.kind][0]!.toUpperCase() + kindLabel[m.kind].slice(1);
 const statusLook: Record<OutboxItem["status"], { label: string; Icon: typeof Clock; tone: string }> = {
+  held: { label: "Waiting for you", Icon: Hand, tone: "text-[oklch(0.7_0.15_70)]" },
   queued: { label: "Waiting", Icon: Clock, tone: "text-primary" },
   sending: { label: "Sending", Icon: Clock, tone: "text-primary" },
   sent: { label: "Sent", Icon: CircleCheck, tone: "text-[oklch(0.6_0.15_148)]" },
@@ -40,7 +45,12 @@ export function LeeAutopilot({ onToast }: { onToast: (m: string) => void }) {
   const save = (patch: Partial<AutoSettings>, msg: string) => { haptic(); setBusiness({ leeAuto: { ...s, ...patch } }); onToast(msg); };
   const stop = async (m: OutboxItem) => {
     setMails((list) => list?.map((x) => (x.id === m.id ? { ...x, status: "stopped" } : x)) ?? null);
-    onToast((await stopLeeEmailAction(m.id)) ? "Stopped. Lee won't chase that invoice again." : "Too late to stop that one.");
+    onToast((await stopLeeEmailAction(m.id)) ? "Stopped. Lee leaves this one to you." : "Too late to stop that one.");
+    load();
+  };
+  const send = async (m: OutboxItem) => {
+    setMails((list) => list?.map((x) => (x.id === m.id ? { ...x, status: "queued", sendAfter: new Date().toISOString() } : x)) ?? null);
+    onToast((await sendLeeEmailAction(m.id)) ? "It goes with Lee's next check, within the hour" : "Couldn't send that one");
     load();
   };
 
@@ -51,7 +61,7 @@ export function LeeAutopilot({ onToast }: { onToast: (m: string) => void }) {
         <div className="min-w-[12rem] flex-1">
           <p className="type-headline">Autopilot</p>
           <p className="type-footnote text-muted-foreground">
-            Things Lee does on his own, even when Quicklee is closed. Everything he sends is listed below, and you can stop any email in the {HOLD_MINUTES}+ minutes before it goes.
+            Emails Lee sends for you, even when Quicklee is closed. Ask me: Lee writes it and you tap Send. Autopilot: it goes on its own, and you can stop it in the {HOLD_MINUTES}+ minutes before.
           </p>
         </div>
         <label className={`flex shrink-0 items-center gap-2.5 rounded-full px-3 py-1.5 ${s.paused ? "bg-destructive/10" : "bg-foreground/[0.05]"}`}>
@@ -61,37 +71,32 @@ export function LeeAutopilot({ onToast }: { onToast: (m: string) => void }) {
         </label>
       </div>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
-        <section className="rounded-[20px] bg-foreground/[0.035] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="type-callout font-medium">Payment reminders</p>
+      <ul className="mt-4 flex flex-col">
+        {ROWS.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[var(--hairline)] py-3.5 last:border-0">
+            <span className="min-w-[14rem] flex-1">
+              <span className={`type-callout block font-medium ${s[r.id] === "off" ? "text-muted-foreground" : ""}`}>{r.label}</span>
+              <span className="type-footnote block text-muted-foreground">{r.body}</span>
+            </span>
             {canEdit ? (
-              <Segmented<AutoSettings["reminders"]> id="lee-reminders" size="sm" value={s.reminders}
-                onChange={(v) => save({ reminders: v }, v === "auto" ? "Autopilot on: Lee will chase late invoices by email" : v === "ask" ? "Lee will ask you first" : "Payment reminders off")}
+              <Segmented<AutoMode> id={`lee-${r.id}`} size="sm" value={s[r.id]}
+                onChange={(v) => save({ [r.id]: v }, v === "auto" ? `Autopilot on: ${r.turnedOn.toLowerCase()}` : v === "ask" ? `${r.label}: Lee writes them, you tap Send` : `${r.label} off`)}
                 items={[{ id: "off", label: "Off" }, { id: "ask", label: "Ask me" }, { id: "auto", label: "Autopilot" }]} />
-            ) : <span className="type-footnote font-medium text-muted-foreground">{s.reminders === "auto" ? "Autopilot" : s.reminders === "ask" ? "Ask me" : "Off"}</span>}
-          </div>
-          <p className="type-footnote mt-2 text-muted-foreground">{modeText[s.reminders]}</p>
-          {s.reminders === "auto" && (
-            <ul className="type-footnote mt-3 space-y-1 text-muted-foreground">
-              <li>• From “your studio via Quicklee”; replies come to your email.</li>
-              <li>• Only to clients with an email, 9:00 to 19:00 India time, Monday to Saturday.</li>
-              <li>• At most one email per client every {PER_CLIENT_DAYS} days, and {DAILY_CAP} a day in all.</li>
-              <li>• Stop one and Lee leaves that invoice to you.</li>
-            </ul>
-          )}
-        </section>
-        <section className="rounded-[20px] bg-foreground/[0.035] p-4">
-          <div className="flex items-center justify-between gap-3">
-            <p className="type-callout font-medium">Morning summary email</p>
-            {canEdit ? <Switch on={s.summary} label="Morning summary email" onChange={(v) => save({ summary: v }, v ? "Morning summary on" : "Morning summary off")} />
-              : <span className="type-footnote font-medium text-muted-foreground">{s.summary ? "On" : "Off"}</span>}
-          </div>
-          <p className="type-footnote mt-2 text-muted-foreground">
-            Around 8:30 each morning, to the owner: what&rsquo;s late, money owed, today&rsquo;s meetings and what Lee sent. Skipped on days with nothing to say.
-          </p>
-        </section>
-      </div>
+            ) : <span className="type-footnote font-medium text-muted-foreground">{modeName[s[r.id]]}</span>}
+          </li>
+        ))}
+        <li className="flex items-center gap-4 py-3.5">
+          <span className="min-w-0 flex-1">
+            <span className={`type-callout block font-medium ${s.summary ? "" : "text-muted-foreground"}`}>Morning summary email</span>
+            <span className="type-footnote block text-muted-foreground">Around 8:30 each morning, to you: what&rsquo;s late, money owed, today&rsquo;s meetings and what Lee sent. Skipped on days with nothing to say.</span>
+          </span>
+          {canEdit ? <Switch on={s.summary} label="Morning summary email" onChange={(v) => save({ summary: v }, v ? "Morning summary on" : "Morning summary off")} />
+            : <span className="type-footnote font-medium text-muted-foreground">{s.summary ? "On" : "Off"}</span>}
+        </li>
+      </ul>
+      <p className="type-footnote mt-2 rounded-[16px] bg-foreground/[0.035] px-3.5 py-2.5 text-muted-foreground">
+        From &ldquo;your studio via Quicklee&rdquo;; replies come to your email. Only to clients with an email, 9:00 to 19:00 India time, Monday to Saturday (enquiry replies 7:00 to 22:00). At most one chasing email per client every {PER_CLIENT_DAYS} days and {DAILY_CAP} emails a day in all. Stop one and Lee leaves it to you.
+      </p>
 
       {live && (
         <section className="mt-5">
@@ -108,13 +113,16 @@ export function LeeAutopilot({ onToast }: { onToast: (m: string) => void }) {
                         <span className="min-w-0 flex-1">
                           <span className="type-subhead block truncate font-medium">{m.subject}</span>
                           <span className="type-footnote block truncate text-muted-foreground">
-                            {stepWord[m.step]} · to {m.client ? `${m.client} (${m.to})` : m.to} · {look.label}{" "}
-                            {m.status === "queued" ? `from ${when(m.sendAfter)}, with Lee's next check` : when(m.done ?? m.created)}
+                            {stepWord(m)} · to {m.client ? `${m.client} (${m.to})` : m.to} · {look.label}{" "}
+                            {m.status === "queued" ? `from ${when(m.sendAfter)}, with Lee's next check` : m.status === "held" ? "tap Send to let it go" : when(m.done ?? m.created)}
                             {m.status === "failed" && m.error ? ` · ${m.error}` : ""}
                           </span>
                         </span>
-                        {m.status === "queued" && canEdit && (
-                          <button type="button" onClick={() => void stop(m)} className="gloss-btn type-footnote h-8 shrink-0 rounded-full px-3 font-medium">Stop</button>
+                        {m.status === "held" && canEdit && (
+                          <button type="button" onClick={() => void send(m)} className="ink-ball type-footnote h-8 shrink-0 rounded-full px-3 font-medium">Send</button>
+                        )}
+                        {(m.status === "queued" || m.status === "held") && canEdit && (
+                          <button type="button" onClick={() => void stop(m)} className="gloss-btn type-footnote h-8 shrink-0 rounded-full px-3 font-medium">{m.status === "held" ? "Skip" : "Stop"}</button>
                         )}
                       </li>
                     );

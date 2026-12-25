@@ -465,6 +465,39 @@ describe.skipIf(!sql)("plan limits", () => {
     expect(v(await add(Array.from({ length: 12 }, (_, i) => mail(`cap-${i}`))))).toBe(8);
   });
 
+  it("gives an enquiry its own short token for its workspace only, holds Ask-me emails and makes review links", async () => {
+    const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
+    const ws = v(await as(userA, q`select app.workspace_id() as v`)) as string;
+    const other = v(await as(userB, q`select app.workspace_id() as v`)) as string;
+    const slug = `lee-${crypto.randomUUID().slice(0, 8)}`;
+    await as(userA, q`select app.claim_page(${slug})`);
+    expect(v(await as(userB, q`select app.brain_page_token(${"nobody-" + slug}) as v`))).toBeNull();
+    const got = v(await as(userB, q`select app.brain_page_token(${slug}) as v`)) as { token: string; workspace: string };
+    expect(got.workspace).toBe(ws);
+    // Good for that workspace's facts and outbox, refused for any other, and for the hourly-only Today save.
+    expect(v(await as(userB, q`select app.brain_facts(${got.token}::uuid, ${ws}::uuid) as v`))).toHaveProperty("done");
+    await expect(as(userB, q`select app.brain_facts(${got.token}::uuid, ${other}::uuid)`)).rejects.toThrow(/lee_brain:token/);
+    await expect(as(userB, q`select app.brain_save(${got.token}::uuid, ${ws}::uuid, ${userA}::uuid, '[]'::jsonb)`)).rejects.toThrow(/lee_brain:token/);
+    // An Ask-me email waits as held: never taken by a run until the owner taps Send.
+    // (The test above used up the day's 10 client emails, which is the cap working; a summary isn't counted.)
+    const held = { kind: "summary", ref: `day-${slug}`, step: 1, to: "x@example.com", subject: "Following up", text: "Hi", sendAfter: new Date().toISOString(), hold: true };
+    await as(userB, q`select app.brain_outbox_take(${got.token}::uuid, ${ws}::uuid)`); // the test above left due emails
+    expect(v(await as(userB, q`select app.brain_outbox_add(${got.token}::uuid, ${ws}::uuid, ${JSON.stringify([held])}::jsonb) as v`))).toBe(1);
+    expect(v(await as(userB, q`select app.brain_outbox_take(${got.token}::uuid, ${ws}::uuid) as v`))).toEqual([]);
+    const row = (v(await as(userA, q`select app.lee_outbox() as v`)) as { id: string; ref: string; status: string }[]).find((r) => r.ref === held.ref)!;
+    expect(row.status).toBe("held");
+    expect(v(await as(userB, q`select app.lee_outbox_send(${row.id}::uuid) as v`))).toBe(false);
+    expect(v(await as(userA, q`select app.lee_outbox_send(${row.id}::uuid) as v`))).toBe(true);
+    const taken = v(await as(userB, q`select app.brain_outbox_take(${got.token}::uuid, ${ws}::uuid) as v`)) as { id: string }[];
+    expect(taken.map((t) => t.id)).toEqual([row.id]);
+    // Taken outside working hours: handed back, not lost.
+    expect(v(await as(userB, q`select app.brain_outbox_done(${got.token}::uuid, ${row.id}::uuid, 'queued', null, null) as v`))).toBe(true);
+    // A review link for one of the workspace's own clients only.
+    const hash = "a".repeat(64);
+    expect(v(await as(userB, q`select app.brain_review_ask(${got.token}::uuid, ${ws}::uuid, 'no-such-client', ${hash}) as v`))).toBe(false);
+    await expect(as(userB, q`select app.brain_review_ask(${got.token}::uuid, ${other}::uuid, 'c', ${hash})`)).rejects.toThrow(/lee_brain:token/);
+  });
+
   it("keeps Lee's jobs for later private to the person who made them", async () => {
     const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
     const job = q`select app.lee_job_add(now() - interval '1 minute', 'Remind Acme', '{"kind":"todo"}'::jsonb) as v`;
