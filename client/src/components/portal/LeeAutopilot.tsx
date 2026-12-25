@@ -3,7 +3,7 @@
 // Settings → Lee → Autopilot (stage 2 of the autonomous Lee, src/data/lee-autopilot.ts): payment
 // reminders Lee emails on his own, the morning summary, a Pause switch, and every email Lee sent
 // or is about to send, with Stop. Saved in the business record (owner and admins change it).
-import { CircleCheck, CircleSlash, Clock, Mail, OctagonX, Pause, TriangleAlert } from "lucide-react";
+import { CircleCheck, CircleSlash, Clock, OctagonX, Pause, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { leeOutboxAction, stopLeeEmailAction, type OutboxItem } from "@/app/actions/lee-today";
 import { autoSettings, DAILY_CAP, HOLD_MINUTES, LADDER, PER_CLIENT_DAYS, type AutoSettings } from "@/data/lee-autopilot";
@@ -47,7 +47,7 @@ export function LeeAutopilot({ onToast }: { onToast: (m: string) => void }) {
   return (
     <Widget i={0} className="xl:col-span-12" innerClassName="p-5">
       <div className="flex flex-wrap items-start gap-4">
-        <span className="grid h-14 w-14 shrink-0 place-items-center rounded-[18px] bg-primary/12 text-primary"><Mail className="h-7 w-7" /></span>
+        <span aria-hidden className="h-14 w-14 shrink-0 bg-foreground [mask:url(/icons/mail-line.png)_center/contain_no-repeat]" />
         <div className="min-w-[12rem] flex-1">
           <p className="type-headline">Autopilot</p>
           <p className="type-footnote text-muted-foreground">
