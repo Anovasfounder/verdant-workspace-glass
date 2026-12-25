@@ -1,4 +1,4 @@
-import * as THREE from 'three';import{RoomEnvironment}from'three/examples/jsm/environments/RoomEnvironment.js';import{RoundedBoxGeometry}from'three/examples/jsm/geometries/RoundedBoxGeometry.js';import LEE from './lee.json'
+import * as THREE from 'three';import{RoomEnvironment}from'three/examples/jsm/environments/RoomEnvironment.js';import{RoundedBoxGeometry}from'three/examples/jsm/geometries/RoundedBoxGeometry.js';import LEE from './lee.json';import WORD from './word.json'
 let sd=7;const R=()=>(sd=(sd*16807)%2147483647)/2147483647,C=c=>new THREE.Color(c)
 const M=(c,o={})=>new THREE.MeshPhysicalMaterial({color:c,roughness:.42,clearcoat:.5,clearcoatRoughness:.25,envMapIntensity:.55,...o})
 const RED='#d3121e',GOLD=()=>M('#ffbe2b',{metalness:.55,roughness:.24,envMapIntensity:1.2}),SNOW=()=>M('#ffffff',{roughness:.95,clearcoat:0,envMapIntensity:.4})
@@ -28,6 +28,9 @@ const slab=(g,w,h,d,r,mat,x,y,z)=>{const e=new THREE.ExtrudeGeometry(rr(w-.1,h-.
 const tx=(x,t,X,Y,s,c,w=500,al='left')=>{x.font=`${w} ${s}px Geist`;x.letterSpacing=-s*.03+'px';x.textAlign=al;x.fillStyle=c;x.fillText(t,X,Y)}
 const tick=(x,X,Y,s,c)=>{x.strokeStyle=c;x.lineWidth=s*.2;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(X-s*.45,Y);x.lineTo(X-s*.12,Y+s*.32);x.lineTo(X+s*.48,Y-s*.36);x.stroke()}
 const scenes={
+ brand(s,cam){cyc(s,'#075638');cam.fov=13;cam.position.set(0,5.2,37);cam.lookAt(0,2.44,0)
+  const L=lee(0);L.scale.setScalar(.302);L.position.set(-5.5,0,.3);L.rotation.y=-.16;s.add(L)
+  const w=new THREE.Group();w.scale.setScalar(.25);w.position.set(-1.35,0,0);s.add(w);const V=[],a=C('#dcff5e'),b=C('#66efa3'),e=C('#2bd482');WORD.forEach(([x,y])=>{const t=(x-1)/33,c='#'+(t<.55?a.clone().lerp(b,t/.55):b.clone().lerp(e,(t-.55)/.45)).getHexString();[-2,-1,0].forEach(z=>V.push([x-.5,9.5-y,z,c]))});vox(w,V)},
  og(s,cam){cyc(s,'#075638');cam.fov=13;cam.position.set(0,6.4,37);cam.lookAt(0,3.42,0)
   const g=new THREE.Group();g.position.set(2.75,3.16,0);g.rotation.set(-.05,-.3,.035);s.add(g);const w=4.3,h=5.5
   slab(g,w,h,.32,.34,M('#ffffff',{roughness:.35}),0,0,0)

@@ -13,9 +13,9 @@ export const SITE_URL = (process.env["NEXT_PUBLIC_SITE_URL"] ?? "https://www.qui
 
 /** The picture shown when a marketing page is shared (WhatsApp, X, LinkedIn…). Apps cache it by address: give a new picture a new file name. */
 export const SOCIAL_IMAGE = {
-  url: "/brand/social-preview.jpg",
+  url: "/brand/quicklee-social.jpg",
   width: 1200,
   height: 630,
   type: "image/jpeg",
-  alt: "Quicklee: Run every client. Get paid in full. A paid ₹24,000 invoice next to Lee, the pixel squirrel.",
+  alt: "Lee, the pixel squirrel, next to the Quicklee name. Made for people who work for themselves.",
 };
