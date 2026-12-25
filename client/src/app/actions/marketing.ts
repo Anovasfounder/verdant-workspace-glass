@@ -3,6 +3,8 @@
 // Marketing: the studio's public page link, page views and review links (signed in), and the
 // page's enquiry form and review form (public, rate-limited per network and in the database).
 import { headers } from "next/headers";
+import { after } from "next/server";
+import { replyToEnquiry } from "@/server/lee-brain";
 import { z } from "zod";
 import { dbConfigured } from "@/db/client";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
@@ -74,6 +76,7 @@ export async function sendEnquiryAction(input: unknown): Promise<Sent> {
   if (!dbConfigured) return { ok: false, message: "This page isn't taking enquiries right now." };
   try {
     await m.pageEnquiry(p.data);
+    after(() => replyToEnquiry(p.data.slug)); // Lee's instant reply, when the studio has it on
     return { ok: true };
   } catch (e) {
     if (reason(e).includes("too_many_requests")) return { ok: false, message: "This page has had a lot of enquiries just now. Try again in an hour." };

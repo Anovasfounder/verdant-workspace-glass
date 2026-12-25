@@ -209,6 +209,7 @@ export function Billing({ onToast }: { onToast: (m: string) => void }) {
   const status = s === undefined ? "Loading your plan…"
     : s === null ? "Couldn't load your plan. Close Settings and open it again."
     : !cur ? (audience === "agency" ? "Free · pick an agency plan to add your team" : "Free · upgrade any time")
+    : cur.gift ? `Gift from Quicklee · works until ${fmtDate(cur.ends)}`
     : `${rupees(cur.amount)} / ${cur.cycle === "monthly" ? "month" : "year"} · ${cur.renews ? "renews" : "works until"} ${fmtDate(cur.ends)}`;
 
   return (
@@ -226,7 +227,7 @@ export function Billing({ onToast }: { onToast: (m: string) => void }) {
       <div className="gap-s grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12">
         <Widget i={0} className="lg:col-span-7" innerClassName="p-pad">
           <p className="type-footnote mb-3 font-medium uppercase tracking-[0.1em] text-muted-foreground">Your plan</p>
-          {s ? <PlanPass plan={plan.id} cycle={cur?.cycle} until={cur?.ends} seed={passSeed(session?.accountId ?? "quicklee")} label={state.label} />
+          {s ? <PlanPass plan={plan.id} cycle={cur?.cycle} until={cur?.ends} seed={passSeed(session?.accountId ?? "quicklee")} label={state.label} gift={!!cur?.gift} />
             : <div className="h-[190px] animate-pulse rounded-[22px] bg-foreground/[0.06]" />}
           <p className="type-subhead mt-4 text-muted-foreground">{status}</p>
           {cur && (

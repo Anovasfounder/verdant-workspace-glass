@@ -9,6 +9,8 @@ const url = process.env["DATABASE_URL_TEST"];
 const sql = url ? neon(url) : null;
 const userA = crypto.randomUUID(), userB = crypto.randomUUID();
 const tag = crypto.randomUUID().slice(0, 8);
+/** Lee's hourly run token, claimed once (45 minutes apart) and shared by the tests that need it. */
+let runToken: string | null = null;
 // Chat bodies must be sealed with one of the conversation's keys (drizzle/0017_chat_e2e.sql).
 const devKey = "K".repeat(87);
 const newKey = (cid: string, keyId: string) => q`select app.chat_e2e(${cid}, null, ${JSON.stringify({ op: "share", publicKey: devKey, create: keyId, keys: [] })}::jsonb)`;
@@ -393,5 +395,152 @@ describe.skipIf(!sql)("plan limits", () => {
     await expect(as(userA, q`select app.founder_lee_forget(1)`)).rejects.toThrow();
     // Signed out: refused.
     await expect((async () => await sql!`select app.lee_rate(true, 'quick', 'groq/x', '', null, null)`)()).rejects.toThrow();
+  });
+
+  it("gives each owner Lee's Today list for their own workspace only", async () => {
+    const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
+    const doc = { id: `inv-${tag}`, bucket: "docs", previous: null, revision: crypto.randomUUID(),
+      payload: { id: `inv-${tag}`, kind: "invoice", number: "INV-901", stage: "sent", client: "Asha Foods", contact: "Asha", lines: [], gstRate: 0, history: [] } };
+    await as(userA, q`select app.write_records(${JSON.stringify([doc])}::jsonb)`);
+    // The owner's refresh reads only their own workspace.
+    expect(JSON.stringify(v(await as(userA, q`select app.my_brain_facts() as v`)))).toContain("INV-901");
+    expect(JSON.stringify(v(await as(userB, q`select app.my_brain_facts() as v`)))).not.toContain("INV-901");
+    const item = (key: string, rank = 90) => ({ key, kind: "invoice_late", rank, title: "Asha owes ₹1", detail: "x", ask: null });
+    await as(userA, q`select app.my_brain_save(${JSON.stringify([item("late:a"), item("meet:b", 70)])}::jsonb)`);
+    expect((v(await as(userA, q`select app.lee_today() as v`)) as { items: { key: string }[] }).items.map((i) => i.key)).toEqual(["late:a", "meet:b"]);
+    expect((v(await as(userB, q`select app.lee_today() as v`)) as { items: unknown[] }).items).toEqual([]);
+    expect(v(await as(userB, q`select app.lee_today_set('late:a', 'done', null) as v`))).toBe(false);
+    // Later hides it until then; done hides it; a situation that ends is gone and can't be reopened.
+    expect(v(await as(userA, q`select app.lee_today_set('late:a', 'later', now() + interval '1 day') as v`))).toBe(true);
+    await expect(as(userA, q`select app.lee_today_set('late:a', 'later', now() + interval '90 days')`)).rejects.toThrow(/lee_today:until/);
+    await as(userA, q`select app.my_brain_save(${JSON.stringify([item("late:a")])}::jsonb)`);
+    expect((v(await as(userA, q`select app.lee_today() as v`)) as { items: unknown[] }).items).toEqual([]);
+    expect(v(await as(userA, q`select app.lee_today_set('meet:b', 'open', null) as v`))).toBe(false);
+    // The tables and the any-workspace reader are closed; the hourly functions need a live token.
+    await expect(as(userA, q`select * from app.lee_today`)).rejects.toThrow();
+    await expect(as(userA, q`select app.brain_facts_for(app.workspace_id())`)).rejects.toThrow();
+    await expect(as(userB, q`select app.brain_facts(${crypto.randomUUID()}::uuid, (select workspace_id from app.me()))`)).rejects.toThrow(/lee_brain:token/);
+    await expect(as(userB, q`select app.brain_queue(null, 10)`)).rejects.toThrow(/lee_brain:token/);
+    const token = runToken = v(await as(userB, q`select app.brain_claim() as v`)) as string | null;
+    if (token) {
+      expect(v(await as(userB, q`select app.brain_claim() as v`))).toBeNull(); // once per 45 minutes
+      const [queue] = await as(userB, q`select * from app.brain_queue(${token}::uuid, 500)`);
+      const mine = queue!.find((r) => r["user_id"] === userA)!;
+      expect(mine).toBeDefined();
+      expect(JSON.stringify(v(await as(userB, q`select app.brain_facts(${token}::uuid, ${mine["workspace_id"]}::uuid) as v`)))).toContain("INV-901");
+      await expect(as(userB, q`select app.brain_save(${token}::uuid, ${mine["workspace_id"]}::uuid, ${userB}::uuid, '[]'::jsonb)`)).rejects.toThrow(/lee_brain:owner/);
+    }
+  });
+
+  it("keeps Lee's outbox to the run that holds a token, once per reminder step, stoppable by the owner", async () => {
+    const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
+    const ws = v(await as(userA, q`select app.workspace_id() as v`)) as string;
+    const mail = (ref: string, step = 1, sendAfter = new Date(Date.now() - 60_000).toISOString()) =>
+      ({ kind: "reminder", ref, step, to: "asha@example.com", client: "Asha Foods", subject: "Friendly reminder", text: "Hi Asha", sendAfter });
+    await expect(as(userA, q`select app.brain_outbox_add(${crypto.randomUUID()}::uuid, ${ws}::uuid, '[]'::jsonb)`)).rejects.toThrow(/lee_brain:token/);
+    // The run token the brain test above claimed (a fresh database always has one).
+    const token = runToken;
+    expect(token).toBeTruthy();
+    if (!token) return;
+    const add = (mails: unknown[]) => as(userB, q`select app.brain_outbox_add(${token}::uuid, ${ws}::uuid, ${JSON.stringify(mails)}::jsonb) as v`);
+    expect(v(await add([mail("inv-1"), mail("inv-1")]))).toBe(1); // the same step only once
+    expect(v(await add([mail("inv-1", 2, new Date(Date.now() + 3_600_000).toISOString())]))).toBe(1);
+    // Nobody reads it but the owner and admins; the table is closed.
+    await expect(as(userA, q`select * from app.lee_outbox`)).rejects.toThrow();
+    expect(v(await as(userB, q`select app.lee_outbox() as v`))).toEqual([]);
+    const list = v(await as(userA, q`select app.lee_outbox() as v`)) as { id: string; step: number; status: string }[];
+    expect(list.map((r) => [r.step, r.status]).sort()).toEqual([[1, "queued"], [2, "queued"]]);
+    // The owner stops step 2; the run takes only what's due (step 1), once.
+    const later = list.find((r) => r.step === 2)!;
+    expect(v(await as(userB, q`select app.lee_outbox_stop(${later.id}::uuid) as v`))).toBe(false);
+    expect(v(await as(userA, q`select app.lee_outbox_stop(${later.id}::uuid) as v`))).toBe(true);
+    const taken = v(await as(userB, q`select app.brain_outbox_take(${token}::uuid, ${ws}::uuid) as v`)) as { id: string; ref: string }[];
+    expect(taken.map((r) => r.ref)).toEqual(["inv-1"]);
+    expect(v(await as(userB, q`select app.brain_outbox_take(${token}::uuid, ${ws}::uuid) as v`))).toEqual([]);
+    expect(v(await as(userB, q`select app.brain_outbox_done(${token}::uuid, ${taken[0]!.id}::uuid, 'sent', 're_1', null) as v`))).toBe(true);
+    expect(v(await as(userB, q`select app.brain_outbox_done(${token}::uuid, ${taken[0]!.id}::uuid, 'sent', 're_1', null) as v`))).toBe(false);
+    // The brain sees what was emailed, so it never repeats a step.
+    expect(JSON.stringify(v(await as(userA, q`select app.my_brain_facts() as v`)))).toContain('"status":"sent"');
+    // At most 10 reminders a day per workspace.
+    expect(v(await add(Array.from({ length: 12 }, (_, i) => mail(`cap-${i}`))))).toBe(8);
+  });
+
+  it("ties a client's reply to the email Lee sent, keeps only what Lee understood, once", async () => {
+    const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
+    const sent = (v(await as(userA, q`select app.lee_outbox() as v`)) as { id: string; status: string; ref: string }[]).find((r) => r.status === "sent")!;
+    expect(sent).toBeTruthy(); // the outbox test above sent one
+    const t = v(await as(userB, q`select app.lee_inbound_target(${sent.id}::uuid) as v`)) as { kind: string; ref: string; ownerEmail: string };
+    expect(t).toMatchObject({ kind: "reminder", ref: sent.ref, ownerEmail: "a@example.com" });
+    expect(v(await as(userB, q`select app.lee_inbound_target(${crypto.randomUUID()}::uuid) as v`))).toBeNull();
+    const save = (provider: string) => as(userB, q`select app.lee_inbound_save(${sent.id}::uuid, ${provider}, 'will_pay', (current_date + 3), 'Will pay by Friday.') as v`);
+    const provider = `re_${crypto.randomUUID()}`;
+    expect(v(await save(provider))).toBe(true);
+    expect(v(await save(provider))).toBe(false); // Resend retried the webhook
+    await expect(as(userA, q`select * from app.lee_replies`)).rejects.toThrow();
+    const facts = v(await as(userA, q`select app.my_brain_facts() as v`)) as { replies: { verdict: string; ref: string }[] };
+    expect(facts.replies).toContainEqual(expect.objectContaining({ verdict: "will_pay", ref: sent.ref }));
+    const list = v(await as(userA, q`select app.lee_outbox() as v`)) as { id: string; reply: { verdict: string } | null }[];
+    expect(list.find((r) => r.id === sent.id)!.reply).toMatchObject({ verdict: "will_pay" });
+  });
+
+  it("gives an enquiry its own short token for its workspace only, holds Ask-me emails and makes review links", async () => {
+    const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
+    const ws = v(await as(userA, q`select app.workspace_id() as v`)) as string;
+    const other = v(await as(userB, q`select app.workspace_id() as v`)) as string;
+    const slug = `lee-${crypto.randomUUID().slice(0, 8)}`;
+    await as(userA, q`select app.claim_page(${slug})`);
+    expect(v(await as(userB, q`select app.brain_page_token(${"nobody-" + slug}) as v`))).toBeNull();
+    const got = v(await as(userB, q`select app.brain_page_token(${slug}) as v`)) as { token: string; workspace: string };
+    expect(got.workspace).toBe(ws);
+    // Good for that workspace's facts and outbox, refused for any other, and for the hourly-only Today save.
+    expect(v(await as(userB, q`select app.brain_facts(${got.token}::uuid, ${ws}::uuid) as v`))).toHaveProperty("done");
+    await expect(as(userB, q`select app.brain_facts(${got.token}::uuid, ${other}::uuid)`)).rejects.toThrow(/lee_brain:token/);
+    await expect(as(userB, q`select app.brain_save(${got.token}::uuid, ${ws}::uuid, ${userA}::uuid, '[]'::jsonb)`)).rejects.toThrow(/lee_brain:token/);
+    // An Ask-me email waits as held: never taken by a run until the owner taps Send.
+    // (The test above used up the day's 10 client emails, which is the cap working; a summary isn't counted.)
+    const held = { kind: "summary", ref: `day-${slug}`, step: 1, to: "x@example.com", subject: "Following up", text: "Hi", sendAfter: new Date().toISOString(), hold: true };
+    await as(userB, q`select app.brain_outbox_take(${got.token}::uuid, ${ws}::uuid)`); // the test above left due emails
+    expect(v(await as(userB, q`select app.brain_outbox_add(${got.token}::uuid, ${ws}::uuid, ${JSON.stringify([held])}::jsonb) as v`))).toBe(1);
+    expect(v(await as(userB, q`select app.brain_outbox_take(${got.token}::uuid, ${ws}::uuid) as v`))).toEqual([]);
+    const row = (v(await as(userA, q`select app.lee_outbox() as v`)) as { id: string; ref: string; status: string }[]).find((r) => r.ref === held.ref)!;
+    expect(row.status).toBe("held");
+    expect(v(await as(userB, q`select app.lee_outbox_send(${row.id}::uuid) as v`))).toBe(false);
+    expect(v(await as(userA, q`select app.lee_outbox_send(${row.id}::uuid) as v`))).toBe(true);
+    const taken = v(await as(userB, q`select app.brain_outbox_take(${got.token}::uuid, ${ws}::uuid) as v`)) as { id: string }[];
+    expect(taken.map((t) => t.id)).toEqual([row.id]);
+    // Taken outside working hours: handed back, not lost.
+    expect(v(await as(userB, q`select app.brain_outbox_done(${got.token}::uuid, ${row.id}::uuid, 'queued', null, null) as v`))).toBe(true);
+    // A review link for one of the workspace's own clients only.
+    const hash = "a".repeat(64);
+    expect(v(await as(userB, q`select app.brain_review_ask(${got.token}::uuid, ${ws}::uuid, 'no-such-client', ${hash}) as v`))).toBe(false);
+    await expect(as(userB, q`select app.brain_review_ask(${got.token}::uuid, ${other}::uuid, 'c', ${hash})`)).rejects.toThrow(/lee_brain:token/);
+  });
+
+  it("keeps Lee's jobs for later private to the person who made them", async () => {
+    const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
+    const job = q`select app.lee_job_add(now() - interval '1 minute', 'Remind Acme', '{"kind":"todo"}'::jsonb) as v`;
+    const id = v(await as(userA, job)) as string;
+    expect(id).toMatch(/^[0-9a-f-]{36}$/);
+    // Not in the past or more than a year ahead.
+    await expect(as(userA, q`select app.lee_job_add(now() - interval '1 day', 'x', '{}'::jsonb)`)).rejects.toThrow(/lee_jobs:when/);
+    await expect(as(userA, q`select app.lee_job_add(now() + interval '400 days', 'x', '{}'::jsonb)`)).rejects.toThrow(/lee_jobs:when/);
+    // Nobody else sees, takes or closes it; the table itself is closed.
+    expect(v(await as(userB, q`select app.lee_jobs() as v`))).toEqual([]);
+    expect(v(await as(userB, q`select app.lee_job_take(${id}::uuid) as v`))).toBe(false);
+    expect(v(await as(userB, q`select app.lee_job_close(${id}::uuid, 'cancelled', null) as v`))).toBe(false);
+    await expect(as(userA, q`select * from app.lee_jobs`)).rejects.toThrow();
+    // One browser takes it once; then it can be closed once.
+    expect(v(await as(userA, q`select app.lee_job_take(${id}::uuid) as v`))).toBe(true);
+    expect(v(await as(userA, q`select app.lee_job_take(${id}::uuid) as v`))).toBe(false);
+    await expect(as(userA, q`select app.lee_job_close(${id}::uuid, 'waiting', null)`)).rejects.toThrow(/lee_jobs:status/);
+    expect(v(await as(userA, q`select app.lee_job_close(${id}::uuid, 'skipped', 'INV-104 was paid') as v`))).toBe(true);
+    expect(v(await as(userA, q`select app.lee_job_close(${id}::uuid, 'done', null) as v`))).toBe(false);
+    expect(v(await as(userA, q`select app.lee_jobs() as v`))).toMatchObject([{ id, status: "skipped", note: "INV-104 was paid" }]);
+    // At most 30 open at once.
+    for (let i = 0; i < 30; i++) await as(userA, q`select app.lee_job_add(now() + interval '1 day', 'x', '{}'::jsonb)`);
+    await expect(as(userA, q`select app.lee_job_add(now() + interval '1 day', 'x', '{}'::jsonb)`)).rejects.toThrow(/lee_jobs:full/);
+    // Signed out: nothing to see, nothing to add.
+    expect((await sql!`select app.lee_jobs() as v`)[0]!["v"]).toEqual([]);
+    await expect((async () => await sql!`select app.lee_job_add(now(), 'x', '{}'::jsonb)`)()).rejects.toThrow();
   });
 });

@@ -225,6 +225,69 @@
       "when": 1798050000000,
       "tag": "0031_lee_feedback",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798130000000,
+      "tag": "0032_founder_lee",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798140000000,
+      "tag": "0033_plan_gifts",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798150000000,
+      "tag": "0034_gift_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798160000000,
+      "tag": "0035_gift_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798170000000,
+      "tag": "0036_lee_jobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798170100000,
+      "tag": "0037_lee_brain",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798170200000,
+      "tag": "0038_lee_autopilot",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798170300000,
+      "tag": "0039_lee_follow_ups",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798170400000,
+      "tag": "0040_lee_replies",
+      "breakpoints": true
     }
   ]
 }

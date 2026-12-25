@@ -4,7 +4,7 @@ import { MAX_SERVICES, SERVICE_LENGTH } from "@/data/business";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { z } from "zod";
-import { adminDestination, afterLogin, isJoinPath, needsGoogleWorkspaceSetup, sessionFromUser } from "@/lib/identity";
+import { adminDestination, afterLogin, isGiftPath, isJoinPath, needsGoogleWorkspaceSetup, sessionFromUser } from "@/lib/identity";
 import { authCallbackUrl, endSession, googleReturnUrl, serverAuth } from "@/lib/auth-server";
 import { GOOGLE_COOKIE, GOOGLE_PATH, googleAuthUrl, newTicket, ownGoogleSignIn } from "@/server/google-signin";
 import { isFounder } from "@/server/founder";
@@ -93,6 +93,8 @@ const workspaceProfileSchema = z.object({
 const signupSchema = workspaceProfileSchema.extend({
   email: z.string().trim().pipe(emailSchema),
   password: newPassword,
+  /** A gift link to come back to after confirming the email: /gift/<token>. */
+  next: z.string().refine(isGiftPath).optional(),
 });
 
 function workspaceMetadata(profile: z.infer<typeof workspaceProfileSchema>) {
@@ -119,6 +121,10 @@ export async function signUp(input: unknown) {
   const callback = await authCallbackUrl("confirm");
   if (!callback) return configurationError;
   const profile = parsed.data;
+  // The confirmation link lands on /auth/callback, which sends them back to the gift.
+  if (profile.next) (await cookies()).set("quicklee-auth-next", profile.next, {
+    httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/auth/callback", maxAge: 60 * 60 * 24,
+  });
   const { data, error } = await client.auth.signUp({
     email: profile.email,
     password: profile.password,
@@ -136,7 +142,7 @@ export async function signUp(input: unknown) {
     if (error.code === "over_email_send_rate_limit" || error.status === 429) return { error: "Too many sign-up emails were sent. Please wait a few minutes and try again." };
     return { error: error.code === "weak_password" ? error.message : "We couldn’t create your account. If you already have one, sign in or reset your password." };
   }
-  if (data.session) redirect(afterLogin(sessionFromUser(data.session.user).kind, ""));
+  if (data.session) redirect(afterLogin(sessionFromUser(data.session.user).kind, profile.next ?? ""));
   return { error: null };
 }
 
@@ -392,7 +398,7 @@ async function googleSignIn(area: AuthArea, destination: string) {
  */
 export async function signOut(next?: string) {
   await endSession("workspace");
-  redirect(typeof next === "string" && isJoinPath(next) ? `/login?next=${encodeURIComponent(next)}` : "/login");
+  redirect(typeof next === "string" && (isJoinPath(next) || isGiftPath(next)) ? `/login?next=${encodeURIComponent(next)}` : "/login");
 }
 
 /** Signs out of the founder console only. */

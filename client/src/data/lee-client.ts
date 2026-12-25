@@ -5,6 +5,7 @@
 //   429 (Lee's daily energy is used up) or any failure → the built-in answer with a short note,
 //        and its card button removed, so a real workspace never shows a button that does nothing.
 import type { LeeAction, RawAction } from "@/lib/lee-actions";
+import type { LaterDraft, RawLater } from "@/lib/lee-later";
 import type { AiCard, AiReply, Audience } from "./assistant";
 import { apiJsonHeaders } from "@/lib/api-request";
 
@@ -13,6 +14,8 @@ export interface LeeAsk {
   who: Audience;
   snapshot: string;
   history: { from: "me" | "ai"; text: string }[];
+  /** Settings → Lee: skills turned off, so Lee doesn't offer them. */
+  off?: string[];
 }
 type Wire = {
   tag: string;
@@ -27,17 +30,30 @@ type Wire = {
   prompts?: string[];
   mood?: AiReply["mood"];
   action?: RawAction;
+  plan?: RawAction[];
+  later?: RawLater;
 };
 
 function fromWire(
   r: Wire,
   prepare: (raw: RawAction) => LeeAction | null,
+  plan: (raws: RawAction[]) => LeeAction[] | null,
+  laterPrep: (raw: RawLater) => LaterDraft | null,
 ): AiReply {
-  const action = r.action ? prepare(r.action) : null;
+  const later = r.later ? laterPrep(r.later) : null;
+  if (r.later) {
+    const { action: _a, plan: _p, ...rest } = r;
+    return { ...fromWire(rest, prepare, plan, laterPrep), ...(later ? { later } : { text: `${r.text} (I couldn't set that up for later: check the date is ahead, within a year, and the invoice, lead or project is in your list.)` }) };
+  }
+  // A plan of one step is just a card.
+  const one = r.plan?.length === 1 ? r.plan[0] : r.action;
+  const many = r.plan && r.plan.length > 1 ? r.plan : undefined;
+  const action = !many && one ? prepare(one) : null;
+  const steps = many ? plan(many) : null;
   // Lee proposed something that doesn't check out (unknown client, no access): say so plainly.
   const text =
-    r.action && !action
-      ? `${r.text} (I couldn't set that up for you: check the client is in your list and that you can use that section.)`
+    (one && !many && !action) || (many && !steps)
+      ? `${r.text} (I couldn't set ${many ? "those steps" : "that"} up for you: check the client is in your list and that you can use that section${many ? ", and that no two steps change the same thing" : ""}.)`
       : r.text;
   const c = r.card;
   const card: AiCard | undefined =
@@ -57,7 +73,7 @@ function fromWire(
     text,
     mood: r.mood ?? "done",
     ...(r.steps?.length ? { steps: r.steps } : {}),
-    ...(action ? { action } : card ? { card } : {}),
+    ...(steps ? { plan: steps } : action ? { action } : card ? { card } : {}),
     ...(r.prompts?.length ? { prompts: r.prompts } : {}),
   };
 }
@@ -84,6 +100,8 @@ export async function askLee(
   signal: AbortSignal,
   fallback: () => AiReply,
   prepare: (raw: RawAction) => LeeAction | null,
+  plan: (raws: RawAction[]) => LeeAction[] | null = () => null,
+  laterPrep: (raw: RawLater) => LaterDraft | null = () => null,
 ): Promise<AiReply> {
   try {
     const res = await fetch("/api/lee", {
@@ -108,7 +126,7 @@ export async function askLee(
       );
     if (!res.ok) throw new Error(String(res.status));
     const { reply, model, mode } = (await res.json()) as { reply: Wire; model?: string; mode?: "quick" | "deep" };
-    return { ...fromWire(reply, prepare), ...(model ? { source: { model, mode: mode === "deep" ? "deep" : "quick" } } : {}) };
+    return { ...fromWire(reply, prepare, plan, laterPrep), ...(model ? { source: { model, mode: mode === "deep" ? "deep" : "quick" } } : {}) };
   } catch {
     return withNote(
       fallback(),

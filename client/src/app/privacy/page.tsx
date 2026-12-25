@@ -54,7 +54,14 @@ export default function Page() {
         When you ask Lee something, we send your question and a short text summary of what you can already see in Quicklee
         (for example your clients with their contact details and notes, upcoming meetings, amounts due and unread counts) to an AI service to write the answer: Groq first, and when Groq is busy or out of capacity, Google’s
         Gemini, Cerebras, AgentRouter (a service that passes requests on to AI models) or DeepSeek.
-        Chat message text is never sent to Lee. Lee only proposes actions; nothing happens until you confirm it.
+        Chat message text is never sent to Lee. In chat, Lee only proposes actions; nothing happens until you confirm it.
+      </p>
+      <p>
+        If you switch on Autopilot (Settings, Lee), Lee emails your clients for you through Resend: payment reminders, replies
+        to new enquiries, follow-ups on proposals, meeting reminders and review requests, plus a morning summary to you. These use
+        fixed wording; no AI writes them. When a client answers one of those emails, the reply comes to Quicklee first: we pass its
+        text to the AI services below to work out what it means (for example &ldquo;says they paid&rdquo;), keep only that verdict,
+        a date if they gave one and a one-line summary for 60 days, and forward the whole reply to your email. We don&rsquo;t keep the reply itself.
       </p>
       <p>
         While Quicklee is in early access, Lee runs on these services’ free tiers, where they may keep or use prompts to

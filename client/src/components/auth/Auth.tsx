@@ -3,7 +3,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { Lockup } from "@/components/brand/Brand";
 import { useState, type InputHTMLAttributes, type ReactNode } from "react";
 import styles from "./Auth.module.css";
-import { SideArt } from "@/components/brand/SideArt";
+import { SideArt, type Scene } from "@/components/brand/SideArt";
 import { Label, fieldCls } from "@/components/portal/Forms";
 
 /** The entrance is CSS, not Framer: Framer's hides the form until the page's scripts have loaded, which on a slow phone is a blank card. */
@@ -12,15 +12,18 @@ export function AuthShell({
   title,
   sub,
   footer,
+  scene,
 }: {
   children: ReactNode;
   title: string;
   sub: ReactNode;
   footer?: ReactNode;
+  /** The painting beside the form; the lake unless a page has its own. */
+  scene?: Scene;
 }) {
   return (
     <div className={`auth-shell ${styles["shell"]}`}>
-      <SideArt className={`${styles["panel"]} hidden lg:block`} sizes="50vw" />
+      <SideArt className={`${styles["panel"]} hidden lg:block`} sizes="50vw" {...(scene && { scene })} />
       <main className={`${styles["panel"]} ${styles["form"]}`}>
         <div className="w-full max-w-[440px]">
           <Logo className="mb-6" />

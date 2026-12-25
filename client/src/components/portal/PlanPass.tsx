@@ -18,6 +18,9 @@ const TONES: Record<string, { bg: string; glow: string }> = {
   scale: { bg: "linear-gradient(135deg, oklch(0.3 0.02 80), oklch(0.18 0.01 80))", glow: "oklch(0.8 0.12 85 / 0.45)" },
 };
 
+/** A plan's colours (the gift box uses them too). */
+export const planTone = (plan: string) => TONES[plan] ?? TONES["pro"]!;
+
 /** A short, stable code from any id: same workspace, same number. */
 function codeOf(seed: string) {
   let h = 2166136261;
@@ -52,11 +55,12 @@ const Spark = ({ className = "", size = 16 }: { className?: string; size?: numbe
   </svg>
 );
 
-export function PlanPass({ plan, cycle, until, seed, ended, label, compact }: {
+export function PlanPass({ plan, cycle, until, seed, ended, label, compact, gift }: {
   plan: string; cycle?: Cycle | null | undefined; until?: string | null | undefined; seed: string;
   /** Stamped "Ended" and greyed. */ ended?: boolean;
   /** The line under the name: "Active", "Free", "Ends in 4 days"… */ label?: string | undefined;
   compact?: boolean;
+  /** Given, not bought (Admin → Gifts): says "Gift" where it would say Monthly or Yearly. */ gift?: boolean;
 }) {
   const p = planOf(plan);
   const tone = TONES[p.id] ?? TONES["starter"]!;
@@ -96,7 +100,7 @@ export function PlanPass({ plan, cycle, until, seed, ended, label, compact }: {
               {p.name} <span className="font-light italic tracking-[-0.02em] text-white/90">Pass</span>
             </p>
             <p className="mt-2 text-[13px] text-white/80">
-              {p.monthly ? `${cycle === "yearly" ? "Yearly" : "Monthly"}${date ? ` · ${ended ? "ended" : "valid until"} ${date}` : ""}` : "Free for your first clients"}
+              {p.monthly ? `${gift ? "Gift" : cycle === "yearly" ? "Yearly" : "Monthly"}${date ? ` · ${ended ? "ended" : "valid until"} ${date}` : ""}` : "Free for your first clients"}
             </p>
             <div className={`flex items-center gap-2.5 ${compact ? "mt-4" : "mt-6"}`}>
               <span className="h-6 w-6 rounded-[7px]" style={{ background: "conic-gradient(from 40deg, #a5f3fc, #c4b5fd, #f9a8d4, #fde68a, #a5f3fc)", boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 0.5)" }} aria-hidden />

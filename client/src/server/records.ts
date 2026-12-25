@@ -1,6 +1,7 @@
 ﻿import { adObjectives, adPlatforms, adStages, contentGoals, contentStages, formats, platforms, playbookSections } from "@/data/marketing";
 import { templateKinds } from "@/data/templates";
 import { MAX_SERVICES, SERVICE_LENGTH } from "@/data/business";
+import { LEE_SKILLS } from "@/data/lee-skills";
 import { z } from "zod";
 import { supportTopics, integrationName, automations, retiredAutomationIds, retiredIntegrationIds } from "@/data/settings";
 
@@ -10,6 +11,7 @@ const number = z.number().finite();
 const via = z.enum(["upi", "bank", "card", "netbanking", "cash"]);
 const kind = z.enum(["proposal", "contract", "nda", "invoice", "receipt"]);
 const count = z.int().min(0).max(1_000_000_000);
+const autoMode = z.enum(["off", "ask", "auto"]);
 const shapes = {
   leads: z.object({
     id: key,
@@ -188,7 +190,7 @@ const shapes = {
     hidden: z.array(key).max(2000).optional(),
   }),
   business: z
-    .object({ services: z.array(z.string().trim().min(1).max(SERVICE_LENGTH)).max(MAX_SERVICES), gst: z.boolean() })
+    .object({ services: z.array(z.string().trim().min(1).max(SERVICE_LENGTH)).max(MAX_SERVICES), gst: z.boolean(), leeOff: z.array(z.enum(LEE_SKILLS)).max(LEE_SKILLS.length), leeAuto: z.object({ reminders: autoMode, enquiries: autoMode, papers: autoMode, meetings: autoMode, reviews: autoMode, summary: z.boolean(), paused: z.boolean() }).partial() })
     .partial(),
   methods: z
     .array(
