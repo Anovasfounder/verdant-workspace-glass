@@ -66,7 +66,7 @@ The "quicklee" wordmark is a **custom pixel typeface drawn for this logo**, not 
 | File | Use |
 |---|---|
 | `quicklee-icon.svg/.png` | Mascot only, transparent background. Avatars, stickers, social, in-app. |
-| `social-preview.jpg` | 1200 × 630 picture shown when the homepage or pricing page is shared (`SOCIAL_IMAGE` in `src/lib/site.ts`). Not used on client links. |
+| `quicklee-social.jpg` | 1200 × 630 picture shown when the homepage or pricing page is shared (`SOCIAL_IMAGE` in `src/lib/site.ts`). Not used on client links. |
 | `quicklee-icon-app.svg/.png` | Mascot on a rounded dark tile. App icon, favicon base (`public/favicon.ico`), apple-touch icon (180 px PNG). |
 | `quicklee-wordmark-dark.svg` | Wordmark in Forest, for **light** backgrounds. |
 | `quicklee-wordmark-light.svg` | Wordmark in a Spark-to-Mint gradient, for **dark** backgrounds. |
