@@ -32,6 +32,8 @@ export default {
     return [
       { source: "/:path*", headers: securityHeaders },
       { source: "/_next/static/:path*", headers: buildFileHeaders },
+      // Images in emails (public/email, used by the sign-in emails in emails/supabase): mail apps load them from their own sites.
+      { source: "/email/:path*", headers: [{ key: "Cross-Origin-Resource-Policy", value: "cross-origin" }] },
     ];
   },
   async redirects() {
