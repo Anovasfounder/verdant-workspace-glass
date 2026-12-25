@@ -17,5 +17,5 @@ export const SOCIAL_IMAGE = {
   width: 1200,
   height: 630,
   type: "image/jpeg",
-  alt: "Lee, the pixel squirrel, next to the Quicklee name. Made for people who work for themselves.",
+  alt: "Lee, the pixel squirrel, standing on giant Quicklee letters in a flower meadow. Made for people who work for themselves.",
 };

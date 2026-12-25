@@ -28,6 +28,9 @@ const slab=(g,w,h,d,r,mat,x,y,z)=>{const e=new THREE.ExtrudeGeometry(rr(w-.1,h-.
 const tx=(x,t,X,Y,s,c,w=500,al='left')=>{x.font=`${w} ${s}px Geist`;x.letterSpacing=-s*.03+'px';x.textAlign=al;x.fillStyle=c;x.fillText(t,X,Y)}
 const tick=(x,X,Y,s,c)=>{x.strokeStyle=c;x.lineWidth=s*.2;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(X-s*.45,Y);x.lineTo(X-s*.12,Y+s*.32);x.lineTo(X+s*.48,Y-s*.36);x.stroke()}
 const scenes={
+ meadow(s,cam){cam.fov=13;cam.position.set(0,3.4,37);cam.lookAt(0,2.72,0);const k=.36,X=-.7
+  const w=new THREE.InstancedMesh(new THREE.BoxGeometry(k,k,k*4),M('#dcff52',{roughness:.6,clearcoat:.15}),WORD.length),q=new THREE.Matrix4();WORD.forEach(([x,y],i)=>w.setMatrixAt(i,q.makeTranslation((x-17.5)*k+X,(7.5-y)*k,0)));w.castShadow=w.receiveShadow=true;w.frustumCulled=false;s.add(w)
+  const L=lee(0);L.scale.setScalar(.29);L.position.set(12.5*k+X,5*k,.1);L.rotation.y=-.12;s.add(L)},
  brand(s,cam){cyc(s,'#075638');cam.fov=13;cam.position.set(0,5.2,37);cam.lookAt(0,2.44,0)
   const L=lee(0);L.scale.setScalar(.302);L.position.set(-5.5,0,.3);L.rotation.y=-.16;s.add(L)
   const w=new THREE.Group();w.scale.setScalar(.25);w.position.set(-1.35,0,0);s.add(w);const V=[],a=C('#dcff5e'),b=C('#66efa3'),e=C('#2bd482');WORD.forEach(([x,y])=>{const t=(x-1)/33,c='#'+(t<.55?a.clone().lerp(b,t/.55):b.clone().lerp(e,(t-.55)/.45)).getHexString();[-2,-1,0].forEach(z=>V.push([x-.5,9.5-y,z,c]))});vox(w,V)},
@@ -74,7 +77,7 @@ window.go=(name,cv,W,H,N)=>{const r=new THREE.WebGLRenderer({canvas:cv,preserveD
  const mk=(I)=>{const l=new THREE.DirectionalLight(0xffffff,I);l.castShadow=true;l.shadow.mapSize.set(2048,2048);Object.assign(l.shadow.camera,{left:-11,right:11,top:13,bottom:-9,near:1,far:70});l.shadow.bias=-.0004;l.shadow.normalBias=.03;l.target.position.set(0,4,0);s.add(l,l.target);return l},key=mk(1.75),dome=mk(1.3)
  const o={type:THREE.HalfFloatType,colorSpace:THREE.LinearSRGBColorSpace},A=new THREE.WebGLRenderTarget(W,H,o),B=[0,1].map(()=>new THREE.WebGLRenderTarget(W,H,{...o,type:THREE.FloatType,depthBuffer:false}))
  const fs=new THREE.Scene(),fc=new THREE.OrthographicCamera(-1,1,1,-1,0,1),mat=f=>new THREE.ShaderMaterial({uniforms:{a:{value:null},b:{value:null},n:{value:1}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D a,b;uniform float n;varying vec2 u;void main(){'+f+'}'}),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),null);fs.add(q)
- const acc=mat('gl_FragColor=texture2D(a,u)+min(texture2D(b,u),vec4(6.));'),out=mat('vec3 c=texture2D(a,u).rgb/n;c=mix(c,.72+.28*(1.-exp(-(c-.72)/.28)),step(.72,c));c=mix(12.92*c,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));gl_FragColor=vec4(c,1.);')
+ const acc=mat('gl_FragColor=texture2D(a,u)+min(texture2D(b,u),vec4(6.));'),out=mat('vec4 v=texture2D(a,u);float al=v.a/n;vec3 c=v.rgb/max(v.a,1e-4);c=mix(c,.72+.28*(1.-exp(-(c-.72)/.28)),step(.72,c));c=mix(12.92*c,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));gl_FragColor=vec4(c*al,al);')
  let i=0,cur=0;const step=()=>{const h=(b,k)=>{let f=1,x=0;while(k){f/=b;x+=f*(k%b);k=Math.floor(k/b)}return x},a=h(2,i+1),b=h(3,i+1),c=h(5,i+1),d=h(7,i+1)
   key.position.set(-9+(a-.5)*7,19+(b-.5)*5,17+(c-.5)*6);const t=c*6.283,z=Math.sqrt(1-d);dome.position.set(Math.cos(t)*Math.sqrt(d)*30,4+z*30+1.5,Math.sin(t)*Math.sqrt(d)*30+4)
   cam.setViewOffset(W,H,a-.5,b-.5,W,H);r.setRenderTarget(A);r.clear();r.render(s,cam)
