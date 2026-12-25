@@ -152,8 +152,12 @@ export function leeReminder(d: PDoc, studio: string, now: string): string {
 /** First reply / follow-up for a lead, by where it stands. */
 export function leeFollowUp(l: Lead, studio: string): string {
   const first = l.name.split(" ")[0] || l.name;
-  if (l.stage === "new") return `Hi ${first}, thanks for reaching out about ${l.need.toLowerCase()}! I'd love to learn more. Are you free for a 20-minute call this week? — ${studio}`;
-  if (l.stage === "contacted") return `Hi ${first}, great speaking with you. I'm putting together a proposal for ${l.need.toLowerCase()} and will share it shortly. — ${studio}`;
+  // What they need, only when it reads like a short description ("a new website"); otherwise "your project",
+  // so a one-word or long enquiry never gives "thanks for reaching out about you!".
+  const words = l.need.trim().split(/\s+/).filter(Boolean);
+  const need = words.length >= 2 && words.length <= 8 && !/[.!?\n]/.test(l.need.trim()) && l.need.trim() !== "New enquiry" ? l.need.trim().toLowerCase() : "your project";
+  if (l.stage === "new") return `Hi ${first}, thanks for reaching out about ${need}! I'd love to learn more. Are you free for a 20-minute call this week? — ${studio}`;
+  if (l.stage === "contacted") return `Hi ${first}, great speaking with you. I'm putting together a proposal for ${need} and will share it shortly. — ${studio}`;
   if (l.stage === "proposal") return `Hi ${first}, did you get a chance to look at the proposal? Happy to adjust scope or timing to fit. — ${studio}`;
   return `Hi ${first}, excited to get started! I'll send the contract and advance invoice so we can kick off. — ${studio}`;
 }

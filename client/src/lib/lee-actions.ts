@@ -41,7 +41,7 @@ import { currentPlan } from "@/lib/plan-badge";
 import { sealMessage, syncChatKeys } from "@/lib/e2e/chat-keys";
 import { pingChat } from "@/lib/live-chat";
 import { emailClientAction, sendLeeEmailAction, stopLeeEmailAction, type OutboxItem } from "@/app/actions/lee-today";
-import { autoLabel, autoSettings, FOLLOW_UPS, modeLabel, type AutoMode, type AutoSettings, type FollowUp } from "@/data/lee-autopilot";
+import { autoLabel, autoSettings, FOLLOW_UPS, leadEmail, modeLabel, type AutoMode, type AutoSettings, type FollowUp } from "@/data/lee-autopilot";
 import { businessStore } from "@/lib/session";
 import { intent } from "@/components/portal/formIntent";
 import { MAX_MESSAGE } from "@/lib/messages";
@@ -124,7 +124,7 @@ export type LeeAction = { summary: string } & (
   | { type: "edit"; target: EditTarget; id: string; name: string; changes: Change[]; patch: Fields }
   | { type: "reschedule"; meetingId: string; title: string; client: string; from: string; date: string; time: string; minutes: number }
   | { type: "cancel_meeting"; meetingId: string; title: string; client: string; when: string }
-  | ({ type: "email"; to: string; subject: string; text: string; /** They said "send it": goes by itself after a countdown. */ now: boolean } & Who)
+  | { type: "email"; to: string; subject: string; text: string; /** They said "send it": goes by itself after a countdown. */ now: boolean; /** Who it's to: a client, or a lead (someone who enquired). */ client: string; clientId?: string; leadId?: string }
   | { type: "autopilot"; patch: Partial<AutoSettings>; changes: Change[] }
   | { type: "outbox"; mailId: string; op: "send" | "stop"; subject: string; to: string }
 );
@@ -293,12 +293,13 @@ export function prepareAction(
       return { type: "reschedule", summary, ...base, from: meetingWhen(m.start), date: raw.date!, time: raw.time!, minutes };
     }
     case "email": {
-      const to = c?.email?.trim() ?? "";
+      // To a client at their saved address, or to an open lead at theirs (or the one they typed on the page).
+      const lead = !c && raw.leadId ? env.leads?.find((x) => x.id === raw.leadId && x.stage !== "won" && x.stage !== "lost") : undefined;
+      const to = (c ? c.email?.trim() : lead ? leadEmail(lead) : "") ?? "";
       const subject = clean(raw.subject, 200);
       const text = clean(raw.text, 6000);
-      return who && EMAIL.test(to) && subject && text && runsAutopilot(env.actor)
-        ? { type: "email", summary, to, subject, text, now: raw.now === true, ...who }
-        : null;
+      if (!(c || lead) || !EMAIL.test(to) || !subject || !text || !runsAutopilot(env.actor)) return null;
+      return { type: "email", summary, to, subject, text, now: raw.now === true, ...(c ? { clientId: c.id, client: c.company || c.name } : { leadId: lead!.id, client: lead!.name }) };
     }
     case "autopilot": {
       if (!runsAutopilot(env.actor)) return null;
@@ -543,9 +544,12 @@ export async function runAction(a: LeeAction, env: RunEnv): Promise<RunResult> {
       }
       case "email": {
         if (!env.real) return { ok: false, message: "Emailing only works in your real workspace, not in the demo." };
-        const r = await emailClientAction({ clientId: a.clientId, subject: a.subject, text: a.text });
+        const r = await emailClientAction({ ...(a.clientId ? { clientId: a.clientId } : { leadId: a.leadId }), subject: a.subject, text: a.text });
         if (!r.ok) return r;
-        return { ok: true, note: r.sent ? `Sent to ${a.client} (${a.to}). When they reply, Lee reads it and forwards it to you.` : r.note, open: lettersOpen };
+        // A new lead you've now written to has been contacted (what "Mark contacted" does).
+        const lead = a.leadId ? env.leads.find((l) => l.id === a.leadId && l.stage === "new") : undefined;
+        if (lead && r.sent) pipe.saveLead({ ...lead, stage: "contacted" });
+        return { ok: true, note: r.sent ? `Sent to ${a.client} (${a.to}).${lead ? " Moved to Contacted." : ""} When they reply, Lee reads it and forwards it to you.` : r.note, open: lettersOpen };
       }
       case "outbox": {
         if (!env.real) return { ok: false, message: "This only works in your real workspace, not in the demo." };

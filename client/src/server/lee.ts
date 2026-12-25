@@ -319,7 +319,7 @@ const ACTION_LINES: [type: string, line: string][] = [
   ["lead_update", "- lead_update: move a lead to another stage, change how hot it is or its next step, or add a note."],
   ["reschedule", "- reschedule: move a booked meeting to a new date and time (the client gets a new invite)."],
   ["cancel_meeting", "- cancel_meeting: cancel a booked meeting (the client gets a cancellation email)."],
-  ["email", "- email: email one client at the address saved for them (Clients list shows it; none saved = you can't), from \"<studio> via Quicklee\". Subject + the full text, signed with the person's first name. Set now: true only when they said to send it; it then goes by itself after a 10-second countdown they can cancel. When the client replies, Lee reads it and forwards it to them."],
+  ["email", "- email: email one client (clientId) at the address saved for them, or one open lead (leadId) marked \"email on file\" in Open leads; none = you can't, say so. From \"<studio> via Quicklee\". Subject + the full text, signed with the person's first name. Set now: true only when they said to send it; it then goes by itself after a 10-second countdown they can cancel. When the client replies, Lee reads it and forwards it to them."],
   ["autopilot", "- autopilot: change Autopilot (see \"Lee's Autopilot\" in the snapshot): one kind of client email (or all) to off / ask / auto, pause or resume everything, or the morning summary on or off. Fill only what changes; for several kinds, use a plan."],
   ["outbox", "- outbox: send now (op send) or stop (op stop) one of \"Lee's waiting emails\", by its [id: …]."],
 ];

@@ -551,6 +551,14 @@ describe.skipIf(!sql)("plan limits", () => {
     expect(v(await as(userB, q`select app.lee_outbox_now(${id}::uuid) as v`))).toBe(false);
     expect(v(await as(userA, q`select app.lee_outbox_now(${id}::uuid) as v`))).toBe(false);
     for (const t of taken) await as(userA, q`select app.brain_outbox_done(${got.token}::uuid, ${t.id}::uuid, 'skipped', null, null)`);
+    // A lead: the email they typed on the page, never one with only a phone number.
+    const lid = `web-${crypto.randomUUID()}`;
+    const lead = (id: string, note: string) => ({ bucket: "leads", id, previous: null, revision: crypto.randomUUID(), payload: { id, name: id === lid ? "Zody" : "Phone", stage: "new", note } });
+    await as(userA, q`select app.write_records(${JSON.stringify([lead(lid, "Contact: zody@mail.com"), lead(`${lid}-p`, "Contact: 98765 43210")])}::jsonb)`);
+    const lmail = v(await as(userA, q`select app.lee_mail_lead(${lid}, 'Hello', 'Hi Zody') as v`)) as string;
+    expect((v(await as(userA, q`select app.lee_outbox() as v`)) as { id: string; to: string; client: string }[]).find((r) => r.id === lmail)).toMatchObject({ to: "zody@mail.com", client: "Zody" });
+    await expect(as(userA, q`select app.lee_mail_lead(${`${lid}-p`}, 'Hello', 'Hi')`)).rejects.toThrow(/lee_outbox:client/);
+    await expect(as(userB, q`select app.lee_mail_lead(${lid}, 'Hello', 'Hi')`)).rejects.toThrow(/lee_outbox:client/);
     // Autopilot's own run can't make one up.
     const fake = { kind: "direct", ref: "x", step: 0, to: "x@example.com", subject: "Hi", text: "Hi", sendAfter: new Date().toISOString() };
     await expect(as(userA, q`select app.brain_outbox_add(${got.token}::uuid, ${ws}::uuid, ${JSON.stringify([fake])}::jsonb)`)).rejects.toThrow(/lee_outbox:kind/);

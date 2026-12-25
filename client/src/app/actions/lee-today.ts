@@ -92,7 +92,8 @@ export async function sendLeeEmailAction(id: string): Promise<SendNow> {
   }
 }
 
-const mailShape = z.object({ clientId: z.string().min(1).max(200), subject: z.string().trim().min(1).max(200), text: z.string().trim().min(1).max(6000) });
+const clientOrLead = (d: { clientId?: string | undefined }) => (d.clientId ? "client" : "lead");
+const mailShape = z.object({ clientId: z.string().min(1).max(200).optional(), leadId: z.string().min(1).max(200).optional(), subject: z.string().trim().min(1).max(200), text: z.string().trim().min(1).max(6000) });
 
 /**
  * An email to one of the studio's clients that the owner (or an admin) confirmed in Lee's chat. It goes
@@ -101,16 +102,19 @@ const mailShape = z.object({ clientId: z.string().min(1).max(200), subject: z.st
 export async function emailClientAction(input: z.input<typeof mailShape>): Promise<SendNow> {
   const p = mailShape.safeParse(input);
   if (!dbConfigured) return { ok: false, message: "Emailing works in your real workspace, not in the demo." };
-  if (!p.success) return { ok: false, message: "The email needs a subject and a message." };
+  if (!p.success || !(p.data.clientId || p.data.leadId)) return { ok: false, message: "The email needs a subject and a message." };
   try {
     const { userId } = await requireDbActor();
-    const [r] = await asUser(userId, (d) => [d.execute(sql`select app.lee_mail_client(${p.data.clientId}, ${p.data.subject}, ${p.data.text}) as v`)] as const);
+    const { clientId, leadId, subject, text } = p.data;
+    const [r] = await asUser(userId, (d) => [clientId
+      ? d.execute(sql`select app.lee_mail_client(${clientId}, ${subject}, ${text}) as v`)
+      : d.execute(sql`select app.lee_mail_lead(${leadId!}, ${subject}, ${text}) as v`)] as const);
     const id = (r.rows[0] as { v: string }).v;
     return outcome((await sendNow(userId, [id])).get(id));
   } catch (e) {
     const m = String((e as Error)?.message ?? "");
     return { ok: false, message: m.includes("lee_outbox:cap") ? "That's 20 emails from chat today, the most for one day. Try again tomorrow."
-      : m.includes("lee_outbox:client") ? "This client has no valid email saved. Add one in Clients first."
+      : m.includes("lee_outbox:client") ? (clientOrLead(p.data) === "lead" ? "This lead has no email: they left a phone number, or none." : "This client has no valid email saved. Add one in Clients first.")
         : m.includes("lee_outbox:role") ? "Only the owner or an admin can email clients through Lee." : "Couldn't send the email." };
   }
 }

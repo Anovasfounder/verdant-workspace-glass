@@ -649,7 +649,7 @@ function StepHead({ a, small = false }: { a: LeeAction; small?: boolean }) {
     : a.type === "edit" ? `${a.target === "client" ? "Client" : a.target === "project" ? "Project" : "Lead"} · ${a.name}`
     : a.type === "reschedule" ? `Meeting · ${a.client} · now ${a.from}`
     : a.type === "cancel_meeting" ? `Meeting · ${a.client} · ${a.when}`
-    : a.type === "email" ? `Email · to ${a.client} (${a.to})`
+    : a.type === "email" ? `Email · to ${a.client} (${a.to})${a.leadId ? " · lead" : ""}`
     : a.type === "autopilot" ? "Autopilot · Settings → Lee"
     : a.type === "outbox" ? `Lee's email · to ${a.to}` : `Lead · ${a.source}`;
   return (

@@ -150,6 +150,9 @@ export const enquiryEmail = (note: string | undefined) => {
   return m && validEmail(m[1]) ? m[1] : null;
 };
 
+/** A lead's email: the one saved on it, else the email they typed on the studio's page. */
+export const leadEmail = (l: { email?: string; note?: string }) => (validEmail(l.email?.trim()) ? l.email!.trim() : enquiryEmail(l.note));
+
 /** When a paper went out: its first "sent" event, else when it was made. */
 const sentAt = (d: PDoc) => d.history.find((h) => /sent/i.test(h.text))?.at ?? d.created;
 

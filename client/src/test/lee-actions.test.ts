@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ClientProfile } from "@/data/clients";
 import type { Member } from "@/data/team";
+import type { Lead } from "@/data/leads";
 import { prepareAction, type RawAction } from "@/lib/lee-actions";
 
 // Lee only proposes; prepareAction decides whether a proposal may even be shown as a card.
@@ -194,6 +195,18 @@ describe("Autopilot from chat", () => {
     expect(prepareAction(mail({ subject: " " }), owner)).toBeNull();
     expect(prepareAction(mail(), member)).toBeNull();
     expect(prepareAction(mail(), { ...owner, off: ["emails"] })).toBeNull();
+  });
+
+  test("a lead can be emailed at the address they typed on your page", () => {
+    const leads = [
+      { id: "web-1", name: "Zody", company: "—", need: "you", value: 25000, source: "Website", quality: "warm", stage: "new", next: "", added: "", note: "Contact: zody@mail.com" },
+      { id: "web-2", name: "Phone only", company: "—", need: "", value: 0, source: "Website", quality: "warm", stage: "new", next: "", added: "", note: "Contact: 98765 43210" },
+      { id: "l-3", name: "Lost one", company: "", need: "", value: 0, source: "Referral", quality: "cold", stage: "lost", next: "", added: "", email: "x@y.in" },
+    ] as Lead[];
+    const env = { ...owner, leads };
+    expect(prepareAction(mail({ clientId: undefined, leadId: "web-1" }), env)).toMatchObject({ type: "email", to: "zody@mail.com", client: "Zody", leadId: "web-1" });
+    expect(prepareAction(mail({ clientId: undefined, leadId: "web-2" }), env)).toBeNull();
+    expect(prepareAction(mail({ clientId: undefined, leadId: "l-3" }), env)).toBeNull();
   });
 
   test("changes to Autopilot show only what really changes", () => {

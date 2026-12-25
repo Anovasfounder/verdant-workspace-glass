@@ -3,7 +3,7 @@
 // reaches past their own view: a client only gets their own portal, never the studio's books.
 // Chat message text is left out on purpose (chats are end-to-end encrypted); only counts go in.
 import type { AiContext, Audience } from "./assistant";
-import { autoLabel, autoSettings, FOLLOW_UPS, kindLabel, modeLabel, type MailKind } from "./lee-autopilot";
+import { autoLabel, autoSettings, FOLLOW_UPS, kindLabel, leadEmail, modeLabel, type MailKind } from "./lee-autopilot";
 
 const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 const MAX = 16_000;
@@ -127,7 +127,7 @@ function freelancer({
         leads.filter((l) => l.stage !== "won" && l.stage !== "lost"),
         15,
         (l) =>
-          `${l.name} (${l.company}) · wants ${l.need} · ${inr(l.value)} · ${l.stage} · ${l.quality} · next: ${l.next} [id: ${l.id}]`,
+          `${l.name} (${l.company}) · wants ${l.need.slice(0, 120)} · ${inr(l.value)} · ${l.stage} · ${l.quality} · next: ${l.next}${leadEmail(l) ? " · email on file" : ""} [id: ${l.id}]`,
       ),
       "No open leads",
     ),
