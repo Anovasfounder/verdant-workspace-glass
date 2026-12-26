@@ -1,12 +1,20 @@
 "use client";
 
 import { unstable_isUnrecognizedActionError as isOldTab } from "next/navigation";
+import { useEffect } from "react";
 import { StateArt } from "@/components/brand/StateArt";
+import { reportCrashAction } from "@/app/actions/report-error";
 
 export default function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   console.error(error);
   // This tab was opened before the latest deploy: only a full reload helps.
   const old = isOldTab(error);
+  // Tell the founders (once per kind of error every 6 hours), unless it's just an old tab.
+  useEffect(() => {
+    if (old) return;
+    const e: { name?: string; message?: string; digest?: string } = error;
+    void reportCrashAction({ name: e.name, message: e.message?.slice(0, 300), path: location.pathname, ...(e.digest ? { digest: e.digest } : {}) }).catch(() => {});
+  }, [error, old]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">

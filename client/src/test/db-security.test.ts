@@ -591,4 +591,15 @@ describe.skipIf(!sql)("plan limits", () => {
     expect((await sql!`select app.lee_jobs() as v`)[0]!["v"]).toEqual([]);
     await expect((async () => await sql!`select app.lee_job_add(now(), 'x', '{}'::jsonb)`)()).rejects.toThrow();
   });
+
+  it("sends an error alert once per kind, then stays quiet, and keeps its table closed", async () => {
+    const sig = `test|${crypto.randomUUID()}`;
+    const alert = async () => (await sql!`select app.error_alert(${sig}) as v`)[0]!["v"];
+    expect(await alert()).toBe(1);
+    expect(await alert()).toBeNull();
+    expect(await alert()).toBeNull();
+    expect((await sql!`select app.error_alert('') as v`)[0]!["v"]).toBeNull();
+    // The table itself is closed to the app.
+    await expect((async () => await as(userA, q`select * from app.error_alerts`))()).rejects.toThrow();
+  });
 });

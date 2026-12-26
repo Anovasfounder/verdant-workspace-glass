@@ -1,0 +1,54 @@
+# Daily backup of Quicklee's Neon database. Neon's free plan can only rewind 6 hours, so this keeps
+# a full copy for each of the last 30 days as an encrypted file under Actions → this run → Artifacts.
+# Needs two repository secrets:
+#   DATABASE_URL_MIGRATE  Neon's OWNER connection string, direct host (the same one "Database migrate" uses)
+#   BACKUP_PASSPHRASE     a long password you choose and keep somewhere safe: without it a backup can't be opened
+# Restoring: see "Backups" in client/CLAUDE.md.
+name: Database backup
+
+on:
+  schedule:
+    - cron: "41 21 * * *" # 03:11 India time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check the secrets are set
+        env:
+          DATABASE_URL_MIGRATE: ${{ secrets.DATABASE_URL_MIGRATE }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DATABASE_URL_MIGRATE" ]; then echo "::error::Add the repository secret DATABASE_URL_MIGRATE (Neon owner connection string, direct host)."; exit 1; fi
+          if [ ${#BACKUP_PASSPHRASE} -lt 16 ]; then echo "::error::Add the repository secret BACKUP_PASSPHRASE (at least 16 characters)."; exit 1; fi
+      - name: Dump and encrypt
+        env:
+          DATABASE_URL_MIGRATE: ${{ secrets.DATABASE_URL_MIGRATE }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          day=$(date -u +%F)
+          docker run --rm -e URL="$DATABASE_URL_MIGRATE" postgres:18 \
+            sh -c 'pg_dump --format=custom --no-owner --no-privileges --dbname="$URL"' > quicklee.dump
+          test -s quicklee.dump
+          size=$(du -h quicklee.dump | cut -f1)
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+            --output "quicklee-$day.dump.gpg" quicklee.dump 3<<<"$BACKUP_PASSPHRASE"
+          shred -u quicklee.dump
+          echo "Backup $day: $size before encryption" >> "$GITHUB_STEP_SUMMARY"
+          echo "DAY=$day" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quicklee-db-${{ env.DAY }}
+          path: quicklee-*.dump.gpg
+          retention-days: 30
+          if-no-files-found: error
