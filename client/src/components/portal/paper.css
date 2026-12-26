@@ -247,6 +247,13 @@
 .as-card { border: 1px solid var(--as-line); border-radius: 12px; padding: 2.4cqw 2.4cqw 2.6cqw; background: rgb(255 255 255 / 0.85); }
 .as-card-wide { grid-column: 1 / -1; }
 .as-card-t { font-weight: 700; font-size: max(14px, 1.8cqw); }
+.as-clauses { margin-top: 3cqw; list-style: none; padding: 0; display: grid; gap: 0; }
+.as-clauses > li { display: grid; grid-template-columns: 6cqw minmax(0, 1fr); gap: 1.4cqw; padding: 2.2cqw 0; border-bottom: 1px solid oklch(0.9 0.01 280); }
+.as-clause-top > li:first-child { border-top: 1px solid oklch(0.9 0.01 280); }
+.as-block + .as-block.as-cont, .as-cont { margin-top: 0; }
+.print-root .as-measure { display: none !important; }
+.as-clause-n { font-weight: 300; font-size: max(18px, 2.8cqw); line-height: 1; color: oklch(0.55 0.2 300); font-variant-numeric: tabular-nums; }
+.as-clauses .as-body + .as-body { margin-top: 0.6cqw; }
 .as-card ul { margin-top: 1.4cqw; display: grid; gap: 0.8cqw; font-size: max(12.5px, 1.6cqw); color: #55555f; }
 .as-card ul.as-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3cqw; }
 .as-card li { display: flex; gap: 10px; align-items: baseline; }

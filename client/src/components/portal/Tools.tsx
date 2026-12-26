@@ -282,7 +282,7 @@ function Generator({ tool, forProject, onBack }: { tool: DocTool; forProject: st
   const seed = () => seedDraft(tool, { party, project, lead: lead ?? null, studio, gst: charges, paymentId: firstPayment(project) });
   const [draft, setDraft] = useState<ToolDraft>(seed);
   const [plan, setPlan] = useState<RetainerPlan>(() => defaultRetainer(project));
-  const [template, setTemplate] = useState<PTemplate>(tool.id === "proposal" ? "aura" : "corporate");
+  const [template, setTemplate] = useState<PTemplate>("aura");
   const [payTo, setPayTo] = useState<string[] | null>(null);
   const [view, setView] = useState<"edit" | "preview">("edit");
   const [tried, setTried] = useState(false);

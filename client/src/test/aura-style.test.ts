@@ -63,3 +63,14 @@ test("story and price share a sheet only when both fit", () => {
   const longPrice = priceLines({ lines: 4, gst: true, split: 2, terms: "x".repeat(200), cta: true, signs: true });
   expect(storyLines("x".repeat(200), [{ items: ["a", "b", "c"] }]) + longPrice).toBeGreaterThan(SHEET_LINES);
 });
+
+import { auraVoice } from "@/data/aura";
+test("every paper speaks for itself", () => {
+  expect(auraVoice("proposal").cover).toEqual(["Project", "Proposal"]);
+  expect(auraVoice("contract", "sow").cover).toEqual(["Scope", "of work"]);
+  expect(auraVoice("contract").layout).toBe("clauses");
+  expect(auraVoice("contract", "sow").layout).toBe("cards");
+  expect(auraVoice("invoice").close?.[1]).toBe("pay?");
+  expect(auraVoice("receipt").close).toBeNull();
+  expect(auraVoice("proposal", "quote").price[1]).toBe("The quote");
+});

@@ -93,3 +93,43 @@ export function priceLines(o: { lines: number; gst: boolean; split: number; term
 
 /** One A4 sheet holds about this many of those lines when the story shares the price page (tighter spacing). */
 export const SHEET_LINES = 40; // a first guess only: AuraPaper measures the sheet and splits it if it runs over
+
+/** How Aura speaks for each kind of paper: cover words, headings, how sections are drawn and the closing ask. */
+export interface AuraVoice {
+  cover: [string, string];
+  /** Kicker and heading over the intro. */
+  intro: [string, string];
+  /** Kicker and heading over the sections; `clauses` draws them as a numbered agreement, `cards` as boxes. */
+  scope: [string, string];
+  layout: "cards" | "clauses";
+  /** Kicker and heading over the price. */
+  price: [string, string];
+  /** The closing ask while it still waits for the client: [thin, bold, line under it]. */
+  close: [string, string, string] | null;
+  /** The cover's first fact. */
+  party: string;
+}
+
+const base: AuraVoice = {
+  cover: ["Project", "Proposal"], intro: ["Overview", "The goal"], scope: ["Scope", "What's included"], layout: "cards",
+  price: ["Investment", "The price"], close: ["Ready to", "start?", "Accept online to get started."], party: "Prepared for",
+};
+
+const voices: Record<string, Partial<AuraVoice>> = {
+  proposal: {},
+  quote: { cover: ["Price", "Quotation"], intro: ["Overview", "The brief"], price: ["Estimate", "The quote"] },
+  contract: { cover: ["Service", "Agreement"], intro: ["Overview", "The agreement"], scope: ["Clauses", "What we agree"], layout: "clauses", price: ["Fees", "The fee"], close: ["Ready to", "sign?", "Sign online to make it official."] },
+  sow: { layout: "cards", cover: ["Scope", "of work"], intro: ["Overview", "The project"], scope: ["Scope", "What's in scope"], price: ["Fees", "The fee"], close: ["Ready to", "sign?", "Sign online to lock the scope."] },
+  nda: { cover: ["Non-disclosure", "Agreement"], intro: ["Purpose", "What stays private"], scope: ["Clauses", "What we agree"], layout: "clauses", close: ["Ready to", "sign?", "Sign online; both sides keep a copy."] },
+  change: { layout: "cards", cover: ["Change", "Request"], intro: ["Overview", "The change"], scope: ["Scope", "What changes"], price: ["Cost", "The extra cost"], close: ["Ready to", "approve?", "Sign online to add it to the project."] },
+  retainer: { cover: ["Retainer", "Agreement"], intro: ["Overview", "The arrangement"], scope: ["Scope", "What's covered"], layout: "clauses", price: ["Fees", "Every month"], close: ["Ready to", "sign?", "Sign online to start the retainer."] },
+  brief: { layout: "cards", cover: ["Onboarding", "Brief"], intro: ["Overview", "Getting started"], scope: ["Checklist", "What we need"], close: null },
+  handover: { layout: "cards", cover: ["Handover", "Note"], intro: ["Overview", "Delivered"], scope: ["Handover", "What you get"], close: ["Happy with", "everything?", "Sign off online to close the project."] },
+  invoice: { cover: ["", "Invoice"], intro: ["Note", "About this invoice"], scope: ["Details", "What it covers"], price: ["Amount", "Amount due"], close: ["Ready to", "pay?", ""], party: "Billed to" },
+  receipt: { cover: ["Payment", "Receipt"], intro: ["Note", "About this payment"], scope: ["Details", "What it covers"], price: ["Payment", "Received"], close: null, party: "Received from" },
+};
+
+/** The voice for a paper: its tool first ("sow"), else its kind ("contract"). */
+export function auraVoice(kind: string, tool?: string): AuraVoice {
+  return { ...base, ...(voices[kind] ?? {}), ...(tool ? voices[tool] ?? {} : {}) };
+}

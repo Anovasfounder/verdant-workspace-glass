@@ -206,7 +206,7 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
   const invoiceMethods = methodsStore.use();
   const stamp = stampFor[d.stage];
   // Proposals without a chosen style use Aura; everything else keeps Modern.
-  const look = d.template ?? (d.kind === "proposal" ? "aura" : "modern");
+  const look = d.template ?? "aura";
   const brand = useDocBrand();
   const logo = brand.logo
     ? <img src={brand.logo} alt="" className="h-10 w-10 shrink-0 rounded-[8px] object-contain" />
