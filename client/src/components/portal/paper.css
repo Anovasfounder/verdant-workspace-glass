@@ -311,3 +311,14 @@
   .print-root .as-last { padding-bottom: 16cqw; }
   .print-root .as-year { background: none; color: rgb(22 22 29 / 0.07); }
 }
+/* The story sharing the price page: a little tighter so both fit one A4 sheet. */
+.as-compact .as-pagehead { height: 16cqw; }
+.as-compact .as-block + .as-block { margin-top: 4.4cqw; }
+.as-compact .as-h3 { font-size: max(24px, 4cqw); margin-top: 1.2cqw; }
+.as-compact .as-body { margin-top: 1.6cqw; line-height: 1.6; }
+.as-compact .as-cards, .as-compact .as-table { margin-top: 2cqw; }
+.as-compact .as-total { padding: 2.4cqw 3cqw; }
+.as-compact .as-cta { margin-top: 4cqw; }
+.as-compact .as-signs { margin-top: 3.4cqw; }
+/* "Accept & pay" is the PDF's call to action; on screen the real Accept and Pay buttons sit beside the paper. */
+@media screen { .as-cta-pill { display: none; } }

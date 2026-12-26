@@ -91,5 +91,5 @@ export function priceLines(o: { lines: number; gst: boolean; split: number; term
     + (o.terms.trim() ? 2 + Math.ceil(o.terms.length / 110) : 0) + (o.cta ? 4 : 0) + (o.signs ? 4 : 0);
 }
 
-/** One A4 sheet holds about this many of those lines. */
-export const SHEET_LINES = 29;
+/** One A4 sheet holds about this many of those lines when the story shares the price page (tighter spacing). */
+export const SHEET_LINES = 40; // a first guess only: AuraPaper measures the sheet and splits it if it runs over

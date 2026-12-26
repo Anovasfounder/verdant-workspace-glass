@@ -117,7 +117,8 @@ export function docFacts({ studio, party, project: p, lead, lines, gst, due, nee
     p?.paymentTerms ? `Payment terms: ${p.paymentTerms}` : "",
     list("Priced lines (already printed in a table; don't repeat them)", lines.filter((l) => l.label && l.amount > 0).map((l) => `${l.label}: ${inr(l.amount)}`)),
     lines.length ? `GST 18%: ${gst ? "added on top" : "not added"}` : "",
-    due ? `Date on the paper: ${due}` : "",
+    // Said plainly, or the writer turns it into "Dated 25 Jan" in the text.
+    due ? `Valid until / payment due: ${due} (already printed on the paper; don't write this date or "dated …" in the text)` : "",
     needsSignature ? "The client signs this." : "",
   ].filter(Boolean).join("\n").slice(0, 8000);
 }

@@ -58,7 +58,7 @@ test("a short story fits on the price page, a long one gets its own", () => {
 });
 
 test("story and price share a sheet only when both fit", () => {
-  const price = priceLines({ lines: 1, gst: false, split: 0, terms: "Paid in full.", cta: false, signs: false });
+  const price = priceLines({ lines: 1, gst: false, split: 0, terms: "Valid until the date above. · Two revision rounds per phase. · 50% advance.", cta: true, signs: true });
   expect(storyLines("Short.", [{ items: ["HELLO"] }]) + price).toBeLessThanOrEqual(SHEET_LINES);
   const longPrice = priceLines({ lines: 4, gst: true, split: 2, terms: "x".repeat(200), cta: true, signs: true });
   expect(storyLines("x".repeat(200), [{ items: ["a", "b", "c"] }]) + longPrice).toBeGreaterThan(SHEET_LINES);

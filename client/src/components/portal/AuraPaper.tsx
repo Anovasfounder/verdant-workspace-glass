@@ -4,7 +4,7 @@
 // ring and orbs over grid lines with + marks, PROJECT / PROPOSAL, who it's for, valid until, total);
 // 2) overview, scope cards and a dated timeline; 3) the price, the payment split, terms, "Ready to
 // start?" and signatures. Editing still uses the one-sheet Aura in DocPaper. Rules in data/aura.ts.
-import type { CSSProperties, ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PenLine } from "lucide-react";
 import { docLabel, shortDate, totals, type PDoc, type PSection } from "@/data/pipeline";
 import { auraWords } from "@/data/tools";
@@ -70,8 +70,41 @@ export function AuraPaper({ d, studio, logo, style, justSigned, stamp }: { d: PD
   // A short story (no timeline, a few lines) shares the price page.
   const signable = d.needsSignature && !d.signedBy && d.stage !== "void" && d.stage !== "declined";
   const termsText = d.terms.filter((x) => x.trim()).join(" · ");
-  const merged = story && steps.length === 0 && storyLines(d.intro ?? "", cards)
+  // Measured on screen: a story that would push the shared page past A4 gets its own page again.
+  const paperRef = useRef<HTMLElement>(null);
+  const sig = JSON.stringify([d.intro, d.sections, d.lines, d.terms, d.gstRate, d.stage, d.signedBy, d.title]);
+  const [overflow, setOverflow] = useState<{ sig: string; at: number } | null>(null);
+  const tooLong = overflow?.sig === sig;
+  const fitsGuess = story && steps.length === 0 && storyLines(d.intro ?? "", cards)
     + priceLines({ lines: priced ? d.lines.length : 0, gst: t.gst > 0, split: parts.length, terms: termsText, cta: signable, signs: d.needsSignature }) <= SHEET_LINES;
+  const merged = fitsGuess && !tooLong;
+  useLayoutEffect(() => {
+    if (!merged) return;
+    const sheet = paperRef.current?.querySelector<HTMLElement>(".as-last");
+    if (!sheet) return;
+    // Measured on a hidden copy at A4 print width (794px), so the PDF decides, not the screen's width.
+    // Again once Montserrat has loaded (the fallback font is narrower). The content must end above
+    // the gradient bar with a little to spare.
+    const check = () => {
+      const box = document.createElement("div");
+      box.className = "doc-paper doc-aura doc-aura-sheets";
+      box.setAttribute("aria-hidden", "true");
+      box.style.cssText = "position:fixed;left:-20000px;top:0;width:794px;visibility:hidden;pointer-events:none";
+      const copy = sheet.cloneNode(true) as HTMLElement;
+      box.append(copy);
+      document.body.append(box);
+      const w = copy.offsetWidth;
+      // Not the frame, the bar, or a Draft stamp (it never prints).
+      const inner = [...copy.children].filter((x) => !x.classList.contains("as-frame") && !x.classList.contains("as-lastbar") && !x.querySelector(".doc-stamp-draft")) as HTMLElement[];
+      const bottom = Math.max(0, ...inner.map((x) => x.offsetTop + x.offsetHeight));
+      box.remove();
+      if (bottom > (w * Math.SQRT2 - w * 0.14) * 0.99) setOverflow({ sig, at: w });
+    };
+    check();
+    let live = true;
+    void document.fonts?.ready.then(() => { if (live) check(); });
+    return () => { live = false; };
+  }, [merged, sig]);
   const pages = story && !merged ? 3 : 2;
   let n = 0;
   const first = parts[0];
@@ -105,7 +138,7 @@ export function AuraPaper({ d, studio, logo, style, justSigned, stamp }: { d: PD
   ) : null;
 
   return (
-    <article data-file={`${d.number} ${d.client}`} style={style} className="doc-paper doc-aura doc-aura-sheets mx-auto w-full max-w-[720px]">
+    <article ref={paperRef} data-file={`${d.number} ${d.client}`} style={style} className="doc-paper doc-aura doc-aura-sheets mx-auto w-full max-w-[720px]">
       {/* 1 · cover */}
       <Sheet band className="as-cover">
         <span aria-hidden className="as-art">
@@ -141,7 +174,7 @@ export function AuraPaper({ d, studio, logo, style, justSigned, stamp }: { d: PD
       )}
 
       {/* 3 · the price and the yes */}
-      <Sheet className="as-page as-last">
+      <Sheet className={`as-page as-last ${merged ? "as-compact" : ""}`}>
         <PageHead left={pair} page={pages} pages={pages} />
         {merged && storyBlocks}
         {priced && (
