@@ -1,0 +1,7 @@
+const {chromium}=require('playwright'),fs=require('fs'),http=require('http'),path=require('path');const D=__dirname,A=process.argv.slice(2);
+(async()=>{const sv=http.createServer((q,r)=>{const f=path.join(D,decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':{'.html':'text/html','.js':'text/javascript','.png':'image/png','.woff2':'font/woff2'}[path.extname(f)]||''});r.end(b)})});await new Promise(r=>sv.listen(0,r));
+const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:1920,height:1080}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>/error/i.test(m.type())&&console.log(m.text()));await p.goto(`http://localhost:${sv.address().port}/film.html`);await p.evaluate(()=>ready());
+const shot=async(t,f)=>{const u=await p.evaluate(t=>{seek(t);return document.querySelector('canvas').toDataURL('image/jpeg',.96)},t);fs.writeFileSync(f,Buffer.from(u.split(',')[1],'base64'))};
+if(A[0]=='t'){const s=Date.now();for(const t of A[1].split(',').map(Number))await shot(t,`${D}/t/${t.toFixed(2).padStart(5,'0')}.jpg`);console.log((Date.now()-s)/A[1].split(',').length,'ms each')}
+else{const [i,n,st]=A.map(Number);for(let f=i;f<n;f+=st){const t=f/60,k=(t>4.95&&t<5.6)||(t>8.68&&t<8.95)?20:(t>1.5&&t<2.7)||(t>4.5&&t<6.4)||(t>7.9&&t<9.7)?6:1;for(let j=0;j<k;j++)await shot(t+j/k/110,`${D}/f/${String(f).padStart(4,'0')}_${j}.jpg`)}console.log('done')}
+await b.close();sv.close()})()
