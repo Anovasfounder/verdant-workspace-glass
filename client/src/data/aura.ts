@@ -74,3 +74,22 @@ export function splitPart(item: string, total: number): SplitPart | null {
 export function daysBetween(from: string, to: string): number {
   return Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000));
 }
+
+/**
+ * About how many lines page 2 would hold. A short story (no timeline, little text) goes on the price
+ * page instead, so a one-point proposal isn't a mostly empty sheet.
+ */
+export function storyLines(intro: string, cards: { items: string[] }[]): number {
+  const introLines = intro.trim() ? 3 + Math.ceil(intro.trim().length / 85) : 0;
+  const cardLines = cards.length ? 3 + cards.reduce((n, c) => n + 2 + c.items.length, 0) : 0;
+  return introLines + cardLines;
+}
+
+/** About how many lines the price page holds already (price, split, terms, "Ready to start?", signatures). */
+export function priceLines(o: { lines: number; gst: boolean; split: number; terms: string; cta: boolean; signs: boolean }): number {
+  return (o.lines || o.split ? 5 + o.lines + (o.gst ? 1 : 0) + 4 + (o.split ? 4 : 0) : 0)
+    + (o.terms.trim() ? 2 + Math.ceil(o.terms.length / 110) : 0) + (o.cta ? 4 : 0) + (o.signs ? 4 : 0);
+}
+
+/** One A4 sheet holds about this many of those lines. */
+export const SHEET_LINES = 29;

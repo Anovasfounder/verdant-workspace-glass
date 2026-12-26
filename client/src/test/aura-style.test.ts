@@ -18,7 +18,7 @@ describe("Aura document style", () => {
   });
 });
 
-import { daysBetween, inOrder, sectionRole, spanWeeks, splitPart, timelineStep } from "@/data/aura";
+import { daysBetween, inOrder, priceLines, SHEET_LINES, storyLines, sectionRole, spanWeeks, splitPart, timelineStep } from "@/data/aura";
 
 describe("Aura pages read the sections", () => {
   test("sections go to scope cards, the timeline or the payment split", () => {
@@ -50,4 +50,16 @@ describe("Aura pages read the sections", () => {
 test("timeline steps go in date order, undated last", () => {
   const out = inOrder([{ date: "12 Dec" }, { date: "" }, { date: "15 Oct" }, { date: "2 Nov" }]);
   expect(out.map((x) => x.date)).toEqual(["15 Oct", "2 Nov", "12 Dec", ""]);
+});
+
+test("a short story fits on the price page, a long one gets its own", () => {
+  expect(storyLines("Updraft Visible proposes to provide services to NGA.", [{ items: ["HELLO"] }])).toBeLessThanOrEqual(14);
+  expect(storyLines("x".repeat(400), [{ items: Array(8).fill("point") }, { items: Array(5).fill("point") }])).toBeGreaterThan(14);
+});
+
+test("story and price share a sheet only when both fit", () => {
+  const price = priceLines({ lines: 1, gst: false, split: 0, terms: "Paid in full.", cta: false, signs: false });
+  expect(storyLines("Short.", [{ items: ["HELLO"] }]) + price).toBeLessThanOrEqual(SHEET_LINES);
+  const longPrice = priceLines({ lines: 4, gst: true, split: 2, terms: "x".repeat(200), cta: true, signs: true });
+  expect(storyLines("x".repeat(200), [{ items: ["a", "b", "c"] }]) + longPrice).toBeGreaterThan(SHEET_LINES);
 });

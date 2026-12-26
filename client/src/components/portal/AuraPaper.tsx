@@ -8,7 +8,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { PenLine } from "lucide-react";
 import { docLabel, shortDate, totals, type PDoc, type PSection } from "@/data/pipeline";
 import { auraWords } from "@/data/tools";
-import { daysBetween, inOrder, sectionRole, spanWeeks, splitPart, timelineStep, type SplitPart } from "@/data/aura";
+import { daysBetween, inOrder, priceLines, SHEET_LINES, storyLines, sectionRole, spanWeeks, splitPart, timelineStep, type SplitPart } from "@/data/aura";
 import { projectsStore } from "@/lib/session";
 
 const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
@@ -67,43 +67,18 @@ export function AuraPaper({ d, studio, logo, style, justSigned, stamp }: { d: PD
   const weeks = spanWeeks(steps.map((s) => s.date).filter(Boolean));
 
   const story = !!d.intro || cards.length > 0 || steps.length > 0;
-  const pages = story ? 3 : 2;
-  let n = 0;
+  // A short story (no timeline, a few lines) shares the price page.
   const signable = d.needsSignature && !d.signedBy && d.stage !== "void" && d.stage !== "declined";
+  const termsText = d.terms.filter((x) => x.trim()).join(" · ");
+  const merged = story && steps.length === 0 && storyLines(d.intro ?? "", cards)
+    + priceLines({ lines: priced ? d.lines.length : 0, gst: t.gst > 0, split: parts.length, terms: termsText, cta: signable, signs: d.needsSignature }) <= SHEET_LINES;
+  const pages = story && !merged ? 3 : 2;
+  let n = 0;
   const first = parts[0];
   const daysValid = d.due ? daysBetween(d.created, d.due) : 0;
 
-  return (
-    <article data-file={`${d.number} ${d.client}`} style={style} className="doc-paper doc-aura doc-aura-sheets mx-auto w-full max-w-[720px]">
-      {/* 1 · cover */}
-      <Sheet band className="as-cover">
-        <span aria-hidden className="as-art">
-          <span className="as-orb" style={{ top: "31cqw" }} /><span className="as-orb" style={{ top: "55cqw" }} /><span className="as-orb" style={{ top: "76cqw" }} />
-          <span className="as-ring" />
-        </span>
-        <span aria-hidden className="as-year">{year}</span>
-        <div className="as-coverhead">
-          <div className="flex min-w-0 items-center gap-2.5">{logo ?? <span className="as-logo">{(studio[0] ?? "Q").toUpperCase()}</span>}<p className="truncate text-[14px] font-semibold">{studio}</p></div>
-          <p className="as-kicker shrink-0 tabular-nums">{label} · {serial}</p>
-        </div>
-        <h2 className="as-title">{thin && <span className="l">{thin}</span>}<span className="b">{bold}</span></h2>
-        <div className="as-subrow">
-          <span className="as-pill">{project?.type || shortDate(d.created)}</span>
-          <div className="min-w-0 text-right"><p className="as-for">{d.title}</p><p className="as-soft">for {d.client}</p></div>
-        </div>
-        <div className="as-by"><p>Prepared by:</p><p className="as-by-name">{studio}</p></div>
-        <div className="as-facts">
-          <div><p className="as-kicker">{d.kind === "invoice" || d.kind === "receipt" ? "Billed to" : "Prepared for"}</p><p className="as-fact">{d.contact}</p><p className="as-soft">{d.client}</p></div>
-          {d.due && d.kind !== "receipt" ? <div><p className="as-kicker">{d.kind === "invoice" ? "Due" : "Valid until"}</p><p className="as-fact">{shortDate(d.due)} {new Date(d.due).getFullYear()}</p>{daysValid > 0 && <p className="as-soft">{daysValid} days</p>}</div> : <div />}
-          {priced ? <div><p className="as-kicker">{d.kind === "receipt" ? "Paid" : "Total"}</p><p className="as-fact tabular-nums">{inr(t.total)}</p>{t.gst > 0 && <p className="as-soft">incl. GST</p>}</div> : <div />}
-        </div>
-        <div className="as-bar as-coverbar" />
-      </Sheet>
-
-      {/* 2 · the story */}
-      {story && (
-        <Sheet className="as-page">
-          <PageHead left={pair} page={2} pages={pages} />
+  const storyBlocks = story ? (
+        <>
           {d.intro && <div className="as-block"><Heading n={++n} kicker="Overview" text="The goal" /><p className="as-body whitespace-pre-line">{d.intro}</p></div>}
           {cards.length > 0 && (
             <div className="as-block">
@@ -126,6 +101,41 @@ export function AuraPaper({ d, studio, logo, style, justSigned, stamp }: { d: PD
               </ol>
             </div>
           )}
+        </>
+  ) : null;
+
+  return (
+    <article data-file={`${d.number} ${d.client}`} style={style} className="doc-paper doc-aura doc-aura-sheets mx-auto w-full max-w-[720px]">
+      {/* 1 · cover */}
+      <Sheet band className="as-cover">
+        <span aria-hidden className="as-art">
+          <span className="as-orb" style={{ top: "31cqw" }} /><span className="as-orb" style={{ top: "55cqw" }} /><span className="as-orb" style={{ top: "76cqw" }} />
+          <span className="as-ring" />
+        </span>
+        <span aria-hidden className="as-year">{year}</span>
+        <div className="as-coverhead">
+          <div className="flex min-w-0 items-center gap-2.5">{logo ?? <span className="as-logo">{(studio[0] ?? "Q").toUpperCase()}</span>}<p className="truncate text-[14px] font-semibold">{studio}</p></div>
+          <p className="as-kicker shrink-0 tabular-nums">{label} · {serial}</p>
+        </div>
+        <h2 className="as-title">{thin && <span className="l">{thin}</span>}<span className="b">{bold}</span></h2>
+        <div className="as-subrow">
+          <span className="as-pill">{project?.type || shortDate(d.created)}</span>
+          <div className="min-w-0 text-right"><p className="as-for">{d.title}</p>{!d.title.toLowerCase().includes(d.client.toLowerCase()) && <p className="as-soft">for {d.client}</p>}</div>
+        </div>
+        <div className="as-by"><p>Prepared by:</p><p className="as-by-name">{studio}</p></div>
+        <div className="as-facts">
+          <div><p className="as-kicker">{d.kind === "invoice" || d.kind === "receipt" ? "Billed to" : "Prepared for"}</p><p className="as-fact">{d.contact}</p><p className="as-soft">{d.client}</p></div>
+          {d.due && d.kind !== "receipt" ? <div><p className="as-kicker">{d.kind === "invoice" ? "Due" : "Valid until"}</p><p className="as-fact">{shortDate(d.due)} {new Date(d.due).getFullYear()}</p>{daysValid > 0 && <p className="as-soft">{daysValid} days</p>}</div> : <div />}
+          {priced ? <div><p className="as-kicker">{d.kind === "receipt" ? "Paid" : "Total"}</p><p className="as-fact tabular-nums">{inr(t.total)}</p>{t.gst > 0 && <p className="as-soft">incl. GST</p>}</div> : <div />}
+        </div>
+        <div className="as-bar as-coverbar" />
+      </Sheet>
+
+      {/* 2 · the story */}
+      {story && !merged && (
+        <Sheet className="as-page">
+          <PageHead left={pair} page={2} pages={pages} />
+          {storyBlocks}
           <div className="as-pagefoot"><span>{label} {d.number}</span><span>Sent with Quicklee</span></div>
         </Sheet>
       )}
@@ -133,6 +143,7 @@ export function AuraPaper({ d, studio, logo, style, justSigned, stamp }: { d: PD
       {/* 3 · the price and the yes */}
       <Sheet className="as-page as-last">
         <PageHead left={pair} page={pages} pages={pages} />
+        {merged && storyBlocks}
         {priced && (
           <div className="as-block">
             <Heading n={++n} kicker={d.kind === "invoice" || d.kind === "receipt" ? "Amount" : "Investment"} text={d.kind === "receipt" ? "The payment" : d.kind === "invoice" ? "The amount" : "The price"} />

@@ -302,9 +302,11 @@
 @media print {
   @page aura { size: A4; margin: 0; }
   .print-root .doc-aura-sheets { page: aura; gap: 0; width: 210mm; }
-  .print-root .as-sheet { box-shadow: none !important; border-radius: 0 !important; min-height: 297mm; break-after: page; break-inside: auto; }
-  .print-root .as-cover { height: 297mm; break-inside: avoid; }
-  .print-root .as-sheet.as-last { break-after: auto; }
+  /* a hair under 297mm: an exact fit can spill a blank page in Chrome */
+  .print-root .as-sheet { box-shadow: none !important; border-radius: 0 !important; min-height: 296mm; break-after: page; break-inside: auto; }
+  .print-root .as-cover { height: 296mm; min-height: 0; break-inside: avoid; }
+  .print-root .as-sheet.as-last { break-after: avoid; }
+  html.print-doc body, .print-root { margin: 0 !important; padding: 0 !important; }
   .print-root .as-stamp:has(.doc-stamp-draft) { display: none; }
   .print-root .as-last { padding-bottom: 16cqw; }
   .print-root .as-year { background: none; color: rgb(22 22 29 / 0.07); }
