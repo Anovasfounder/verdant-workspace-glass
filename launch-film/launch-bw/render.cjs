@@ -1,0 +1,4 @@
+const {chromium}=require('playwright'),fs=require('fs');const [,,A,B]=process.argv.map(Number),D=__dirname;
+const W=[[3.5,4.6],[6,6.6],[8,8.35],[10,10.45],[11,11.5],[12.6,13.4],[14,14.6],[16,16.2],[17,17.3],[17.7,18],[18.5,18.85],[20,20.45],[22,22.15],[22.5,22.65],[23,23.15],[23.5,23.65],[24,24.6],[25.3,26.3],[0,.2],[1,1.2],[2,2.2],[3,3.2]];
+(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1920,height:1080}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file://'+D+'/film.html');await p.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>0)))});
+for(let f=A;f<B;f++){const t=f/60,n=(t>=3.55&&t<4||t>=25.5&&t<26)?16:W.some(([a,b])=>t>=a-1e-6&&t<b)?4:1;for(let k=0;k<n;k++){await p.evaluate(t=>seek(t),t+k/n/110);await p.screenshot({path:`${D}/f/${String(f).padStart(4,'0')}_${String(k).padStart(2,'0')}.jpg`,type:'jpeg',quality:97})}}await b.close()})()
