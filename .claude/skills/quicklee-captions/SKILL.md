@@ -61,13 +61,14 @@ Safe to say:
 - For freelancers and agencies. One place for leads, proposals, contracts, projects, files, approvals, meetings and invoices, including GST invoices.
 - Each client gets a portal link. No client account needed.
 - Revision rounds are counted. Approvals are saved.
+- Clients open an invoice in the portal and pay the studio directly by UPI, QR or bank transfer, then tap "I've paid"; the studio confirms it. Quicklee doesn't handle that money.
 - Chats with clients are end-to-end encrypted (the chats only, not files or invoices).
 - Lee, the AI helper, is a pixel squirrel. Lee drafts documents and reminders. The owner can let Lee send reminder emails; this is off by default.
 - Free for the first 3 clients.
 
 Check before saying: prices and limits come from `client/src/data/pricing.ts`, features from `client/CLAUDE.md`. If you can open the repository, read them each time, because they change. If you can't, leave prices out.
 
-Don't say, unless the code now shows it exists: clients can pay an invoice online inside the portal; there is a mobile app; it replaces accounting software; user numbers, reviews or results nobody has given you.
+Don't say, unless the code now shows it exists: there is card or automatic checkout for client invoices; there is a mobile app; it replaces accounting software; user numbers, reviews or results nobody has given you.
 
 Made-up stories must read as jokes. Never present one as a real customer. If a fact can't be checked, leave it out or say so in one line.
 
