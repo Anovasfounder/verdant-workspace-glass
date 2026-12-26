@@ -28,6 +28,7 @@ import { clientsStore, methodsStore, projectsStore } from "@/lib/session";
 import { prefillProject } from "@/lib/project-start";
 import { useDocBrand } from "@/lib/doc-brand";
 import { auraWords } from "@/data/tools";
+import { AuraPaper } from "./AuraPaper";
 import { SlideToAct } from "./SlideToAct";
 import { Layer } from "./Widgets";
 import { haptic } from "./Sheet";
@@ -214,6 +215,12 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
   const serif = look === "classic";
   const label = docLabel(d);
   const setLine = (id: string, patch: { label?: string; amount?: number }) => pipe.edit(d.id, { lines: d.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) });
+  // Reading an Aura document: the three-sheet layout from the approved design. Editing keeps one sheet.
+  if (look === "aura" && !editing) {
+    return <AuraPaper d={d} studio={studioName} logo={logo} justSigned={justSigned}
+      style={brand.accent ? ({ "--doc-accent": brand.accent } as CSSProperties) : undefined}
+      stamp={stamp ? <div className="as-stamp flex justify-end pr-2"><span className={`doc-stamp doc-stamp-${d.stage}`}>{stamp}</span></div> : null} />;
+  }
   const meta = `${d.number} · ${shortDate(d.created)}`;
   const title = editing ? <input aria-label="Title" value={d.title} onChange={(e) => pipe.edit(d.id, { title: e.target.value })} className={`doc-input doc-serif text-[24px] ${look === "bold" ? "doc-input-dark" : ""}`} />
     : <h2 className={`doc-serif text-[26px] leading-tight sm:text-[30px] ${look === "classic" ? "text-center" : ""}`}>{d.title}</h2>;

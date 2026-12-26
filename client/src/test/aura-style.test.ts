@@ -17,3 +17,37 @@ describe("Aura document style", () => {
     expect(auraWords("Quotation", "proposal")).toEqual(["", "Quotation"]);
   });
 });
+
+import { daysBetween, inOrder, sectionRole, spanWeeks, splitPart, timelineStep } from "@/data/aura";
+
+describe("Aura pages read the sections", () => {
+  test("sections go to scope cards, the timeline or the payment split", () => {
+    expect(sectionRole({ heading: "What you get", items: [] })).toBe("scope");
+    expect(sectionRole({ heading: "Timeline", items: [] })).toBe("timeline");
+    expect(sectionRole({ heading: "Payment plan", items: [] })).toBe("payments");
+    expect(sectionRole({ heading: "Milestones", items: [] })).toBe("timeline");
+  });
+  test("timeline steps pull out the date", () => {
+    expect(timelineStep("Design · 30% · due 15 Oct")).toEqual({ date: "15 Oct", label: "Design · 30%" });
+    expect(timelineStep("Starts 2 Nov")).toEqual({ date: "2 Nov", label: "Starts" });
+    expect(timelineStep("Delivered by 12 Dec")).toEqual({ date: "12 Dec", label: "Delivered" });
+    expect(timelineStep("Kick-off call")).toEqual({ date: "", label: "Kick-off call" });
+  });
+  test("weeks from first to last date", () => {
+    expect(spanWeeks(["5 Jan", "19 Jan", "2 Feb", "9 Feb"])).toBe(5);
+    expect(spanWeeks(["5 Jan"])).toBeNull();
+  });
+  test("payment parts with amounts, or worked out from the share", () => {
+    expect(splitPart("Design · 30% · ₹15,254 · due 15 Oct", 50000)).toEqual({ name: "Design", amount: 15254, share: 30, due: "15 Oct" });
+    expect(splitPart("50% on signing", 63720)).toEqual({ name: "On signing", amount: 31860, share: 50, due: "" });
+    expect(splitPart("Balance at the end", 1000)).toBeNull();
+  });
+  test("valid for N days", () => {
+    expect(daysBetween("2026-12-20T00:00:00Z", "2027-01-03T00:00:00Z")).toBe(14);
+  });
+});
+
+test("timeline steps go in date order, undated last", () => {
+  const out = inOrder([{ date: "12 Dec" }, { date: "" }, { date: "15 Oct" }, { date: "2 Nov" }]);
+  expect(out.map((x) => x.date)).toEqual(["15 Oct", "2 Nov", "12 Dec", ""]);
+});
