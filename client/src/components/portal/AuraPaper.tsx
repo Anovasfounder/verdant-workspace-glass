@@ -251,6 +251,8 @@ export function AuraPaper({ d, studio, logo, style, justSigned, stamp }: { d: PD
       <Sheet band className="as-cover">
         <span aria-hidden className="as-art">
           <span className="as-orb" style={{ top: "31cqw" }} /><span className="as-orb" style={{ top: "55cqw" }} /><span className="as-orb" style={{ top: "76cqw" }} />
+          <span className="as-orbit as-orbit-1"><span className="as-orbit-dot" /></span>
+          <span className="as-orbit as-orbit-2"><span className="as-orbit-dot" /></span>
           <span className="as-ring" />
         </span>
         <span aria-hidden className="as-year">{year}</span>
