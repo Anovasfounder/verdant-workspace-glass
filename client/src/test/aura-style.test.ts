@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { auraWords, docTemplates } from "@/data/tools";
+import { auraWords, DEFAULT_TEMPLATE, docTemplates } from "@/data/tools";
 
 describe("Aura document style", () => {
-  test("is offered first in the style picker", () => {
-    expect(docTemplates[0]?.id).toBe("aura");
+  test("the picker offers only the three poster styles, Kite first", () => {
+    expect(docTemplates.map((t) => t.id)).toEqual(["kite", "horizon", "mono"]);
+    expect(DEFAULT_TEMPLATE).toBe("kite");
   });
   test("a proposal reads PROJECT / PROPOSAL", () => {
     expect(auraWords("Proposal", "proposal")).toEqual(["Project", "Proposal"]);
@@ -73,4 +74,22 @@ test("every paper speaks for itself", () => {
   expect(auraVoice("invoice").close?.[1]).toBe("pay?");
   expect(auraVoice("receipt").close).toBeNull();
   expect(auraVoice("proposal", "quote").price[1]).toBe("The quote");
+});
+
+import { posterLook, posterWords } from "@/data/aura";
+test("poster styles draw on Aura's pages; old styles don't", () => {
+  expect(posterLook("kite")).toBe("kite");
+  expect(posterLook("aura")).toBe("aura");
+  expect(posterLook("corporate")).toBeNull();
+  expect(posterLook(undefined)).toBeNull();
+});
+test("every paper has its own cover statement", () => {
+  expect(posterWords("proposal").horizon).toEqual(["From an", "idea", "To a", "launch"]);
+  expect(posterWords("contract", "sow").kite).toEqual(["Every step,", "mapped out."]);
+  expect(posterWords("invoice").kite[1]).toBe("flying with us.");
+  for (const k of ["proposal", "quote", "contract", "sow", "nda", "change", "retainer", "brief", "handover", "invoice", "receipt"]) {
+    const w = posterWords(k);
+    expect(w.horizon.every((x) => x.trim())).toBe(true);
+    expect(w.kite.every((x) => x.trim())).toBe(true);
+  }
 });

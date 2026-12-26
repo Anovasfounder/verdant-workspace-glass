@@ -133,3 +133,33 @@ const voices: Record<string, Partial<AuraVoice>> = {
 export function auraVoice(kind: string, tool?: string): AuraVoice {
   return { ...base, ...(voices[kind] ?? {}), ...(tool ? voices[tool] ?? {} : {}) };
 }
+
+/** The poster styles (Horizon, Mono, Kite) share Aura's pages; only the cover, type and art differ. */
+export type PosterLook = "aura" | "horizon" | "mono" | "kite";
+export const POSTER_LOOKS: readonly PosterLook[] = ["aura", "horizon", "mono", "kite"];
+export function posterLook(t: string | undefined): PosterLook | null {
+  return POSTER_LOOKS.includes(t as PosterLook) ? (t as PosterLook) : null;
+}
+
+/**
+ * Cover statements for each paper. `horizon`: "From an *idea*" over "To a *launch*" (thin, accent,
+ * thin, accent). `kite`: "Ready to" over "*take off.*" (plain, accent). Mono uses the paper's own title.
+ */
+export interface PosterWords { horizon: [string, string, string, string]; kite: [string, string] }
+const posterBase: PosterWords = { horizon: ["From an", "idea", "To a", "launch"], kite: ["Ready to", "take off."] };
+const posters: Record<string, Partial<PosterWords>> = {
+  proposal: {},
+  quote: { horizon: ["From a", "brief", "To a", "price"], kite: ["Clear numbers,", "ready to fly."] },
+  contract: { horizon: ["From a", "handshake", "To an", "agreement"], kite: ["An agreement", "built to fly."] },
+  sow: { horizon: ["From the", "plan", "To the", "work"], kite: ["Every step,", "mapped out."] },
+  nda: { horizon: ["From an", "idea", "To a", "secret kept"], kite: ["Kept between", "us two."] },
+  change: { horizon: ["From a", "change", "To a", "new plan"], kite: ["A new heading,", "same sky."] },
+  retainer: { horizon: ["From one", "month", "To many", "more"], kite: ["Steady winds,", "every month."] },
+  brief: { horizon: ["From a", "thought", "To a", "brief"], kite: ["Where we're", "headed."] },
+  handover: { horizon: ["From the", "work", "To your", "hands"], kite: ["Yours to", "fly now."] },
+  invoice: { horizon: ["From the", "work", "To the", "invoice"], kite: ["Thank you for", "flying with us."] },
+  receipt: { horizon: ["From", "payment", "To", "thanks"], kite: ["Paid in full.", "Thank you."] },
+};
+export function posterWords(kind: string, tool?: string): PosterWords {
+  return { ...posterBase, ...(posters[kind] ?? {}), ...(tool ? posters[tool] ?? {} : {}) };
+}

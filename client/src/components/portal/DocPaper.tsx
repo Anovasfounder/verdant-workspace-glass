@@ -29,6 +29,7 @@ import { prefillProject } from "@/lib/project-start";
 import { useDocBrand } from "@/lib/doc-brand";
 import { auraWords } from "@/data/tools";
 import { AuraPaper } from "./AuraPaper";
+import { posterLook } from "@/data/aura";
 import { SlideToAct } from "./SlideToAct";
 import { Layer } from "./Widgets";
 import { haptic } from "./Sheet";
@@ -205,8 +206,11 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
   const showGst = d.gstRate > 0 || (editing && gst !== false);
   const invoiceMethods = methodsStore.use();
   const stamp = stampFor[d.stage];
-  // Proposals without a chosen style use Aura; everything else keeps Modern.
-  const look = d.template ?? "aura";
+  // A paper saved without a style draws as Aura. The poster styles (Kite, Horizon, Mono) read like
+  // Aura with their own cover and art, and are edited on Aura's one-sheet layout.
+  const chosen = d.template ?? "aura";
+  const poster = posterLook(chosen);
+  const look: PTemplate = poster ? "aura" : chosen;
   const brand = useDocBrand();
   const logo = brand.logo
     ? <img src={brand.logo} alt="" className="h-10 w-10 shrink-0 rounded-[8px] object-contain" />
@@ -216,8 +220,8 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
   const label = docLabel(d);
   const setLine = (id: string, patch: { label?: string; amount?: number }) => pipe.edit(d.id, { lines: d.lines.map((l) => (l.id === id ? { ...l, ...patch } : l)) });
   // Reading an Aura document: the three-sheet layout from the approved design. Editing keeps one sheet.
-  if (look === "aura" && !editing) {
-    return <AuraPaper d={d} studio={studioName} logo={logo} justSigned={justSigned}
+  if (poster && !editing) {
+    return <AuraPaper look={poster} d={d} studio={studioName} logo={logo} justSigned={justSigned}
       style={brand.accent ? ({ "--doc-accent": brand.accent } as CSSProperties) : undefined}
       stamp={stamp ? <div className="as-stamp flex justify-end pr-2"><span className={`doc-stamp doc-stamp-${d.stage}`}>{stamp}</span></div> : null} />;
   }

@@ -23,7 +23,7 @@ import {
   type DocDraft, type PDoc, type PSection, type PTemplate, type PayVia,
 } from "@/data/pipeline";
 import {
-  docTemplates, docTools, defaultRetainer, retainerParts, seedDraft, invoiceFor, openPayments, paymentDraft, suggestedPayment,
+  DEFAULT_TEMPLATE, docTemplates, docTools, defaultRetainer, retainerParts, seedDraft, invoiceFor, openPayments, paymentDraft, suggestedPayment,
   type DocTool, type Party, type RetainerPlan, type ToolDraft, type ToolGroup,
 } from "@/data/tools";
 import type { ClientProfile } from "@/data/clients";
@@ -282,7 +282,7 @@ function Generator({ tool, forProject, onBack }: { tool: DocTool; forProject: st
   const seed = () => seedDraft(tool, { party, project, lead: lead ?? null, studio, gst: charges, paymentId: firstPayment(project) });
   const [draft, setDraft] = useState<ToolDraft>(seed);
   const [plan, setPlan] = useState<RetainerPlan>(() => defaultRetainer(project));
-  const [template, setTemplate] = useState<PTemplate>("aura");
+  const [template, setTemplate] = useState<PTemplate>(DEFAULT_TEMPLATE);
   const [payTo, setPayTo] = useState<string[] | null>(null);
   const [view, setView] = useState<"edit" | "preview">("edit");
   const [tried, setTried] = useState(false);

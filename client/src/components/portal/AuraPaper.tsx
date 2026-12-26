@@ -7,7 +7,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PenLine } from "lucide-react";
 import { docLabel, shortDate, totals, type PDoc, type PSection } from "@/data/pipeline";
-import { daysBetween, inOrder, priceLines, SHEET_LINES, storyLines, sectionRole, spanWeeks, splitPart, timelineStep, type SplitPart, auraVoice } from "@/data/aura";
+import { daysBetween, inOrder, priceLines, SHEET_LINES, storyLines, sectionRole, spanWeeks, splitPart, timelineStep, type SplitPart, auraVoice, posterWords, type PosterLook } from "@/data/aura";
 import { projectsStore } from "@/lib/session";
 
 const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
@@ -43,7 +43,9 @@ function PageHead({ left, page, pages }: { left: string; page: number; pages: nu
   return <div className="as-pagehead"><span>{left}</span><span className="tabular-nums">{String(page).padStart(2, "0")} / {String(pages).padStart(2, "0")}</span></div>;
 }
 
-export function AuraPaper({ d, studio, logo, style, justSigned, stamp }: { d: PDoc; studio: string; logo: ReactNode; style?: CSSProperties | undefined; justSigned: boolean; stamp: ReactNode }) {
+export function AuraPaper({ d, studio, logo, style, justSigned, stamp, look = "aura" }: { d: PDoc; studio: string; logo: ReactNode; style?: CSSProperties | undefined; justSigned: boolean; stamp: ReactNode; look?: PosterLook }) {
+  const poster = look !== "aura";
+  const words = posterWords(d.kind, d.tool);
   const t = totals(d);
   const projects = projectsStore.use();
   const project = d.projectId ? projects.find((p) => p.id === d.projectId) : undefined;
@@ -198,7 +200,7 @@ export function AuraPaper({ d, studio, logo, style, justSigned, stamp }: { d: PD
             sibling: el.classList.contains("as-block"),
           });
         });
-        const cap = (w * Math.SQRT2 - w * 0.14) * 0.99 - (els[0]?.offsetTop ?? 0);
+        const cap = (w * Math.SQRT2 - w * (look === "horizon" || look === "mono" ? 0.205 : poster ? 0.18 : 0.14)) * 0.99 - (els[0]?.offsetTop ?? 0);
         const cost = (k: string, fresh: boolean) => {
           const x = size.get(k);
           return x ? x.tall + (fresh && x.sibling ? 0 : x.gap) : 0;
@@ -242,12 +244,48 @@ export function AuraPaper({ d, studio, logo, style, justSigned, stamp }: { d: PD
     return () => { live = false; watch?.disconnect(); };
     // storyKeys / priceKeys follow from sig.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig]);
+  }, [sig, look]);
   const pages = 1 + sheets.length;
+  const validLine = d.due && d.kind !== "receipt" ? `${d.kind === "invoice" ? "Due" : "Valid until"} ${shortDate(d.due)}` : "";
+  const brand = <div className="flex min-w-0 items-center gap-2.5">{logo ?? <span className="as-logo">{(studio[0] ?? "Q").toUpperCase()}</span>}<p className="truncate text-[14px] font-semibold">{studio}</p></div>;
+  const facts = (
+    <div className="as-facts">
+      <div><p className="as-kicker">{v.party}</p><p className="as-fact">{d.contact}</p><p className="as-soft">{d.client}</p></div>
+      <div><p className="as-kicker">{project?.type ? "Project" : "Paper"}</p><p className="as-fact">{project?.type || label}</p><p className="as-soft">{d.number}</p></div>
+      {priced ? <div><p className="as-kicker">{d.kind === "receipt" ? "Paid" : "Total"}</p><p className="as-fact tabular-nums">{inr(t.total)}</p>{t.gst > 0 && <p className="as-soft">incl. GST</p>}</div> : <div />}
+    </div>
+  );
 
   return (
-    <article data-file={`${d.number} ${d.client}`} style={style} className="doc-paper doc-aura doc-aura-sheets mx-auto w-full max-w-[720px]">
+    <article data-file={`${d.number} ${d.client}`} style={style} className={`doc-paper doc-aura doc-aura-sheets mx-auto w-full max-w-[720px] as-look-${look} ${poster ? "as-poster" : ""}`}>
       {/* 1 · cover */}
+      {look === "horizon" ? (
+        <Sheet className="as-cover hz-cover">
+          <div className="as-coverhead">{brand}<p className="as-kicker shrink-0 tabular-nums">{label} · {serial}</p></div>
+          <h2 className="hz-st"><span>{words.horizon[0]}</span><em>{words.horizon[1]}</em></h2>
+          <h2 className="hz-st hz-st-b"><span>{words.horizon[2]}</span><em>{words.horizon[3]}</em></h2>
+          {facts}
+          <div className="hz-corners as-kicker"><p>{shortDate(d.created)} {year}{validLine && <><br />{validLine}</>}</p><p className="text-right">For {d.contact}.<br />By {studio}.</p></div>
+        </Sheet>
+      ) : look === "mono" ? (
+        <Sheet className="as-cover mo-cover">
+          <div className="as-coverhead">{brand}<p className="as-kicker shrink-0 tabular-nums">{label} · {serial}</p></div>
+          <div className="mo-st"><p>{d.title}</p><p className="mo-serif">made for {d.client}</p><span aria-hidden className="mo-mark"><i /><i /><i /><i /><i /></span></div>
+          {facts}
+        </Sheet>
+      ) : look === "kite" ? (
+        <Sheet className="as-cover ki-cover">
+          <div className="ki-nav"><span>{label}</span><span className="tabular-nums">{serial}</span><b>{project?.type || d.client}</b><span className="ml-auto">{logo ?? <span className="as-logo ki-logo">{(studio[0] ?? "Q").toUpperCase()}</span>}</span></div>
+          <h2 className="ki-h1">{words.kite[0]}<b>{words.kite[1]}</b></h2>
+          <p className="ki-tag">{d.title}{!d.title.toLowerCase().includes(d.client.toLowerCase()) && <>,<br /><b>for {d.client}.</b></>}</p>
+          <div className="ki-cols">
+            <div><p className="as-kicker">{v.party}</p><p>{d.contact}<br />{d.client}</p></div>
+            <div><p className="as-kicker">Prepared by</p><p>{studio}<br />{shortDate(d.created)} {year}</p></div>
+            <div>{priced && <><p className="as-kicker">{d.kind === "receipt" ? "Paid" : "Total"}</p><p className="tabular-nums">{inr(t.total)}{t.gst > 0 && <><br />incl. GST</>}</p></>}</div>
+            <div>{validLine && <><p className="as-kicker">{d.kind === "invoice" ? "Due" : "Valid until"}</p><p>{shortDate(d.due!)} {new Date(d.due!).getFullYear()}{daysValid > 0 && <><br />{daysValid} days</>}</p></>}</div>
+          </div>
+        </Sheet>
+      ) : (
       <Sheet band className="as-cover">
         <span aria-hidden className="as-art">
           <span className="as-orb" style={{ top: "31cqw" }} /><span className="as-orb" style={{ top: "55cqw" }} /><span className="as-orb" style={{ top: "76cqw" }} />
@@ -273,15 +311,16 @@ export function AuraPaper({ d, studio, logo, style, justSigned, stamp }: { d: PD
         </div>
         <div className="as-bar as-coverbar" />
       </Sheet>
+      )}
 
       {sheets.map((ks, i) => {
         const last = i === sheets.length - 1;
         const both = ks.some((k) => storyKeys.includes(k)) && ks.some((k) => priceKeys.includes(k) && k !== "stamp");
         return (
-          <Sheet key={i} className={`as-page ${last ? "as-last" : ""} ${last && both ? "as-compact" : ""}`}>
+          <Sheet key={i} className={`as-page as-page-${i + 2} ${last ? "as-last" : ""} ${last && both ? "as-compact" : ""}`}>
             <PageHead left={pair} page={i + 2} pages={pages} />
             {ks.map((k) => nodes.get(k))}
-            {last ? <div className="as-bar as-lastbar" /> : <div className="as-pagefoot"><span>{label} {d.number}</span><span>Sent with Quicklee</span></div>}
+            {last && !poster ? <div className="as-bar as-lastbar" /> : <div className="as-pagefoot"><span>{label} {d.number}</span><span>Sent with Quicklee</span></div>}
           </Sheet>
         );
       })}
