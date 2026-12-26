@@ -122,3 +122,69 @@
     to { opacity: 0; transform: translate(calc(var(--dir) * 20px),var(--dy)) rotate(240deg); }
   }
 }
+
+/* ---------- Aura: gradient light, grid lines with + marks, thin/bold type (Montserrat, self-hosted) ---------- */
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 300 800; font-display: swap; src: url("/fonts/montserrat-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Montserrat"; font-style: normal; font-weight: 300 800; font-display: swap; src: url("/fonts/montserrat-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+.doc-aura {
+  --aura-1: #ff4f9a; --aura-2: #8b5cf6; --aura-3: #3b82f6; --aura-line: rgb(22 22 29 / 0.09); --aura-inset: 12px;
+  font-family: "Montserrat", ui-sans-serif, system-ui, sans-serif; color: #16161d; background: #fff; overflow: hidden;
+}
+@media (min-width: 640px) { .doc-aura { --aura-inset: 20px; } }
+.doc-aura::before { display: none; }
+.doc-aura .doc-serif { font-family: inherit; }
+.doc-aura .doc-muted, .aura-soft { color: #6e6e7a; }
+.doc-aura .doc-rule { border-color: var(--aura-line); }
+/* the frame: two vertical lines the full height of the paper */
+.aura-grid { position: absolute; inset: 0; pointer-events: none; z-index: 0;
+  background: linear-gradient(var(--aura-line), var(--aura-line)) var(--aura-inset) 0 / 1px 100% no-repeat,
+    linear-gradient(var(--aura-line), var(--aura-line)) calc(100% - var(--aura-inset)) 0 / 1px 100% no-repeat; }
+.doc-aura > :not(.aura-grid):not(.doc-curl) { position: relative; z-index: 1; }
+.aura-cover { position: relative; overflow: hidden; border-bottom: 1px solid var(--aura-line); }
+.aura-line { position: absolute; left: 0; right: 0; top: 76px; height: 1px; background: var(--aura-line); }
+.aura-plus { position: absolute; width: 11px; height: 11px; z-index: 1; top: 71px; }
+.aura-plus::before, .aura-plus::after { content: ""; position: absolute; background: #16161d; opacity: 0.45; }
+.aura-plus::before { left: 5px; top: 0; width: 1px; height: 11px; }
+.aura-plus::after { top: 5px; left: 0; height: 1px; width: 11px; }
+.aura-plus-l { left: calc(var(--aura-inset) - 5px); }
+.aura-plus-r { right: calc(var(--aura-inset) - 5px); }
+@media (min-width: 640px) { .aura-line { top: 88px; } .aura-plus { top: 83px; } }
+.aura-art { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.aura-orb { position: absolute; left: 34%; width: 100%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 50% 100%, rgb(255 170 215 / 0.55), rgb(214 200 255 / 0.35) 45%, rgb(235 240 255 / 0.15) 70%, rgb(255 255 255 / 0) 72%);
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.9), 0 0 0 1px rgb(200 190 255 / 0.18); }
+/* No CSS blur: soft stops in the colours and the mask, so the PDF prints it without cut edges. */
+.aura-ring { position: absolute; left: 40%; top: 40%; width: 74%; aspect-ratio: 1; border-radius: 50%; transform: rotate(-18deg);
+  background: conic-gradient(from 210deg, #ff4f9a, #ff8a5c 18%, rgb(255 138 92 / 0) 32%, rgb(90 120 255 / 0) 44%, #4d7cff 58%, #9b5cff 72%, #ff4f9a 88%, rgb(255 79 154 / 0) 97%);
+  -webkit-mask: radial-gradient(closest-side, transparent 40%, #000 60%, #000 74%, transparent 96%);
+  mask: radial-gradient(closest-side, transparent 40%, #000 60%, #000 74%, transparent 96%); opacity: 0.85; }
+.aura-year { position: absolute; left: calc(var(--aura-inset) + 16px); bottom: 150px; writing-mode: vertical-rl; transform: rotate(180deg);
+  font-weight: 800; font-size: clamp(54px, 13vw, 92px); line-height: 1; letter-spacing: -0.02em;
+  background: linear-gradient(180deg, rgb(22 22 29 / 0.14), rgb(22 22 29 / 0.03)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@media (max-width: 639px) { .aura-year { display: none; } }
+.aura-logo { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #16161d; color: #fff; font-weight: 700; font-size: 14px; }
+.aura-title { text-transform: uppercase; line-height: 0.92; letter-spacing: -0.035em; font-size: clamp(40px, 11.5vw, 68px); }
+.aura-title .l { display: block; font-weight: 300; }
+.aura-title .b { display: block; font-weight: 800; }
+.aura-pill { border: 1px solid rgb(22 22 29 / 0.12); background: rgb(255 255 255 / 0.7); border-radius: 99px; padding: 5px 12px; font-size: 11.5px; font-weight: 500; }
+.aura-k { font-size: 9.5px; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 600; color: #6e6e7a; }
+.aura-rule { border-top: 1px solid rgb(22 22 29 / 0.5); }
+.aura-bar { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--aura-1), var(--aura-2), var(--aura-3)); }
+.aura-num { background: linear-gradient(90deg, var(--aura-1), var(--aura-2)); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 700; letter-spacing: 0; }
+.aura-h { text-transform: uppercase; font-size: 26px; line-height: 1.05; letter-spacing: -0.03em; font-weight: 300; }
+.aura-h b { font-weight: 800; }
+@media (min-width: 640px) { .aura-h { font-size: 30px; } }
+.aura-tick { width: 26px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--aura-1), var(--aura-3)); }
+.aura-dot { flex: none; width: 6px; height: 6px; margin-top: 0.55em; border-radius: 50%; background: linear-gradient(135deg, var(--aura-1), var(--aura-3)); }
+.aura-table td { border-color: var(--aura-line); }
+.aura-total { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; border-radius: 16px; padding: 18px 20px; color: #fff;
+  background: radial-gradient(circle at 92% 120%, rgb(255 79 154 / 0.75), transparent 45%), radial-gradient(circle at 70% -30%, rgb(77 124 255 / 0.7), transparent 50%), linear-gradient(120deg, #16121f, #221a3d); }
+.doc-aura .doc-curl::before { background: linear-gradient(315deg, var(--background) 50%, transparent 50%); }
+/* Gradient-filled text prints with a faint box around it: plain colour on paper. */
+@media print {
+  .print-root .doc-aura { background: #fff !important; }
+  .print-root .aura-num { background: none; color: var(--aura-2); }
+  .print-root .aura-year { background: none; color: rgb(22 22 29 / 0.07); }
+}

@@ -46,14 +46,21 @@ export const docTools: DocTool[] = [
 ];
 export const toolById = (id: string) => docTools.find((t) => t.id === id);
 
-/* ---------- the three styles ---------- */
+/* ---------- the styles ---------- */
 // "classic" and "bold" are retired from the picker; documents already saved with them still render.
 export interface DocTemplate { id: PTemplate; name: string; note: string }
 export const docTemplates: DocTemplate[] = [
+  { id: "aura", name: "Aura", note: "Gradient light, grid lines, bold type" },
   { id: "corporate", name: "Corporate", note: "Colour rule, numbered sections" },
   { id: "executive", name: "Executive", note: "Headings in a margin, formal" },
   { id: "modern", name: "Modern", note: "Clean and light" },
 ];
+/** Aura's two-weight title: "Project" thin over "Proposal" bold; "Payment receipt" splits after the first word. */
+export function auraWords(label: string, kind: PKind): [string, string] {
+  if (kind === "proposal" && label === "Proposal") return ["Project", "Proposal"];
+  const words = label.trim().split(/\s+/);
+  return words.length > 1 ? [words[0]!, words.slice(1).join(" ")] : ["", label];
+}
 /* ---------- starting content ---------- */
 
 /** Who the document is for, from a client record or a lead. */

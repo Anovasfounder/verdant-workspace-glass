@@ -27,6 +27,7 @@ import { navigateSheet } from "@/lib/navigate-sheet";
 import { clientsStore, methodsStore, projectsStore } from "@/lib/session";
 import { prefillProject } from "@/lib/project-start";
 import { useDocBrand } from "@/lib/doc-brand";
+import { auraWords } from "@/data/tools";
 import { SlideToAct } from "./SlideToAct";
 import { Layer } from "./Widgets";
 import { haptic } from "./Sheet";
@@ -107,7 +108,7 @@ function Sections({ d, editing, look }: { d: PDoc; editing: boolean; look: PTemp
   if (!list.length && !editing) return null;
   const set = (next: PSection[]) => pipe.edit(d.id, { sections: next });
   return (
-    <div className="mt-6 space-y-5">
+    <div className={look === "aura" ? "mt-9 space-y-9" : "mt-6 space-y-5"}>
       {list.map((x, i) => editing ? (
         <div key={i} className="space-y-1.5">
           <span className="flex items-center gap-1">
@@ -117,6 +118,12 @@ function Sections({ d, editing, look }: { d: PDoc; editing: boolean; look: PTemp
           <textarea aria-label={`${x.heading} items`} rows={Math.max(2, x.items.length + 1)} value={x.items.join("\n")} onChange={(e) => set(list.map((y, j) => (j === i ? { ...y, items: e.target.value.split("\n") } : y)))} className="doc-input resize-y text-[12.5px] leading-relaxed" />
         </div>
       ) : (
+        look === "aura" ? (
+          <section key={i}>
+            <AuraHead n={(d.intro ? 2 : 1) + i} text={x.heading} />
+            <ul className="mt-3 space-y-1.5 text-[13px] leading-relaxed">{x.items.filter((it) => it.trim()).map((it, k) => <li key={k} className="flex gap-2.5"><span aria-hidden className="aura-dot" /><span>{it}</span></li>)}</ul>
+          </section>
+        ) :
         <section key={i} className={look === "executive" ? "doc-rule grid gap-x-5 gap-y-1.5 border-t pt-4 sm:grid-cols-[130px_minmax(0,1fr)]" : ""}>
           <p className={`doc-head ${serif ? "doc-serif text-[15px] font-semibold" : look === "corporate" ? "text-[13px] font-semibold" : look === "executive" ? "doc-accent text-[10.5px] font-semibold uppercase tracking-[0.14em]" : "doc-muted text-[10.5px] font-semibold uppercase tracking-wider"}`}>
             {look === "corporate" && <span className="doc-accent mr-2 tabular-nums">{String(i + 1).padStart(2, "0")}</span>}{x.heading}
@@ -136,6 +143,59 @@ export function useJustSigned(d: PDoc) {
   return !!d.signedBy && !opened.current.signed;
 }
 
+/** A numbered Aura heading: the last word bold, the rest thin ("WHAT'S **INCLUDED**"). */
+function AuraHead({ n, text }: { n: number; text: string }) {
+  const words = text.trim().split(/\s+/);
+  const last = words.pop() ?? "";
+  return (
+    <div className="doc-head">
+      <p className="aura-k flex items-center gap-2.5"><span className="aura-num tabular-nums">{String(n).padStart(2, "0")}</span><span aria-hidden className="aura-tick" /></p>
+      <h3 className="aura-h mt-1.5">{words.length > 0 && <>{words.join(" ")} </>}<b>{last}</b></h3>
+    </div>
+  );
+}
+
+/** Aura's first page: gradient ring and orbs over a grid, the document's name large, who it's for. */
+function AuraCover({ d, studio, logo, title, total }: { d: PDoc; studio: string; logo: ReactNode; title: ReactNode; total: number | null }) {
+  const [thin, bold] = auraWords(docLabel(d), d.kind);
+  const year = new Date(d.created).getFullYear();
+  return (
+    <header className="aura-cover -mx-6 -mt-7 px-6 pb-7 pt-7 sm:-mx-10 sm:-mt-9 sm:px-10 sm:pb-9 sm:pt-9">
+      <span aria-hidden className="aura-art">
+        <span className="aura-orb" style={{ top: "24%" }} /><span className="aura-orb" style={{ top: "38%" }} /><span className="aura-orb" style={{ top: "52%" }} />
+        <span className="aura-ring" />
+        <span className="aura-year">{year}</span>
+      </span>
+      <span aria-hidden className="aura-line" /><span aria-hidden className="aura-plus aura-plus-l" /><span aria-hidden className="aura-plus aura-plus-r" />
+      <div className="relative flex items-center justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-2.5">{logo ?? <span className="aura-logo">{(studio[0] ?? "Q").toUpperCase()}</span>}<p className="truncate text-[14px] font-semibold">{studio}</p></div>
+        <p className="aura-k shrink-0 tabular-nums">{d.number}</p>
+      </div>
+      <h2 className="aura-title relative mt-16 sm:mt-20">{thin && <span className="l">{thin}</span>}<span className="b">{bold}</span></h2>
+      <div className="relative mt-5 flex flex-wrap items-start justify-between gap-3">
+        <span className="aura-pill">{shortDate(d.created)}</span>
+        <div className="min-w-0 max-w-[62%] text-right text-[14px] font-medium leading-snug">{title}<span className="aura-soft mt-0.5 block font-normal">for {d.client}</span></div>
+      </div>
+      <div className="relative mt-32 text-right sm:mt-40">
+        <p className="text-[15px]">Prepared by:</p>
+        <p className="text-[22px] font-extrabold uppercase leading-[1.05] tracking-[-0.01em] sm:text-[26px]">{studio}</p>
+      </div>
+      <div className="aura-rule relative mt-5 grid grid-cols-3 gap-3 pt-4 text-[11.5px] sm:gap-4 sm:text-[12px]">
+        <div className="min-w-0">
+          <p className="aura-k">{d.kind === "invoice" || d.kind === "receipt" ? "Billed to" : "Prepared for"}</p>
+          <p className="mt-1 font-semibold">{d.contact}</p><p className="aura-soft">{d.client}</p>
+          {d.billTo?.address && <p className="aura-soft whitespace-pre-line">{d.billTo.address}</p>}
+          {d.billTo?.gstin && <p className="aura-soft">GSTIN {d.billTo.gstin}</p>}
+          {d.billTo?.email && <p className="aura-soft">{d.billTo.email}</p>}
+        </div>
+        {d.due && d.kind !== "receipt" && <div><p className="aura-k">{d.kind === "invoice" ? "Due" : "Valid until"}</p><p className="mt-1 font-semibold">{shortDate(d.due)}</p></div>}
+        {total !== null && <div><p className="aura-k">{d.kind === "receipt" ? "Paid" : "Total"}</p><p className="mt-1 font-semibold tabular-nums">{inr(total)}</p>{d.gstRate > 0 && <p className="aura-soft">incl. GST</p>}</div>}
+      </div>
+      <div className="aura-bar relative mt-5" />
+    </header>
+  );
+}
+
 export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing: boolean }) {
   const t = totals(d);
   const justSigned = useJustSigned(d);
@@ -144,7 +204,8 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
   const showGst = d.gstRate > 0 || (editing && gst !== false);
   const invoiceMethods = methodsStore.use();
   const stamp = stampFor[d.stage];
-  const look = d.template ?? "modern";
+  // Proposals without a chosen style use Aura; everything else keeps Modern.
+  const look = d.template ?? (d.kind === "proposal" ? "aura" : "modern");
   const brand = useDocBrand();
   const logo = brand.logo
     ? <img src={brand.logo} alt="" className="h-10 w-10 shrink-0 rounded-[8px] object-contain" />
@@ -159,7 +220,10 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
   return (
     <article data-file={`${d.number} ${d.client}`} style={brand.accent ? ({ "--doc-accent": brand.accent } as CSSProperties) : undefined}
       className={`doc-paper doc-${look} mx-auto w-full max-w-[620px] px-6 pb-12 pt-7 sm:px-10 sm:pt-9`}>
-      {look === "bold" ? (
+      {look === "aura" ? (
+        <AuraCover d={d} studio={studioName} logo={logo} total={showsLines(d) ? t.total : null}
+          title={editing ? <input aria-label="Title" value={d.title} onChange={(e) => pipe.edit(d.id, { title: e.target.value })} className="doc-input text-right text-[14px]" /> : d.title} />
+      ) : look === "bold" ? (
         <header className="doc-band -mx-6 -mt-7 px-6 pb-7 pt-7 sm:-mx-10 sm:-mt-9 sm:px-10 sm:pt-9">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-2.5">{logo}<p className="text-[14px] font-semibold tracking-tight">{studioName}</p></div>
@@ -196,7 +260,7 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
         </header>
       )}
 
-      <div className={`grid grid-cols-2 gap-4 text-[12px] ${look === "bold" ? "mt-6" : "mt-7"} ${look === "classic" ? "doc-rule border-y py-3" : ""}`}>
+      {look !== "aura" && <div className={`grid grid-cols-2 gap-4 text-[12px] ${look === "bold" ? "mt-6" : "mt-7"} ${look === "classic" ? "doc-rule border-y py-3" : ""}`}>
         <div>
           <p className="doc-muted text-[10.5px] uppercase tracking-wider">{d.kind === "invoice" || d.kind === "receipt" ? "Billed to" : "Prepared for"}</p>
           <p className="mt-0.5 font-medium">{d.contact}</p><p className="doc-muted">{d.client}</p>
@@ -205,10 +269,11 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
           {d.billTo?.email && <p className="doc-muted">{d.billTo.email}</p>}
         </div>
         {d.due && d.kind !== "receipt" && <div className="text-right"><p className="doc-muted text-[10.5px] uppercase tracking-wider">{d.kind === "invoice" ? "Due" : "Valid until"}</p><p className="mt-0.5 font-medium">{shortDate(d.due)}</p></div>}
-      </div>
+      </div>}
 
-      {look !== "bold" && <div className="mt-6">{title}</div>}
+      {look !== "bold" && look !== "aura" && <div className="mt-6">{title}</div>}
 
+      {look === "aura" && (d.intro || editing) && <div className="mt-9"><AuraHead n={1} text="Overview" /></div>}
       {editing ? <textarea aria-label="Introduction" rows={3} value={d.intro ?? ""} placeholder="A line or two about this document (optional)" onChange={(e) => pipe.edit(d.id, { intro: e.target.value })} className="doc-input doc-serif mt-4 resize-y text-[14px] leading-relaxed" />
         : d.intro ? <p className="doc-serif mt-4 whitespace-pre-line text-[14px] leading-relaxed">{d.intro}</p>
         : d.kind === "nda" ? <p className="doc-serif mt-4 text-[14px] leading-relaxed">This agreement keeps the business information that {studio || "the studio"} and {d.client} share while working together private.</p> : null}
@@ -216,7 +281,9 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
       <Sections d={d} editing={editing} look={look} />
 
       {(showsLines(d) || (editing && d.kind !== "nda")) && (
-        <table className={`mt-6 w-full text-[13px] ${serif ? "doc-serif" : ""}`}>
+        <>
+        {look === "aura" && <div className="mt-9"><AuraHead n={(d.intro ? 1 : 0) + (d.sections?.length ?? 0) + 1} text={d.kind === "invoice" || d.kind === "receipt" ? "The amount" : "Investment"} /></div>}
+        <table className={`${look === "aura" ? "aura-table mt-4" : "mt-6"} w-full text-[13px] ${serif ? "doc-serif" : ""}`}>
           <thead><tr className={`text-left text-[10.5px] uppercase tracking-wider ${look === "corporate" ? "doc-thead-fill" : look === "bold" ? "doc-muted doc-thead-bold" : "doc-muted doc-rule border-b"}`}><th className={`pb-2 font-medium ${look === "bold" || look === "corporate" ? "pl-2 pt-2" : ""}`}>{d.kind === "proposal" && !d.tool ? "Phase" : "Item"}</th><th className={`pb-2 text-right font-medium ${look === "bold" || look === "corporate" ? "pr-2 pt-2" : ""}`}>Amount</th></tr></thead>
           <tbody>
             {d.lines.map((l) => (
@@ -234,13 +301,20 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
           <tfoot className="text-[12.5px]">
             {showGst && <><tr><td className="doc-muted pt-3">Subtotal</td><td className="pt-3 text-right tabular-nums">{inr(t.sub)}</td></tr>
             <tr><td className="doc-muted">{editing ? <label className="flex items-center gap-2"><input type="checkbox" checked={d.gstRate > 0} onChange={(e) => pipe.edit(d.id, { gstRate: e.target.checked ? 0.18 : 0 })} />GST 18%</label> : `GST ${Math.round(d.gstRate * 100)}%`}</td><td className="text-right tabular-nums">{inr(t.gst)}</td></tr></>}
-            <tr className={`text-[16px] font-semibold ${look === "bold" ? "doc-total-bold" : look === "corporate" ? "doc-total-fill" : look === "executive" ? "doc-total-line" : ""}`}><td className={look === "bold" || look === "corporate" ? "py-2 pl-2" : "pt-2"}>{d.kind === "receipt" ? "Paid" : "Total"}</td><td className={`text-right tabular-nums ${look === "bold" || look === "corporate" ? "py-2 pr-2" : "pt-2"}`}>{inr(t.total)}</td></tr>
+            {look !== "aura" && <tr className={`text-[16px] font-semibold ${look === "bold" ? "doc-total-bold" : look === "corporate" ? "doc-total-fill" : look === "executive" ? "doc-total-line" : ""}`}><td className={look === "bold" || look === "corporate" ? "py-2 pl-2" : "pt-2"}>{d.kind === "receipt" ? "Paid" : "Total"}</td><td className={`text-right tabular-nums ${look === "bold" || look === "corporate" ? "py-2 pr-2" : "pt-2"}`}>{inr(t.total)}</td></tr>}
           </tfoot>
         </table>
+        {look === "aura" && (
+          <div className="aura-total doc-keep mt-4">
+            <div><p className="aura-k !text-white/70">{d.kind === "receipt" ? "Paid" : "Total"}</p>{t.gst > 0 && <p className="mt-1 text-[12px] text-white/70">Incl. GST</p>}</div>
+            <p className="text-[30px] font-light tracking-[-0.03em] tabular-nums sm:text-[38px]">{inr(t.total)}</p>
+          </div>
+        )}
+        </>
       )}
 
       {(editing || d.terms.length > 0) && (
-        <section className="mt-7"><p className={`doc-head ${serif ? "doc-serif text-[15px] font-semibold" : look === "corporate" || look === "executive" ? "doc-accent text-[10.5px] font-semibold uppercase tracking-[0.14em]" : "doc-muted text-[10.5px] uppercase tracking-wider"}`}>Terms</p>
+        <section className={look === "aura" ? "mt-9" : "mt-7"}>{look === "aura" ? <AuraHead n={(d.intro ? 1 : 0) + (d.sections?.length ?? 0) + (showsLines(d) ? 1 : 0) + 1} text="Terms" /> : <p className={`doc-head ${serif ? "doc-serif text-[15px] font-semibold" : look === "corporate" || look === "executive" ? "doc-accent text-[10.5px] font-semibold uppercase tracking-[0.14em]" : "doc-muted text-[10.5px] uppercase tracking-wider"}`}>Terms</p>}
           {editing ? <textarea aria-label="Terms" rows={5} value={d.terms.join("\n")} onChange={(e) => pipe.edit(d.id, { terms: e.target.value.split("\n") })} className="doc-input mt-2 resize-y text-[13px]" />
             : <ol className="mt-2 list-decimal space-y-1 pl-4 text-[12px] leading-relaxed">{d.terms.filter((x) => x.trim()).map((x, i) => <li key={i}>{x}</li>)}</ol>}
         </section>
@@ -256,6 +330,9 @@ export function Paper({ d, studio, editing }: { d: PDoc; studio: string; editing
         <p className="doc-muted mt-9 text-[11.5px]">{d.stage === "paid" ? `Paid ${d.paidAt ? shortDate(d.paidAt) : ""} by ${payVia.find((v) => v.id === d.paidVia)?.label ?? "transfer"}.` : `No signature needed. ${payLine(d, invoiceMethods)}`}</p>
       ) : null}
       {stamp && <div className="mt-8 flex justify-end pr-2"><span className={`doc-stamp doc-stamp-${d.stage}`}>{stamp}</span></div>}
+      {look === "aura" && <div className="mt-10 flex items-center justify-between gap-3"><span className="aura-k">{d.number}</span><span className="aura-k">Sent with Quicklee</span></div>}
+      {look === "aura" && <div className="aura-bar mt-3" />}
+      {look === "aura" && <span aria-hidden className="aura-grid" />}
       <span className="doc-curl" aria-hidden />
     </article>
   );
