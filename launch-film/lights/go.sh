@@ -1,0 +1,1 @@
+npx esbuild scene.js --bundle --minify --outfile=b.js 2>&1 | grep -iA6 error; for n in ${@:-one leave river home}; do node frame.cjs $n & done; wait; ffmpeg -v error -y -i one.png -i leave.png -i river.png -i home.png -filter_complex "[0][1]hstack[a];[2][3]hstack[b];[a][b]vstack,scale=2400:-1" sheet.png
