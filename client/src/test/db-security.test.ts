@@ -465,6 +465,16 @@ describe.skipIf(!sql)("plan limits", () => {
     expect(v(await add(Array.from({ length: 12 }, (_, i) => mail(`cap-${i}`))))).toBe(8);
   });
 
+  it("sends Quicklee's welcome once, only for a new workspace's owner", async () => {
+    const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
+    const first = v(await as(userA, q`select app.welcome_mail() as v`)) as { email: string } | null;
+    const again = v(await as(userA, q`select app.welcome_mail() as v`));
+    expect(again).toBeNull();
+    if (first) expect(first.email).toBe("a@example.com"); // null when an earlier run of this suite already sent it
+    expect(v(await as(userB, q`select app.thanks_mail('pay_none') as v`))).toBeNull();
+    await expect(as(userA, q`select * from app.brand_mail`)).rejects.toThrow();
+  });
+
   it("ties a client's reply to the email Lee sent, keeps only what Lee understood, once", async () => {
     const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
     const sent = (v(await as(userA, q`select app.lee_outbox() as v`)) as { id: string; status: string; ref: string }[]).find((r) => r.status === "sent")!;
@@ -516,6 +526,44 @@ describe.skipIf(!sql)("plan limits", () => {
     await expect(as(userB, q`select app.brain_review_ask(${got.token}::uuid, ${other}::uuid, 'c', ${hash})`)).rejects.toThrow(/lee_brain:token/);
   });
 
+  it("lets the owner email a client from Lee's chat and send it at once, with their own run token", async () => {
+    const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
+    const ws = v(await as(userA, q`select app.workspace_id() as v`)) as string;
+    const other = v(await as(userB, q`select app.workspace_id() as v`)) as string;
+    const cid = `mail-${crypto.randomUUID().slice(0, 8)}`;
+    await as(userA, q`insert into clients (workspace_id, id, name, company, email) values (app.workspace_id(), ${cid}, 'Rahul', 'Acme', 'rahul@acme.in')`,
+      q`insert into clients (workspace_id, id, name, company) values (app.workspace_id(), ${`${cid}-x`}, 'No', 'Mail')`);
+    // Only to a client of this workspace with an email saved, with a subject and text.
+    await expect(as(userA, q`select app.lee_mail_client(${`${cid}-x`}, 'Hi', 'Hello')`)).rejects.toThrow(/lee_outbox:client/);
+    await expect(as(userB, q`select app.lee_mail_client(${cid}, 'Hi', 'Hello')`)).rejects.toThrow(/lee_outbox:client/);
+    await expect(as(userA, q`select app.lee_mail_client(${cid}, '', 'Hello')`)).rejects.toThrow(/lee_outbox:text/);
+    const id = v(await as(userA, q`select app.lee_mail_client(${cid}, 'Tuesday works', 'Hi Rahul, Tuesday at 4 works.') as v`)) as string;
+    const row = (v(await as(userA, q`select app.lee_outbox() as v`)) as { id: string; kind: string; status: string; to: string; client: string }[]).find((r) => r.id === id);
+    expect(row).toMatchObject({ kind: "direct", status: "queued", to: "rahul@acme.in", client: "Acme" });
+    // The owner's token works for their own workspace only, and hands the email to this run.
+    const got = v(await as(userA, q`select app.brain_owner_token() as v`)) as { token: string; workspace: string };
+    expect(got.workspace).toBe(ws);
+    await expect(as(userA, q`select app.brain_facts(${got.token}::uuid, ${other}::uuid)`)).rejects.toThrow(/lee_brain:token/);
+    const taken = v(await as(userA, q`select app.brain_outbox_take(${got.token}::uuid, ${ws}::uuid) as v`)) as { id: string; text: string }[];
+    const mine = taken.find((t) => t.id === id)!;
+    expect(mine.text).toContain("Sent by Lee for");
+    // Nobody else can hurry it, and once it's being sent it can't be sent again.
+    expect(v(await as(userB, q`select app.lee_outbox_now(${id}::uuid) as v`))).toBe(false);
+    expect(v(await as(userA, q`select app.lee_outbox_now(${id}::uuid) as v`))).toBe(false);
+    for (const t of taken) await as(userA, q`select app.brain_outbox_done(${got.token}::uuid, ${t.id}::uuid, 'skipped', null, null)`);
+    // A lead: the email they typed on the page, never one with only a phone number.
+    const lid = `web-${crypto.randomUUID()}`;
+    const lead = (id: string, note: string) => ({ bucket: "leads", id, previous: null, revision: crypto.randomUUID(), payload: { id, name: id === lid ? "Zody" : "Phone", stage: "new", note } });
+    await as(userA, q`select app.write_records(${JSON.stringify([lead(lid, "Contact: zody@mail.com"), lead(`${lid}-p`, "Contact: 98765 43210")])}::jsonb)`);
+    const lmail = v(await as(userA, q`select app.lee_mail_lead(${lid}, 'Hello', 'Hi Zody') as v`)) as string;
+    expect((v(await as(userA, q`select app.lee_outbox() as v`)) as { id: string; to: string; client: string }[]).find((r) => r.id === lmail)).toMatchObject({ to: "zody@mail.com", client: "Zody" });
+    await expect(as(userA, q`select app.lee_mail_lead(${`${lid}-p`}, 'Hello', 'Hi')`)).rejects.toThrow(/lee_outbox:client/);
+    await expect(as(userB, q`select app.lee_mail_lead(${lid}, 'Hello', 'Hi')`)).rejects.toThrow(/lee_outbox:client/);
+    // Autopilot's own run can't make one up.
+    const fake = { kind: "direct", ref: "x", step: 0, to: "x@example.com", subject: "Hi", text: "Hi", sendAfter: new Date().toISOString() };
+    await expect(as(userA, q`select app.brain_outbox_add(${got.token}::uuid, ${ws}::uuid, ${JSON.stringify([fake])}::jsonb)`)).rejects.toThrow(/lee_outbox:kind/);
+  });
+
   it("keeps Lee's jobs for later private to the person who made them", async () => {
     const v = (rows: Record<string, unknown>[][]) => rows[0]![0]!["v"];
     const job = q`select app.lee_job_add(now() - interval '1 minute', 'Remind Acme', '{"kind":"todo"}'::jsonb) as v`;
@@ -542,5 +590,16 @@ describe.skipIf(!sql)("plan limits", () => {
     // Signed out: nothing to see, nothing to add.
     expect((await sql!`select app.lee_jobs() as v`)[0]!["v"]).toEqual([]);
     await expect((async () => await sql!`select app.lee_job_add(now(), 'x', '{}'::jsonb)`)()).rejects.toThrow();
+  });
+
+  it("sends an error alert once per kind, then stays quiet, and keeps its table closed", async () => {
+    const sig = `test|${crypto.randomUUID()}`;
+    const alert = async () => (await sql!`select app.error_alert(${sig}) as v`)[0]!["v"];
+    expect(await alert()).toBe(1);
+    expect(await alert()).toBeNull();
+    expect(await alert()).toBeNull();
+    expect((await sql!`select app.error_alert('') as v`)[0]!["v"]).toBeNull();
+    // The table itself is closed to the app.
+    await expect((async () => await as(userA, q`select * from app.error_alerts`))()).rejects.toThrow();
   });
 });

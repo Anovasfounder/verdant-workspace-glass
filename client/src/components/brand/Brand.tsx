@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Bauble, SantaHat, TailLights } from "./Santa";
+import { SeasonDot, SeasonOutfit, SeasonTail, TailBurst, useLogoSeason } from "./SeasonLogo";
 
 /*
  * Quicklee brand kit: Lee the pixel squirrel, the pixel wordmark and the lockup.
@@ -71,7 +71,7 @@ export function LeeArt({ mood = "idle", uid, flat = false }: { mood?: LeeMood; u
       </defs>
       <g>
         <path className="lee-tail" d={TAIL} fill={`url(#${tail})`} filter={G} />
-        <TailLights />
+        <SeasonTail d={TAIL} uid={uid} filter={G} />
         <g className="lee-body">
           <g filter={G}>
             <path d={BODY} fill={`url(#${body})`} />
@@ -101,7 +101,7 @@ export function LeeArt({ mood = "idle", uid, flat = false }: { mood?: LeeMood; u
               )}
             </g>
           ))}
-          <SantaHat />
+          <SeasonOutfit />
         </g>
       </g>
       <Extras mood={mood} />
@@ -158,6 +158,7 @@ export function Lee({ mood = "idle", size = 40, still = false, flat, label, clas
 
 /** The custom pixel wordmark "quicklee" (viewBox 360×110, baseline at y 80, q descender to 100). */
 const WORD = "M110 10h10v10h-10zM180 10h10v10h-10zM230 10h10v10h-10zM180 20h10v10h-10zM230 20h10v10h-10zM20 30h30v10h-30zM60 30h10v10h-10zM90 30h10v10h-10zM110 30h10v10h-10zM140 30h30v10h-30zM180 30h10v10h-10zM210 30h10v10h-10zM230 30h10v10h-10zM270 30h20v10h-20zM320 30h20v10h-20zM10 40h10v10h-10zM40 40h10v10h-10zM60 40h10v10h-10zM90 40h10v10h-10zM110 40h10v10h-10zM130 40h10v10h-10zM180 40h10v10h-10zM200 40h10v10h-10zM230 40h10v10h-10zM260 40h10v10h-10zM290 40h10v10h-10zM310 40h10v10h-10zM340 40h10v10h-10zM10 50h10v10h-10zM40 50h10v10h-10zM60 50h10v10h-10zM90 50h10v10h-10zM110 50h10v10h-10zM130 50h10v10h-10zM180 50h20v10h-20zM230 50h10v10h-10zM260 50h40v10h-40zM310 50h40v10h-40zM10 60h10v10h-10zM40 60h10v10h-10zM60 60h10v10h-10zM90 60h10v10h-10zM110 60h10v10h-10zM130 60h10v10h-10zM180 60h10v10h-10zM200 60h10v10h-10zM230 60h10v10h-10zM260 60h10v10h-10zM310 60h10v10h-10zM20 70h30v10h-30zM70 70h30v10h-30zM110 70h10v10h-10zM140 70h30v10h-30zM180 70h10v10h-10zM210 70h10v10h-10zM240 70h10v10h-10zM270 70h30v10h-30zM320 70h30v10h-30zM40 80h10v10h-10zM40 90h10v10h-10z";
+const DOT = "M110 10h10v10h-10z"; // of the "i"
 
 /**
  * Wordmark colours follow the theme: Forest on light, the Spark → Mint gradient on dark
@@ -166,15 +167,22 @@ const WORD = "M110 10h10v10h-10zM180 10h10v10h-10zM230 10h10v10h-10zM180 20h10v1
  */
 function WordPath({ uid, x = 0, y = 0, scale = 1 }: { uid: string; x?: number; y?: number; scale?: number }) {
   const id = `qk-w-${uid}`;
+  const lit = useLogoSeason() === "newyear"; // the firework over the "i" lights the letters around it
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" className="qk-w1" /><stop offset=".55" className="qk-w2" /><stop offset="1" className="qk-w3" />
         </linearGradient>
+        {lit && (
+          <radialGradient id={`${id}-lit`} gradientUnits="userSpaceOnUse" cx="115" cy="13" r="235">
+            <stop offset="0" className="qk-n1" /><stop offset=".2" className="qk-n2" /><stop offset=".42" className="qk-n3" />
+            <stop offset=".72" className="qk-w2" /><stop offset="1" className="qk-w3" />
+          </radialGradient>
+        )}
       </defs>
-      <path d={WORD} fill={`url(#${id})`} />
-      <Bauble />
+      <path d={lit ? WORD.replace(DOT, "") : WORD} fill={`url(#${id}${lit ? "-lit" : ""})`} />
+      <SeasonDot />
     </g>
   );
 }
@@ -185,7 +193,7 @@ const toneCls = (t: Tone) => (t === "auto" ? "" : t === "dark" ? "qk-on-dark" : 
 export function Wordmark({ height = 22, tone = "auto", className = "" }: { height?: number; tone?: Tone; className?: string }) {
   const uid = safe(useId());
   return (
-    <svg viewBox="5 5 350 100" height={height} width={(height * 350) / 100} shapeRendering="crispEdges" className={`qk-word ${toneCls(tone)} ${className}`} role="img" aria-label="Quicklee">
+    <svg viewBox="5 5 350 100" height={height} width={(height * 350) / 100} shapeRendering="crispEdges" overflow="visible" className={`qk-word ${toneCls(tone)} ${className}`} role="img" aria-label="Quicklee">
       <WordPath uid={uid} />
     </svg>
   );
@@ -203,6 +211,7 @@ export function Lockup({ height = 36, mood = "idle", still = false, flat, tone =
     <svg viewBox="5 5 700 190" height={height} width={(height * 700) / 190} shapeRendering="crispEdges" overflow="visible"
       className={`lee lee-${mood} ${still ? "lee-still" : ""} qk-word ${toneCls(tone)} ${className}`} role="img" aria-label="Quicklee">
       <LeeArt mood={mood} uid={uid} flat={flat ?? height < 48} />
+      <TailBurst />
       <WordPath uid={uid} x={205} y={48} scale={1.4} />
     </svg>
   );

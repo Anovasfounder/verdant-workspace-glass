@@ -48,7 +48,7 @@ export const addressOf = (s: string) => (/<([^<>\s]+@[^<>\s]+)>/.exec(s)?.[1] ??
 const fromHtml = (html: string) => html.replace(/<(style|script)[\s\S]*?<\/\1>/gi, " ").replace(/<br\s*\/?>|<\/p>|<\/div>/gi, "\n").replace(/<[^>]+>/g, " ")
   .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/[ \t]+/g, " ");
 
-const what: Record<string, string> = { reminder: "payment reminder", enquiry: "reply to their enquiry", paper: "follow-up on a proposal", meeting: "meeting reminder", review: "review request" };
+const what: Record<string, string> = { reminder: "payment reminder", enquiry: "reply to their enquiry", paper: "follow-up on a proposal", meeting: "meeting reminder", review: "review request", direct: "email" };
 const meaning: Record<Verdict, string> = {
   paid: "says they've paid. Lee stopped the reminders; check your account and mark it paid.",
   will_pay: "says they'll pay. Lee paused the reminders until then.",

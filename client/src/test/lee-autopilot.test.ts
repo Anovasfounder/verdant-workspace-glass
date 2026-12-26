@@ -164,3 +164,17 @@ describe("follow-ups (stage 3)", () => {
     expect(out).toEqual(["meeting:1", "reminder:1"]);
   });
 });
+
+describe("sending now, by hand", () => {
+  const night = new Date("2027-01-20T17:30:00Z"); // 23:00 in India
+  test("an email the owner wrote in chat always goes", () => {
+    expect(stillSend(row({ kind: "direct", ref: "x", step: 0, status: "sending" }), facts({ auto: { paused: true } }), night)).toBe(true);
+  });
+  test("Send now skips the hours, Pause and the switch, but not whether it's still needed", () => {
+    const r = row({ status: "sending", created: ago(0) });
+    expect(stillSend(r, facts(), night)).toBe(false);
+    expect(stillSend(r, facts(), night, true)).toBe(true);
+    expect(stillSend(r, facts({ auto: { reminders: "off", paused: true } }), night, true)).toBe(true);
+    expect(stillSend(r, facts({ docs: [inv({ stage: "paid" })] }), night, true)).toBe(false);
+  });
+});

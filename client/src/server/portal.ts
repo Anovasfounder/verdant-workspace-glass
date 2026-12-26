@@ -8,6 +8,8 @@ import { loadWorkspace, type WorkspaceData } from "./data";
 import { isFounder } from "./founder";
 import { readSeason } from "./season";
 import { planStatus } from "./plan-access";
+import { after } from "next/server";
+import { sendWelcome } from "./brand-mail";
 
 /**
  * The signed-in workspace's projects, clients and team for a portal page, or null when the
@@ -28,5 +30,7 @@ export async function portalData(): Promise<WorkspaceData | null> {
   if (plan?.ended) return { ...workspace, records: [], projects: [], clients: [], members: [], founder, plan };
   // Counts this as an active day for the founder console. Never worth failing the page over.
   await asUser(c.sub, (d) => [d.execute(sql`select app.touch_activity()`)]).catch(() => {});
+  // The welcome email after the first sign-in (owners of a new workspace, once; app.welcome_mail).
+  if (workspace.me?.owner) after(() => sendWelcome(c.sub));
   return { ...workspace, founder, plan, season };
 }

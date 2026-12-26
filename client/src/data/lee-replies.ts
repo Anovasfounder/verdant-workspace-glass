@@ -7,7 +7,7 @@ import type { TodayItem } from "./lee-brain";
 
 export const VERDICTS = ["paid", "will_pay", "yes", "question", "reschedule", "no", "other", "auto"] as const;
 export type Verdict = (typeof VERDICTS)[number];
-export type ReplyKind = "reminder" | "enquiry" | "paper" | "meeting" | "review";
+export type ReplyKind = "reminder" | "enquiry" | "paper" | "meeting" | "review" | "direct";
 export type Reply = { kind: ReplyKind; ref: string; verdict: Verdict; until: string | null; summary: string; client: string | null; at: string };
 
 const DAY = 86_400_000;
@@ -77,7 +77,7 @@ export function holdsChasing(replies: Reply[], kind: ReplyKind, ref: string, now
   }
 }
 
-const what: Record<ReplyKind, string> = { reminder: "invoice", enquiry: "enquiry", paper: "proposal", meeting: "meeting", review: "review request" };
+const what: Record<ReplyKind, string> = { reminder: "invoice", enquiry: "enquiry", paper: "proposal", meeting: "meeting", review: "review request", direct: "email you sent" };
 
 /** Replies from the last 3 days that need the owner, for the Today list. */
 export function replyItems(replies: Reply[], now: Date): TodayItem[] {
@@ -99,7 +99,7 @@ export function replyItems(replies: Reply[], now: Date): TodayItem[] {
       ask: r.verdict === "paid" ? `${who} says they paid. How do I check and mark the invoice paid?` :
         r.verdict === "reschedule" ? `${who} wants to move our meeting. Help me move it.` :
         r.verdict === "question" ? `${who} asked: "${r.summary}". Help me write a reply.` : null,
-      open: r.kind === "reminder" || r.kind === "paper" ? { sheet: "documents" } : r.kind === "meeting" ? { sheet: "meetings" } : r.kind === "enquiry" ? { sheet: "leads" } : { sheet: "marketing" },
+      open: r.kind === "reminder" || r.kind === "paper" ? { sheet: "documents" } : r.kind === "meeting" ? { sheet: "meetings" } : r.kind === "enquiry" ? { sheet: "leads" } : r.kind === "direct" ? { sheet: "clients" } : { sheet: "marketing" },
     });
   }
   return out;
