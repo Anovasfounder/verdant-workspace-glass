@@ -239,14 +239,32 @@ body { background: var(--background); font-family: var(--font-sans); -webkit-fon
 @utility bg-danger { background: var(--danger-gradient); box-shadow: 0 8px 20px -8px oklch(0.6 0.2 25 / 0.5); }
 
 /* One loader for the whole app (rendered once in the root layout). CSS-only so it shows before hydration. */
-.boot-loader { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--background); pointer-events: none; animation: boot-out 0.35s 0.85s ease forwards; }
-.boot-loader .boot-lee { display: grid; justify-items: center; gap: 14px; animation: boot-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.boot-loader .boot-track { position: relative; width: 96px; height: 5px; overflow: hidden; border-radius: 5px; background: oklch(0.2 0 0 / 0.06); box-shadow: inset 0 1px 1.5px oklch(0.2 0 0 / 0.12), 0 1px 0 oklch(1 0 0 / 0.7); }
-.boot-loader .boot-track::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--brand-jelly); box-shadow: inset 0 0 0 0.5px oklch(0.45 0.12 150 / 0.25); transform-origin: left; animation: boot-fill 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* Page-load entrance (BootStage.tsx): dark stage, spotlight, Lee + bold wordmark between pixel laurels.
+   --k scales every time: 1 on the first load in a tab, shorter on reloads (data-boot="quick"). */
+.boot-loader { --k: 1; position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; overflow: hidden; background: #07090a; pointer-events: none; animation: boot-out calc(var(--k) * 0.45s) calc(var(--k) * 1.6s) ease forwards; }
+html[data-boot="quick"] .boot-loader { --k: 0.4; }
+.boot-loader::before { content: ""; position: absolute; inset: -10% 0 auto; height: 80%; background: radial-gradient(50% 60% at 50% 0%, oklch(1 0 0 / 0.22), oklch(1 0 0 / 0.07) 45%, transparent 75%); opacity: 0; animation: boot-fade calc(var(--k) * 0.7s) ease-out forwards; }
+.boot-loader::after { content: ""; position: absolute; left: 50%; top: 52%; width: min(620px, 90vw); height: 220px; translate: -50% -50%; background: radial-gradient(closest-side, oklch(0.86 0.17 140 / 0.22), transparent); opacity: 0; animation: boot-fade calc(var(--k) * 0.6s) calc(var(--k) * 0.9s) ease-out forwards; }
+.boot-stage { position: relative; display: flex; align-items: center; gap: clamp(10px, 2.4vw, 26px); }
+.boot-center { display: grid; justify-items: center; gap: 18px; }
+.boot-lee { animation: boot-pop calc(var(--k) * 0.55s) calc(var(--k) * 0.1s) cubic-bezier(0.22, 1.4, 0.36, 1) both; }
+.boot-word { position: relative; display: block; width: min(300px, 52vw); aspect-ratio: 360 / 110; -webkit-mask: url(/brand/quicklee-wordmark-light.svg) center / contain no-repeat; mask: url(/brand/quicklee-wordmark-light.svg) center / contain no-repeat;
+  background: linear-gradient(90deg, #E2FF7A, #7CF5B0 55%, #3EE08F); animation: boot-word calc(var(--k) * 0.7s) calc(var(--k) * 0.15s) cubic-bezier(0.16, 1, 0.3, 1) both; }
+.boot-glint { position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, oklch(1 0 0 / 0.95) 50%, transparent 62%) 0 0 / 300% 100% no-repeat; background-position: 120% 0; animation: boot-glint calc(var(--k) * 0.7s) calc(var(--k) * 0.85s) ease-in-out both; }
+.boot-laurel { width: clamp(44px, 8vw, 72px); align-self: flex-end; margin-bottom: -6px; height: auto; overflow: visible; filter: drop-shadow(0 0 0 transparent); animation: boot-glow calc(var(--k) * 0.6s) calc(var(--k) * 0.85s) ease-out forwards; }
+.boot-laurel-r { transform: scaleX(-1); }
+.boot-laurel .boot-stem { transform-box: view-box; transform-origin: 50% 100%; animation: boot-grow calc(var(--k) * 0.5s) calc(var(--k) * 0.25s) cubic-bezier(0.22, 1, 0.36, 1) both; }
+.boot-laurel .boot-leaf { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; animation: boot-leaf calc(var(--k) * 0.35s) calc(var(--k) * (0.35s + var(--i) * 0.08s)) cubic-bezier(0.22, 1.4, 0.36, 1) forwards; }
 @keyframes boot-out { to { opacity: 0; visibility: hidden; } }
-@keyframes boot-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-@keyframes boot-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes boot-fade { to { opacity: 1; } }
+@keyframes boot-pop { from { transform: translateY(10px) scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes boot-word { from { transform: scale(1.18); opacity: 0; letter-spacing: 0; } to { transform: none; opacity: 1; } }
+@keyframes boot-glint { from { background-position: 120% 0; } to { background-position: -20% 0; } }
+@keyframes boot-grow { from { transform: scaleY(0); } to { transform: none; } }
+@keyframes boot-leaf { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: none; } }
+@keyframes boot-glow { to { filter: drop-shadow(0 0 6px oklch(0.9 0.18 130 / 0.7)) drop-shadow(0 0 18px oklch(0.88 0.18 130 / 0.45)); } }
 @media (prefers-reduced-motion: reduce) { .boot-loader { display: none; } }
+html[data-motion="reduce"] .boot-loader { display: none; }
 
 
 @utility metal { background-image: linear-gradient(180deg, oklch(0.99 0 0), oklch(0.9 0.002 260) 48%, oklch(0.95 0.002 260) 52%, oklch(0.88 0.003 260)); box-shadow: inset 0 1px 0 oklch(1 0 0), inset 0 -1px 0 oklch(0.2 0 0 / 0.08), 0 0 0 0.5px oklch(0.2 0 0 / 0.12), 0 2px 6px -2px oklch(0.2 0 0 / 0.08); }
@@ -1174,7 +1192,6 @@ svg.lucide:is([stroke-width="2.5"], [stroke-width="2.6"], [stroke-width="3"], [s
 .dark .widget-inner { background: var(--surface); box-shadow: 0 0 0 1px oklch(1 0 0 / 0.06), inset 0 1px 0 oklch(1 0 0 / 0.05), 0 8px 18px -14px oklch(0 0 0 / 0.7); }
 .dark .shimmer-text { color: oklch(0.62 0.008 286); }
 .dark .skeleton-sweep { background: linear-gradient(100deg, transparent 20%, oklch(1 0 0 / 0.07) 50%, transparent 80%); }
-.dark .boot-loader .boot-track { background: oklch(1 0 0 / 0.08); box-shadow: inset 0 1px 1.5px oklch(0 0 0 / 0.5), 0 1px 0 oklch(1 0 0 / 0.06); }
 .dark .flow-board { background-color: oklch(0.185 0.004 286); background-image: radial-gradient(circle, oklch(1 0 0 / 0.14) 1px, transparent 1.3px); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.06); }
 .dark .sec-label .sec-rule { background: linear-gradient(90deg, oklch(1 0 0 / 0.14), transparent); }
 .dark .enso-track { stroke: oklch(1 0 0 / 0.1); }

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { headers } from "next/headers";
 import { ComingSoon } from "@/components/ComingSoon";
-import { Lee } from "@/components/brand/Brand";
+import { BootStage } from "@/components/brand/BootStage";
 import { MenuLens } from "@/components/MenuLens";
 import { MotionRoot } from "@/components/MotionRoot";
 import { NewVersion } from "@/components/NewVersion";
@@ -47,7 +47,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
         <TrustedTypesBoot />
         <PricingSync edits={pricing} />
         {siteLocked ? <ComingSoon /> : <>
-          <div aria-hidden className="boot-loader"><span className="boot-lee"><Lee mood="dash" size={72} /><span className="boot-track" /></span></div>
+          <BootStage />
           <ThemeToggle />
           <MenuLens />
           <MotionRoot>{children}</MotionRoot>
