@@ -100,10 +100,21 @@ let engine: Worker | null = null;
 let listener: ((e: MessageEvent<Heard>) => void) | null = null;
 let warmed = false;
 
+/**
+ * Phones and tablets never load Mira: the model (~160 MB of fp16 weights on WebGPU, plus ONNX Runtime) is more than
+ * iOS lets a tab hold, so Safari killed the workspace, reloaded it, warmed the model again and crashed again
+ * ("A problem repeatedly occurred"). They read aloud with the device's own voice instead.
+ */
+const touchDevice = () =>
+  window.matchMedia("(pointer: coarse)").matches ||
+  /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+  (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+
 const miraPossible = () =>
   typeof window !== "undefined" &&
   "Worker" in window &&
-  "AudioContext" in window;
+  "AudioContext" in window &&
+  !touchDevice();
 
 function getEngine() {
   if (!engine) {

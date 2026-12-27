@@ -266,3 +266,26 @@ html:has([data-lee-open])
     to { opacity: 1; }
   }
 }
+
+/* Lee's working steps (LeeSteps.tsx): a small timeline, one row per step. */
+.lee-steps { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.lee-step { position: relative; display: flex; align-items: center; gap: 10px; min-height: 20px; }
+.lee-step + .lee-step::before {
+  content: ""; position: absolute; left: 8px; top: -9px; width: 1px; height: 10px;
+  background: color-mix(in oklab, var(--muted-foreground) 35%, transparent);
+}
+.lee-step-mark {
+  display: grid; place-items: center; width: 17px; height: 17px; flex: none; border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--muted-foreground) 35%, transparent);
+  color: var(--muted-foreground);
+}
+.lee-step[data-state="done"] .lee-step-mark { background: color-mix(in oklab, var(--foreground) 7%, transparent); border-color: transparent; }
+.lee-step[data-state="done"] .lee-step-text { color: var(--muted-foreground); }
+.lee-step-pulse { width: 7px; height: 7px; border-radius: 999px; background: var(--foreground); }
+@media (prefers-reduced-motion: no-preference) {
+  .lee-step-pulse { animation: lee-step-pulse 1.1s ease-in-out infinite; }
+  @keyframes lee-step-pulse {
+    0%, 100% { transform: scale(.7); opacity: .45; }
+    50% { transform: scale(1); opacity: 1; }
+  }
+}

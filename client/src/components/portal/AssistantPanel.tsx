@@ -40,6 +40,7 @@ import { Segmented } from "./Widgets";
 import { LeePet } from "./LeePet";
 import { KeyLight, SendOrb } from "./SendOrb";
 import { LeeHistoryPanel } from "./LeeHistoryPanel";
+import { LeeWorked, LeeWorking } from "./LeeSteps";
 import { LeeSpeech, ReadReply } from "./LeeSpeech";
 import "./lee-chat.css";
 import { LeeText, leeRich, type LeeLinks } from "./LeeText";
@@ -532,9 +533,10 @@ function Answer({ msg, next, links, question, onRated, onPick, run, who, onLeave
   };
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={spring} className="min-w-0 [overflow-wrap:anywhere]">
-      {msg.pending && <div className="type-footnote text-muted-foreground"><Working /></div>}
+      {msg.pending && <LeeWorking question={question} who={who} />}
       {r && (
         <div>
+          {msg.ms > 0 && question && <LeeWorked question={question} who={who} ms={msg.ms} />}
           {rich ? <LeeText text={r.text} fresh={wasPending} links={links} /> : (
             <p className="whitespace-pre-wrap text-[14px] leading-relaxed">
               {wasPending ? <FreshReply text={r.text} /> : r.text}
@@ -967,33 +969,6 @@ function FreshReply({ text }: { text: string }) {
           {phrase}
         </span>
       ))}
-    </span>
-  );
-}
-
-function Working() {
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    const start = performance.now();
-    const t = window.setInterval(
-      () => setSeconds(Math.round((performance.now() - start) / 1000)),
-      1000,
-    );
-    return () => clearInterval(t);
-  }, []);
-  return (
-    <span role="status" className="flex items-center gap-2">
-      <span className="shimmer-text lee-working font-medium">
-        Lee is thinking…
-        <span aria-hidden className="shimmer-win">
-          <span>Lee is thinking…</span>
-        </span>
-      </span>
-      {seconds > 0 && (
-        <span aria-hidden className="tabular-nums">
-          {seconds}s
-        </span>
-      )}
     </span>
   );
 }
