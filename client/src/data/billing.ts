@@ -1,5 +1,5 @@
 // What the Plan & billing screen and the server both need to know about a workspace's Quicklee plan.
-import { SITE_PLANS, type Audience, type Cycle, type SitePlan } from "./pricing";
+import { SITE_PLANS, isStarter, planRank, type Audience, type Cycle, type SitePlan } from "./pricing";
 
 export const allPlans: SitePlan[] = [...SITE_PLANS.freelancer, ...SITE_PLANS.agency];
 export const planOf = (id: string): SitePlan => allPlans.find((p) => p.id === id) ?? allPlans[0]!;
@@ -42,13 +42,14 @@ export const RENEW_DAYS = 10;
  * plan, or a shorter cycle, can start once the paid period ends).
  */
 export function choice(current: CurrentPlan | null, plan: string, cycle: Cycle, now = Date.now()): "buy" | "renew" | "current" | "wait" {
-  if (!planOf(plan).monthly) return current ? "wait" : "current";
+  if (isStarter(planOf(plan))) return current ? "wait" : "current";
   if (!current) return "buy";
-  const a = planOf(current.plan), b = planOf(plan);
-  if (b.monthly > a.monthly) return "buy";
-  if (b.monthly < a.monthly) return "wait";
+  // Bigger or smaller by the plan itself, not today's price: a price can be edited (even to ₹0).
+  const a = planRank(current.plan), b = planRank(plan);
+  if (b > a) return "buy";
+  if (b < a) return "wait";
   if (cycle === current.cycle) {
-    const oneTime = current.id.startsWith("order_");
+    const oneTime = current.id.startsWith("order_") || current.id.startsWith("free_");
     return oneTime && new Date(current.ends).getTime() - now < RENEW_DAYS * 86_400_000 ? "renew" : "current";
   }
   return cycle === "yearly" ? "buy" : "wait";
@@ -68,7 +69,7 @@ export interface Advice { plan: string; why: string }
 const nextUp = (plan: string, audience: Audience) => {
   const list = SITE_PLANS[audience];
   const i = list.findIndex((p) => p.id === plan);
-  return i >= 0 ? list[i + 1] ?? null : list.find((p) => p.monthly > 0) ?? null;
+  return i >= 0 ? list[i + 1] ?? null : list.find((p) => !isStarter(p)) ?? null;
 };
 
 /**

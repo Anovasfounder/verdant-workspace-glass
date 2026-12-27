@@ -26,7 +26,7 @@ export async function billingAction(): Promise<BillingState | null> {
 }
 
 const couponCode = z.string().max(40).transform(cleanCoupon).pipe(z.string().regex(COUPON_RE));
-const pick = z.strictObject({ plan: z.string().refine((id) => planOf(id).id === id && planOf(id).monthly > 0), cycle: z.enum(["monthly", "yearly"]), coupon: couponCode.optional() });
+const pick = z.strictObject({ plan: z.string().refine((id) => planOf(id).id === id && id !== "starter"), cycle: z.enum(["monthly", "yearly"]), coupon: couponCode.optional() });
 
 /** Checks a coupon for the plan: the price after it, or why it doesn't work. Nothing is used up yet. */
 export async function checkCouponAction(data: z.input<typeof pick>): Promise<{ code: string; label: string; list: number; amount: number } | { error: string }> {
@@ -43,7 +43,8 @@ export async function checkCouponAction(data: z.input<typeof pick>): Promise<{ c
     return { error: "Couldn't check that code. Try again." };
   }
 }
-export interface Checkout { key: string; id: string; amount: number; email: string }
+/** `free`: the plan is ₹0 right now and is already switched on; no Razorpay window. */
+export interface Checkout { key: string; id: string; amount: number; email: string; free?: boolean }
 
 /** Starts a purchase. The price always comes from data/pricing.ts, never from the browser. */
 export async function startPlanAction(data: z.input<typeof pick>): Promise<{ checkout: Checkout } | { error: string }> {

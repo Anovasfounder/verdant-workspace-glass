@@ -73,7 +73,13 @@ export const SITE_PLANS: Record<Audience, SitePlan[]> = {
 export interface PlanEdit { monthly?: number; name?: string; tag?: string; base?: string; features?: string[]; pick?: boolean }
 export type PricingEdits = Partial<Record<string, PlanEdit>>;
 export const EDITABLE = ["monthly", "name", "tag", "base", "features", "pick"] as const;
-export const PRICE_MIN = 49, PRICE_MAX = 200_000;
+/** No lowest price (owner's choice): ₹0 switches a plan on without Razorpay. The top is only a typing guard. */
+export const PRICE_MIN = 0, PRICE_MAX = 999_999;
+/** Plans from smallest to biggest, whatever they cost now (prices can be edited, even to ₹0). Same as app.plan_rank. */
+export const PLAN_ORDER = ["starter", "pro", "pro-plus", "studio", "agency", "scale"] as const;
+export const planRank = (id: string) => (PLAN_ORDER as readonly string[]).indexOf(id);
+/** Starter is the free plan with no end; a paid plan set to ₹0 is still a plan you take. */
+export const isStarter = (p: { id: string }) => p.id === "starter";
 
 type Card = { monthly: number; name: string; tag: string; base: string | undefined; features: string[]; pick: boolean };
 const cardOf = (p: SitePlan): Card => ({ monthly: p.monthly, name: p.name, tag: p.tag, base: p.base, features: [...p.features], pick: !!p.pick });

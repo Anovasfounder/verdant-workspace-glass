@@ -100,7 +100,7 @@ export function PlanPass({ plan, cycle, until, seed, ended, label, compact, gift
               {p.name} <span className="font-light italic tracking-[-0.02em] text-white/90">Pass</span>
             </p>
             <p className="mt-2 text-[13px] text-white/80">
-              {p.monthly ? `${gift ? "Gift" : cycle === "yearly" ? "Yearly" : "Monthly"}${date ? ` · ${ended ? "ended" : "valid until"} ${date}` : ""}` : "Free for your first clients"}
+              {p.id !== "starter" ? `${gift ? "Gift" : cycle === "yearly" ? "Yearly" : "Monthly"}${date ? ` · ${ended ? "ended" : "valid until"} ${date}` : ""}` : "Free for your first clients"}
             </p>
             <div className={`flex items-center gap-2.5 ${compact ? "mt-4" : "mt-6"}`}>
               <span className="h-6 w-6 rounded-[7px]" style={{ background: "conic-gradient(from 40deg, #a5f3fc, #c4b5fd, #f9a8d4, #fde68a, #a5f3fc)", boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 0.5)" }} aria-hidden />

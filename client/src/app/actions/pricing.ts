@@ -6,7 +6,7 @@ import { z } from "zod";
 import { asUser } from "@/db/client";
 import { requireFounder } from "@/server/auth";
 import { livePricing, pricingSaved } from "@/server/pricing";
-import { PRICE_MAX, PRICE_MIN, cleanEdits, type PricingEdits } from "@/data/pricing";
+import { PRICE_MAX, cleanEdits, type PricingEdits } from "@/data/pricing";
 
 const short = (e: unknown) => String((e as Error)?.message ?? "").slice(0, 200);
 
@@ -41,7 +41,7 @@ export async function savePricing(data: PricingEdits): Promise<{ ok: true; edits
     if (!parsed.success) return { error: "Check the cards: names up to 30 letters, lines up to 80, at most 12 features." };
     for (const [id, p] of Object.entries(parsed.data)) {
       if (p?.monthly === undefined) continue;
-      if (id === "starter" ? p.monthly !== 0 : p.monthly < PRICE_MIN) return { error: id === "starter" ? "Starter stays free." : `Paid plans start at ₹${PRICE_MIN} a month.` };
+      if (id === "starter" && p.monthly !== 0) return { error: "Starter stays free." };
     }
     const edits = cleanEdits(parsed.data);
     await asUser(userId, (d) => [d.execute(sql`select app.founder_set_pricing(${JSON.stringify(edits)}::jsonb)`)]);

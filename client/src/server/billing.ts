@@ -76,6 +76,7 @@ export async function checkCoupon(userId: string, code: string, plan: string, cy
   }
   if (cycle === "monthly" && autopayOn()) throw new CouponError("Codes work on one-time payments only.");
   const list = chargeOf(planOf(plan), cycle);
+  if (!list) throw new CouponError("This plan is free right now. No code needed.");
   return { ...terms, list, amount: discounted(list, terms) };
 }
 export class CouponError extends Error {}
@@ -84,6 +85,12 @@ export class CouponError extends Error {}
 export async function startPurchase(userId: string, plan: string, cycle: Cycle, coupon?: string) {
   const keys = razorpay()!;
   await livePricing({ fresh: true }); // the price saved in Admin → Pricing right now, never a cached one
+  // ₹0 (Admin → Pricing): Razorpay can't take nothing, so the database switches the plan on itself,
+  // after reading the price from app.pricing (drizzle/0048_free_prices.sql). Any code is ignored.
+  if (!chargeOf(planOf(plan), cycle)) {
+    const [r] = await asUser(userId, (d) => [d.execute(sql`select app.billing_free(${plan}, ${cycle}, ${keys.test}) as v`)]);
+    return { id: String(r.rows[0]!["v"]), amount: 0, key: keys.id, free: true };
+  }
   const c = coupon ? await checkCoupon(userId, coupon, plan, cycle) : null;
   const amount = c ? c.amount : chargeOf(planOf(plan), cycle);
   let id: string, link: string | null = null;

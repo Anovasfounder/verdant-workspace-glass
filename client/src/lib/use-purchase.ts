@@ -54,6 +54,10 @@ export function usePurchase(live: boolean) {
       base.purchase = checkout.id;
       base.amount = checkout.amount;
       base.mode = checkout.key.startsWith("rzp_test_") ? "test" : "live";
+      if (checkout.free) {
+        setResult({ ...base, status: "active" }); // ₹0: already switched on, nothing to pay
+        return;
+      }
       const response = await payWithRazorpay(
         checkout,
         `${plan.name} · ${cycle}`,

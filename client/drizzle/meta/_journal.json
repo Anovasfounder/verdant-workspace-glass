@@ -337,6 +337,13 @@
       "when": 1798240000000,
       "tag": "0047_pricing",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798242000000,
+      "tag": "0048_free_prices",
+      "breakpoints": true
     }
   ]
 }

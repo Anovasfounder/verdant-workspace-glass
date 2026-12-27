@@ -6,7 +6,7 @@ import { loadPricing, savePricing } from "@/app/actions/pricing";
 import { areaCls, fieldCls, GhostBtn, InkBtn, Label } from "@/components/portal/Forms";
 import { Segmented, SectionHead, Switch } from "@/components/portal/Widgets";
 import { ask } from "@/components/portal/ConfirmDialog";
-import { DEFAULT_CARDS, PRICE_MAX, PRICE_MIN, SITE_PLANS, YEAR_MONTHS, applyPricing, cleanEdits, type Audience, type PlanEdit, type PricingEdits } from "@/data/pricing";
+import { DEFAULT_CARDS, PRICE_MAX, SITE_PLANS, YEAR_MONTHS, applyPricing, cleanEdits, type Audience, type PlanEdit, type PricingEdits } from "@/data/pricing";
 import { Empty } from "./data";
 import { Card, useToast } from "./Kit";
 
@@ -34,7 +34,7 @@ function editsFrom(drafts: Record<string, Draft>): PricingEdits {
 /** Why a card can't be saved, if it can't. */
 function problem(id: string, d: Draft) {
   const n = Number(d.monthly);
-  if (id !== "starter" && (!Number.isInteger(n) || n < PRICE_MIN || n > PRICE_MAX)) return `Price from ${rs(PRICE_MIN)} to ${rs(PRICE_MAX)} a month, whole rupees.`;
+  if (id !== "starter" && (d.monthly.trim() === "" || !Number.isInteger(n) || n < 0 || n > PRICE_MAX)) return "Type a price in whole rupees (0 makes it free).";
   if (!d.name.trim()) return "Give the plan a name.";
   if (d.name.trim().length > 30) return "Names up to 30 letters.";
   if (d.tag.length > 60 || d.base.length > 60) return "Short lines up to 60 letters.";
@@ -73,7 +73,7 @@ export function PricingPage() {
     if (problems.length) return say(problems[0]![1]!);
     const prices = Object.keys(DEFAULT_CARDS).filter((id) => (next[id]?.monthly ?? DEFAULT_CARDS[id]!.monthly) !== (saved[id]?.monthly ?? DEFAULT_CARDS[id]!.monthly));
     const body = prices.length
-      ? `New prices: ${prices.map((id) => `${drafts[id]!.name} ${rs(Number(drafts[id]!.monthly))}/month`).join(", ")}. They apply to purchases from now on; what people already paid for stays as it is.`
+      ? `New prices: ${prices.map((id) => `${drafts[id]!.name} ${Number(drafts[id]!.monthly) ? `${rs(Number(drafts[id]!.monthly))}/month` : "free (₹0)"}`).join(", ")}. They apply to purchases from now on; what people already paid for stays as it is.`
       : "The cards change on the website and in Plan & billing within a minute.";
     if (!(await ask({ title: "Publish these cards?", body, confirm: "Publish" }))) return;
     setBusy(true);
@@ -109,7 +109,7 @@ export function PricingPage() {
               right={d.pick ? <span className="type-footnote rounded-full bg-ink px-2.5 py-1 font-semibold text-ink-foreground">Most picked</span> : null}>
               <div className="space-y-4">
                 {p.id !== "starter" && (
-                  <Label label="Price a month (₹)" hint={Number.isInteger(n) && n > 0 ? `Yearly: ${rs(n * YEAR_MONTHS)} (${YEAR_MONTHS} months)` : undefined}>
+                  <Label label="Price a month (₹)" hint={d.monthly.trim() === "" ? undefined : n > 0 ? `Yearly: ${rs(n * YEAR_MONTHS)} (${YEAR_MONTHS} months)` : "₹0: people get this plan by tapping, no payment and no Razorpay."}>
                     <input className={fieldCls} inputMode="numeric" value={d.monthly} onChange={(e) => set(p.id, { monthly: e.target.value.replace(/\D/g, "").slice(0, 6) })} />
                   </Label>
                 )}
@@ -130,7 +130,7 @@ export function PricingPage() {
 
       <p className="type-footnote mt-4 text-muted-foreground">
         Limits (clients, projects, teammates, storage, Lee answers) and the comparison table aren't changed here: the database enforces the limits, so they change with a code update. Prices are whole rupees{" "}
-        with nothing added on top while Quicklee has no GSTIN. A yearly plan costs {YEAR_MONTHS} months.
+        with nothing added on top while Quicklee has no GSTIN. A yearly plan costs {YEAR_MONTHS} months. A plan at ₹0 starts with one tap and runs for the month or year like a paid one.
       </p>
 
       {!!state?.log.length && (

@@ -36,7 +36,7 @@ function Segmented<T extends string>({ value, set, options, label, wide = 150 }:
 function Price({ p, cycle }: { p: SitePlan; cycle: Cycle }) {
   const pick = !!p.pick;
   const sub = pick ? "text-white/65" : "text-[var(--l-mute)]";
-  if (!p.monthly) {
+  if (p.id === "starter") {
     return (
       <div className="mt-7">
         <p className="flex items-baseline gap-1.5"><span className="ql-num text-[46px] font-semibold leading-none tracking-[-0.05em]">₹0</span><span className={`text-[14px] ${sub}`}>forever</span></p>
@@ -90,7 +90,7 @@ function PlanCard({ p, cycle, i }: { p: SitePlan; cycle: Cycle; i: number }) {
         </div>
         <div className="mt-auto pt-8">
           {pick ? <CtaButton className="w-full justify-between">Start with {p.name}</CtaButton>
-            : <Link href="/signup" className="ql-ghost ql-ghost-light w-full justify-center !bg-[var(--l-bg)]">{p.monthly ? `Start with ${p.name}` : "Start free"}</Link>}
+            : <Link href="/signup" className="ql-ghost ql-ghost-light w-full justify-center !bg-[var(--l-bg)]">{p.id !== "starter" ? `Start with ${p.name}` : "Start free"}</Link>}
         </div>
       </div>
     </Reveal>
@@ -121,7 +121,7 @@ function CompareTable({ who, cycle }: { who: Audience; cycle: Cycle }) {
                 <th key={p.id} scope="col" className={`px-4 pb-5 pt-6 text-center align-bottom ${shade(i)} ${i === pickCol ? "rounded-t-[18px]" : ""}`}>
                   <span className="block text-[17px] font-semibold tracking-[-0.02em]">{p.name}</span>
                   <span className="ql-num mt-0.5 block text-[13px] font-medium text-[var(--l-mute)]">
-                    {p.monthly ? `${inr(cycle === "yearly" ? yearlyPerMonth(p) : p.monthly)} / month` : "Free"}
+                    {p.id !== "starter" ? `${inr(cycle === "yearly" ? yearlyPerMonth(p) : p.monthly)} / month` : "Free"}
                   </span>
                 </th>
               ))}
@@ -147,7 +147,7 @@ function CompareTable({ who, cycle }: { who: Audience; cycle: Cycle }) {
               {plans.map((p, i) => (
                 <td key={p.id} className={`px-3 py-5 text-center ${shade(i)} ${i === pickCol ? "rounded-b-[18px]" : ""}`}>
                   <Link href="/signup" className={`inline-flex h-10 items-center rounded-full px-4 text-[14px] font-semibold ${i === pickCol ? "ql-ink" : "shadow-[0_0_0_1px_var(--l-hair)] hover:bg-[var(--l-bg)]"}`}>
-                    {p.monthly ? `Choose ${p.name}` : "Start free"}
+                    {p.id !== "starter" ? `Choose ${p.name}` : "Start free"}
                   </Link>
                 </td>
               ))}

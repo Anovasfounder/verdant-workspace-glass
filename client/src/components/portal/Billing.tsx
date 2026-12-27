@@ -56,7 +56,7 @@ export function PlanPicker({ s, live, lapsed, audience: forced, advice, onChecko
   // A code is checked for one plan and cycle; picking another drops it.
   useEffect(() => { setCoupon(null); }, [pick?.id, cycle]);
   // Agency workspaces don't get a free plan card: Starter is a one-person plan.
-  const cards = SITE_PLANS[audience].filter((p) => p.monthly || (!lapsed && audience === "freelancer"));
+  const cards = SITE_PLANS[audience].filter((p) => p.id !== "starter" || (!lapsed && audience === "freelancer"));
   const highlight = advice?.plan ?? (cur ? null : cards.find((p) => p.pick)?.id);
   const why = blocked(s);
 
@@ -113,7 +113,7 @@ export function PlanPicker({ s, live, lapsed, audience: forced, advice, onChecko
       ) : <AnimatePresence>
         {pick && s && (
           <Modal label="Confirm plan" title={`Quicklee ${pick.name}`} sub={cycle === "monthly" ? "One month" : "Twelve months"} icon={<ArrowUpRight />} onClose={() => { if (!busy) setPick(null); }}
-            footer={<><GhostBtn disabled={busy} onClick={() => setPick(null)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn disabled={busy} onClick={() => { onCheckout?.(true); void pay(pick, cycle, coupon); }}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : `Pay ${rupees(coupon?.amount ?? chargeOf(pick, cycle))}`}</InkBtn></>}>
+            footer={<><GhostBtn disabled={busy} onClick={() => setPick(null)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn disabled={busy} onClick={() => { onCheckout?.(true); void pay(pick, cycle, coupon); }}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : chargeOf(pick, cycle) ? `Pay ${rupees(coupon?.amount ?? chargeOf(pick, cycle))}` : `Start ${pick.name} free`}</InkBtn></>}>
             <Summary s={s} plan={pick} cycle={cycle} live={live} coupon={coupon} onCoupon={setCoupon} />
           </Modal>
         )}
@@ -172,9 +172,10 @@ function Summary({ s, plan, cycle, live, coupon = null, onCoupon }: { s: Billing
       <ul className="form-field divide-y divide-[var(--hairline)] px-4">
         {rows.map(([k, v]) => <li key={k} className="type-callout flex justify-between gap-3 py-3"><span className="text-muted-foreground">{k}</span><span className="text-right font-medium">{v}</span></li>)}
       </ul>
-      {onCoupon && !(cycle === "monthly" && s.autopay) && <CouponField plan={plan} cycle={cycle} live={live} value={coupon} onChange={onCoupon} />}
+      {onCoupon && chargeOf(plan, cycle) > 0 && !(cycle === "monthly" && s.autopay) && <CouponField plan={plan} cycle={cycle} live={live} value={coupon} onChange={onCoupon} />}
       {cur && cur.plan !== plan.id && <p className="type-footnote text-muted-foreground">{plan.name} starts as soon as you pay, at its full price. Unused days on {planOf(cur.plan).name} aren’t credited{cur.renews ? ", and it stops renewing" : ""}.</p>}
-      {live && <p className="type-footnote text-muted-foreground">You pay in Razorpay’s window. Quicklee never sees your card or UPI details. See our <a href="/refunds" target="_blank" className="underline underline-offset-2">refund policy</a>.</p>}
+      {live && !chargeOf(plan, cycle) && <p className="type-footnote text-muted-foreground">{plan.name} is free right now: nothing to pay, it starts as soon as you tap.</p>}
+      {live && chargeOf(plan, cycle) > 0 && <p className="type-footnote text-muted-foreground">You pay in Razorpay’s window. Quicklee never sees your card or UPI details. See our <a href="/refunds" target="_blank" className="underline underline-offset-2">refund policy</a>.</p>}
     </div>
   );
 }
@@ -214,7 +215,7 @@ export function Billing({ onToast }: { onToast: (m: string) => void }) {
 
   const sample: BillingState = {
     owner: true, open: true, autopay: false, test: false, payments: demoPayments,
-    current: planOf(demo.plan).monthly ? { id: "order_demo", plan: demo.plan, cycle: demo.cycle, status: "active", ends: demo.renews, amount: chargeOf(planOf(demo.plan), demo.cycle), renews: false } : null,
+    current: demo.plan !== "starter" ? { id: "order_demo", plan: demo.plan, cycle: demo.cycle, status: "active", ends: demo.renews, amount: chargeOf(planOf(demo.plan), demo.cycle), renews: false } : null,
   };
   const s = live ? loaded : sample;
   const cur = s?.current ?? null;
