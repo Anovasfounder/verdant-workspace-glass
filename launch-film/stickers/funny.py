@@ -110,7 +110,7 @@ def call(t0):
   return p.done()
 
 S={'one-small-change':small,'final-v99':final,'no-reply-day-365':waiting,'quick-call-nope':call}
-make.S.update(S);make.BEST.update({'one-small-change':.4,'final-v99':.5,'no-reply-day-365':0,'quick-call-nope':0})
+make.S.update(S);make.BEST.update({'one-small-change':.4,'final-v99':.3,'no-reply-day-365':0,'quick-call-nope':0})
 if __name__=='__main__':
   from multiprocessing import Pool
   with Pool(4) as q:q.map(make.make,S)
