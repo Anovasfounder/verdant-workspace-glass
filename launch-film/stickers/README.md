@@ -1,0 +1,10 @@
+# Quicklee stickers
+
+Three 3-second loops with a transparent background, 512 x 512: `just-checking-in`, `on-it`, `paid`.
+
+- `.gif`: send anywhere, or upload to GIPHY
+- `.webp`: WhatsApp animated sticker size (under 500 KB); `tray-icon.png` is the pack's small icon
+- `.webm`: Telegram video sticker (VP9, 3 s, under 256 KB)
+- `.png`: first frame, still
+
+Rebuild with `python3 make.py` (numpy, scipy, Pillow, ffmpeg).
