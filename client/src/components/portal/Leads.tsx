@@ -15,6 +15,8 @@ import { nextStage, pipelineValue, prevStage, qualities, sources, stages, type L
 import { DeleteButton } from "./DeleteButton";
 import { removeWithUndo } from "./UndoToast";
 import { SearchBox } from "./SearchBox";
+import { RollLabel } from "./RollLabel";
+import { COPY_FAILED, copyText } from "@/lib/copy";
 
 const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 const short = (n: number) => (n >= 100000 ? `₹${(n / 100000).toFixed(1)}L` : `₹${Math.round(n / 1000)}k`);
@@ -259,7 +261,7 @@ function NextStep({ lead, onChange }: { lead: Lead; onChange: (l: Lead) => void 
         <>
           <textarea rows={3} value={msg} onChange={(e) => setMsg(e.target.value)} aria-label="Message to send" className="form-field mt-2.5 w-full resize-none px-3 py-2.5 text-[12.5px]" />
           <div className="mt-2 flex gap-2">
-            <button type="button" onClick={() => { navigator.clipboard?.writeText(msg).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); }} className="capsule flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium">{copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}{copied ? "Copied" : "Copy"}</button>
+            <button type="button" onClick={() => { void copyText(msg).then((ok) => { if (!ok) { toast.show(COPY_FAILED); return; } setCopied(true); setTimeout(() => setCopied(false), 1400); }); }} className="capsule flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium"><RollLabel at={copied ? 1 : 0} className="gap-1.5" labels={[<><Copy className="h-3.5 w-3.5" />Copy</>, <><Check className="h-3.5 w-3.5" />Copied</>]} /></button>
             <button type="button" onClick={() => { window.open(`https://wa.me/${(lead.phone ?? "").replace(/\D/g, "")}?text=${encodeURIComponent(msg)}`, "_blank", "noopener"); if (lead.stage === "new") onChange({ ...lead, stage: "contacted", next: "Wait for their reply" }); }} className="capsule flex h-9 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium"><MessageCircle className="h-3.5 w-3.5" />WhatsApp</button>
             {lead.stage === "new" && <button type="button" onClick={() => onChange({ ...lead, stage: "contacted", next: "Book a discovery call" })} className="ml-auto h-9 rounded-full bg-ink px-3.5 text-[12px] font-medium text-ink-foreground">Mark contacted</button>}
           </div>

@@ -20,6 +20,7 @@ import { Paper, printDoc, useJustSigned } from "./DocPaper";
 import { usePortalLive } from "./useMessages";
 import { SlideToAct } from "./SlideToAct";
 import { useSheet } from "./Sheet";
+import { copyText } from "@/lib/copy";
 
 const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
 const fade = { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -4 }, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] } } as const;
@@ -259,7 +260,7 @@ function Pay({ d, studio, respond, onBack }: { d: PDoc; studio: string; respond:
 function Copyable({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState(false);
   return (
-    <button type="button" aria-label={`Copy ${label}`} onClick={() => { void navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1400); }).catch(() => {}); }}
+    <button type="button" aria-label={`Copy ${label}`} onClick={() => { void copyText(text).then((ok) => { if (ok) { setDone(true); setTimeout(() => setDone(false), 1400); } }); }}
       className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground">
       {done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : <Copy className="h-3.5 w-3.5" />}
     </button>

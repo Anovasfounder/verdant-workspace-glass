@@ -11,6 +11,7 @@ import { giftLength } from "@/data/gifts";
 import { useSession } from "@/lib/session";
 import { Empty } from "./data";
 import { Card, Kpi, useToast } from "./Kit";
+import { copyText } from "@/lib/copy";
 
 // Admin → Gifts (drizzle/0034_gift_links.sql): make /gift/<token> links for a plan and a length.
 // Whoever opens one signs up or signs in and unwraps it; this page shows who did.
@@ -34,7 +35,7 @@ function shareText(l: Pick<GiftLink, "plan" | "days" | "for" | "token">) {
 }
 
 function Share({ link, onCopied, compact }: { link: Pick<GiftLink, "plan" | "days" | "for" | "token">; onCopied: () => void; compact?: boolean }) {
-  const copy = () => { void navigator.clipboard.writeText(linkOf(link.token)).then(onCopied); };
+  const copy = () => { void copyText(linkOf(link.token)).then((ok) => { if (ok) onCopied(); }); };
   const wa = () => window.open(`https://wa.me/?text=${encodeURIComponent(shareText(link))}`, "_blank", "noopener,noreferrer");
   const mail = () => { window.location.href = `mailto:?subject=${encodeURIComponent("A gift for you on Quicklee")}&body=${encodeURIComponent(shareText(link))}`; };
   if (compact) return (

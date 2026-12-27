@@ -24,6 +24,7 @@ import { removeWithUndo } from "./UndoToast";
 import { Pager, Segmented } from "./Widgets";
 import { paginate } from "@/data/pipeline";
 import { DeleteButton } from "./DeleteButton";
+import { COPY_FAILED, copyText } from "@/lib/copy";
 
 /**
  * Meeting scheduler (quick dock): book a meeting with a client (who, when, how, optional
@@ -196,7 +197,7 @@ function Upcoming({ list, now, onNew }: { list: Meeting[]; now: Date; onNew: () 
     }
     set(m.id, "cancelled");
   };
-  const copy = (link: string) => { void navigator.clipboard?.writeText(link); setNote("Link copied"); };
+  const copy = (link: string) => { void copyText(link).then((ok) => setNote(ok ? "Link copied" : COPY_FAILED)); };
   if (!list.length) return (
     <div className="flex flex-col items-center px-6 pb-6 pt-8 text-center">
       <StateArt scene="meetings" />

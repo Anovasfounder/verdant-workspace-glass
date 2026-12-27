@@ -2,6 +2,7 @@
 
 import { useInView } from "framer-motion";
 import { useReducedMotion } from "@/lib/motion-pref";
+import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SectionHead } from "./kit";
 
@@ -17,6 +18,11 @@ import { SectionHead } from "./kit";
  *
  * Speed: React renders only when a frame changes (a few times a loop). The cursors, click rings and
  * step bar are moved by one requestAnimationFrame loop that writes styles directly.
+ *
+ * Cursors travel on a shallow arc (deeper for longer trips) and settle on the button before they press it.
+ * Only one person acts at a time: Arjun's cursor fades out while Asha pays and comes back for Confirm.
+ * The pause button stops the loop where it is (a moving demo longer than 5 seconds needs one); a step
+ * picked while paused shows that step and stays paused.
  */
 
 const W = 1120, H = 600, LOOP = 17000;
@@ -50,6 +56,8 @@ const ASHA: Key[] = [k(0, [1060, 600]), k(4800, [1060, 600]), k(5150, ph(237, 80
   k(9150, ph(195, 505)), k(9500, ph(195, 505)), k(9950, ph(195, 657)), k(10300, ph(195, 657)), k(10700, [1060, 600])];
 const CLICKS = { arjun: [1100, 2200, 3200, 4100, 11850], asha: [5250, 6350, 7450, 8550, 9250, 10050] };
 const SHOW_ASHA = [4800, 10700] as const;
+// Arjun waits at rest while Asha acts; hide him then, so one cursor leads.
+const HIDE_ARJUN = [5600, 10500] as const;
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const seg = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
@@ -59,7 +67,12 @@ function along(keys: Key[], t: number): [number, number] {
   if (t <= keys[0]![0]) return [keys[0]![1], keys[0]![2]];
   for (let i = 1; i < keys.length; i++) {
     const [t1, x1, y1] = keys[i]!, [t0, x0, y0] = keys[i - 1]!;
-    if (t <= t1) { const e = ease(seg(t, t0, t1)); return [x0 + (x1 - x0) * e, y0 + (y1 - y0) * e]; }
+    if (t <= t1) {
+      const e = ease(seg(t, t0, t1)), dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy);
+      // Bow sideways by up to 8% of the trip (36px at most), zero at both ends, always to the same side.
+      const bow = d < 1 ? 0 : (Math.min(36, d * 0.08) * Math.sin(Math.PI * e)) / d;
+      return [x0 + dx * e + dy * bow, y0 + dy * e - dx * bow];
+    }
   }
   const l = keys[keys.length - 1]!;
   return [l[1], l[2]];
@@ -97,6 +110,8 @@ export function Showcase() {
   const reduce = useReducedMotion();
   const [boxW, setBoxW] = useState(1100);
   const [view, setView] = useState({ s: 0, c: 0, step: 0, cam: 0 });
+  const [paused, setPaused] = useState(false);
+  const [seek, setSeek] = useState(0);
   const clock = useRef({ start: 0, t: 0, jump: null as number | null });
   const arjun = useRef<HTMLDivElement>(null), asha = useRef<HTMLDivElement>(null);
   const fills = useRef<(HTMLSpanElement | null)[]>([]);
@@ -115,6 +130,7 @@ export function Showcase() {
     if (!inView) return;
     let raf = 0, last = { s: -1, c: -1, step: -1, cam: -1 }, prev = clock.current.t;
     const c = clock.current;
+    if (paused) prev = c.t; // No click rings for a frame shown while paused.
     const place = (el: HTMLDivElement | null, keys: Key[], t: number, clicks: number[], show: boolean) => {
       if (!el) return;
       const [x, y] = along(keys, t);
@@ -124,13 +140,8 @@ export function Showcase() {
       // Restart the click ring each time the clock passes a click.
       if (clicks.some((a) => prev < a && t >= a)) { const r = el.firstElementChild as HTMLElement; r.classList.remove("ql-click-on"); void r.offsetWidth; r.classList.add("ql-click-on"); }
     };
-    const tick = (ms: number) => {
-      if (c.jump !== null) { c.start = ms - c.jump; c.jump = null; prev = -1; }
-      else if (!c.start) c.start = ms - c.t;
-      const t = (ms - c.start) % LOOP;
-      if (t < prev) prev = -1;
-      c.t = t;
-      place(arjun.current, ARJUN, t, CLICKS.arjun, true);
+    const paint = (t: number) => {
+      place(arjun.current, ARJUN, t, CLICKS.arjun, t < HIDE_ARJUN[0] || t >= HIDE_ARJUN[1]);
       place(asha.current, ASHA, t, CLICKS.asha, t >= SHOW_ASHA[0] && t < SHOW_ASHA[1]);
       const step = STEPS.reduce((a, s, i) => (t >= s.at ? i : a), 0);
       STEPS.forEach((s, i) => { const f = fills.current[i]; if (f) f.style.width = `${(i < step ? 1 : i === step ? seg(t, s.at, STEPS[i + 1]?.at ?? 15800) : 0) * 100}%`; });
@@ -138,11 +149,20 @@ export function Showcase() {
       const next = { s: at(STUDIO, t), c: at(PHONE, t), step, cam: t < 2350 ? 0 : t < 5000 ? 1 : t < 10500 ? 2 : t < 12300 ? 3 : 4 };
       if (next.s !== last.s || next.c !== last.c || next.step !== last.step || next.cam !== last.cam) { last = next; setView(next); }
       prev = t;
+    };
+    if (paused) { c.jump = null; paint(c.t); return () => { c.start = 0; }; }
+    const tick = (ms: number) => {
+      if (c.jump !== null) { c.start = ms - c.jump; c.jump = null; prev = -1; }
+      else if (!c.start) c.start = ms - c.t;
+      const t = (ms - c.start) % LOOP;
+      if (t < prev) prev = -1;
+      c.t = t;
+      paint(t);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(raf); c.start = 0; };
-  }, [inView, reduce]);
+  }, [inView, reduce, paused, seek]);
 
   // Phones: zoom in and let a camera follow the cursor (Documents → the send panel → the phone → Confirm → the phone, paid).
   const narrow = boxW < 900;
@@ -186,12 +206,18 @@ export function Showcase() {
 
         <div className="ql-steps relative mx-auto mt-6 flex max-w-[560px] gap-1.5 rounded-full p-1.5" role="group" aria-label="Demo steps">
           {STEPS.map((s, i) => (
-            <button key={s.label} type="button" aria-current={i === view.step ? "step" : undefined} onClick={() => { clock.current.jump = s.at; }}
+            <button key={s.label} type="button" aria-current={i === view.step ? "step" : undefined} onClick={() => { clock.current.jump = s.at; if (paused) { clock.current.t = s.at; setSeek((n) => n + 1); } }}
               className="relative flex h-10 flex-1 items-center justify-center overflow-hidden rounded-full text-[13px] font-medium text-white/60 transition-colors hover:text-white aria-[current=step]:text-white sm:text-sm">
               <span aria-hidden ref={(el) => { fills.current[i] = el; }} className="absolute inset-y-0 left-0 rounded-full bg-white/[0.14]" style={{ width: reduce ? "100%" : 0 }} />
               <span className="relative"><span className="mr-1.5 opacity-50">{i + 1}</span>{s.label}</span>
             </button>
           ))}
+          {!reduce && (
+            <button type="button" onClick={() => setPaused((p) => !p)} aria-label={paused ? "Play the demo" : "Pause the demo"} title={paused ? "Play" : "Pause"}
+              className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-white/60 transition-colors hover:bg-white/[0.08] hover:text-white">
+              {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+            </button>
+          )}
         </div>
       </div>
     </div>

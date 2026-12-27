@@ -14,6 +14,7 @@ import { clientsStore, marketingStore, reviewsStore, useSession } from "@/lib/se
 import { usePipeline } from "@/lib/pipeline-store";
 import { CountUp, inr } from "./useCountUp";
 import { haptic } from "./Sheet";
+import { COPY_FAILED, copyText } from "@/lib/copy";
 import { GhostBtn, InkBtn, Label, fieldCls, intent } from "./Forms";
 import { AdsTab } from "./marketing/Ads";
 import { ContentTab } from "./marketing/Content";
@@ -32,7 +33,7 @@ function SamplePage({ onToast }: { onToast: (m: string) => void }) {
     haptic();
     const url = `https://${pg.url}`;
     try { if (navigator.share) { await navigator.share({ title: pg.name, url }); return; } } catch { return; }
-    navigator.clipboard?.writeText(url).catch(() => {}); onToast("Link copied");
+    onToast(await copyText(url) ? "Link copied" : COPY_FAILED);
   };
   return (
     <Widget i={1} innerClassName="p-5"
@@ -66,7 +67,7 @@ function SamplePage({ onToast }: { onToast: (m: string) => void }) {
         </div>
       </div>
       <div className="mt-3 flex gap-2">
-        <motion.button whileTap={{ scale: 0.95 }} onClick={() => { navigator.clipboard?.writeText(`https://${pg.url}`).catch(() => {}); haptic(); onToast("Link copied"); }}
+        <motion.button whileTap={{ scale: 0.95 }} onClick={() => { haptic(); void copyText(`https://${pg.url}`).then((ok) => onToast(ok ? "Link copied" : COPY_FAILED)); }}
           className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-muted/70 px-4 text-left text-[13px]"><Globe className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="truncate">{pg.url}</span><Copy className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" /></motion.button>
         <motion.button whileTap={{ scale: 0.92 }} onClick={share} className="flex h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-ink-foreground"><Share2 className="h-4 w-4" />Share</motion.button>
       </div>
@@ -137,7 +138,7 @@ function Referral({ onToast }: { onToast: (m: string) => void }) {
       <motion.div animate={{ opacity: on ? 1 : 0.4 }} className={on ? "" : "pointer-events-none"}>
         <Segmented id="ref-reward" fill className="mt-4" value={reward} onChange={setReward} items={[500, 1000, 2000].map((r) => ({ id: r, label: `₹${inr(r)}` }))} />
         <motion.p key={reward} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} className="mt-3 rounded-[20px] rounded-bl-md bg-[oklch(0.62_0.13_150/0.1)] px-4 py-3 text-[13px] leading-snug">{msg}</motion.p>
-        <motion.button whileTap={{ scale: 0.96 }} onClick={() => { navigator.clipboard?.writeText(msg).catch(() => {}); haptic(); onToast("Message copied · paste it on WhatsApp"); }}
+        <motion.button whileTap={{ scale: 0.96 }} onClick={() => { haptic(); void copyText(msg).then((ok) => onToast(ok ? "Message copied · paste it on WhatsApp" : COPY_FAILED)); }}
           className="gloss-btn mt-3 flex h-11 w-full items-center justify-center gap-1.5 rounded-full text-[13px] font-medium"><Copy className="h-4 w-4" />Copy message</motion.button>
         {!demo && <p className="mt-2 text-center text-[11.5px] text-muted-foreground">{link ? "Friends who use the link see the offer on your page, and their enquiry lands in Leads as a referral." : "Publish your page above to add a link friends can use."}</p>}
       </motion.div>
@@ -237,7 +238,7 @@ function LivePage({ onToast }: { onToast: (m: string) => void }) {
     if (!slug) return;
     haptic();
     try { if (navigator.share) { await navigator.share({ title: studio, url: pageUrl(slug) }); return; } } catch { return; }
-    navigator.clipboard?.writeText(pageUrl(slug)).catch(() => {}); onToast("Link copied");
+    onToast(await copyText(pageUrl(slug)) ? "Link copied" : COPY_FAILED);
   };
   const ready = !!slug && !editing;
   return (
@@ -275,7 +276,7 @@ function LivePage({ onToast }: { onToast: (m: string) => void }) {
             </div>
           </div>
           <div className="mt-3 flex gap-2">
-            <button type="button" onClick={() => { navigator.clipboard?.writeText(pageUrl(slug)).catch(() => {}); haptic(); onToast("Link copied"); }}
+            <button type="button" onClick={() => { haptic(); void copyText(pageUrl(slug)).then((ok) => onToast(ok ? "Link copied" : COPY_FAILED)); }}
               className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-muted/70 px-4 text-left text-[13px]"><Globe className="h-4 w-4 shrink-0 text-muted-foreground" /><span className="truncate">{shortUrl(slug)}</span><Copy className="ml-auto h-4 w-4 shrink-0 text-muted-foreground" /></button>
             <a href={`/p/${slug}?preview=1`} target="_blank" rel="noopener" aria-label="Open your page" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-muted/70"><ExternalLink className="h-4 w-4" /></a>
             <button type="button" onClick={share} className="flex h-11 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-ink-foreground"><Share2 className="h-4 w-4" />Share</button>
@@ -365,7 +366,7 @@ function LiveReviews({ onToast }: { onToast: (m: string) => void }) {
     const text = `Hi ${first}, it was great working with you. Would you write two or three lines about working with ${studio}? It takes a minute: ${link} Thank you!`;
     if (tab) tab.location.href = `https://wa.me/${digits.length === 10 ? `91${digits}` : digits}?text=${encodeURIComponent(text)}`;
     else if (a.email) window.location.href = `mailto:${a.email}?subject=${encodeURIComponent(`A quick favour from ${studio}`)}&body=${encodeURIComponent(text)}`;
-    else { navigator.clipboard?.writeText(text).catch(() => {}); onToast("Message with review link copied"); }
+    else onToast(await copyText(text) ? "Message with review link copied" : "Couldn't copy the message. Try WhatsApp or add their email.");
     haptic(14);
     marketingStore.set((s) => ({ ...s, asked: [...new Set([...s.asked, a.id])] }));
   };

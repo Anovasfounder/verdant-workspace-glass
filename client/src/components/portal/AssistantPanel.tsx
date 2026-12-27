@@ -50,6 +50,8 @@ import { plainLee } from "@/lib/lee-format";
 import { LeeShortcuts } from "./LeeShortcuts";
 import { useSheet } from "./Sheet";
 import { FullScreenChat } from "./FullScreenChat";
+import { RollLabel } from "./RollLabel";
+import { copyText } from "@/lib/copy";
 
 /**
  * Keep the conversation mounted across layout changes and while the launcher is closed.
@@ -606,13 +608,15 @@ const cardSheet = (kind: AiCard["kind"], who: Audience) => (kind === "project" ?
 const cardLabel: Record<AiCard["kind"], string> = { invoice: "Open invoices", draft: "Open documents", project: "Open project", file: "Open documents" };
 
 function Card({ card, who, onLeave, onDone }: { card: AiCard; who: Audience; onLeave: () => void; onDone: () => void }) {
-  const [done, setDone] = useState(false);
+  // 0 ready, 1 copied, 2 couldn't copy (the draft is shown above, so it can be selected by hand).
+  const [state, setState] = useState(0);
+  const done = state === 1;
   const { open } = useSheet();
   const copies = !!(card.body && (card.copy || card.kind === "draft"));
-  const act = () => {
+  const act = async () => {
     if (!copies) { onLeave(); open(cardSheet(card.kind, who)); return; }
-    void navigator.clipboard?.writeText(card.body!).catch(() => undefined);
-    setDone(true); onDone();
+    if (await copyText(card.body!)) { setState(1); onDone(); return; }
+    setState(2); window.setTimeout(() => setState(0), 2400);
   };
   return (
     <div className="mt-4">
@@ -625,9 +629,9 @@ function Card({ card, who, onLeave, onDone }: { card: AiCard; who: Audience; onL
       </div>
       {card.body && <p className="type-footnote mt-3 rounded-[18px] bg-foreground/[0.04] px-3.5 py-2.5 italic text-muted-foreground">“{card.body}”</p>}
       {card.cta && (
-        <button onClick={act} disabled={done}
+        <button onClick={() => void act()} disabled={done}
           className={`type-footnote mt-3 flex h-8 items-center gap-1.5 rounded-full px-3 font-medium transition-colors ${done ? "capsule-done" : "gloss-btn"}`}>
-          {done ? <><Check className="h-3.5 w-3.5" strokeWidth={2.6} /> Copied</> : <>{copies ? "Copy draft" : cardLabel[card.kind]}<ArrowRight className="h-3.5 w-3.5" /></>}
+          <RollLabel className="gap-1.5" at={state} labels={[<>{copies ? "Copy draft" : cardLabel[card.kind]}<ArrowRight className="h-3.5 w-3.5" /></>, <><Check className="h-3.5 w-3.5" strokeWidth={2.6} />Copied</>, <>Couldn&apos;t copy</>]} />
         </button>
       )}
     </div>
