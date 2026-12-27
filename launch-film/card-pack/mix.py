@@ -35,4 +35,8 @@ put(sq(fit(fA,.5),2),K['FL'],.3,-.45);put(sq(fit(fB,.5),2),K['FR'],.32,.45);put(
 put(sq(fit(press,.34),2.5),K['CRIMP'],.17);put(clunk,K['DONE']-.1,.5);put(lp(thud,1000),K['DONE']-.01,.6)
 for j,n in enumerate((-9,-5,-2,3)):put(sp(note,semi(n)),K['DONE']+.03+j*.012,.15,(j-1.5)*.2)
 put(hp(pop,900),K['DONE'],.07)
-o=np.tanh(o*2.5);o*=.76/np.abs(o).max();o[-4800:]*=np.linspace(1,0,4800)[:,None];wavfile.write(sys.argv[1],sr,(o*32767).astype(np.int16))
+# a gentle look-ahead limiter: holds the peaks down without crushing the quiet parts
+from scipy.ndimage import minimum_filter1d,uniform_filter1d
+o*=3.4/np.abs(o).max();env=np.minimum(1,1/np.maximum(np.abs(o).max(1),1e-6));w=int(.006*sr)
+o*=uniform_filter1d(minimum_filter1d(env,2*w),w)[:,None];o*=.68/np.abs(o).max()
+o[-4800:]*=np.linspace(1,0,4800)[:,None];wavfile.write(sys.argv[1],sr,(o*32767).astype(np.int16))
