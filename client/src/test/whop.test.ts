@@ -21,6 +21,10 @@ test("whop: purchase ids, money in both payment shapes", () => {
   expect(readPayment({ id: "pay_1", status: "paid", paid_at: "2026-12-27T10:00:00Z", variant_id: "plan_A",
     total: { amount: "9.60", currency: "usd" }, presentment_total: { amount: "799.00", currency: "inr" }, refunded_amount: { amount: "0.00", currency: "usd" } }))
     .toEqual({ id: "pay_1", status: "paid", at: 1798365600, variant: "plan_A", paise: 79_900, refunded: false });
+  // As documented today: no top-level variant, it's on the line item; presentment in USD falls back to null (metadata paise is used).
+  expect(readPayment({ id: "pay_3", status: "paid", paid_at: "2026-12-27T10:00:00Z", currency: "usd", line_items: [{ variant_id: "plan_C", product_id: "prod_X" }],
+    presentment_total: { amount: "9.60", currency: "usd" }, refunded_amount: null, refunded_at: null }))
+    .toMatchObject({ variant: "plan_C", paise: null, refunded: false });
   // Older shape: numbers, plan: {id}, refunded.
   expect(readPayment({ id: "pay_2", status: "paid", created_at: "2026-12-27T10:00:00Z", plan: { id: "plan_B" }, currency: "inr", final_amount: 2499, refunded_amount: 2499 }))
     .toMatchObject({ variant: "plan_B", paise: 249_900, refunded: true });
@@ -36,6 +40,10 @@ test("whop: webhook signature uses the ws_ secret's own bytes, within 5 minutes"
   expect(verifyWhop(body + " ", { id, timestamp: ts, signature: `v1,${sig}` }, secret, now)).toBe(false);
   expect(verifyWhop(body, { id, timestamp: ts, signature: `v1,${sig}` }, "ws_other", now)).toBe(false);
   expect(verifyWhop(body, { id, timestamp: ts, signature: `v1,${sig}` }, secret, now + 301_000)).toBe(false);
+  // Whop's own example from its webhooks guide.
+  expect(verifyWhop('{"id":"msg_bQPHmO2eBnHYtWWuxAN9K3Xd","type":"payment.succeeded","api_version":"v1"}',
+    { id: "msg_bQPHmO2eBnHYtWWuxAN9K3Xd", timestamp: "1786381404", signature: "v1,046B11XXOpx7zrQSTM+XYW8FwYZ+NqHCuvMDAF5Wr/A=" },
+    "ws_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", 1786381404_000)).toBe(true);
   expect(verifyWhop(body, { id: null, timestamp: ts, signature: `v1,${sig}` }, secret, now)).toBe(false);
 });
 

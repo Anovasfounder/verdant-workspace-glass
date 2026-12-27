@@ -75,7 +75,10 @@ export function readPayment(raw: unknown): WhopPaid | null {
   const id = typeof p["id"] === "string" && /^pay_[A-Za-z0-9]{1,60}$/.test(p["id"]) ? p["id"] : null;
   if (!id) return null;
   const plan = p["plan"] && typeof p["plan"] === "object" ? (p["plan"] as Record<string, unknown>)["id"] : null;
-  const variant = typeof p["variant_id"] === "string" ? p["variant_id"] : typeof plan === "string" ? plan : null;
+  // Current API: the variant sits on each line item (line_items[].variant_id); older shapes had it on top.
+  const items = Array.isArray(p["line_items"]) ? (p["line_items"] as unknown[]) : [];
+  const fromItem = items.map((i) => (i && typeof i === "object" ? (i as Record<string, unknown>)["variant_id"] : null)).find((v): v is string => typeof v === "string");
+  const variant = typeof p["variant_id"] === "string" ? p["variant_id"] : fromItem ?? (typeof plan === "string" ? plan : null);
   const cur = p["currency"];
   const paise = paiseOf(p["presentment_total"]) ?? paiseOf(p["total"], cur) ?? paiseOf(p["final_amount"], cur) ?? paiseOf(p["subtotal"], cur);
   const when = Date.parse(String(p["paid_at"] ?? p["created_at"] ?? ""));

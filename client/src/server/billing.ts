@@ -170,7 +170,12 @@ async function readWhop(id: string) {
 /** The purchase a Whop payment belongs to, read back from Whop (never from the webhook body). */
 export async function whopPurchaseOf(paymentId: string) {
   if (!/^pay_[A-Za-z0-9]{1,60}$/.test(paymentId)) return null;
-  const p = readPayment(await whopApi<unknown>(`/payments/${paymentId}`));
+  // Whop's dashboard test events name payments that don't exist (404): nothing to do, not a failure.
+  const raw = await whopApi<unknown>(`/payments/${paymentId}`).catch((e: Error) => { if (/^whop 404 /.test(e.message)) return null; throw e; });
+  // Only Quicklee's own checkouts carry metadata.app = "quicklee"; any other sale on the Whop account is left alone.
+  const meta = raw && typeof raw === "object" ? (raw as Record<string, unknown>)["metadata"] : null;
+  if (!meta || typeof meta !== "object" || (meta as Record<string, unknown>)["app"] !== "quicklee") return null;
+  const p = readPayment(raw);
   return p?.variant ? purchaseOfVariant(p.variant) : null;
 }
 
