@@ -11,6 +11,7 @@ import { useSession } from "@/lib/session";
 import { markTour, tourMarks, tourStore, tourUi } from "@/lib/tour";
 import { isDemo } from "@/lib/store";
 import { haptic, useSheet } from "./Sheet";
+import { LEE_INTRO, LeeIntro } from "./LeeIntro";
 
 /*
  * First-visit product tour (spec: DESIGN_SYSTEM.md §11, steps: data/tours.ts).
@@ -107,6 +108,7 @@ export function Tour({ page, blocked = false }: { page: TourPage; blocked?: bool
         {def && showing?.phase === "ask" && <AskCard key="ask" def={def} onYes={() => { haptic(); tourUi.start(def.key); }} onNo={() => end("declined")} />}
         {def && showing?.phase === "run" && <Spotlight key="run" def={def} inSheet={!!current} step={showing.step} onStep={tourUi.go} onEnd={end} />}
       </AnimatePresence>
+      {page === "home" && <LeeIntro user={user} />}
       {page === "home" && <RefreshHint user={user} />}
     </>,
     document.body,
@@ -127,7 +129,8 @@ function RefreshHint({ user }: { user: string }) {
   const { current } = useSheet();
   const marks = tourMarks(tourStore.use(), user);
   // The demo keeps both sides in step by itself, so there is nothing to refresh.
-  const due = !isDemo() && !marks[HINT] && !!marks["home"] && !live && !current;
+  // After "Meet Lee", so the two never show at once.
+  const due = !isDemo() && !marks[HINT] && !!marks["home"] && !!marks[LEE_INTRO] && !live && !current;
   const reduce = useReducedMotion();
   const [at, setAt] = useState<{ top: number; left: number; caret: number } | null>(null);
   const done = useCallback(() => { markTour(user, HINT, "done"); setAt(null); }, [user]);

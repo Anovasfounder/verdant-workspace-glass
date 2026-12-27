@@ -29,6 +29,7 @@ import { DeleteButton } from "./DeleteButton";
 import { QuickPayHost, quickPay } from "./QuickPayRequest";
 import { useAccess } from "./Workspace";
 import { warmLeeVoice } from "./LeeSpeech";
+import { OPEN_LEE } from "./LeeIntro";
 
 type Tool = "meet" | "todo" | "calc" | "pay";
 const spring = { type: "spring", stiffness: 420, damping: 34 } as const;
@@ -98,7 +99,10 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
     };
     window.addEventListener("keydown", onKey, true);
     window.addEventListener("pointerdown", onDown, true);
+    // "Ask Lee" on the Meet Lee card.
+    window.addEventListener(OPEN_LEE, reveal);
     return () => {
+      window.removeEventListener(OPEN_LEE, reveal);
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("pointerdown", onDown, true);
     };
