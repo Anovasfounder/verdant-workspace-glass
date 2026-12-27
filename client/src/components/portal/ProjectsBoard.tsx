@@ -14,7 +14,8 @@ import { roles } from "@/data/team";
 import { canCreateProject, canSee } from "@/lib/access";
 import { createProject, newId } from "@/lib/data-actions";
 import { dayMonth, todayIso } from "@/lib/dates";
-import { membersStore, useClientsWithProjects } from "@/lib/session";
+import { membersStore, useClientsWithProjects, useSession } from "@/lib/session";
+import { noteSetup } from "@/lib/project-setup";
 import { isDemo, uid, usesServerData } from "@/lib/store";
 import { planStops, planToast } from "@/lib/plan-limits";
 import { uploadProjectFile } from "@/lib/project-uploads";
@@ -197,6 +198,7 @@ function blank(gst: boolean, type: string): Draft {
 
 function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated: (p: ProjectFull, drafted: number) => void }) {
   const { agency, actor, can } = useAccess();
+  const account = useSession()?.accountId;
   const clients = useClientsWithProjects();
   const { gst } = useBusiness();
   const types = typeChoices(useServices());
@@ -253,6 +255,8 @@ function ProjectWizard({ onClose, onCreated }: { onClose: () => void; onCreated:
     const from = started.current?.proposalId;
     const advance = from ? pipelineStore.get().docs.find((x) => x.parentId === from && x.kind === "invoice" && x.stage !== "void") : undefined;
     if (advance && p.milestones[0] && totalOf(advance) === milestoneAmounts(quoteTotals(p.quote).total, p.milestones.map((m) => m.share))[0]) pipe.linkInvoice(advance.id, p.id, p.milestones[0].id);
+    // Noted in the same step as the drafting, so a later load can finish it if the drafts don't save.
+    if (account && usesServerData() && (from || can("documents"))) noteSetup({ project: p.id, account, ...(from ? { from } : {}) });
     // The papers a project needs are waiting in its Documents tab: the signed deal's, or fresh drafts.
     let drafted = 0;
     const contact = client?.name ?? newClient?.name ?? clientName, at = new Date().toISOString();

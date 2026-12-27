@@ -105,6 +105,25 @@ describe("authenticated identity", () => {
     expect(portalDestination("/client", { sheet: ["documents", "payments"] })).toBe("/client");
   });
 
+  it("never lets a hostile next leave the site, on any sign-in path", () => {
+    const hostile: unknown[] = [
+      "//evil.example", "///evil.example", "/\\evil.example", "\\\\evil.example", "/%2F%2Fevil.example", "%2F%2Fevil.example",
+      " //evil.example", "\t/evil.example", "/\n/evil.example", "/?sheet=leads\n", "/?sheet=leads#@evil.example", "/?sheet=LEADS",
+      "/?sheet=leads@evil.example", "https:/evil.example", "javascript:alert(1)", "data:text/html,x", "/client/../admin",
+      `/join/${"a".repeat(43)}?next=//evil.example`, `/gift/${"b".repeat(43)}#//evil.example`, "", null, undefined, 42, ["/"], { next: "/" },
+    ];
+    for (const next of hostile) {
+      for (const kind of ["freelancer", "agency", "client"] as const) {
+        expect(["/", "/client"]).toContain(afterLogin(kind, next as string));
+      }
+      expect(adminDestination(next)).toBe("/admin");
+    }
+    for (const next of ["https://evil.example/admin?sheet=leads", "//evil.example/admin?sheet=leads", "/admin?sheet=leads&x=//evil", "/admin?sheet=leads#//evil", "/admin?sheet=lea ds"]) {
+      expect(adminDestination(next)).toBe("/admin");
+    }
+    expect(adminDestination("/admin?sheet=workspaces")).toBe("/admin?sheet=workspaces");
+  });
+
   it("keeps the founder console and the workspace apart", () => {
     // Workspace sign-in never leads to /admin, and admin sign-in never leads anywhere else.
     expect(afterLogin("freelancer", "/admin")).toBe("/");

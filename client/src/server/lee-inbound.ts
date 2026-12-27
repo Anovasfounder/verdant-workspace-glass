@@ -103,6 +103,10 @@ export async function handleInbound(rawEvent: unknown, now = new Date()): Promis
   const [t] = await asDevice((d) => [d.execute(sql`select app.lee_inbound_target(${outbox}::uuid) as v`)] as const);
   const target = first(t) as Target | null;
   if (!target) return "ignored: unknown email";
+  // A webhook retry of an email already read: stop before fetching it and asking the AI again.
+  // lee_inbound_save below is still the real once-only guard (and this check is skipped if it fails).
+  const seen = await asDevice((d) => [d.execute(sql`select app.lee_inbound_seen(${id}) as v`)] as const).then(([r]) => first(r) === true, () => false);
+  if (seen) return "ignored: already read";
 
   const res = await fetch(`${api()}/emails/receiving/${encodeURIComponent(id)}`, { headers: { authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(10_000) });
   if (!res.ok) return `failed: Resend ${res.status} reading the reply`;

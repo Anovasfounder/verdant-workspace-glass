@@ -8,7 +8,7 @@ import { replyToEnquiry } from "@/server/lee-brain";
 import { z } from "zod";
 import { dbConfigured } from "@/db/client";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
-import { hit } from "@/lib/rate-limit";
+import { limit } from "@/server/rate-limit-shared";
 import { ActionAuthError, requireDbActor } from "@/server/auth";
 import * as m from "@/server/marketing";
 import { TOKEN_RE } from "@/server/client-access";
@@ -72,7 +72,7 @@ const Enquiry = z.object({
 export async function sendEnquiryAction(input: unknown): Promise<Sent> {
   const p = Enquiry.safeParse(input);
   if (!p.success) return { ok: false, message: "Add your name and an email or phone number so they can reply." };
-  if (!hit(`enquiry:${await network()}`, { limit: 6, windowMs: 60 * 60 * 1000 }).ok) return { ok: false, message: busy };
+  if (!(await limit(`enquiry:${await network()}`, { limit: 6, windowMs: 60 * 60 * 1000 })).ok) return { ok: false, message: busy };
   if (!dbConfigured) return { ok: false, message: "This page isn't taking enquiries right now." };
   try {
     await m.pageEnquiry(p.data);
@@ -91,7 +91,7 @@ const Review = z.object({ token: z.string().regex(TOKEN_RE), rating: z.number().
 export async function submitReviewAction(input: unknown): Promise<Sent> {
   const p = Review.safeParse(input);
   if (!p.success) return { ok: false, message: "Pick a rating and write a sentence or two." };
-  if (!hit(`review:${await network()}`, { limit: 10, windowMs: 60 * 60 * 1000 }).ok) return { ok: false, message: busy };
+  if (!(await limit(`review:${await network()}`, { limit: 10, windowMs: 60 * 60 * 1000 })).ok) return { ok: false, message: busy };
   if (!dbConfigured) return { ok: false, message: "Reviews aren't open right now." };
   try {
     await m.submitReview(p.data.token, p.data.rating, p.data.quote);

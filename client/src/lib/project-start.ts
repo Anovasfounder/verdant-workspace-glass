@@ -1,7 +1,7 @@
 // From a signed deal straight into the New project steps, with the client, scope and prices
 // already filled in. Offered on Home, on the signed document and on the won lead.
-import { setProjectPrefill } from "@/components/portal/projectPrefill";
-import { intent } from "@/components/portal/formIntent";
+import { setProjectPrefill } from "@/lib/project-prefill";
+import { intent } from "@/lib/form-intent";
 import { pipelineStore } from "./pipeline-store";
 import { clientsStore } from "./session";
 

@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { dbConfigured } from "@/db/client";
 import { deviceLabel, placeFrom } from "@/lib/device-label";
-import { hit } from "@/lib/rate-limit";
+import { limit } from "@/server/rate-limit-shared";
 import { MIN_PAYOUT, PARTNER_COOKIE, payoutError, payoutMethod } from "@/data/coupons";
 import { partnerPayout, partnerRequest, partnerSecret, partnerState, partnerView, type PartnerStatus, type PartnerView } from "@/server/affiliates";
 
@@ -23,7 +23,7 @@ async function ip() {
 /** Asks Quicklee to let this browser in. Returns the code to show while waiting. */
 export async function partnerAskAction(token: unknown): Promise<{ ok: true; code: string } | { ok: false; message: string }> {
   if (!dbConfigured || typeof token !== "string" || !TOKEN_RE.test(token)) return { ok: false, message: "This link isn't valid." };
-  if (!hit(`partner-ask:${await ip()}`, { limit: 10, windowMs: 60 * 60 * 1000 }).ok) return { ok: false, message: "Too many requests from this network. Try again in an hour." };
+  if (!(await limit(`partner-ask:${await ip()}`, { limit: 10, windowMs: 60 * 60 * 1000 })).ok) return { ok: false, message: "Too many requests from this network. Try again in an hour." };
   try {
     const h = await headers();
     const { secret, code } = await partnerRequest(token, deviceLabel(h.get("user-agent") ?? ""), placeFrom(h.get("x-vercel-ip-city"), h.get("x-vercel-ip-country")));
@@ -69,7 +69,7 @@ export async function partnerPayoutAction(data: z.input<typeof payoutInput>): Pr
   if (!parsed.success) return { ok: false, message: parsed.error.issues.some((i) => i.path[0] === "amount") ? "The smallest withdrawal is ₹500." : "Check your payout details." };
   const method = payoutMethod(parsed.data.method);
   if (!method) return { ok: false, message: parsed.data.method.method === "upi" ? "Check your UPI ID (like name@okaxis)." : "Check the account holder's name, account number and IFSC." };
-  if (!hit(`partner-payout:${await ip()}`, { limit: 10, windowMs: 60 * 60 * 1000 }).ok) return { ok: false, message: "Too many tries. Try again in an hour." };
+  if (!(await limit(`partner-payout:${await ip()}`, { limit: 10, windowMs: 60 * 60 * 1000 })).ok) return { ok: false, message: "Too many tries. Try again in an hour." };
   try {
     await partnerPayout(secret, parsed.data.amount, method);
     return { ok: true, view: await partnerView(secret).catch(() => null) };

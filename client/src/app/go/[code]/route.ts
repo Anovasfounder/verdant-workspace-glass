@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { REF_COOKIE, REF_DAYS, REF_RE } from "@/data/coupons";
 import { dbConfigured } from "@/db/client";
-import { hit } from "@/lib/rate-limit";
+import { limit } from "@/server/rate-limit-shared";
 import { countClick } from "@/server/affiliates";
 
 /**
@@ -17,8 +17,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   res.headers.set("Referrer-Policy", "no-referrer");
   if (!dbConfigured || !REF_RE.test(code)) return res;
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const counted = hit(`go:${ip}:${code}`, { limit: 3, windowMs: 60 * 60 * 1000 }).ok;
   try {
+    const counted = (await limit(`go:${ip}:${code}`, { limit: 3, windowMs: 60 * 60 * 1000 })).ok;
     // A visit already counted from this network in the last hour isn't counted again.
     const real = counted ? await countClick(code) : REF_RE.test(code);
     if (real && !request.cookies.get(REF_COOKIE)) {

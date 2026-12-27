@@ -1,7 +1,7 @@
 "use server";
 
 // Founder side of coupons and the affiliate program (Admin → Coupons, Admin → Affiliates,
-// drizzle/0045_coupons_affiliates.sql). Every call checks the founder here and in the database.
+// drizzle/0046_coupons_affiliates.sql). Every call checks the founder here and in the database.
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { asUser } from "@/db/client";

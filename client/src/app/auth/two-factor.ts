@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { endSession, serverAuth } from "@/lib/auth-server";
 import { adminDestination, afterLogin, sessionFromUser } from "@/lib/identity";
-import { hitAll, retryMessage } from "@/lib/rate-limit";
+import { retryMessage } from "@/lib/rate-limit";
+import { limit } from "@/server/rate-limit-shared";
 import type { AuthArea } from "@/lib/supabase";
 import { authenticatorName, cleanCode, isAal2, MAX_AUTHENTICATORS, readyFactors, TWO_FACTOR_FLAG } from "@/lib/two-factor";
 import { markTwoFactor } from "@/server/two-factor";
@@ -22,8 +23,8 @@ export type Authenticator = { id: string; name: string; added: string };
 export type TwoFactorStatus = { on: boolean; authenticators: Authenticator[]; level: "aal1" | "aal2" };
 
 /** 10 codes per 10 minutes per account, on top of Supabase's own limits. */
-function tooMany(userId: string) {
-  const v = hitAll([{ key: `2fa:${userId}`, rule: { limit: 10, windowMs: 10 * 60_000 } }]);
+async function tooMany(userId: string) {
+  const v = await limit(`2fa:${userId}`, { limit: 10, windowMs: 10 * 60_000 });
   return v.ok ? null : retryMessage(v.retryAfterMs);
 }
 
@@ -56,7 +57,7 @@ export async function verifySignInCode(area: unknown, code: unknown, next: unkno
   if (!s) return { error: "Your sign-in expired. Sign in again." };
   const digits = cleanCode(code);
   if (!digits) return { error: "Enter the 6-digit code from your authenticator app." };
-  const busy = tooMany(s.user.id);
+  const busy = await tooMany(s.user.id);
   if (busy) return { error: busy };
   const factors = readyFactors(s.user.factors);
   if (!s.aal2 && !(await check(s.auth, factors, digits))) return { error: wrongCode };
@@ -118,7 +119,7 @@ export async function confirmTwoFactor(area: unknown, factorId: unknown, code: u
   const id = idSchema.safeParse(factorId), digits = cleanCode(code);
   if (!id.success) return { error: "Start again." };
   if (!digits) return { error: "Enter the 6-digit code your app shows." };
-  const busy = tooMany(s.user.id);
+  const busy = await tooMany(s.user.id);
   if (busy) return { error: busy };
   const { error } = await s.auth.auth.mfa.challengeAndVerify({ factorId: id.data, code: digits });
   if (error) return { error: wrongCode };
@@ -139,7 +140,7 @@ export async function removeTwoFactor(area: unknown, factorId: unknown, code: un
   const id = idSchema.safeParse(factorId), digits = cleanCode(code);
   if (!id.success) return { error: "Pick the authenticator to remove." };
   if (!digits) return { error: "Enter a current 6-digit code." };
-  const busy = tooMany(s.user.id);
+  const busy = await tooMany(s.user.id);
   if (busy) return { error: busy };
   const factors = readyFactors(s.user.factors);
   if (s.area === "admin" && factors.length <= 1) return { error: "The founder console always needs 2FA. Add another app before removing this one." };

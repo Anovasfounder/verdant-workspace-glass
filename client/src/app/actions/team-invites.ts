@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { dbConfigured } from "@/db/client";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
 import { serverAuth, signedIn } from "@/lib/auth-server";
-import { hit } from "@/lib/rate-limit";
+import { limit } from "@/server/rate-limit-shared";
 import { ActionAuthError, requireDbActor } from "@/server/auth";
 import { Forbidden } from "@/server/data";
 import { id } from "@/server/schemas";
@@ -56,7 +56,7 @@ export async function acceptInviteAction(token: unknown): Promise<{ error: strin
   if (!dbConfigured || typeof token !== "string") return { error: acceptMessages.invite_inactive };
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
-  if (!hit(`invite-accept:${ip}`, { limit: 20, windowMs: 60 * 60 * 1000 }).ok) return { error: "Too many tries from this network. Try again in an hour." };
+  if (!(await limit(`invite-accept:${ip}`, { limit: 20, windowMs: 60 * 60 * 1000 })).ok) return { error: "Too many tries from this network. Try again in an hour." };
 
   const auth = await serverAuth(true);
   // signedIn uses getUser (not getClaims): checks the account with Supabase, so the email is current and confirmed.

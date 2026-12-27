@@ -2,7 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 
-// drizzle/0045_coupons_affiliates.sql: founders make coupons and affiliates; owners use coupons;
+// drizzle/0046_coupons_affiliates.sql: founders make coupons and affiliates; owners use coupons;
 // affiliates sign in with an approved browser and ask to be paid.
 const hash = (c: string) => c.repeat(64);
 const token = (c: string) => c.repeat(43);

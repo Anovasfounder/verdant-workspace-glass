@@ -321,7 +321,14 @@
       "idx": 45,
       "version": "7",
       "when": 1798236000000,
-      "tag": "0045_coupons_affiliates",
+      "tag": "0045_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798238000000,
+      "tag": "0046_coupons_affiliates",
       "breakpoints": true
     }
   ]

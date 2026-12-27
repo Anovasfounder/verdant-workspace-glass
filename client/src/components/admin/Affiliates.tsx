@@ -11,7 +11,7 @@ import { copyText } from "@/lib/copy";
 import { Empty } from "./data";
 import { Card, Kpi, useToast } from "./Kit";
 
-// Admin → Affiliates (drizzle/0045_coupons_affiliates.sql). Add a partner, send them their sign-in
+// Admin → Affiliates (drizzle/0046_coupons_affiliates.sql). Add a partner, send them their sign-in
 // link (/a/<token>), allow their browser when it asks (the 4-digit code shows on both screens),
 // and pay their withdrawal requests. Their referral link is /go/<code>.
 

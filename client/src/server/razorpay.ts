@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { razorpay } from "@/db/razorpay-keys";
 
 /**
  * Razorpay, for Quicklee's own plans only (a studio's client payments never come through here).
@@ -7,10 +8,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  */
 const env = (k: string) => process.env[k]?.trim() || undefined;
 
-export const razorpay = () => {
-  const id = env("RAZORPAY_KEY_ID"), secret = env("RAZORPAY_KEY_SECRET");
-  return id && secret ? { id, secret, test: !id.startsWith("rzp_live_") } : null;
-};
+export { razorpay };
 /** Monthly plans renew by themselves only once Razorpay has turned Subscriptions on for the account. */
 export const autopayOn = () => env("RAZORPAY_AUTOPAY") === "1";
 

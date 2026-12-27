@@ -12,7 +12,7 @@ import { ask } from "@/components/portal/ConfirmDialog";
 import { Empty } from "./data";
 import { Card, Kpi, useToast } from "./Kit";
 
-// Admin → Coupons (drizzle/0045_coupons_affiliates.sql): codes owners type in Plan & billing.
+// Admin → Coupons (drizzle/0046_coupons_affiliates.sql): codes owners type in Plan & billing.
 // The server works out the price; a code counts as used once its payment is in.
 
 const PLANS = ["pro", "pro-plus", "studio", "agency", "scale"] as const;

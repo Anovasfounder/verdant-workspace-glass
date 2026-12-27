@@ -7,7 +7,7 @@ import { signOutAdmin } from "@/app/auth/actions";
 import { Lee, Wordmark } from "@/components/brand/Brand";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { haptic, useSheet } from "@/components/portal/Sheet";
-import { NotifBell } from "@/components/portal/Shell";
+import { NotifBell } from "@/components/portal/TopMenus";
 import { SideBrand, SideCard, SideNav } from "@/components/portal/SideNav";
 import { ProfileMenu } from "@/components/portal/TopMenus";
 import { useSession } from "@/lib/session";

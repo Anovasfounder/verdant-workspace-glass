@@ -6,7 +6,7 @@ import { PARTNER_COOKIE, REF_COOKIE, REF_RE, type PayoutMethod } from "@/data/co
 import { newSecret, pairCode, sha256 } from "./client-access";
 import { razorpay } from "./razorpay";
 
-// The affiliate program (drizzle/0045_coupons_affiliates.sql). Partners have no Supabase account:
+// The affiliate program (drizzle/0046_coupons_affiliates.sql). Partners have no Supabase account:
 // a founder sends them /a/<token>, their browser asks in with a 4-digit code, a founder allows it,
 // and an httpOnly cookie then holds the browser's secret (the database keeps only its SHA-256).
 

@@ -1,5 +1,5 @@
 // Coupon and affiliate rules shared by the server, the screens and the tests
-// (drizzle/0045_coupons_affiliates.sql keeps the same limits).
+// (drizzle/0046_coupons_affiliates.sql keeps the same limits).
 
 export type CouponKind = "percent" | "amount";
 export interface CouponTerms { code: string; kind: CouponKind; value: number }

@@ -1,7 +1,7 @@
 import { animate, motion, useMotionValue } from "framer-motion";
 import { useReducedMotion } from "@/lib/motion-pref";
 import { useState } from "react";
-import { Bell, BellRing, FilePlus2, FolderKanban, IndianRupee, LayoutGrid, Plus, Receipt, RotateCw, UserPlus, Wallet } from "lucide-react";
+import { BellRing, FilePlus2, FolderKanban, IndianRupee, LayoutGrid, Plus, Receipt, RotateCw, UserPlus, Wallet } from "lucide-react";
 import { GlossIcon, type GlossName } from "@/components/brand/GlossIcon";
 import { roles, type SectionId } from "@/data/team";
 import { useWorkspaceData } from "@/data/workspace";
@@ -207,22 +207,6 @@ export function RefreshButton() {
     <button data-tour="refresh" onClick={spin} aria-label="Refresh" title="Refresh"
       className="gloss-btn grid h-10 w-10 shrink-0 place-items-center rounded-full transition-transform hover:scale-105">
       <motion.span style={{ rotate: turn }} className="grid"><RotateCw className="h-[18px] w-[18px]" /></motion.span>
-    </button>
-  );
-}
-
-export function NotifBell({ count, label = "Notifications", onClick }: { count: number; label?: string; onClick?: () => void }) {
-  return (
-    <button onClick={onClick} aria-label={`${label}${count ? ` · ${count} new` : ""}`} className="group relative grid h-10 w-10 shrink-0 place-items-center rounded-full gloss-btn transition-transform hover:scale-105">
-      <span className={`grid origin-top ${count ? "anim-bell" : ""}`}>
-        <Bell className="h-[18px] w-[18px]" />
-      </span>
-      {count > 0 && (
-        <motion.span key={count} initial={{ scale: 0 }} animate={{ scale: [0, 1.2, 1] }} transition={{ duration: 0.45 }}
-          className="notif-badge absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10.5px] font-semibold leading-none">
-          {count > 9 ? "9+" : count}
-        </motion.span>
-      )}
     </button>
   );
 }
