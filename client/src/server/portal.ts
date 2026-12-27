@@ -10,6 +10,7 @@ import { readSeason } from "./season";
 import { planStatus } from "./plan-access";
 import { after } from "next/server";
 import { sendWelcome } from "./brand-mail";
+import { waitingForCode } from "@/lib/two-factor";
 
 /**
  * The signed-in workspace's projects, clients and team for a portal page, or null when the
@@ -22,7 +23,7 @@ export async function portalData(): Promise<WorkspaceData | null> {
   const auth = await serverAuth();
   const { data } = (await auth?.auth.getClaims()) ?? { data: null };
   const c = data?.claims;
-  if (!c?.sub || c.is_anonymous) return null; // requirePortalSession redirects to sign-in
+  if (!c?.sub || c.is_anonymous || waitingForCode(c)) return null; // requirePortalSession redirects to sign-in
   const session = sessionFromUser({ id: c.sub, email: c.email, user_metadata: c.user_metadata ?? {}, app_metadata: c.app_metadata ?? {} } as User);
   if (session.kind === "client") return null;
   const [workspace, founder, plan, season] = await Promise.all([loadWorkspace(c.sub, { name: session.name, email: session.email, studio: session.workspace }), isFounder(c.sub), planStatus(c.sub), readSeason()]);

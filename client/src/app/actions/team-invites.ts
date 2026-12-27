@@ -7,7 +7,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { dbConfigured } from "@/db/client";
 import { fail, ok, type ActionResult } from "@/lib/action-result";
-import { serverAuth } from "@/lib/auth-server";
+import { serverAuth, signedIn } from "@/lib/auth-server";
 import { hit } from "@/lib/rate-limit";
 import { ActionAuthError, requireDbActor } from "@/server/auth";
 import { Forbidden } from "@/server/data";
@@ -59,10 +59,10 @@ export async function acceptInviteAction(token: unknown): Promise<{ error: strin
   if (!hit(`invite-accept:${ip}`, { limit: 20, windowMs: 60 * 60 * 1000 }).ok) return { error: "Too many tries from this network. Try again in an hour." };
 
   const auth = await serverAuth(true);
-  // getUser (not getClaims): checks the account with Supabase, so the email is current and confirmed.
-  const { data } = (await auth?.auth.getUser()) ?? { data: { user: null } };
-  const user = data.user;
-  if (!auth || !user || user.is_anonymous) return { error: "Your session ended. Sign in again." };
+  // signedIn uses getUser (not getClaims): checks the account with Supabase, so the email is current and confirmed.
+  const s = await signedIn();
+  const user = s?.user;
+  if (!auth || !user || s.step !== "done") return { error: "Your session ended. Sign in again." };
   if (user.app_metadata?.["quicklee_client_id"]) return { error: "Client portal logins can't join a team. Sign in with your work account." };
   if (!user.email || !user.email_confirmed_at) return { error: "Confirm your email address first, then open the invite again." };
 

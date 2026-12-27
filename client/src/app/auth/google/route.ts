@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { endSession, serverAuth } from "@/lib/auth-server";
 import { afterLogin, googleWorkspaceSetupPath, isJoinPath, needsGoogleWorkspaceSetup, sessionFromUser } from "@/lib/identity";
 import { isFounder } from "@/server/founder";
+import { readyFactors } from "@/lib/two-factor";
 import { GOOGLE_COOKIE, GOOGLE_PATH, googleIdToken, readTicket, sameState } from "@/server/google-signin";
 
 // Google sends people back here (Quicklee's own Google sign-in, src/server/google-signin.ts). The
@@ -29,6 +30,7 @@ export async function GET(request: NextRequest) {
           destination = "/admin?notice=no-access";
         }
       } else if (needsGoogleWorkspaceSetup(data.user) && !isJoinPath(ticket.next)) destination = googleWorkspaceSetupPath(ticket.next);
+      else if (readyFactors(data.user.factors).length) destination = `/login?next=${encodeURIComponent(afterLogin(sessionFromUser(data.user).kind, ticket.next))}`; // 2FA code next
       else destination = afterLogin(sessionFromUser(data.user).kind, ticket.next);
     }
   }

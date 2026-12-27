@@ -4,7 +4,7 @@ import { AnimatePresence } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
 import { Briefcase, Gift, Loader2, Mail } from "lucide-react";
 import { Chips, GhostBtn, InkBtn, Label, Modal, fieldCls } from "@/components/portal/Forms";
-import { endGift, givePlan, loadWorkspacePlan, type WorkspacePlan } from "@/app/actions/founder";
+import { endGift, givePlan, loadWorkspacePlan, resetOwnerTwoFactor, type WorkspacePlan } from "@/app/actions/founder";
 import { planOf } from "@/data/billing";
 import { SearchBox } from "@/components/portal/SearchBox";
 import { SectionHead, Segmented } from "@/components/portal/Widgets";
@@ -12,6 +12,7 @@ import { ago, healthBand, healthScore, inrFull, inrShort, workspaceKind, type Wo
 import { Ring } from "./Charts";
 import { useFounder } from "./data";
 import { Card, StatusChip } from "./Kit";
+import { ask } from "@/components/portal/ConfirmDialog";
 
 type Filter = "all" | "agency" | "freelancer" | "risk";
 type Sort = "new" | "health" | "gmv";
@@ -102,7 +103,7 @@ function Detail({ w, score, onClose }: { w: Workspace; score: number; onClose: (
   ];
   return (
     <Modal label={w.studio} title={w.studio} sub={`Health ${score}/100`} icon={<Briefcase />} size="md" onClose={onClose}
-      footer={<GhostBtn onClick={() => { window.location.href = `mailto:${w.email}`; }}><Mail className="h-4 w-4" />Email owner</GhostBtn>}>
+      footer={<><TurnOffTwoFactor email={w.email} /><GhostBtn onClick={() => { window.location.href = `mailto:${w.email}`; }}><Mail className="h-4 w-4" />Email owner</GhostBtn></>}>
       <div className="admin-viz">
         <dl className="type-subhead">
           {rows.map(([k, v]) => (
@@ -114,6 +115,24 @@ function Detail({ w, score, onClose }: { w: Workspace; score: number; onClose: (
       </div>
       <GivePlan workspace={w.id} studio={w.studio} />
     </Modal>
+  );
+}
+
+/** For an owner who lost their phone. Only after checking it's really them. */
+function TurnOffTwoFactor({ email }: { email: string }) {
+  const [state, setState] = useState<"idle" | "busy" | "done" | string>("idle");
+  async function go() {
+    const sure = await ask({ title: "Turn off 2FA for this owner?", body: `Only do this once ${email} has written to support from that address. Every authenticator app on the account is removed, so signing in needs only the password until they turn it on again.`, confirm: "Turn off 2FA", danger: true });
+    if (!sure) return;
+    setState("busy");
+    const r = await resetOwnerTwoFactor(email);
+    setState(r.ok ? "done" : r.error ?? "Couldn't turn 2FA off.");
+  }
+  return (
+    <span className="mr-auto flex items-center gap-2">
+      <GhostBtn disabled={state === "busy" || state === "done"} onClick={() => void go()}>{state === "done" ? "2FA turned off" : state === "busy" ? "Please wait…" : "Turn off 2FA"}</GhostBtn>
+      {state !== "idle" && state !== "busy" && state !== "done" && <span role="alert" className="type-footnote text-destructive">{state}</span>}
+    </span>
   );
 }
 

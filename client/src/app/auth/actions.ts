@@ -9,6 +9,7 @@ import { authCallbackUrl, endSession, googleReturnUrl, serverAuth } from "@/lib/
 import { GOOGLE_COOKIE, GOOGLE_PATH, googleAuthUrl, newTicket, ownGoogleSignIn } from "@/server/google-signin";
 import { isFounder } from "@/server/founder";
 import { accountExists } from "@/server/account-lookup";
+import { readyFactors } from "@/lib/two-factor";
 import { emailClient, type AuthArea } from "@/lib/supabase";
 import { authLimits, clear, hitAll, retryMessage, type Rule } from "@/lib/rate-limit";
 
@@ -65,6 +66,8 @@ async function passwordSignIn(area: AuthArea, email: string, password: string) {
 export async function signIn(email: string, password: string, next: string) {
   const result = await passwordSignIn("workspace", email, password);
   if (result.error !== null) return result;
+  // 2FA on: the screen asks for the authenticator code next (verifySignInCode in ./two-factor.ts).
+  if (readyFactors(result.user.factors).length) return { error: null, code: true as const };
   redirect(afterLogin(sessionFromUser(result.user).kind, next));
 }
 

@@ -83,7 +83,7 @@ export function VerifyCode({ email, next = "", justSent = true, recovery = false
   );
 }
 
-function Slot({ char, isActive, hasFakeCaret }: SlotProps) {
+export function Slot({ char, isActive, hasFakeCaret }: SlotProps) {
   return (
     <div className={`input-capsule type-title-3 relative grid h-14 flex-1 place-items-center rounded-[18px] p-0 font-semibold tabular-nums ${isActive ? "shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_25%,transparent)]" : ""}`}>
       {char}

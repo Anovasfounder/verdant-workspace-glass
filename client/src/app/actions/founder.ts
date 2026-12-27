@@ -10,6 +10,7 @@ import { newSecret, sha256 } from "@/server/client-access";
 import type { Ticket } from "@/data/admin";
 import { festivals, weathers, type FestivalId, type SceneId, type SeasonSetting, type WeatherId } from "@/data/season";
 import { saveSeason } from "@/server/season";
+import { resetTwoFactor } from "@/server/two-factor";
 
 // app.founder_tickets checks founder access in the same transaction as the read.
 export async function loadQueries(): Promise<Ticket[] | null> {
@@ -230,5 +231,21 @@ export async function endGiftLink(id: string): Promise<boolean> {
     return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Admin → Workspaces → a workspace → Turn off 2FA: for an owner who lost their phone, after
+ * checking it's them (they write from the account's email). Removes every authenticator.
+ */
+export async function resetOwnerTwoFactor(email: unknown): Promise<{ ok: boolean; error?: string }> {
+  try {
+    await requireFounder();
+    const address = z.email().max(254).parse(email);
+    const r = await resetTwoFactor(address);
+    if (r === "ok") console.info("[founder] 2fa reset");
+    return r === "ok" ? { ok: true } : { ok: false, error: r === "none" ? "No account has that email." : "Couldn't turn 2FA off. Try again." };
+  } catch {
+    return { ok: false, error: "Couldn't turn 2FA off. Try again." };
   }
 }

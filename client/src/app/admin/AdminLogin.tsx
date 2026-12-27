@@ -6,6 +6,7 @@ import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 import { signInAdmin, signInAdminWithGoogle } from "@/app/auth/actions";
 import { Field, GoogleButton, Input, Logo, OrLine, PasswordInput, PrimaryButton } from "@/components/auth/Auth";
+import { SignInCode, TwoFactorSetup } from "@/components/auth/TwoFactor";
 
 const notices: Record<string, string> = {
   "no-access": "This account doesn’t have admin access.",
@@ -13,7 +14,7 @@ const notices: Record<string, string> = {
 };
 
 /** Sign-in for the founder console. One plain card, so it can't be mistaken for the workspace sign-in at /login. */
-export default function AdminLogin({ next, notice, google }: { next: string; notice: string; google: boolean }) {
+export default function AdminLogin({ next, notice, google, step }: { next: string; notice: string; google: boolean; step?: "code" | "setup" | undefined }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(Object.hasOwn(notices, notice) ? notices[notice]! : "");
@@ -40,6 +41,15 @@ export default function AdminLogin({ next, notice, google }: { next: string; not
         </div>
         <div className="widget rounded-[34px] p-2">
           <div className="widget-inner p-6 sm:p-7">
+            {step === "code" ? <>
+              <h1 className="type-title-2">Enter your code</h1>
+              <p className="type-subhead mt-1 mb-5 text-muted-foreground">The founder console needs the code from your authenticator app.</p>
+              <SignInCode area="admin" next={next} />
+            </> : step === "setup" ? <>
+              <h1 className="type-title-2">Turn on 2FA first</h1>
+              <p className="type-subhead mt-1 mb-5 text-muted-foreground">The founder console can see every workspace, so it needs two-step sign-in. It takes a minute, and it covers your workspace sign-in too.</p>
+              <TwoFactorSetup area="admin" onDone={() => window.location.reload()} />
+            </> : <>
             <h1 className="type-title-2">Admin sign in</h1>
             <p className="type-subhead mt-1 text-muted-foreground">For the Quicklee team only.</p>
             <form onSubmit={(event) => { event.preventDefault(); run(() => signInAdmin(email, password, next)); }} className="mt-5 flex flex-col gap-4">
@@ -49,6 +59,7 @@ export default function AdminLogin({ next, notice, google }: { next: string; not
               <PrimaryButton disabled={busy}>{busy ? "Please wait…" : <>Open admin <ArrowRight className="h-4 w-4" /></>}</PrimaryButton>
             </form>
             {google && <><OrLine /><GoogleButton disabled={busy} onClick={() => run(() => signInAdminWithGoogle(next))} /></>}
+            </>}
           </div>
         </div>
         <p className="type-subhead mt-5 text-center text-muted-foreground">

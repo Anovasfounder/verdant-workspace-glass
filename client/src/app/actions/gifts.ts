@@ -3,6 +3,7 @@
 import type { User } from "@supabase/supabase-js";
 import { serverAuth } from "@/lib/auth-server";
 import { sessionFromUser } from "@/lib/identity";
+import { waitingForCode } from "@/lib/two-factor";
 import { claimGift, type ClaimError } from "@/server/gifts";
 import { limitAll } from "@/server/rate-limit-shared";
 
@@ -25,7 +26,7 @@ const messages: Record<ClaimError | "signin" | "client" | "busy", string> = {
 export async function claimGiftAction(token: string): Promise<{ ok: true; plan: string; days: number; ends: string } | { ok: false; error: string }> {
   const auth = await serverAuth(true);
   const c = (await auth?.auth.getClaims())?.data?.claims;
-  if (!c?.sub || c.is_anonymous) return { ok: false, error: messages.signin };
+  if (!c?.sub || c.is_anonymous || waitingForCode(c)) return { ok: false, error: messages.signin };
   if (c.app_metadata?.["quicklee_client_id"]) return { ok: false, error: messages.client };
   // Tokens are 256-bit, so this isn't about guessing: it keeps one account from hammering the database.
   const gate = await limitAll([{ key: `gift:${c.sub}`, rule: { limit: 10, windowMs: 10 * 60_000 } }]);

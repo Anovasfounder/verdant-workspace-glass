@@ -2,6 +2,7 @@ import "server-only";
 import { serverAuth } from "@/lib/auth-server";
 import { isFounder } from "./founder";
 import { planEnded } from "./plan-access";
+import { isAal2, waitingForCode } from "@/lib/two-factor";
 
 export class ActionAuthError extends Error {
   constructor(readonly kind: "unauthorized" | "forbidden") { super(kind); }
@@ -23,17 +24,19 @@ export async function requireDbActor({ evenIfEnded = false } = {}): Promise<{ us
   const { data, error } = await auth.auth.getClaims();
   const claims = data?.claims;
   if (error || !claims?.sub || claims.is_anonymous) throw new ActionAuthError("unauthorized");
+  // 2FA on and the code not given yet: signed in with the password only (src/lib/two-factor.ts).
+  if (waitingForCode(claims)) throw new ActionAuthError("unauthorized");
   // Client-portal logins don't own a workspace; their read-only access comes later.
   if (claims.app_metadata?.["quicklee_client_id"]) throw new ActionAuthError("forbidden");
   if (!evenIfEnded && (await planEnded(claims.sub))) throw new ActionAuthError("forbidden");
   return { userId: claims.sub };
 }
 
-/** Who is calling a founder console action: the /admin session, never the workspace one. */
+/** Who is calling a founder console action: the /admin session, never the workspace one, signed in with 2FA. */
 export async function requireFounder(): Promise<{ userId: string }> {
   const auth = await serverAuth(true, "admin");
   const claims = (await auth?.auth.getClaims())?.data?.claims;
-  if (!claims?.sub || claims.is_anonymous) throw new ActionAuthError("unauthorized");
+  if (!claims?.sub || claims.is_anonymous || !isAal2(claims.aal)) throw new ActionAuthError("unauthorized");
   if (!(await isFounder(claims.sub))) throw new ActionAuthError("forbidden");
   return { userId: claims.sub };
 }

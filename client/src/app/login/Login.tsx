@@ -7,8 +7,10 @@ import { useState, useTransition } from "react";
 import { requestPasswordReset, signIn, signInWithGoogle } from "@/app/auth/actions";
 import { AuthShell, Field, GoogleButton, Input, OrLine, PasswordInput, PrimaryButton } from "@/components/auth/Auth";
 import { VerifyCode } from "@/components/auth/VerifyCode";
+import { SignInCode } from "@/components/auth/TwoFactor";
 
-export default function Login({ next, reset: startReset, notice, google }: { next: string; reset: boolean; notice: "invalid-link" | "reset-link" | null; google: boolean }) {
+export default function Login({ next, reset: startReset, notice, google, code: startCode = false }: { next: string; reset: boolean; notice: "invalid-link" | "reset-link" | null; google: boolean; code?: boolean }) {
+  const [code, setCode] = useState(startCode);
   const [reset, setReset] = useState(startReset);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,6 +33,10 @@ export default function Login({ next, reset: startReset, notice, google }: { nex
       }
       const result = await signIn(address, password, next);
       if (result.error) setError(result.error);
+      if ("code" in result && result.code) {
+        setPassword("");
+        setCode(true);
+      }
       if ("unconfirmed" in result && result.unconfirmed) {
         setPassword("");
         setConfirming(true);
@@ -53,6 +59,14 @@ export default function Login({ next, reset: startReset, notice, google }: { nex
         <VerifyCode email={sent.email} recovery />
         <button type="button" onClick={() => setSent(null)} className="type-subhead mt-4 block w-full text-center text-muted-foreground hover:text-foreground">Use a different email</button>
         <button type="button" onClick={toggleReset} className="type-subhead mt-3 block w-full text-center text-muted-foreground hover:text-foreground">Back to sign in</button>
+      </AuthShell>
+    );
+  }
+
+  if (code) {
+    return (
+      <AuthShell title="Enter your code" sub="Your account has two-step sign-in (2FA) on. Enter the code from your authenticator app to finish signing in.">
+        <SignInCode area="workspace" next={next} />
       </AuthShell>
     );
   }

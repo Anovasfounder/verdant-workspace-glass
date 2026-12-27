@@ -1,7 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
 import { asUser, dbConfigured } from "@/db/client";
-import { verifiedUser } from "@/lib/auth-server";
+import { signedIn } from "@/lib/auth-server";
 import type {
   Billing,
   Overview,
@@ -172,4 +172,5 @@ export async function founderSystem(userId: string): Promise<SystemInfo> {
 }
 
 /** The user signed in to /admin (its own session, apart from the workspace's), checked with Supabase (not just the cookie). */
-export const founderUser = () => verifiedUser("admin");
+/** The /admin account and what it still needs: founders must sign in with 2FA (`required`). */
+export const founderUser = () => signedIn("admin", true);
