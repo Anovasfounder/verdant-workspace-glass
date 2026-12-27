@@ -43,7 +43,7 @@ import { pingChat } from "@/lib/live-chat";
 import { emailClientAction, sendLeeEmailAction, stopLeeEmailAction, type OutboxItem } from "@/app/actions/lee-today";
 import { autoLabel, autoSettings, FOLLOW_UPS, leadEmail, modeLabel, type AutoMode, type AutoSettings, type FollowUp } from "@/data/lee-autopilot";
 import { businessStore } from "@/lib/session";
-import { intent } from "@/components/portal/formIntent";
+import { intent } from "@/lib/form-intent";
 import { MAX_MESSAGE } from "@/lib/messages";
 import { navigateSheet } from "@/lib/navigate-sheet";
 import { docOpener, pipe } from "@/lib/pipeline-store";

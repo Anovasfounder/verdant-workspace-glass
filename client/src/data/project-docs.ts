@@ -52,6 +52,16 @@ export function starterDocs(p: ProjectFull, contact: string, now: string): DocDr
 }
 
 /**
+ * The proposal and contract `starterDocs` would make that the project doesn't have yet (any paper of
+ * that kind tied to it counts, a cancelled one included, so nothing cancelled comes back). Invoices
+ * are left to `paymentInvoices`. Used to finish a project setup whose drafts never saved.
+ */
+export function missingStarterPapers(p: ProjectFull, docs: PDoc[], contact: string, now: string): DocDraft[] {
+  const has = (kind: string) => docs.some((d) => d.projectId === p.id && d.kind === kind);
+  return starterDocs(p, contact, now).filter((d) => (d.kind === "proposal" || d.kind === "contract") && !has(d.kind));
+}
+
+/**
  * One draft invoice for each project payment that has none yet, following the milestone split.
  * A payment counts as handled once any invoice is tied to it, a cancelled one included, so an
  * invoice the studio cancelled is never made again. An older invoice for the same client and

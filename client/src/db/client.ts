@@ -3,7 +3,7 @@ import { neon } from "@neondatabase/serverless";
 import { sql, type SQL } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { drizzle, type NeonHttpDatabase } from "drizzle-orm/neon-http";
-import { razorpay } from "@/server/razorpay";
+import { razorpay } from "./razorpay-keys";
 import * as schema from "./schema";
 
 /** The app's connection: the app_user role through Neon's pooled host. Never the owner role. */

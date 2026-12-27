@@ -2,7 +2,7 @@
 
 import { playSound } from "@/lib/chime";
 import { chatAction } from "@/app/actions/chat";
-import { usePortalLive } from "@/components/portal/useMessages";
+import { usePortalLive } from "@/lib/use-messages";
 import { pingChat } from "@/lib/live-chat";
 import { sealMessage } from "@/lib/e2e/chat-keys";
 import { useSession } from "@/lib/session";

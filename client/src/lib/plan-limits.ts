@@ -2,7 +2,7 @@
 // plans" next to every refusal. The database enforces the limits (drizzle/0030_plan_limits.sql).
 // /demo has none, and neither does a workspace kept only in the browser.
 import { toast } from "sonner";
-import { intent } from "@/components/portal/formIntent";
+import { intent } from "@/lib/form-intent";
 import { atLimit, limitMessage, type PlanLimitKind } from "@/data/billing";
 import { navigateSheet } from "./navigate-sheet";
 import { currentPlan, useCurrentPlan } from "./plan-badge";

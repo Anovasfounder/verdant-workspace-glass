@@ -11,7 +11,8 @@ import { isFounder } from "@/server/founder";
 import { accountExists } from "@/server/account-lookup";
 import { readyFactors } from "@/lib/two-factor";
 import { emailClient, type AuthArea } from "@/lib/supabase";
-import { authLimits, clear, hitAll, retryMessage, type Rule } from "@/lib/rate-limit";
+import { authLimits, retryMessage, type Rule } from "@/lib/rate-limit";
+import { forget, limitAll } from "@/server/rate-limit-shared";
 
 const configurationError = { error: "Sign-in is unavailable until Supabase is configured." };
 const emailSchema = z.email().max(254);
@@ -24,8 +25,8 @@ async function clientIp() {
 }
 
 /** Returns an error result when any limit is exceeded; otherwise records the attempt. */
-function limited(checks: [key: string, rule: Rule][]) {
-  const verdict = hitAll(checks.map(([key, rule]) => ({ key, rule })));
+async function limited(checks: [key: string, rule: Rule][]) {
+  const verdict = await limitAll(checks.map(([key, rule]) => ({ key, rule })));
   return verdict.ok ? null : { error: retryMessage(verdict.retryAfterMs) };
 }
 
@@ -38,7 +39,7 @@ async function passwordSignIn(area: AuthArea, email: string, password: string) {
   }
   const ip = await clientIp();
   const account = email.toLowerCase();
-  const blocked = limited([
+  const blocked = await limited([
     [`signin:ip:${ip}`, authLimits.signInPerIp],
     [`signin:account:${ip}:${account}`, authLimits.signInPerAccount],
     [`signin:email:${account}`, authLimits.signInPerEmail],
@@ -59,7 +60,7 @@ async function passwordSignIn(area: AuthArea, email: string, password: string) {
           : "We couldn’t sign you in. Please try again.",
     };
   }
-  clear(`signin:account:${ip}:${account}`);
+  await forget(`signin:account:${ip}:${account}`);
   return { error: null, user: data.user };
 }
 
@@ -114,7 +115,7 @@ export async function signUp(input: unknown) {
   const parsed = signupSchema.safeParse(input);
   if (!parsed.success) return { error: "Check your account and workspace details. Use at least 8 characters for your password." };
   const ip = await clientIp();
-  const blocked = limited([
+  const blocked = await limited([
     [`signup:ip:${ip}`, authLimits.signUpPerIp],
     [`signup:email:${parsed.data.email.toLowerCase()}`, authLimits.signUpPerEmail],
   ]);
@@ -166,7 +167,7 @@ export async function signUpTeammate(input: unknown) {
   const parsed = teammateSchema.safeParse(input);
   if (!parsed.success) return { error: "Check your name and email, and use at least 8 characters for your password." };
   const ip = await clientIp();
-  const blocked = limited([
+  const blocked = await limited([
     [`signup:ip:${ip}`, authLimits.signUpPerIp],
     [`signup:email:${parsed.data.email.toLowerCase()}`, authLimits.signUpPerEmail],
   ]);
@@ -202,7 +203,7 @@ export async function verifySignupCode(email: string, code: string, next: string
   code = code.trim();
   if (!emailSchema.safeParse(email).success || !codeSchema.safeParse(code).success) return { error: "Enter the 6-digit code from your email." };
   const ip = await clientIp();
-  const blocked = limited([
+  const blocked = await limited([
     [`verify:ip:${ip}`, authLimits.verifyPerIp],
     [`verify:email:${email.toLowerCase()}`, authLimits.verifyPerEmail],
   ]);
@@ -220,7 +221,7 @@ export async function verifySignupCode(email: string, code: string, next: string
           : "We couldn’t verify that code. Please try again.",
     };
   }
-  clear(`verify:email:${email.toLowerCase()}`);
+  await forget(`verify:email:${email.toLowerCase()}`);
   redirect(afterLogin(sessionFromUser(data.user).kind, next));
 }
 
@@ -231,7 +232,7 @@ export async function resendSignupCode(email: string) {
   if (!emailSchema.safeParse(email).success) return { error: "Enter a valid email address." };
   const ip = await clientIp();
   const account = email.toLowerCase();
-  const blocked = limited([
+  const blocked = await limited([
     [`resend:cooldown:${account}`, authLimits.resendCooldown],
     [`resend:email:${account}`, authLimits.resendPerEmail],
     [`resend:ip:${ip}`, authLimits.resendPerIp],
@@ -272,7 +273,7 @@ export async function requestPasswordReset(email: string) {
   if (typeof email !== "string") return { error: "Enter a valid email address." };
   email = email.trim();
   if (!emailSchema.safeParse(email).success) return { error: "Enter a valid email address." };
-  const blocked = limited([
+  const blocked = await limited([
     [`reset:ip:${await clientIp()}`, authLimits.resetPerIp],
     [`reset:email:${email.toLowerCase()}`, authLimits.resetPerEmail],
   ]);
@@ -302,7 +303,7 @@ export async function verifyResetCode(email: string, code: string) {
   code = code.trim();
   if (!emailSchema.safeParse(email).success || !codeSchema.safeParse(code).success) return { error: "Enter the 6-digit code from your email." };
   const ip = await clientIp();
-  const blocked = limited([
+  const blocked = await limited([
     [`verify:ip:${ip}`, authLimits.verifyPerIp],
     [`verify:email:${email.toLowerCase()}`, authLimits.verifyPerEmail],
   ]);
@@ -320,7 +321,7 @@ export async function verifyResetCode(email: string, code: string) {
           : "We couldn’t verify that code. Please try again.",
     };
   }
-  clear(`verify:email:${email.toLowerCase()}`);
+  await forget(`verify:email:${email.toLowerCase()}`);
   redirect("/reset-password");
 }
 
@@ -332,7 +333,7 @@ export async function openResetLink(accessToken: string, refreshToken: string) {
   const token = z.string().min(1).max(8000);
   const failed = { error: "expired" };
   if (!token.safeParse(accessToken).success || !token.safeParse(refreshToken).success) return failed;
-  if (limited([[`verify:ip:${await clientIp()}`, authLimits.verifyPerIp]])) return { error: "busy" };
+  if (await limited([[`verify:ip:${await clientIp()}`, authLimits.verifyPerIp]])) return { error: "busy" };
   const client = await serverAuth(true);
   if (!client) return failed;
   const { data, error } = await client.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
@@ -365,7 +366,7 @@ export async function signInAdminWithGoogle(next: string) {
 /** `destination` is already checked. An /admin one tells /auth/callback which sign-in this is. */
 async function googleSignIn(area: AuthArea, destination: string) {
   if (process.env["QUICKLEE_GOOGLE_AUTH"] !== "true") return { error: "Google sign-in is unavailable." };
-  const blocked = limited([[`google:ip:${await clientIp()}`, authLimits.googlePerIp]]);
+  const blocked = await limited([[`google:ip:${await clientIp()}`, authLimits.googlePerIp]]);
   if (blocked) return blocked;
   const client = await serverAuth(true, area);
   if (!client) return configurationError;

@@ -104,6 +104,21 @@ describe.skipIf(!sql)("database security (RLS)", () => {
   it("sees nothing at all without a verified user", async () => {
     expect(await sql!`select id from projects`).toEqual([]);
   });
+
+  it("shares rate limits and clears only sign-in and email-code counts", async () => {
+    const key = `signin:account:1.2.3.4:${tag}@example.com`;
+    const check = JSON.stringify([{ k: key, l: 2, w: 60_000 }]);
+    const hit = async () => Number((await sql!`select app.rate_hit(${check}::jsonb) as w`)[0]!["w"]);
+    expect(await hit()).toBe(0);
+    expect(await hit()).toBe(0);
+    expect(await hit()).toBeGreaterThan(0);
+    await sql!`select app.rate_clear(${key})`;
+    expect(await hit()).toBe(0);
+    for (const bad of [`2fa:${tag}`, `signin:ip:${tag}`, `enquiry:${tag}`, "%", ""]) {
+      await expect(Promise.resolve(sql!`select app.rate_clear(${bad})`)).rejects.toThrow();
+    }
+    await expect(Promise.resolve(sql!`select * from app.rate_limits`)).rejects.toThrow();
+  });
 });
 
 describe.skipIf(!sql)("teammate invites (RLS)", () => {
@@ -156,6 +171,15 @@ describe.skipIf(!sql)("teammate invites (RLS)", () => {
     await expect(as(mate, q`insert into members (workspace_id, id, name, email, role, title) values (app.workspace_id(), 'm-y', 'Y', 'y@x.in', 'admin', 'Y')`)).rejects.toThrow();
     const [invites] = await as(mate, q`select id from member_invites`);
     expect(invites).toEqual([]);
+    // A designer can't make invite links or change anyone's role, their own included. "View as" in
+    // the browser never reaches the server, so this is what limits a teammate whatever the screen shows.
+    await expect(as(mate, q`insert into member_invites (workspace_id, id, member_id, token, token_hash, created_by, expires_at)
+      values (app.workspace_id(), 'i-mate', 'm-mate', 'tm', ${`${hash}-mate`}, app.user_id(), now() + interval '7 days')`)).rejects.toThrow();
+    await as(mate, q`update members set role = 'admin' where id = 'm-mate'`).catch(() => null);
+    await as(mate, q`update members set role = 'designer', sections = '{}' where id = 'owner'`).catch(() => null);
+    await as(mate, q`delete from members where id = 'owner'`).catch(() => null);
+    const [roles] = await as(owner, q`select id, role from members order by id`);
+    expect(roles).toEqual([{ id: "m-mate", role: "designer" }, { id: "owner", role: "owner" }]);
     // No new link for someone who already joined.
     await expect(as(owner, q`insert into member_invites (workspace_id, id, member_id, token, token_hash, expires_at)
       values (app.workspace_id(), 'i-2', 'm-mate', 't2', ${`${hash}-2`}, now() + interval '7 days')`)).rejects.toThrow();
@@ -486,6 +510,8 @@ describe.skipIf(!sql)("plan limits", () => {
     const provider = `re_${crypto.randomUUID()}`;
     expect(v(await save(provider))).toBe(true);
     expect(v(await save(provider))).toBe(false); // Resend retried the webhook
+    expect(v(await as(userB, q`select app.lee_inbound_seen(${provider}) as v`))).toBe(true);
+    expect(v(await as(userB, q`select app.lee_inbound_seen(${`re_${crypto.randomUUID()}`}) as v`))).toBe(false);
     await expect(as(userA, q`select * from app.lee_replies`)).rejects.toThrow();
     const facts = v(await as(userA, q`select app.my_brain_facts() as v`)) as { replies: { verdict: string; ref: string }[] };
     expect(facts.replies).toContainEqual(expect.objectContaining({ verdict: "will_pay", ref: sent.ref }));

@@ -11,7 +11,6 @@ import type { Activity, ActivityIcon, ActivityThumb, SearchItem, SearchKind } fr
 import { searchItems } from "@/data/activity";
 import { Pop } from "./Pop";
 import { haptic, useSheet } from "./Sheet";
-import { NotifBell } from "./Shell";
 import { intent } from "./Forms";
 import { AccountSwitcher, useAccess } from "./Workspace";
 import { useSignedInMember } from "@/lib/session";
@@ -325,5 +324,21 @@ export function NewMenu() {
         {can("tools") && <DocButton onClick={() => go("tools")} />}
       </Pop>
     </div>
+  );
+}
+
+export function NotifBell({ count, label = "Notifications", onClick }: { count: number; label?: string; onClick?: () => void }) {
+  return (
+    <button onClick={onClick} aria-label={`${label}${count ? ` · ${count} new` : ""}`} className="group relative grid h-10 w-10 shrink-0 place-items-center rounded-full gloss-btn transition-transform hover:scale-105">
+      <span className={`grid origin-top ${count ? "anim-bell" : ""}`}>
+        <Bell className="h-[18px] w-[18px]" />
+      </span>
+      {count > 0 && (
+        <motion.span key={count} initial={{ scale: 0 }} animate={{ scale: [0, 1.2, 1] }} transition={{ duration: 0.45 }}
+          className="notif-badge absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[10.5px] font-semibold leading-none">
+          {count > 9 ? "9+" : count}
+        </motion.span>
+      )}
+    </button>
   );
 }

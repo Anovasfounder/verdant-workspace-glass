@@ -8,7 +8,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { dbConfigured } from "@/db/client";
 import { deviceLabel, placeFrom } from "@/lib/device-label";
-import { hit } from "@/lib/rate-limit";
+import { limit } from "@/server/rate-limit-shared";
 import { DEVICE_COOKIE, deviceMeetings, deviceState, requestDevice, TOKEN_RE, type DeviceStatus } from "@/server/client-access";
 import { MAX_MESSAGE, type Message } from "@/lib/messages";
 import { deviceMarkRead, deviceMessages, deviceSend } from "@/server/messages";
@@ -26,7 +26,7 @@ export async function requestAccessAction(token: unknown): Promise<{ ok: true; c
   if (!dbConfigured || typeof token !== "string" || !TOKEN_RE.test(token)) return { ok: false, message: "This link isn't valid." };
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
-  if (!hit(`device-request:${ip}`, { limit: 10, windowMs: 60 * 60 * 1000 }).ok) return { ok: false, message: "Too many requests from this network. Try again in an hour." };
+  if (!(await limit(`device-request:${ip}`, { limit: 10, windowMs: 60 * 60 * 1000 })).ok) return { ok: false, message: "Too many requests from this network. Try again in an hour." };
   try {
     const { secret, code } = await requestDevice(token, deviceLabel(h.get("user-agent") ?? ""), placeFrom(h.get("x-vercel-ip-city"), h.get("x-vercel-ip-country")));
     (await cookies()).set(DEVICE_COOKIE, secret, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: NINETY_DAYS });
@@ -98,7 +98,7 @@ export async function portalSendAction(input: unknown): Promise<PortalResult<Mes
   }
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "unknown";
-  if (!hit(`portal-message:${ip}`, { limit: 60, windowMs: 10 * 60 * 1000 }).ok) return { ok: false, message: "You've sent a lot of messages just now. Wait a few minutes." };
+  if (!(await limit(`portal-message:${ip}`, { limit: 60, windowMs: 10 * 60 * 1000 })).ok) return { ok: false, message: "You've sent a lot of messages just now. Wait a few minutes." };
   const kind = m.kind, id = m.id;
   return portal((s) => deviceSend(s, { id, kind, body }));
 }

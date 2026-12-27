@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { createDoc, emptyPipeline, totalOf, voidDoc, type Pipeline } from "@/data/pipeline";
-import { paymentInvoices, projectDocs, starterDocs } from "@/data/project-docs";
+import { missingStarterPapers, paymentInvoices, projectDocs, starterDocs } from "@/data/project-docs";
+import { forgetSetup, noteSetup, setupNotes } from "@/lib/project-setup";
 import { newProjectStages, projectProgress } from "@/data/project-stages";
 import type { ProjectFull } from "@/data/projects";
 
@@ -30,6 +31,29 @@ describe("a new project's documents", () => {
   });
   test("nothing to price means no proposal or contract", () => {
     expect(starterDocs({ ...project, quote: { ...project.quote, items: [] } }, "Prateek", now)).toEqual([]);
+  });
+
+  test("a setup whose drafts never saved gets only the papers still missing, and nothing cancelled comes back", () => {
+    expect(missingStarterPapers(project, [], "Prateek", now).map((d) => d.kind)).toEqual(["proposal", "contract"]);
+    const [p, proposal] = createDoc(emptyPipeline, starterDocs(project, "Prateek", now)[0]!, now, "lee");
+    expect(missingStarterPapers(project, p.docs, "Prateek", now).map((d) => d.kind)).toEqual(["contract"]);
+    const [withContract, contract] = createDoc(p, starterDocs(project, "Prateek", now)[1]!, now, "lee");
+    expect(missingStarterPapers(project, withContract.docs, "Prateek", now)).toEqual([]);
+    expect(missingStarterPapers(project, voidDoc(withContract, contract.id, now).docs, "Prateek", now)).toEqual([]);
+    expect(proposal.projectId).toBe("p1");
+    // Another project's papers don't count.
+    expect(missingStarterPapers({ ...project, id: "p2" }, withContract.docs, "Prateek", now)).toHaveLength(2);
+  });
+  test("setup notes stay with the account and browser that made the project, for a week", () => {
+    const t = 1_800_000_000_000;
+    noteSetup({ project: "p1", account: "acc-a" }, t);
+    noteSetup({ project: "p2", account: "acc-b", from: "doc-1" }, t);
+    noteSetup({ project: "p1", account: "acc-a" }, t + 1);
+    expect(setupNotes("acc-a", t + 2)).toEqual([{ project: "p1", account: "acc-a", at: t + 1 }]);
+    expect(setupNotes("acc-b", t + 2)).toEqual([{ project: "p2", account: "acc-b", from: "doc-1", at: t }]);
+    forgetSetup("p1");
+    expect(setupNotes("acc-a", t + 2)).toEqual([]);
+    expect(setupNotes("acc-b", t + 8 * 24 * 60 * 60 * 1000)).toEqual([]);
   });
 });
 

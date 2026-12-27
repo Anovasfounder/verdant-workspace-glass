@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { usePortalLive } from "@/components/portal/useMessages";
+import { usePortalLive } from "@/lib/use-messages";
 import type { Activity } from "@/data/activity";
 import { clientHappenings } from "@/data/client-activity";
 import type { ActionItem, Notice } from "@/data/home";
