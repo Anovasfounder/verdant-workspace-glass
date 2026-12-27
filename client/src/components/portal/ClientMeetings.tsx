@@ -1,7 +1,9 @@
 import { StateArt } from "@/components/brand/StateArt";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useState } from "react";
-import { CalendarClock, Clock, Copy, MapPin, Phone, Timer, Video } from "lucide-react";
+import { CalendarClock, Check, Clock, Copy, MapPin, Phone, Timer, Video } from "lucide-react";
+import { RollLabel } from "./RollLabel";
+import { copyText } from "@/lib/copy";
 import { useWorkspaceData } from "@/data/workspace";
 import {
   clockParts, countdown, dayLabel, effectiveStatus, endOf, groupBy, isLive, modeLabel, monthLabel, splitMeetings, statusLabel, timeLabel, timeLeft,
@@ -156,8 +158,8 @@ function Upcoming({ list, now, studio }: { list: ClientMeeting[]; now: Date; stu
                     {link && (
                       <div className="mt-3 flex items-center gap-2">
                         <JoinButton m={m} now={now} />
-                        <button type="button" onClick={() => { void navigator.clipboard?.writeText(link); setCopied(m.id); setTimeout(() => setCopied(null), 1800); }}
-                          className="capsule type-footnote flex h-8 items-center gap-1.5 px-3 font-medium"><Copy className="h-3.5 w-3.5" />{copied === m.id ? "Copied" : "Copy link"}</button>
+                        <button type="button" onClick={() => { void copyText(link).then((ok) => { setCopied(ok ? m.id : `x${m.id}`); setTimeout(() => setCopied(null), 1800); }); }}
+                          className="capsule type-footnote flex h-8 items-center gap-1.5 px-3 font-medium"><RollLabel className="gap-1.5" at={copied === m.id ? 1 : copied === `x${m.id}` ? 2 : 0} labels={[<><Copy className="h-3.5 w-3.5" />Copy link</>, <><Check className="h-3.5 w-3.5" />Copied</>, <>Couldn&apos;t copy</>]} /></button>
                       </div>
                     )}
                   </div>

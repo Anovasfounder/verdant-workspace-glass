@@ -18,6 +18,9 @@ cover almost everything below. Add a library only for the case in its "Install w
 | `client/src/components/portal/useCountUp.ts` (`CountUp`) | A changed figure carries on from the one on screen, never back through ₹0 | Ola (retarget in flight), affectUI number ticker |
 | `client/src/components/admin/Charts.tsx`, `viz-*` in `admin.css` | Lines trace, bars grow from their own baseline, in reading order | anime.js `createDrawable`, Motion `stagger`, Manim `Create` and `lag_ratio` |
 | `useJustSigned` in `DocPaper.tsx`, `.doc-sign-on` in `paper.css` | A signature given just now writes itself on, once | Manim `Write`, Lottie trim paths |
+| `client/src/components/portal/RollLabel.tsx` | A button's words roll up to the new words ("Copy" → "Copied"); the button keeps its width | D3motion "local rolling text" |
+| `client/src/lib/copy.ts` (`copyText`) | Resolves only once the text is really on the clipboard, with a fallback | D3motion "only show real success once it succeeds" |
+| `client/src/components/landing/Showcase.tsx` | Scripted cursors on a shallow arc, one person acting at a time, pause button | D3motion "cursor direction" |
 
 Use these before writing a new one.
 
@@ -50,6 +53,22 @@ screen. These are Konva's `cache()` and `batchDraw()` and Lottie's `freeze()`.
 
 **Explaining a process** (landing, films). Manim's order: show the object, change one thing, pause, then
 the next. Keep the parts that stay the same on screen and move them, rather than fading everything.
+
+**Feedback inside a button.** Change the words only after the thing they claim has happened: await it
+(`copyText`, a server action), then roll the label with `RollLabel`. Never set "Copied" or "Sent" before
+the promise resolves. Keep the button's width (RollLabel lays every label out in one cell), roll only the
+words, not the button or the card, and pick one response: don't add a bounce, glow and toast on top.
+
+**A scripted demo with cursors** (landing, films). Aim at the real button's centre and settle on it a
+moment before the press. Travel on a shallow arc, at most 8% of the trip sideways, zero at both ends.
+Press by scaling the arrow around its tip, never the moving wrapper. Show one actor at a time: hide a
+cursor that is only waiting. Anything that moves for more than 5 seconds needs a pause button, and a step
+picked while paused shows that step without starting again. Drive it from one clock so jumping to a
+step is just setting the time.
+
+**The freeze test.** Before adding polish, stop the animation at 0%, 35%, 70% and 100%
+(`document.getAnimations()` or the demo's own clock). Every frame should have one clear subject. Fix
+overlaps and empty gaps first.
 
 **Every one of these:** colours from tokens, light and dark checked, and `reduceMotion()` /
 `useReducedMotion()` from `@/lib/motion-pref` for JavaScript motion. CSS keyframes are handled globally in
