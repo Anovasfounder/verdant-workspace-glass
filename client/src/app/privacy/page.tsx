@@ -35,7 +35,7 @@ export default function Page() {
         <li><strong>Messages.</strong> Chats with clients and teammates, stored end-to-end encrypted (see below).</li>
         <li><strong>Client portal devices.</strong> When a client opens a portal link, a record of that device and whether you allowed it. We store a hash of the device secret, never the secret itself.</li>
         <li><strong>Connections.</strong> If you connect Google or Zoom, the access tokens they give us, encrypted at rest, used only to create and cancel the meetings you book.</li>
-        <li><strong>Plan payments.</strong> If you buy a Quicklee plan: which plan, the amount, the date and Razorpay’s payment ID. You enter card and UPI details with Razorpay; we never see them.</li>
+        <li><strong>Plan payments.</strong> If you buy a Quicklee plan: which plan, the amount, the date and the payment ID from Razorpay or Whop. You enter card and UPI details with them; we never see them.</li>
         <li><strong>Waitlist.</strong> If you joined our waitlist before launch, the email address you gave. The waitlist is now closed.</li>
         <li><strong>Usage and support.</strong> Which days your workspace is opened, and the support requests and replies you send us.</li>
         <li><strong>Technical data.</strong> IP address and basic request data, used to keep the service secure and to apply rate limits.</li>
@@ -103,6 +103,7 @@ export default function Page() {
         <li><strong>AgentRouter.</strong> Backup AI for Lee and Write with Lee; it passes requests on to the AI model it runs them on.</li>
         <li><strong>DeepSeek.</strong> Backup AI for Lee and Write with Lee.</li>
         <li><strong>Razorpay.</strong> Payments for Quicklee plans. We pass it your email address to fill in its payment window.</li>
+        <li><strong>Whop.</strong> Payments for Quicklee plans with a card from outside India, on Whop’s own page. We pass it the plan and price only; you give Whop your email and card there.</li>
         <li><strong>Zoom.</strong> Meetings, if you connect it.</li>
       </ul>
       <p>These providers may store or process data outside India. We don’t sell personal data or share it for anyone’s marketing.</p>

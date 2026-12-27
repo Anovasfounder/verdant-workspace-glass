@@ -8,6 +8,8 @@ import { autopayOn, razorpay, rzp } from "./razorpay";
 import { sendThanks } from "./brand-mail";
 import { couponError, discounted, type CouponTerms } from "@/data/coupons";
 import { livePricing } from "./pricing";
+import { purchaseOfVariant, readPayment, variantOfPurchase, whop, whopApi } from "./whop";
+import { SITE_URL } from "@/lib/site";
 
 /**
  * Quicklee plans. Razorpay is the source of truth: after a checkout or a webhook, `syncPurchase`
@@ -43,7 +45,7 @@ export async function billingState(userId: string): Promise<BillingState> {
     openFor(userId),
   ]);
   const s = r.rows[0]!["data"] as Pick<BillingState, "owner" | "current" | "payments">;
-  return { ...s, open, autopay: autopayOn(), test };
+  return { ...s, open, autopay: autopayOn(), test, whop: open && whopReady() };
 }
 
 /** The Razorpay plan for this price, made the first time it's needed. Razorpay plans can't be edited, so a new price gets a new one. */
@@ -113,7 +115,67 @@ export async function startPurchase(userId: string, plan: string, cycle: Cycle, 
   return { id, amount, key: keys.id };
 }
 
+/** Whop is set up and on the same side as Razorpay (sandbox with test keys, live with live), so its rows fit. */
+export function whopReady() {
+  const w = whop(), keys = razorpay();
+  return !!w && !!keys && w.sandbox === keys.test;
+}
+
+/**
+ * Starts a Whop checkout (src/server/whop.ts): a one-time Whop variant at the price worked out here
+ * (coupon included), noted like a Razorpay order. Returns Whop's page to send the buyer to.
+ */
+export async function startWhopPurchase(userId: string, plan: string, cycle: Cycle, coupon?: string) {
+  const w = whop()!, keys = razorpay()!;
+  await livePricing({ fresh: true });
+  const c = coupon ? await checkCoupon(userId, coupon, plan, cycle) : null;
+  const amount = c ? c.amount : chargeOf(planOf(plan), cycle);
+  if (amount < 100) throw new Error("whop: below ₹1"); // ₹0 plans start without any checkout
+  const made = await whopApi<{ id: string; purchase_url?: string | null; variant?: { id?: string } | null }>("/checkout_configurations", {
+    account_id: w.company,
+    metadata: { app: "quicklee", plan, cycle, paise: amount, ...(c ? { coupon: c.code } : {}) },
+    redirect_url: `${process.env["QUICKLEE_SITE_URL"]?.replace(/\/$/, "") || SITE_URL}/?sheet=settings&whop=1`,
+    variant: {
+      account_id: w.company, billing_type: "one_time", currency: "inr", initial_price: amount / 100,
+      title: `Quicklee ${planOf(plan).name} · ${cycle === "yearly" ? "1 year" : "1 month"}`,
+      force_create_new_plan: true, visibility: "hidden", unlimited_stock: true,
+      metadata: { app: "quicklee", plan, cycle, paise: amount },
+      ...(w.product ? { product_id: w.product } : {}),
+    },
+  });
+  const id = made.variant?.id ? purchaseOfVariant(made.variant.id) : null;
+  if (!id || !made.purchase_url?.startsWith("https://")) throw new Error("whop: checkout came back without a variant or link");
+  await asUser(userId, (d) => [d.execute(sql`select app.billing_start_coupon(${id}, ${plan}, ${cycle}, ${amount}, ${keys.test}, ${made.purchase_url}, ${c?.code ?? null}, ${c?.list ?? null})`)]);
+  return { id, url: made.purchase_url };
+}
+
+/** Whop's payments for one purchase, as Razorpay's are read: only paid ones, never refunded at the time. */
+async function readWhop(id: string) {
+  const variant = variantOfPurchase(id);
+  if (!variant) throw new Error("whop: bad purchase id");
+  const w = whop()!;
+  const r = await whopApi<{ data?: unknown[] }>(`/payments?account_id=${encodeURIComponent(w.company)}&variant_id=${encodeURIComponent(variant)}&first=25`);
+  const asked = (r.data ?? []).map((x) => {
+    const meta = x && typeof x === "object" ? (x as Record<string, unknown>)["metadata"] : null;
+    const paise = meta && typeof meta === "object" ? Number((meta as Record<string, unknown>)["paise"]) : NaN;
+    return { p: readPayment(x), paise: Number.isInteger(paise) && paise > 0 ? paise : null };
+  });
+  const paid = asked.filter(({ p }) => p && p.variant === variant && p.status === "paid" && !p.refunded);
+  return {
+    status: paid.length ? "paid" : "created", ends: null,
+    payments: paid.map(({ p, paise }) => ({ id: p!.id, amount: p!.paise ?? paise ?? 0, at: p!.at, receipt: null })).filter((x) => x.amount > 0),
+  };
+}
+
+/** The purchase a Whop payment belongs to, read back from Whop (never from the webhook body). */
+export async function whopPurchaseOf(paymentId: string) {
+  if (!/^pay_[A-Za-z0-9]{1,60}$/.test(paymentId)) return null;
+  const p = readPayment(await whopApi<unknown>(`/payments/${paymentId}`));
+  return p?.variant ? purchaseOfVariant(p.variant) : null;
+}
+
 async function readPurchase(id: string) {
+  if (id.startsWith("whop_")) return readWhop(id);
   if (id.startsWith("order_")) {
     const [order, pays] = await Promise.all([
       rzp<{ status: string; amount: number }>(`/orders/${id}`),

@@ -26,6 +26,8 @@ export interface BillingState {
   open: boolean;
   /** Monthly plans renew by themselves. */
   autopay: boolean;
+  /** Whop is offered as a second checkout (cards from outside India). */
+  whop?: boolean;
   /** Test keys: no real money moves. */
   test: boolean;
 }
@@ -49,7 +51,7 @@ export function choice(current: CurrentPlan | null, plan: string, cycle: Cycle, 
   if (b > a) return "buy";
   if (b < a) return "wait";
   if (cycle === current.cycle) {
-    const oneTime = current.id.startsWith("order_") || current.id.startsWith("free_");
+    const oneTime = /^(order|free|whop)_/.test(current.id);
     return oneTime && new Date(current.ends).getTime() - now < RENEW_DAYS * 86_400_000 ? "renew" : "current";
   }
   return cycle === "yearly" ? "buy" : "wait";

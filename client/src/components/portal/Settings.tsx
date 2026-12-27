@@ -44,7 +44,9 @@ const tabs: { id: Tab; label: string; icon: GlossName; sub: string }[] = [
 ];
 
 /** Other parts of the app open a tab directly: intent.set("settings:plan"). */
-const takeTab = (): Tab => (intent.take("settings:plan") ? "plan" : intent.take("settings:business") ? "business" : intent.take("settings:lee") ? "lee" : intent.take("settings:accessibility") ? "accessibility" : intent.take("settings:security") ? "security" : intent.take("settings:support") ? "support" : intent.take("settings:branding") ? "branding" : (intent.take("settings:connections"), "connections"));
+/** Back from Whop's payment page (/?sheet=settings&whop=1): open Plan & billing, which finishes it. */
+const backFromWhop = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("whop");
+const takeTab = (): Tab => (intent.take("settings:plan") || backFromWhop() ? "plan" : intent.take("settings:business") ? "business" : intent.take("settings:lee") ? "lee" : intent.take("settings:accessibility") ? "accessibility" : intent.take("settings:security") ? "security" : intent.take("settings:support") ? "support" : intent.take("settings:branding") ? "branding" : (intent.take("settings:connections"), "connections"));
 
 /** What the Google / Zoom sign-in came back with (/?sheet=settings&connect=google&result=ok). */
 const connectResult: Record<string, (app: string) => string> = {
