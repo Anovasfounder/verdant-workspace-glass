@@ -5,7 +5,7 @@ const C=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),L=(a,b,k)=>a+(b-a)*k,seg=(t,a,d)=
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';return[c,x]},rr=(c,x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,h,r)};
 const img=s=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=()=>j(s);i.src=s});
 // ---- the keyframes (seconds). mix.py reads this block, so sound and picture cannot drift apart
-const K={TEAR:.75,TEARD:.55,BURST:1.3,HERO:2.12,STEP:.86,FLIP:.46,GRID:7.32,GSTEP:.05,GDUR:.52,STACK:8.47,SSTEP:.035,SDUR:.42,FOIL:8.72,FOILD:.42,FL:9.15,FR:9.39,FD:.5,CRIMP:9.89,CRIMPD:.3,DONE:10.19,LOOP:11.62};
+const K={TEAR:.75,TEARD:.55,BURST:1.3,HERO:2.12,STEP:.86,FLIP:.46,GRID:7.32,GSTEP:.05,GDUR:.52,STACK:8.47,SSTEP:.035,SDUR:.42,FOIL:8.72,FOILD:.42,FL:9.15,FR:9.39,FD:.5,CRIMP:9.89,CRIMPD:.3,DONE:10.19,LOOP:11.54};
 const h=i=>K.HERO+i*K.STEP;
 // ---- cards
 const CW=620,CH=868,CARDS=[
