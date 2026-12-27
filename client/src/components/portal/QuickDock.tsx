@@ -150,8 +150,8 @@ export function QuickDock({ storageKey = "todo", audience = "freelancer" }: { st
         </LeeBotProvider>
       </div>
       <div ref={root} className="quick-dock fixed bottom-[8.5rem] right-3 z-40 flex flex-col items-end gap-3 sm:right-6 md:bottom-8 md:flex-row md:items-end">
-        {/* Closing pours the panel into its own dock icon, opening pours it back out (Shift-click
-            for slow motion). The genie is drawn on a canvas, so no blurred glass is ever scaled. */}
+        {/* Opening grows the panel out of its own dock icon, closing shrinks it back in (Shift-click
+            for slow motion). */}
         <GenieHost open={open && open !== "ai" && open !== "chat" ? open : null} slow={() => { const s = shiftRef.current; shiftRef.current = false; return s; }}
           icon={(id) => root.current?.querySelector<HTMLElement>(`[data-dock-icon="${id}"]`) ?? null}>
           {(tool) => tool === "meet" ? <MeetingsPanel onClose={() => setOpen(null)} /> : tool === "todo" ? <TodoPanel key={accountKey} storageKey={accountKey} onClose={() => setOpen(null)} /> : tool === "calc" ? <CalcPanel onClose={() => setOpen(null)} /> : null}
@@ -302,6 +302,32 @@ function CalcPanel({ onClose }: { onClose: () => void }) {
     setExpr((x) => res !== null && /^\d$/.test(k) ? k : x + k); setRes(null);
   };
   const preview = res ?? calculate(expr);
+  // Type sums on the keyboard too: digits, . + - * / %, Enter or = to work it out, Backspace,
+  // Delete or C to clear. The matching key lights up as if tapped.
+  const [hit, setHit] = useState<string | null>(null);
+  const pressRef = useRef(press);
+  pressRef.current = press;
+  useEffect(() => {
+    if (mode !== "calc") return;
+    const map: Record<string, string> = { "/": "÷", "*": "×", x: "×", X: "×", "-": "−", "+": "+", "%": "%", ".": ".", ",": ".", Enter: "=", "=": "=", Backspace: "⌫", Delete: "C", c: "C", C: "C" };
+    let off = 0;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input, textarea, select, [contenteditable='true']")) return;
+      if (document.querySelector(".modal-scrim")) return;
+      const k = /^\d$/.test(e.key) ? e.key : map[e.key];
+      if (!k) return;
+      // Enter on a focused button would also click it: count it once.
+      e.preventDefault();
+      pressRef.current(k);
+      setHit(k);
+      window.clearTimeout(off);
+      off = window.setTimeout(() => setHit(null), 120);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => { window.removeEventListener("keydown", onKey); window.clearTimeout(off); };
+  }, [mode]);
   return (
     <Panel title={mode === "gst" ? "GST" : "Calculator"} sub={mode === "gst" ? "Add or take out GST" : "Quick math"} onClose={onClose}>
       {!noGst && <Segmented id="calc-mode" size="sm" fill className="mx-4 mt-4 shrink-0" value={mode} onChange={setMode}
@@ -309,12 +335,12 @@ function CalcPanel({ onClose }: { onClose: () => void }) {
       {mode === "gst" ? <GstCard key={gstFrom} initial={gstFrom} /> : (
         <>
           <div className="mx-4 mt-3 shrink-0 rounded-[22px] capsule px-4 py-3 text-right">
-            <p className="h-4 truncate text-[12px] text-muted-foreground">{expr || "0"}</p>
+            <p className="h-4 truncate text-[12px] text-muted-foreground">{expr || "0"}<span className="sr-only">. You can type on the keyboard.</span></p>
             <p className="display-num truncate text-[28px] leading-tight">{preview ? `₹${Number(preview).toLocaleString("en-IN")}` : "₹0"}</p>
           </div>
           <div className="grid min-h-[240px] flex-1 auto-rows-fr grid-cols-4 gap-2 p-4">
             {keys.map((k) => (
-              <motion.button key={k} whileTap={{ scale: 0.92 }} onClick={() => press(k)}
+              <motion.button key={k} whileTap={{ scale: 0.92 }} animate={{ scale: hit === k ? 0.92 : 1 }} transition={{ duration: 0.08 }} onClick={() => press(k)}
                 className={`min-h-10 rounded-full text-[14px] font-medium ${k === "=" ? "bg-success row-span-2 text-primary-foreground" : k === "Add GST" ? "capsule-done col-span-4 text-[12px]" : /[\d.]/.test(k) ? "capsule" : "gloss-btn text-muted-foreground"}`}>
                 {k}
               </motion.button>

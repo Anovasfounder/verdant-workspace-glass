@@ -6,8 +6,8 @@ import { glassFade } from "./Pop";
 /**
  * The frosted card a quick-dock tool opens in (to-do, calculator, meetings). Every panel has the
  * same fixed height as Lee's panel, so switching tools or emptying a list never resizes it:
- * the header stays put and the body scrolls (or stretches) inside. `data-genie` marks what
- * GenieHost snapshots when the panel pours into its dock icon.
+ * the header stays put and the body scrolls (or stretches) inside. GenieHost grows it out of its
+ * dock icon and back in.
  */
 export function DockPanel({ title, sub, onClose, children, wide, head }: { title: string; sub: string; onClose: () => void; children: ReactNode; wide?: boolean; head?: ReactNode }) {
   return (
