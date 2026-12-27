@@ -22,14 +22,15 @@ export type PurchaseResult = {
 export function usePurchase(live: boolean) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PurchaseResult | null>(null);
-  const pay = async (plan: SitePlan, cycle: Cycle) => {
+  /** `coupon`: a code already checked with checkCouponAction; the server checks it again. */
+  const pay = async (plan: SitePlan, cycle: Cycle, coupon?: { code: string; amount: number } | null) => {
     if (busy || result) return;
     setBusy(true);
     const base: PurchaseResult = {
       status: "unavailable",
       plan,
       cycle,
-      amount: chargeOf(plan, cycle),
+      amount: coupon?.amount ?? chargeOf(plan, cycle),
       mode: live ? "live" : "demo",
     };
     try {
@@ -44,7 +45,7 @@ export function usePurchase(live: boolean) {
         setResult({ ...base, status: "active" });
         return;
       }
-      const started = await startPlanAction({ plan: plan.id, cycle });
+      const started = await startPlanAction({ plan: plan.id, cycle, ...(coupon && { coupon: coupon.code }) });
       if ("error" in started) {
         setResult({ ...base, detail: started.error });
         return;

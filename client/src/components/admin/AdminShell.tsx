@@ -20,6 +20,8 @@ export const adminNav: { id: string; label: string; gloss: GlossName }[] = [
   { id: "payments", label: "Payments", gloss: "wallet" },
   { id: "workspaces", label: "Workspaces", gloss: "briefcase" },
   { id: "gifts", label: "Gifts", gloss: "connections" },
+  { id: "coupons", label: "Coupons", gloss: "calculator" },
+  { id: "affiliates", label: "Affiliates", gloss: "users" },
   { id: "growth", label: "Growth", gloss: "megaphone" },
   { id: "requests", label: "Requests", gloss: "todo" },
   { id: "queries", label: "Queries", gloss: "chat" },

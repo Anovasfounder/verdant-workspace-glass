@@ -22,12 +22,16 @@ const Seasons = lazyNamed(() => import("./Seasons"), "SeasonsPage");
 const System = lazyNamed(() => import("./System"), "SystemPage");
 const LeeAnswers = lazyNamed(() => import("./LeeAnswers"), "LeeAnswersPage");
 const Gifts = lazyNamed(() => import("./Gifts"), "GiftsPage");
+const Coupons = lazyNamed(() => import("./Coupons"), "CouponsPage");
+const Affiliates = lazyNamed(() => import("./Affiliates"), "AffiliatesPage");
 
 export const adminSheets: SheetDef[] = [
   { id: "revenue", title: "Revenue", eyebrow: "Founder", skeleton: "admin", preload: Revenue.preload, render: () => wrap("admin", <Revenue.C />) },
   { id: "payments", title: "Payments", eyebrow: "Founder", skeleton: "admin", preload: Payments.preload, render: () => wrap("admin", <Payments.C />) },
   { id: "workspaces", title: "Workspaces", eyebrow: "Founder", skeleton: "clients", preload: Workspaces.preload, render: () => wrap("clients", <Workspaces.C />) },
   { id: "gifts", title: "Gifts", eyebrow: "Founder", skeleton: "admin", preload: Gifts.preload, render: () => wrap("admin", <Gifts.C />) },
+  { id: "coupons", title: "Coupons", eyebrow: "Founder", skeleton: "admin", preload: Coupons.preload, render: () => wrap("admin", <Coupons.C />) },
+  { id: "affiliates", title: "Affiliates", eyebrow: "Founder", skeleton: "admin", preload: Affiliates.preload, render: () => wrap("admin", <Affiliates.C />) },
   { id: "growth", title: "Growth", eyebrow: "Founder", skeleton: "admin", preload: Growth.preload, render: () => wrap("admin", <Growth.C />) },
   { id: "requests", title: "Requests", eyebrow: "Founder", skeleton: "admin", preload: Requests.preload, render: () => wrap("admin", <Requests.C />) },
   { id: "queries", title: "Queries", eyebrow: "Founder", skeleton: "admin-queries", preload: Queries.preload, render: () => wrap("admin-queries", <Queries.C />) },

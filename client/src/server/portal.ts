@@ -11,6 +11,7 @@ import { planStatus } from "./plan-access";
 import { after } from "next/server";
 import { sendWelcome } from "./brand-mail";
 import { waitingForCode } from "@/lib/two-factor";
+import { attachReferral } from "./affiliates";
 
 /**
  * The signed-in workspace's projects, clients and team for a portal page, or null when the
@@ -33,5 +34,7 @@ export async function portalData(): Promise<WorkspaceData | null> {
   await asUser(c.sub, (d) => [d.execute(sql`select app.touch_activity()`)]).catch(() => {});
   // The welcome email after the first sign-in (owners of a new workspace, once; app.welcome_mail).
   if (workspace.me?.owner) after(() => sendWelcome(c.sub));
+  // Came through an affiliate's /go/<code> link: tie the workspace to them (once, before any payment).
+  if (workspace.me?.owner) await attachReferral(c.sub);
   return { ...workspace, founder, plan, season };
 }

@@ -6,6 +6,7 @@ import { chargeOf, type Cycle } from "@/data/pricing";
 import { isFounder } from "./founder";
 import { autopayOn, razorpay, rzp } from "./razorpay";
 import { sendThanks } from "./brand-mail";
+import { couponError, discounted, type CouponTerms } from "@/data/coupons";
 
 /**
  * Quicklee plans. Razorpay is the source of truth: after a checkout or a webhook, `syncPurchase`
@@ -62,11 +63,32 @@ async function razorpayPlan(plan: string, amount: number) {
   return id;
 }
 
+/** A coupon the owner typed, checked by the database (drizzle/0045). Throws with words to show. */
+export async function checkCoupon(userId: string, code: string, plan: string, cycle: Cycle) {
+  let terms: CouponTerms;
+  try {
+    const [r] = await asUser(userId, (d) => [d.execute(sql`select app.coupon_check(${code}, ${plan}) as v`)]);
+    terms = r.rows[0]!["v"] as CouponTerms;
+  } catch (e) {
+    throw new CouponError(couponError(String((e as Error)?.message ?? "")));
+  }
+  if (cycle === "monthly" && autopayOn()) throw new CouponError("Codes work on one-time payments only.");
+  const list = chargeOf(planOf(plan), cycle);
+  return { ...terms, list, amount: discounted(list, terms) };
+}
+export class CouponError extends Error {}
+
 /** Creates the purchase at Razorpay and notes it here. Nothing is paid yet. */
-export async function startPurchase(userId: string, plan: string, cycle: Cycle) {
+export async function startPurchase(userId: string, plan: string, cycle: Cycle, coupon?: string) {
   const keys = razorpay()!;
-  const amount = chargeOf(planOf(plan), cycle);
+  const c = coupon ? await checkCoupon(userId, coupon, plan, cycle) : null;
+  const amount = c ? c.amount : chargeOf(planOf(plan), cycle);
   let id: string, link: string | null = null;
+  if (c) {
+    id = (await rzp<{ id: string }>("/orders", { amount, currency: "INR", notes: { app: "quicklee", plan, cycle, coupon: c.code } })).id;
+    await asUser(userId, (d) => [d.execute(sql`select app.billing_start_coupon(${id}, ${plan}, ${cycle}, ${amount}, ${keys.test}, ${null}, ${c.code}, ${c.list})`)]);
+    return { id, amount, key: keys.id };
+  }
   if (cycle === "monthly" && autopayOn()) {
     const sub = await rzp<Sub>("/subscriptions", {
       plan_id: await razorpayPlan(plan, amount), total_count: 120, customer_notify: true,
@@ -112,6 +134,9 @@ export async function syncPurchase(id: string): Promise<void> {
   const old = (r.rows[0]?.["old"] ?? []) as string[];
   // A thank-you for each new payment, once (app.thanks_mail). Never holds up or fails the purchase.
   await sendThanks(p.payments.map((x) => x.id));
+  // Counts the coupon and pays the affiliate's commission (drizzle/0045), once per payment.
+  // Never holds up or fails the purchase: the next sync (webhook, checkout) tries again.
+  if (p.payments.length) await db().execute(sql`select app.purchase_settle(${id})`).catch((e: unknown) => console.error("billing: settle", (e as Error)?.message?.slice(0, 200)));
   for (const o of old) {
     if (o === id) continue;
     await stop(o, false);

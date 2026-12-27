@@ -111,9 +111,14 @@ export default function Page() {
       <ul>
         <li><strong>Sign-in cookies</strong> keep you signed in.</li>
         <li><strong>A device cookie</strong> (<code>ql_device</code>, httpOnly) remembers a client’s approved browser for their portal.</li>
+        <li><strong>A referral cookie</strong> (<code>ql_ref</code>, httpOnly, 30 days) is set only when you open a Quicklee partner’s link (<code>/go/…</code>). It holds the partner’s link name, so they can earn a share if your workspace later buys a plan. The partner never sees your name or email, only the plan and the amount.</li>
+        <li><strong>A partner cookie</strong> (<code>ql_partner</code>, httpOnly) remembers a Quicklee partner’s approved browser for their partner page.</li>
         <li><strong>Local storage</strong> remembers preferences such as light or dark theme and which tips you’ve seen, and keeps some sections of the workspace in your browser while they move to the database.</li>
       </ul>
       <p>We don’t use advertising or tracking cookies, so there’s no cookie banner.</p>
+
+      <h2>Quicklee partners (affiliates)</h2>
+      <p>If you join our partner program, we keep your name, an optional email, the visits and sign-ups your link brought, your earnings, and the payout details you give us (a UPI ID or bank account name, number and IFSC) to send your money. Only Quicklee’s founders see your payout details, and only to pay you. We keep payout records as long as tax and accounting law requires.</p>
 
       <h2>Who can see what</h2>
       <p>

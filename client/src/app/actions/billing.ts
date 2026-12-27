@@ -7,8 +7,12 @@ import { TEAM_SIZES } from "@/data/onboarding";
 import { dbConfigured } from "@/db/client";
 import { serverAuth, verifiedUser } from "@/lib/auth-server";
 import { requireDbActor } from "@/server/auth";
-import { billingState, startPurchase, stopRenewal, syncPurchase } from "@/server/billing";
+import { billingState, checkCoupon, CouponError, startPurchase, stopRenewal, syncPurchase } from "@/server/billing";
+import { attachReferral } from "@/server/affiliates";
+import { COUPON_RE, cleanCoupon } from "@/data/coupons";
 import { checkoutSigned } from "@/server/razorpay";
+import { hit } from "@/lib/rate-limit";
+import { couponLabel } from "@/data/coupons";
 
 /** The workspace's plan and payments, or null when they can't be loaded. */
 export async function billingAction(): Promise<BillingState | null> {
@@ -21,21 +25,40 @@ export async function billingAction(): Promise<BillingState | null> {
   }
 }
 
-const pick = z.strictObject({ plan: z.string().refine((id) => planOf(id).id === id && planOf(id).monthly > 0), cycle: z.enum(["monthly", "yearly"]) });
+const couponCode = z.string().max(40).transform(cleanCoupon).pipe(z.string().regex(COUPON_RE));
+const pick = z.strictObject({ plan: z.string().refine((id) => planOf(id).id === id && planOf(id).monthly > 0), cycle: z.enum(["monthly", "yearly"]), coupon: couponCode.optional() });
+
+/** Checks a coupon for the plan: the price after it, or why it doesn't work. Nothing is used up yet. */
+export async function checkCouponAction(data: z.input<typeof pick>): Promise<{ code: string; label: string; list: number; amount: number } | { error: string }> {
+  try {
+    const p = pick.safeParse(data);
+    if (!p.success || !p.data.coupon) return { error: "That code doesn't exist. Check the spelling." };
+    const { userId } = await requireDbActor({ evenIfEnded: true });
+    if (!hit(`coupon:${userId}`, { limit: 20, windowMs: 10 * 60 * 1000 }).ok) return { error: "Too many tries. Wait a few minutes." };
+    const c = await checkCoupon(userId, p.data.coupon, p.data.plan, p.data.cycle);
+    return { code: c.code, label: couponLabel(c), list: c.list, amount: c.amount };
+  } catch (e) {
+    if (e instanceof CouponError) return { error: e.message };
+    console.error("billing: coupon", e);
+    return { error: "Couldn't check that code. Try again." };
+  }
+}
 export interface Checkout { key: string; id: string; amount: number; email: string }
 
 /** Starts a purchase. The price always comes from data/pricing.ts, never from the browser. */
 export async function startPlanAction(data: z.input<typeof pick>): Promise<{ checkout: Checkout } | { error: string }> {
   try {
-    const { plan, cycle } = pick.parse(data);
+    const { plan, cycle, coupon } = pick.parse(data);
     const { userId } = await requireDbActor({ evenIfEnded: true });
     const s = await billingState(userId);
     if (!s.owner) return { error: "Only the workspace owner can change the plan." };
     if (!s.open) return { error: "Payments aren't open yet." };
     if (!["buy", "renew"].includes(choice(s.current, plan, cycle))) return { error: "You can move to that plan when your current one ends." };
     const user = await verifiedUser();
-    return { checkout: { ...(await startPurchase(userId, plan, cycle)), email: user?.email ?? "" } };
+    await attachReferral(userId); // an affiliate's link, before the first payment
+    return { checkout: { ...(await startPurchase(userId, plan, cycle, coupon)), email: user?.email ?? "" } };
   } catch (e) {
+    if (e instanceof CouponError) return { error: e.message };
     console.error("billing: start", e);
     return { error: "Couldn't open the payment page. Nothing was charged. Try again." };
   }

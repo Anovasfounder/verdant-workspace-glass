@@ -1,9 +1,10 @@
 import { setBusiness, useServices } from "@/lib/business";
 import { ServicePicker } from "./ServicePicker";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, Building2, Check, CircleCheck, Download, Loader2, Sparkles, Users } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Building2, Check, CircleCheck, Download, Loader2, Sparkles, Ticket, Users, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { becomeAgencyAction, billingAction, cancelRenewalAction } from "@/app/actions/billing";
+import { becomeAgencyAction, billingAction, cancelRenewalAction, checkCouponAction } from "@/app/actions/billing";
+import { cleanCoupon } from "@/data/coupons";
 import { planUsageAction } from "@/app/actions/project-files";
 import { audienceOf, choice, gbLabel, isAgencyPlan, planForTeam, planOf, recommend, type Advice, type BillingState, type CurrentPlan, type Usage } from "@/data/billing";
 import { TEAM_SIZES } from "@/data/onboarding";
@@ -50,7 +51,10 @@ export function PlanPicker({ s, live, lapsed, audience: forced, advice, onChecko
   const audience = forced ?? audienceOf(session?.kind, plan.id);
   const [cycle, setCycle] = useState<Cycle>(lapsed?.cycle ?? cur?.cycle ?? "monthly");
   const [pick, setPick] = useState<SitePlan | null>(null);
+  const [coupon, setCoupon] = useState<Coupon | null>(null);
   const { busy, pay, result, clear } = usePurchase(live);
+  // A code is checked for one plan and cycle; picking another drops it.
+  useEffect(() => { setCoupon(null); }, [pick?.id, cycle]);
   // Agency workspaces don't get a free plan card: Starter is a one-person plan.
   const cards = SITE_PLANS[audience].filter((p) => p.monthly || (!lapsed && audience === "freelancer"));
   const highlight = advice?.plan ?? (cur ? null : cards.find((p) => p.pick)?.id);
@@ -109,8 +113,8 @@ export function PlanPicker({ s, live, lapsed, audience: forced, advice, onChecko
       ) : <AnimatePresence>
         {pick && s && (
           <Modal label="Confirm plan" title={`Quicklee ${pick.name}`} sub={cycle === "monthly" ? "One month" : "Twelve months"} icon={<ArrowUpRight />} onClose={() => { if (!busy) setPick(null); }}
-            footer={<><GhostBtn disabled={busy} onClick={() => setPick(null)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn disabled={busy} onClick={() => { onCheckout?.(true); void pay(pick, cycle); }}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : `Pay ${rupees(chargeOf(pick, cycle))}`}</InkBtn></>}>
-            <Summary s={s} plan={pick} cycle={cycle} live={live} />
+            footer={<><GhostBtn disabled={busy} onClick={() => setPick(null)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn disabled={busy} onClick={() => { onCheckout?.(true); void pay(pick, cycle, coupon); }}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : `Pay ${rupees(coupon?.amount ?? chargeOf(pick, cycle))}`}</InkBtn></>}>
+            <Summary s={s} plan={pick} cycle={cycle} live={live} coupon={coupon} onCoupon={setCoupon} />
           </Modal>
         )}
       </AnimatePresence>}
@@ -118,13 +122,49 @@ export function PlanPicker({ s, live, lapsed, audience: forced, advice, onChecko
   );
 }
 
+type Coupon = { code: string; label: string; list: number; amount: number };
+
+/** "Have a code?": checks it on the server for this plan and cycle (the price never comes from here). */
+function CouponField({ plan, cycle, live, value, onChange }: { plan: SitePlan; cycle: Cycle; live: boolean; value: Coupon | null; onChange: (c: Coupon | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (value) return (
+    <p className="type-callout flex items-center gap-2 rounded-[12px] bg-primary/10 px-4 py-3">
+      <Ticket className="h-4 w-4 shrink-0 text-primary" /><span className="flex-1"><b>{value.code}</b> · {value.label}</span>
+      <button type="button" className="grid h-8 w-8 place-items-center rounded-full hover:bg-foreground/[0.06]" aria-label="Remove code" onClick={() => onChange(null)}><X className="h-4 w-4" /></button>
+    </p>
+  );
+  if (!open) return <button type="button" className="type-footnote font-semibold underline underline-offset-2" onClick={() => setOpen(true)}>Have a code?</button>;
+  const apply = async () => {
+    const c = cleanCoupon(code);
+    if (c.length < 3) return setError("Type the code.");
+    if (!live) return setError("Codes work on a real workspace.");
+    setBusy(true); setError("");
+    const r = await checkCouponAction({ plan: plan.id, cycle, coupon: c }).catch(() => ({ error: "Couldn't check that code. Try again." }));
+    setBusy(false);
+    if ("error" in r) setError(r.error); else onChange(r);
+  };
+  return (
+    <div>
+      <div className="flex gap-2">
+        <input className={`${fieldCls} flex-1 uppercase`} aria-label="Coupon code" value={code} maxLength={24} autoFocus autoComplete="off" onChange={(e) => { setCode(e.target.value); setError(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void apply(); } }} placeholder="LAUNCH20" />
+        <GhostBtn disabled={busy} onClick={() => void apply()}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Apply"}</GhostBtn>
+      </div>
+      {error && <p role="alert" className="type-footnote mt-2 text-destructive">{error}</p>}
+    </div>
+  );
+}
+
 /** What the person is about to pay, and what happens after. */
-function Summary({ s, plan, cycle, live }: { s: BillingState; plan: SitePlan; cycle: Cycle; live: boolean }) {
+function Summary({ s, plan, cycle, live, coupon = null, onCoupon }: { s: BillingState; plan: SitePlan; cycle: Cycle; live: boolean; coupon?: Coupon | null; onCoupon?: (c: Coupon | null) => void }) {
   const cur = s.current;
   const rows = [
     ["Plan", `${plan.name} · ${cycle}`],
     ...(GST_REGISTERED ? [["GST (18%)", rupees(chargeOf(plan, cycle) - priceOf(plan, cycle) * 100)]] : []),
-    ["Total today", rupees(chargeOf(plan, cycle))],
+    ...(coupon ? [["Price", rupees(coupon.list)], [`Code ${coupon.code}`, `− ${rupees(coupon.list - coupon.amount)}`]] : []),
+    ["Total today", rupees(coupon?.amount ?? chargeOf(plan, cycle))],
     ...(cycle === "monthly" && s.autopay ? [["After that", "Renews every month until you turn it off"]] : [["Works until", fmtDate(until(cur, plan.id, cycle))], ["After that", "Renew to keep going. Nothing is charged by itself."]]),
   ];
   return (
@@ -132,6 +172,7 @@ function Summary({ s, plan, cycle, live }: { s: BillingState; plan: SitePlan; cy
       <ul className="form-field divide-y divide-[var(--hairline)] px-4">
         {rows.map(([k, v]) => <li key={k} className="type-callout flex justify-between gap-3 py-3"><span className="text-muted-foreground">{k}</span><span className="text-right font-medium">{v}</span></li>)}
       </ul>
+      {onCoupon && !(cycle === "monthly" && s.autopay) && <CouponField plan={plan} cycle={cycle} live={live} value={coupon} onChange={onCoupon} />}
       {cur && cur.plan !== plan.id && <p className="type-footnote text-muted-foreground">{plan.name} starts as soon as you pay, at its full price. Unused days on {planOf(cur.plan).name} aren’t credited{cur.renews ? ", and it stops renewing" : ""}.</p>}
       {live && <p className="type-footnote text-muted-foreground">You pay in Razorpay’s window. Quicklee never sees your card or UPI details. See our <a href="/refunds" target="_blank" className="underline underline-offset-2">refund policy</a>.</p>}
     </div>
@@ -343,6 +384,8 @@ function AgencySetup({ s, live, finishOnly, onChange, onClose }: { s: BillingSta
   const [paid, setPaid] = useState(finishOnly);
   const [error, setError] = useState("");
   const { busy, pay, result, clear } = usePurchase(live);
+  const [coupon, setCoupon] = useState<Coupon | null>(null);
+  useEffect(() => { setCoupon(null); }, [planId, cycle]);
   const okDetails = f.workspace.trim().length >= 2;
   const chosen = planOf(planId);
   const working = busy || saving;
@@ -364,7 +407,7 @@ function AgencySetup({ s, live, finishOnly, onChange, onClose }: { s: BillingSta
     }
     // Paid once: a failed save only retries the save, never the payment.
     if (paid) return save();
-    await pay(chosen, cycle);
+    await pay(chosen, cycle, coupon);
   };
 
   if (result) return (
@@ -392,7 +435,7 @@ function AgencySetup({ s, live, finishOnly, onChange, onClose }: { s: BillingSta
             <GhostBtn disabled={working || (paid && step === "plan")} onClick={() => (step === "plan" ? setStep("details") : onClose())}>{step === "plan" ? "Back" : "Cancel"}</GhostBtn>
             <span className="flex-1" />
             <InkBtn disabled={working || !okDetails} onClick={() => void next()}>
-              {working ? <Loader2 className="h-4 w-4 animate-spin" /> : paid ? "Turn on Agency" : step === "details" ? <>Continue <ArrowRight className="h-4 w-4" /></> : `Pay ${rupees(chargeOf(chosen, cycle))}`}
+              {working ? <Loader2 className="h-4 w-4 animate-spin" /> : paid ? "Turn on Agency" : step === "details" ? <>Continue <ArrowRight className="h-4 w-4" /></> : `Pay ${rupees(coupon?.amount ?? chargeOf(chosen, cycle))}`}
             </InkBtn>
           </>}>
       {step === "details" && (
@@ -413,7 +456,7 @@ function AgencySetup({ s, live, finishOnly, onChange, onClose }: { s: BillingSta
             label: <span className="flex w-full justify-between gap-3"><span>{p.name}{p.id === planForTeam(f.size) ? " · suggested" : ""}</span><span className="tabular-nums">{inr(priceOf(p, cycle))}<span className="font-normal text-muted-foreground"> / {cycle === "monthly" ? "mo" : "yr"}</span></span></span>,
             hint: `Up to ${p.limits.seats} teammates · ${gbLabel(p.limits.storageGb)} storage · ${p.limits.lee.toLocaleString("en-IN")} Lee answers a month`,
           }))} />
-          <Summary s={s} plan={chosen} cycle={cycle} live={live} />
+          <Summary s={s} plan={chosen} cycle={cycle} live={live} coupon={coupon} onCoupon={setCoupon} />
           {error && <p role="alert" className="type-footnote rounded-[10px] bg-destructive/10 px-4 py-3 text-destructive">{error} <button type="button" className="font-semibold underline" onClick={() => void save()}>Try again</button></p>}
         </div>
       )}
