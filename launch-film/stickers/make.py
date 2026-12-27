@@ -123,11 +123,12 @@ def paid(t0):
   return p.done()
 
 S={'just-checking-in':checking,'on-it':onit,'paid':paid}
+BEST={'just-checking-in':.5,'on-it':1.3,'paid':0}  # the moment used for the still
 def run(*a,inp=None):subprocess.run(a,input=inp,check=True)
 def make(n):
     fn=S[n]
     fr=[fn(i/FPS) for i in range(N)];im=[Image.fromarray(f) for f in fr];o=str(P/f'quicklee-{n}')
-    im[0].save(o+'.png')
+    Image.fromarray(fn(BEST[n])).resize((1024,1024),Image.NEAREST).save(o+'.png',optimize=True)  # best pose, no background
     im[0].save(o+'.webp',save_all=True,append_images=im[1:],duration=1000//FPS,loop=0,lossless=True,method=4)
     raw=b''.join(f.tobytes() for f in fr);src=('ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgba','-s','512x512','-r',str(FPS),'-i','-')
     run(*src,'-vf','split[a][b];[a]palettegen=max_colors=128:reserve_transparent=1:stats_mode=full[p];[b][p]paletteuse=dither=none:alpha_threshold=128',o+'.gif',inp=raw)
