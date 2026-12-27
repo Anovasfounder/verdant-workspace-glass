@@ -1,3 +1,4 @@
+import { livePricing } from "@/server/pricing";
 import type { Metadata } from "next";
 import { Landing } from "@/components/landing/Landing";
 import { SITE_URL, SOCIAL_IMAGE } from "@/lib/site";
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
 };
 
 /** Served at `/` to anyone signed out (the rewrite is in proxy.ts). Signed-in people can still see it at /home. */
-export default function Page() {
+export default async function Page() {
+  await livePricing(); // prices changed in Admin → Pricing, for the server-drawn parts of the page
   return <Landing />;
 }

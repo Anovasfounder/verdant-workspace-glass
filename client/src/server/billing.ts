@@ -7,6 +7,7 @@ import { isFounder } from "./founder";
 import { autopayOn, razorpay, rzp } from "./razorpay";
 import { sendThanks } from "./brand-mail";
 import { couponError, discounted, type CouponTerms } from "@/data/coupons";
+import { livePricing } from "./pricing";
 
 /**
  * Quicklee plans. Razorpay is the source of truth: after a checkout or a webhook, `syncPurchase`
@@ -20,7 +21,7 @@ import { couponError, discounted, type CouponTerms } from "@/data/coupons";
 
 interface Sub { id: string; status: string; current_end: number | null; short_url?: string }
 interface Invoice { status: string; payment_id: string | null; amount_paid: number; paid_at: number | null; billing_end: number | null; short_url: string | null }
-interface Payment { id: string; status: string; amount: number; created_at: number }
+interface Payment { id: string; status: string; amount: number; currency?: string; created_at: number }
 interface RzpPlan { id: string; notes?: Record<string, string> | [] }
 
 /**
@@ -65,6 +66,7 @@ async function razorpayPlan(plan: string, amount: number) {
 
 /** A coupon the owner typed, checked by the database (drizzle/0045). Throws with words to show. */
 export async function checkCoupon(userId: string, code: string, plan: string, cycle: Cycle) {
+  await livePricing({ fresh: true });
   let terms: CouponTerms;
   try {
     const [r] = await asUser(userId, (d) => [d.execute(sql`select app.coupon_check(${code}, ${plan}) as v`)]);
@@ -81,6 +83,7 @@ export class CouponError extends Error {}
 /** Creates the purchase at Razorpay and notes it here. Nothing is paid yet. */
 export async function startPurchase(userId: string, plan: string, cycle: Cycle, coupon?: string) {
   const keys = razorpay()!;
+  await livePricing({ fresh: true }); // the price saved in Admin → Pricing right now, never a cached one
   const c = coupon ? await checkCoupon(userId, coupon, plan, cycle) : null;
   const amount = c ? c.amount : chargeOf(planOf(plan), cycle);
   let id: string, link: string | null = null;
@@ -106,9 +109,21 @@ export async function startPurchase(userId: string, plan: string, cycle: Cycle, 
 async function readPurchase(id: string) {
   if (id.startsWith("order_")) {
     const [order, pays] = await Promise.all([
-      rzp<{ status: string }>(`/orders/${id}`),
+      rzp<{ status: string; amount: number }>(`/orders/${id}`),
       rzp<{ items: Payment[] }>(`/orders/${id}/payments`),
     ]);
+    // An account set to capture by hand leaves payments "authorized": the money is held but never
+    // taken, and Razorpay refunds it after a few days while the plan never starts. Take it here
+    // (only the full order amount, once; a repeat answers "already captured").
+    for (const p of pays.items) {
+      if (p.status !== "authorized" || p.amount !== order.amount) continue;
+      try {
+        const done = await rzp<Payment>(`/payments/${p.id}/capture`, { amount: p.amount, currency: p.currency ?? "INR" });
+        p.status = done.status;
+      } catch (e) {
+        console.error("billing: capture", (e as Error)?.message?.slice(0, 160));
+      }
+    }
     return {
       status: order.status, ends: null,
       payments: pays.items.filter((p) => p.status === "captured").map((p) => ({ id: p.id, amount: p.amount, at: p.created_at, receipt: null })),

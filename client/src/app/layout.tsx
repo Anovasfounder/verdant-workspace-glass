@@ -10,6 +10,8 @@ import { ConfirmHost } from "@/components/portal/ConfirmDialog";
 import { UndoToastHost } from "@/components/portal/UndoToast";
 import { TrustedTypesBoot } from "@/components/TrustedTypesBoot";
 import { siteLocked } from "@/lib/site";
+import { PricingSync } from "@/components/PricingSync";
+import { livePricing } from "@/server/pricing";
 import { THEME_BOOT } from "@/lib/theme-boot";
 import { TRUSTED_TYPES_BOOT } from "@/lib/trusted-types-boot";
 import "../styles.css";
@@ -29,6 +31,8 @@ export const viewport = { themeColor: "#0B1A12", width: "device-width", initialS
 // it here is what makes the pages dynamic.
 export default async function Layout({ children }: { children: ReactNode }) {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
+  // Prices changed in Admin → Pricing, handed to the browser so every card shows the same numbers.
+  const pricing = siteLocked ? {} : await livePricing();
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <head>
@@ -41,6 +45,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <TrustedTypesBoot />
+        <PricingSync edits={pricing} />
         {siteLocked ? <ComingSoon /> : <>
           <div aria-hidden className="boot-loader"><span className="boot-lee"><Lee mood="dash" size={72} /><span className="boot-track" /></span></div>
           <ThemeToggle />

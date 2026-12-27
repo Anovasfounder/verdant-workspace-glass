@@ -67,6 +67,65 @@ export const SITE_PLANS: Record<Audience, SitePlan[]> = {
   ],
 };
 
+/* ---------------- changes made in Admin → Pricing (drizzle/0047_pricing.sql) ---------------- */
+
+/** What a founder may change on a card. Limits are not here: the database enforces them (app.plan_limits). */
+export interface PlanEdit { monthly?: number; name?: string; tag?: string; base?: string; features?: string[]; pick?: boolean }
+export type PricingEdits = Partial<Record<string, PlanEdit>>;
+export const EDITABLE = ["monthly", "name", "tag", "base", "features", "pick"] as const;
+export const PRICE_MIN = 49, PRICE_MAX = 200_000;
+
+type Card = { monthly: number; name: string; tag: string; base: string | undefined; features: string[]; pick: boolean };
+const cardOf = (p: SitePlan): Card => ({ monthly: p.monthly, name: p.name, tag: p.tag, base: p.base, features: [...p.features], pick: !!p.pick });
+/** The cards as written above, before any change from the admin. */
+export const DEFAULT_CARDS: Record<string, Card> = Object.fromEntries([...SITE_PLANS.freelancer, ...SITE_PLANS.agency].map((p) => [p.id, cardOf(p)]));
+let applied = "{}";
+
+/** Only the fields that differ from the defaults, for known plans; anything else is dropped. */
+export function cleanEdits(edits: unknown): PricingEdits {
+  const out: PricingEdits = {};
+  if (!edits || typeof edits !== "object") return out;
+  for (const [id, raw] of Object.entries(edits as Record<string, unknown>)) {
+    const d = DEFAULT_CARDS[id];
+    if (!d || !raw || typeof raw !== "object") continue;
+    const e = raw as Record<string, unknown>, keep: PlanEdit = {};
+    const price = e["monthly"];
+    if (typeof price === "number" && Number.isInteger(price) && price !== d.monthly && (id === "starter" ? price === 0 : price >= PRICE_MIN && price <= PRICE_MAX)) keep.monthly = price;
+    for (const k of ["name", "tag", "base"] as const) {
+      const v = e[k];
+      if (typeof v === "string" && v.trim() !== (d[k] ?? "") && (k !== "name" || v.trim())) keep[k] = v.trim();
+    }
+    const f = e["features"];
+    if (Array.isArray(f)) {
+      const list = f.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean).slice(0, 12);
+      if (list.join("\n") !== d.features.join("\n")) keep.features = list;
+    }
+    if (typeof e["pick"] === "boolean" && e["pick"] !== d.pick) keep.pick = e["pick"];
+    if (Object.keys(keep).length) out[id] = keep;
+  }
+  return out;
+}
+
+/**
+ * Puts the admin's changes onto the plan cards, in place, so everything that reads SITE_PLANS or
+ * planOf (the pricing page, Plan & billing, the server's charges) sees the same prices. Called by
+ * the server (src/server/pricing.ts) and, in the browser, by <PricingSync> in the root layout.
+ * Each call starts from the defaults, so a change taken away goes back to the default.
+ */
+export function applyPricing(edits: PricingEdits) {
+  const clean = cleanEdits(edits), key = JSON.stringify(clean);
+  if (key === applied) return;
+  for (const p of [...SITE_PLANS.freelancer, ...SITE_PLANS.agency]) {
+    const d = DEFAULT_CARDS[p.id]!, e = clean[p.id] ?? {};
+    p.monthly = e.monthly ?? d.monthly; p.name = e.name ?? d.name; p.tag = e.tag ?? d.tag;
+    p.features = e.features ?? [...d.features];
+    const base = e.base ?? d.base, pick = e.pick ?? d.pick;
+    if (base) p.base = base; else delete p.base;
+    if (pick) p.pick = true; else delete p.pick;
+  }
+  applied = key;
+}
+
 /* The comparison table: one row per line, one cell per plan in the order above. */
 export type Cell = string | boolean;
 export interface CompareGroup { title: string; rows: [string, Cell, Cell, Cell][] }
