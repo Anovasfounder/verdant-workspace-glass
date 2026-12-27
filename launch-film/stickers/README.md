@@ -8,3 +8,5 @@ Three 3-second loops with a transparent background, 512 x 512: `just-checking-in
 - `.png`: 1024 x 1024 still in the best pose, background removed
 
 Rebuild with `python3 make.py` (numpy, scipy, Pillow, ffmpeg).
+
+Funny set, from `funny.py` (same formats): `one-small-change`, `final-v99`, `no-reply-day-365`, `quick-call-nope`.
