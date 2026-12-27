@@ -50,11 +50,12 @@ export const toolById = (id: string) => docTools.find((t) => t.id === id);
 // "classic" and "bold" are retired from the picker; documents already saved with them still render.
 export interface DocTemplate { id: PTemplate; name: string; note: string }
 export const docTemplates: DocTemplate[] = [
-  { id: "aura", name: "Aura", note: "Gradient light, grid lines, bold type" },
-  { id: "corporate", name: "Corporate", note: "Colour rule, numbered sections" },
-  { id: "executive", name: "Executive", note: "Headings in a margin, formal" },
-  { id: "modern", name: "Modern", note: "Clean and light" },
+  { id: "kite", name: "Kite", note: "A real kite on a pale sky, blue accents" },
+  { id: "horizon", name: "Horizon", note: "Glowing dotted horizon, cream pages" },
+  { id: "mono", name: "Mono", note: "Black and white, stippled light" },
 ];
+/** The style a new paper starts on. Older styles (Aura, Corporate, Executive, Modern, Classic, Bold) still draw for papers saved with them. */
+export const DEFAULT_TEMPLATE: PTemplate = "kite";
 /** Aura's two-weight title: "Project" thin over "Proposal" bold; "Payment receipt" splits after the first word. */
 export function auraWords(label: string, kind: PKind): [string, string] {
   if (kind === "proposal" && label === "Proposal") return ["Project", "Proposal"];

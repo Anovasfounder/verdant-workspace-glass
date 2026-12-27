@@ -423,7 +423,7 @@ html.ql-night .ql-cs-screen { background: #0b0b0d; }
 @media (max-width: 767px) { .ql-foot-tile { padding: 16px; border-radius: 22px; background: rgb(255 255 255 / 0.14); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.5); } }
 /* The pixel wordmark knocked out in Belly (BRAND.md palette) over the photo. */
-.ql-word-belly { --qk-w1: #e6ffc7; --qk-w2: #e6ffc7; --qk-w3: #e6ffc7; }
+.ql-word-belly { --qk-w1: #e6ffc7; --qk-w2: #e6ffc7; --qk-w3: #e6ffc7; --qk-n1: #fff1b8; --qk-n2: #ffd76a; --qk-n3: #ffb3cf; }
 
 /* ---------- FAQ ---------- */
 .ql-faq summary { list-style: none; }
@@ -467,8 +467,8 @@ html.ql-night .ql-ghost-light:hover { background: rgb(255 255 255 / 0.14); }
 html.ql-night .ql-ink { color: #0d1210; background: radial-gradient(80% 90% at 50% 10%, #fff, #d5ddd8 75%);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6), 0 8px 18px -8px rgb(0 0 0 / 0.7); }
 html.ql-night .ql-brand:hover { background: rgb(255 255 255 / 0.06); }
-html.ql-night .ql .qk-word { --qk-w1: #e2ff7a; --qk-w2: #7cf5b0; --qk-w3: #3ee08f; }
-html.ql-night .ql .ql-word-belly { --qk-w1: #e6ffc7; --qk-w2: #e6ffc7; --qk-w3: #e6ffc7; }
+html.ql-night .ql .qk-word { --qk-w1: #e2ff7a; --qk-w2: #7cf5b0; --qk-w3: #3ee08f; --qk-n1: #fff1b8; --qk-n2: #ffc83d; --qk-n3: #ff6fa3; }
+html.ql-night .ql .ql-word-belly { --qk-w1: #e6ffc7; --qk-w2: #e6ffc7; --qk-w3: #e6ffc7; --qk-n1: #fff1b8; --qk-n2: #ffd76a; --qk-n3: #ffb3cf; }
 
 html.ql-night .ql-shell:not(.ql-shell-dark, .ql-shell-glass, .ql-shell-pro, .ql-shell-pick) { background: linear-gradient(180deg, #171d1a, #121614);
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.07), 0 18px 40px -28px rgb(0 0 0 / 0.8); }
