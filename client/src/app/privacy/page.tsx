@@ -42,6 +42,24 @@ export default function Page() {
       </ul>
       <p>We don’t run advertising, ad trackers or third-party analytics on Quicklee.</p>
 
+      <h2>Google account data</h2>
+      <p>
+        <strong>Signing in with Google</strong> gives us only your name, email address and profile picture, used to create and sign in to your account.
+      </p>
+      <p>
+        <strong>Connecting Google Calendar</strong> (Settings, Connections) is optional. It asks for permission to create and change events on your
+        calendar (<code>calendar.events</code>). Quicklee uses it only when you book or cancel a meeting with a client: it creates that event with a
+        Google Meet link, invites your client, and deletes the event if you cancel. We don&rsquo;t read, copy or store your other events. We keep the
+        access token Google gives us, encrypted, plus the id and link of each meeting you book. You can disconnect at any time in Settings, or remove
+        Quicklee&rsquo;s access at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>; disconnecting deletes the token.
+      </p>
+      <p>
+        Quicklee&rsquo;s use and transfer to any other app of information received from Google APIs will adhere to the{" "}
+        <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use
+        requirements. We don&rsquo;t use Google user data for advertising, don&rsquo;t sell it, don&rsquo;t use it to train AI models, and no person
+        reads it unless you ask us to for support, it&rsquo;s needed for security, or the law requires it.
+      </p>
+
       <h2>Chats are end-to-end encrypted</h2>
       <p>
         Messages and chat attachments are encrypted in the browser before they’re sent. The keys stay on the devices in the
