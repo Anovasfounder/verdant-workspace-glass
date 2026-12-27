@@ -44,6 +44,7 @@ const Profile = lazyNamed(() => import("./Profile"), "ProfilePage");
 const CDocs = lazyNamed<{ top: ReactNode; freelancer: string }>(() => import("./ClientDocuments"), "DocumentsPage");
 const Payments = lazyNamed(() => import("./ClientPayments"), "PaymentsPage");
 const Messages = lazyNamed(() => import("./ClientMessages"), "MessagesPage");
+const Updates = lazyNamed(() => import("./Updates"), "UpdatesPage");
 const CMeetings = lazyNamed(() => import("./ClientMeetings"), "MeetingsPage");
 
 export const freelancerSheets: SheetDef[] = [
@@ -59,6 +60,8 @@ export const freelancerSheets: SheetDef[] = [
   // Account settings: opened from the profile menu, not the dock. Everyone signed in can open it.
   { id: "settings", title: "Settings", eyebrow: "Account", skeleton: "settings", preload: Settings.preload, render: () => wrap("settings", <Settings.C />) },
   // The user's living avatar and names (profile menu → My profile). Workspace users only; clients have no profile sheet.
+  // The updates log: opened from the profile menu and the Home card. Everyone signed in can open it.
+  { id: "updates", title: "What's new", eyebrow: "Quicklee", preload: Updates.preload, render: () => wrap("updates", <Updates.C />) },
   { id: "profile", title: "My profile", eyebrow: "Account", skeleton: "profile", preload: Profile.preload, render: () => wrap("profile", <Profile.C />) },
 ];
 

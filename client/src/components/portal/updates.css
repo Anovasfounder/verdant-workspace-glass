@@ -1,0 +1,99 @@
+/* "What's new" (Updates.tsx): card-in-card bento. Corners stay concentric: inner = outer − gap. */
+
+/* The stage: a painting with a panel rising over it from below. */
+.ub-stage { --r: 36px; position: relative; isolation: isolate; overflow: hidden; border-radius: var(--r);
+  padding: clamp(72px, 12vw, 150px) clamp(12px, 5vw, 64px) 0; box-shadow: 0 30px 60px -36px oklch(0.25 0.03 160 / 0.45), inset 0 0 0 1px oklch(0 0 0 / 0.06); }
+.ub-panel { --r: 32px; --g: clamp(10px, 1.4vw, 16px); position: relative; border-radius: var(--r) var(--r) 0 0; padding: var(--g) var(--g) clamp(18px, 3vw, 40px);
+  background: oklch(0.985 0.002 260 / 0.94); box-shadow: 0 -1px 0 oklch(1 0 0 / 0.9) inset, 0 -24px 60px -30px oklch(0.2 0.02 160 / 0.4); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.ub-panel-top { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 2px 2px calc(var(--g) + 4px); }
+.ub-panel-top .ub-chip { margin-right: auto; }
+
+/* The raised card inside the panel. */
+.ub-card { --cr: calc(var(--r) - var(--g)); --cg: clamp(10px, 1.3vw, 14px); display: flex; flex-direction: column; gap: var(--cg); max-width: 860px; margin-inline: auto;
+  border-radius: var(--cr); padding: var(--cg); background: linear-gradient(180deg, oklch(0.975 0.002 260), oklch(0.955 0.003 260));
+  box-shadow: inset 0 1px 0 oklch(1 0 0), inset 0 0 0 1px oklch(0 0 0 / 0.05), 0 18px 40px -22px oklch(0.2 0.02 200 / 0.35); }
+.ub-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--cg); }
+.ub-btn { --br: calc(var(--cr) - var(--cg)); display: grid; place-items: center; min-height: clamp(54px, 6vw, 76px); border-radius: max(14px, var(--br)); padding: 6px clamp(14px, 2vw, 26px);
+  background: linear-gradient(180deg, oklch(1 0 0), oklch(0.97 0.002 260)); color: var(--foreground);
+  box-shadow: inset 0 1px 0 oklch(1 0 0), 0 0 0 1px oklch(0 0 0 / 0.07), 0 2px 4px -1px oklch(0 0 0 / 0.08), 0 8px 16px -10px oklch(0 0 0 / 0.18); }
+.ub-btn-icon { aspect-ratio: 1; padding: 0; min-width: clamp(54px, 6vw, 76px); }
+button.ub-btn { transition: transform 0.15s ease, filter 0.15s ease; }
+button.ub-btn:hover { filter: brightness(1.03); }
+button.ub-btn:active { transform: scale(0.96); }
+.ub-title { margin: 0; text-align: center; font-size: clamp(20px, 1.6vw + 10px, 38px); font-weight: 650; letter-spacing: -0.03em; line-height: 1.08; text-wrap: balance; }
+
+/* The framed preview: the painting again, and the update's own sheet on it. */
+.ub-preview { position: relative; display: grid; place-items: center; overflow: hidden; min-height: clamp(260px, 30vw, 380px); padding: clamp(18px, 4vw, 48px) clamp(14px, 6vw, 80px);
+  border-radius: max(14px, calc(var(--cr) - var(--cg))); box-shadow: inset 0 0 0 1px oklch(0 0 0 / 0.08); }
+.ub-sheet { position: relative; display: flex; flex-direction: column; width: min(520px, 100%); border-radius: 18px; padding: clamp(18px, 2.4vw, 28px);
+  background: oklch(1 0 0 / 0.95); color: var(--foreground); box-shadow: 0 0 0 1px oklch(0 0 0 / 0.06), 0 24px 50px -24px oklch(0.15 0.03 200 / 0.5); }
+.ub-sheet-date { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted-foreground); }
+.ub-sheet-body { margin-top: 8px; font-size: clamp(16px, 0.5vw + 13px, 20px); font-weight: 500; line-height: 1.4; letter-spacing: -0.01em; }
+.ub-points { margin-top: 14px; display: grid; gap: 8px; font-size: 14px; color: var(--muted-foreground); }
+.ub-points li { display: flex; align-items: center; gap: 8px; }
+.ub-points svg { flex-shrink: 0; color: var(--primary); }
+
+/* The strip: a counter in a recessed well, then the paintings to flip through. */
+.ub-strip { display: flex; align-items: center; gap: var(--cg); min-width: 0; }
+.ub-count { display: flex; align-items: baseline; justify-content: center; line-height: 56px; white-space: nowrap; height: 56px; min-width: 76px; border-radius: 16px; padding: 0 14px; font-size: 15px; color: var(--muted-foreground);
+  background: oklch(0.93 0.003 260); box-shadow: inset 0 1px 3px oklch(0 0 0 / 0.1); }
+.ub-count b { color: var(--foreground); font-size: 20px; font-weight: 650; }
+.ub-thumbs { display: flex; gap: 10px; overflow-x: auto; padding: 4px; margin: -4px; scrollbar-width: none; }
+.ub-thumbs::-webkit-scrollbar { display: none; }
+.ub-thumb { position: relative; flex: 0 0 auto; width: clamp(64px, 8vw, 92px); height: 56px; overflow: hidden; border-radius: 14px;
+  box-shadow: 0 0 0 1px oklch(0 0 0 / 0.08), 0 4px 10px -6px oklch(0 0 0 / 0.3); transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease; }
+.ub-thumb:hover { transform: translateY(-2px); }
+.ub-thumb[aria-selected="true"] { box-shadow: 0 0 0 3px var(--background), 0 0 0 5px var(--foreground), 0 6px 14px -6px oklch(0 0 0 / 0.35); }
+
+/* Chips and tags. */
+.ub-chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
+  background: linear-gradient(180deg, oklch(1 0 0), oklch(0.965 0.002 260)); box-shadow: inset 0 1px 0 oklch(1 0 0), 0 0 0 1px oklch(0 0 0 / 0.07), 0 2px 6px -3px oklch(0 0 0 / 0.15); }
+.ub-chip-sm { height: 30px; padding: 0 11px; font-size: 13px; }
+.ub-tag { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 700; letter-spacing: 0.02em; }
+.ub-tag-new { background: var(--ink); color: var(--ink-foreground); }
+.ub-tag-better { background: oklch(0.9 0.09 150); color: oklch(0.32 0.09 150); }
+.ub-tag-fix { background: oklch(0.92 0.06 70); color: oklch(0.4 0.1 60); }
+
+/* Older updates and the Home card: painting on one side, the raised card on the other. */
+.ub-tile, .ub-home { --r: 30px; --g: 8px; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r); padding: var(--g);
+  background: var(--glass); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.7), 0 1px 2px oklch(0 0 0 / 0.05), 0 18px 36px -26px oklch(0.2 0.02 160 / 0.4); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.ub-tile-art { height: clamp(120px, 12vw, 160px); border-radius: calc(var(--r) - var(--g)) calc(var(--r) - var(--g)) 10px 10px; }
+.ub-tile-card, .ub-home-card { flex: 1; margin-top: var(--g); border-radius: 10px 10px calc(var(--r) - var(--g)) calc(var(--r) - var(--g)); padding: clamp(16px, 1.6vw, 22px);
+  background: linear-gradient(180deg, oklch(1 0 0 / 0.95), oklch(0.985 0.002 260 / 0.95)); box-shadow: inset 0 1px 0 oklch(1 0 0), inset 0 0 0 1px oklch(0 0 0 / 0.04); }
+.ub-home { --r: 34px; }
+.ub-home-art { height: 140px; border-radius: calc(var(--r) - var(--g)) calc(var(--r) - var(--g)) 10px 10px; }
+@media (min-width: 640px) {
+  .ub-home { flex-direction: row; }
+  .ub-home-art { height: auto; width: clamp(170px, 22vw, 260px); flex-shrink: 0; border-radius: calc(var(--r) - var(--g)) 10px 10px calc(var(--r) - var(--g)); }
+  .ub-home-card { margin: 0 0 0 var(--g); border-radius: 10px calc(var(--r) - var(--g)) calc(var(--r) - var(--g)) 10px; }
+}
+
+/* Swapping updates: a quick fade, none with reduced motion. */
+.ub-fade { animation: ub-fade 0.4s ease both; }
+@keyframes ub-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ub-fade { animation: none; } }
+html[data-motion="reduce"] .ub-fade { animation: none; }
+
+/* Dark: the panel and its card turn graphite, the bold type stays light. */
+.dark .ub-stage { box-shadow: 0 30px 60px -36px oklch(0 0 0 / 0.8), inset 0 0 0 1px oklch(1 0 0 / 0.06); }
+.dark .ub-panel { background: oklch(0.19 0.004 286 / 0.94); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 -24px 60px -30px oklch(0 0 0 / 0.7); }
+.dark .ub-card { background: linear-gradient(180deg, oklch(0.27 0.004 286), oklch(0.23 0.004 286)); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.1), inset 0 0 0 1px oklch(1 0 0 / 0.05), 0 18px 40px -22px oklch(0 0 0 / 0.7); }
+.dark .ub-btn { background: linear-gradient(180deg, oklch(0.34 0.004 286), oklch(0.29 0.004 286)); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.12), 0 0 0 1px oklch(0 0 0 / 0.4), 0 8px 16px -10px oklch(0 0 0 / 0.6); }
+.dark .ub-count { background: oklch(0.2 0.004 286); box-shadow: inset 0 1px 3px oklch(0 0 0 / 0.5); }
+.dark .ub-sheet { background: oklch(0.2 0.004 286 / 0.94); box-shadow: 0 0 0 1px oklch(1 0 0 / 0.08), 0 24px 50px -24px oklch(0 0 0 / 0.8); }
+.dark .ub-chip { background: linear-gradient(180deg, oklch(0.32 0.004 286), oklch(0.27 0.004 286)); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.1), 0 0 0 1px oklch(0 0 0 / 0.35); }
+.dark .ub-tag-better { background: oklch(0.36 0.08 150); color: oklch(0.92 0.08 150); }
+.dark .ub-tag-fix { background: oklch(0.38 0.07 70); color: oklch(0.93 0.06 80); }
+.dark .ub-tile, .dark .ub-home { box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.06), 0 18px 36px -26px oklch(0 0 0 / 0.8); }
+.dark .ub-tile-card, .dark .ub-home-card { background: linear-gradient(180deg, oklch(0.25 0.004 286 / 0.95), oklch(0.22 0.004 286 / 0.95)); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.08); }
+.dark .ub-thumb[aria-selected="true"] { box-shadow: 0 0 0 3px oklch(0.23 0.004 286), 0 0 0 5px oklch(0.95 0 0); }
+
+/* Small phones: slimmer side buttons so the title gets the room. */
+@media (max-width: 480px) {
+  .ub-row { gap: 8px; }
+  .ub-btn-icon { min-width: 46px; min-height: 46px; }
+  .ub-btn-icon svg { width: 18px; height: 18px; }
+  .ub-title { min-height: 46px; font-size: 19px; padding: 8px 12px; }
+  .ub-count { min-width: 60px; height: 50px; }
+  .ub-thumb { height: 50px; }
+}

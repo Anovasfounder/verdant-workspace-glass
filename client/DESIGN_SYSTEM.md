@@ -199,6 +199,23 @@ For a card that pairs a summary with the thing to do next, split it into two par
 - **`text-sheen`** is the panel heading that fades from secondary to primary label. Use it once per panel and never for body text.
 - In use: the client Amount due card and Current project delivery, and the freelancer Active project cards. Use it for new summary and action cards. Don't use it for list rows or dense tables.
 
+### 7d. Bento stage (What's new)
+
+The bold card-in-card look from `Updates.tsx` / `updates.css`, for showcase moments (not lists):
+
+```
+painting (radius 36, image only)
+└─ panel rising from below (radius 32 top corners, gap 10–16, frosted)
+   └─ raised card (radius 32 − gap)
+      ├─ big rounded buttons: icon · bold title · icon (radius card − gap, 54–76 tall)
+      ├─ framed preview: the painting again with one sheet of words on it
+      └─ strip: a recessed counter well, then painting thumbnails to flip through
+```
+
+- Older items and the Home card use the small version: glass shell (radius 30–34, 8 gap), painting on one side, the raised card on the other; facing corners are 10.
+- Words never go on the painting itself: they sit on the panel, the card or the sheet.
+- One Home card at a time (`WhatsNewCard`, shown until the newest update is opened or closed in this browser).
+
 ### 7c. Tools (document generators)
 
 Tools is kept deliberately plain so it never tires the eye:

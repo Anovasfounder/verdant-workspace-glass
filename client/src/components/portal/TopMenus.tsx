@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { setSound, soundOn } from "@/lib/chime";
 import { useReduceMotionSetting } from "@/lib/motion-pref";
 import { ArrowLeftRight, Asterisk, Briefcase, Compass, FolderKanban, CloudUpload, Eye, FileSignature, FileText, IndianRupee, LayoutGrid, LogOut, MessageCircle, PenLine, Plus, Receipt, Search, Settings, Sparkles, User, UserPlus, Wand2, Volume2, VolumeX, Bell } from "lucide-react";
+import { useUnseenUpdate } from "@/lib/updates-seen";
 import type { Activity, ActivityIcon, ActivityThumb, SearchItem, SearchKind } from "@/data/activity";
 import { searchItems } from "@/data/activity";
 import { Pop } from "./Pop";
@@ -145,6 +146,7 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
   const headline = useProfile().headline.trim();
   const planLabel = usePlanLabel();
   const away = profile && mood === "sleepy";
+  const unseen = useUnseenUpdate();
   // Only the owner and admins can look through teammates' eyes.
   const canSwitch = switcher && !!me && (me.role === "owner" || me.role === "admin");
   const logOut = () => {
@@ -162,6 +164,7 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
       { Icon: Wand2, label: "Branding", hint: "Name and logo clients see", onClick: () => go("branding") },
       { Icon: Asterisk, label: "Plan & billing", ...(planLabel ? { tag: planLabel } : {}), onClick: () => go("plan") },
     ] : []),
+    ...(settings ? [{ Icon: Sparkles, label: "What's new", ...(unseen ? { tag: "New" } : {}), onClick: () => { haptic(); setOpen(false); openSheet("updates"); } }] : []),
     // Replays the walkthrough for the page or sheet you're on (the menu closes first).
     ...(tour ? [{ Icon: Compass, label: "Take the tour", hint: tour.def.name.replace(/^./, (c) => c.toUpperCase()), onClick: () => { haptic(); setOpen(false); window.setTimeout(tour.start, 220); } }] : []),
   ];
