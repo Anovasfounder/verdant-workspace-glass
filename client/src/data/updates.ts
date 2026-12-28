@@ -20,6 +20,12 @@ export type Update = {
 
 export const UPDATES: Update[] = [
   {
+    id: "2026-12-28-lee-speaks", date: "2026-12-28", tag: "new", art: "kite",
+    title: "Lee speaks your language",
+    body: "Pick Hindi, Hinglish, Marathi, Tamil, Telugu or Bengali in your profile menu and Lee answers in it.",
+    points: ["A little landmark shows for each one", "Auto still follows how you write"],
+  },
+  {
     id: "2026-12-27-entrance", date: "2026-12-27", tag: "better", art: "lake",
     title: "A bold new entrance",
     body: "Every page now opens on a dark stage: Lee, a big glowing quicklee and two laurels that grow in.",

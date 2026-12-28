@@ -1,0 +1,12 @@
+/* Lee's language landmark in the profile menu (LangScene.tsx). */
+.lang-scene { position: absolute; top: 4px; right: 4px; width: 132px; height: 70px; border-radius: 18px; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 45%); mask-image: linear-gradient(to right, transparent, #000 45%); }
+.dark .lang-scene { opacity: .72; }
+.dark .lang-scene .ls-sky { fill: oklch(0.32 0.04 260); }
+.ls-kite-a { animation: ls-drift 7s ease-in-out infinite alternate; }
+.ls-kite-b { animation: ls-drift 9s ease-in-out -3s infinite alternate-reverse; }
+.ls-bird { animation: ls-fly 14s linear infinite; }
+@keyframes ls-drift { from { transform: translate(0, 0) rotate(-4deg); } to { transform: translate(5px, -3px) rotate(5deg); } }
+@keyframes ls-fly { from { transform: translateX(-12px); } to { transform: translateX(124px); } }
+@media (prefers-reduced-motion: reduce) { .lang-scene * { animation: none !important; } }
+html[data-motion="reduce"] .lang-scene * { animation: none !important; }

@@ -1,4 +1,5 @@
 import { playSound } from "@/lib/chime";
+import { useLeeLang } from "@/lib/profile";
 import { AnimatePresence, motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/motion-pref";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -115,6 +116,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
   const actor = useActor();
   const business = useBusiness();
   const leeOff = cleanOff(business.leeOff);
+  const leeLang = useLeeLang();
   // Autopilot from chat (owner and admins): Lee sees the settings and the emails he has waiting.
   const runsAutopilot = !actor || actor.role === "owner" || actor.role === "admin";
   const [waiting, setWaiting] = useState<OutboxItem[]>([]);
@@ -282,7 +284,7 @@ export function AssistantPanel({ who, todoKey, historyKey, full, open, chatting,
     };
     const plan = (raws: Parameters<typeof preparePlan>[0]) => (who === "client" ? null : preparePlan(raws, env));
     const laterPrep = (raw: Parameters<typeof prepareLater>[0]) => (who === "client" ? null : prepareLater(raw, { ...env, docs }));
-    askLee({ question: t, who, snapshot: who === "client" ? leeSnapshot(who, ctx) : `${leeSnapshot(who, ctx)}\n\n${autopilotSnapshot(business.leeAuto, waiting, runsAutopilot)}`, history: turns, ...(who !== "client" && leeOff.length ? { off: leeOff } : {}) }, ctrl.signal, () => aiReply(t, who, ctx), prepare, plan, laterPrep).then((reply) => {
+    askLee({ question: t, who, snapshot: who === "client" ? leeSnapshot(who, ctx) : `${leeSnapshot(who, ctx)}\n\n${autopilotSnapshot(business.leeAuto, waiting, runsAutopilot)}`, history: turns, ...(who !== "client" && leeOff.length ? { off: leeOff } : {}), ...(who !== "client" && leeLang !== "auto" ? { lang: leeLang } : {}) }, ctrl.signal, () => aiReply(t, who, ctx), prepare, plan, laterPrep).then((reply) => {
       requests.current.delete(id);
       if (ctrl.signal.aborted) return;
       playSound("victory");

@@ -6,7 +6,7 @@ import { unstable_rethrow } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { setSound, soundOn } from "@/lib/chime";
 import { useReduceMotionSetting } from "@/lib/motion-pref";
-import { ArrowLeftRight, Asterisk, Briefcase, Compass, FolderKanban, CloudUpload, Eye, FileSignature, FileText, IndianRupee, LayoutGrid, LogOut, MessageCircle, PenLine, Plus, Receipt, Search, Settings, Sparkles, User, UserPlus, Wand2, Volume2, VolumeX, Bell } from "lucide-react";
+import { ArrowLeftRight, Asterisk, Briefcase, Check, Compass, FolderKanban, Languages, CloudUpload, Eye, FileSignature, FileText, IndianRupee, LayoutGrid, LogOut, MessageCircle, PenLine, Plus, Receipt, Search, Settings, Sparkles, User, UserPlus, Wand2, Volume2, VolumeX, Bell } from "lucide-react";
 import { useUnseenUpdate } from "@/lib/updates-seen";
 import type { Activity, ActivityIcon, ActivityThumb, SearchItem, SearchKind } from "@/data/activity";
 import { searchItems } from "@/data/activity";
@@ -19,7 +19,10 @@ import { signOut } from "@/app/auth/actions";
 import { MyAvatar } from "@/components/avatar/MyAvatar";
 import { useAvatarContext, useEngineMood } from "@/components/avatar/engine";
 import { moodCaption } from "@/data/avatars";
-import { useProfile } from "@/lib/profile";
+import { setLeeLang, useLeeLang, useProfile } from "@/lib/profile";
+import { LEE_LANG, LEE_LANGS } from "@/data/lee-languages";
+import { LangScene } from "./LangScene";
+import "./lang-scene.css";
 import { usePlanLabel } from "@/lib/plan-badge";
 import { useTourHere } from "./Tour";
 
@@ -138,6 +141,9 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
   const [bye, startSignOut] = useTransition();
   const [signOutError, setSignOutError] = useState("");
   const [switching, setSwitching] = useState(false);
+  const [langs, setLangs] = useState(false);
+  const leeLang = useLeeLang();
+  const scene = profile ? LEE_LANG[leeLang].scene : undefined;
   const me = useSignedInMember();
   const { open: openSheet } = useSheet();
   const tour = useTourHere();
@@ -165,6 +171,8 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
       { Icon: Asterisk, label: "Plan & billing", ...(planLabel ? { tag: planLabel } : {}), onClick: () => go("plan") },
     ] : []),
     ...(settings ? [{ Icon: Sparkles, label: "What's new", ...(unseen ? { tag: "New" } : {}), onClick: () => { haptic(); setOpen(false); openSheet("updates"); } }] : []),
+    // Lee's reply language (the app's own words stay English); a landmark shows for it in the header.
+    ...(profile ? [{ Icon: Languages, label: "Lee speaks", hint: LEE_LANG[leeLang].name, onClick: () => { haptic(); setLangs(true); } }] : []),
     // Replays the walkthrough for the page or sheet you're on (the menu closes first).
     ...(tour ? [{ Icon: Compass, label: "Take the tour", hint: tour.def.name.replace(/^./, (c) => c.toUpperCase()), onClick: () => { haptic(); setOpen(false); window.setTimeout(tour.start, 220); } }] : []),
   ];
@@ -179,16 +187,38 @@ export function ProfileMenu({ name, org, letter, extra, switcher, actions, setti
         <motion.button whileTap={{ scale: 0.9 }} onClick={() => { haptic(); setOpen((v) => !v); }} aria-label="Profile" aria-expanded={open}
           className="bg-success grid h-10 w-10 shrink-0 place-items-center rounded-full text-[14px] font-semibold text-primary-foreground">{letter}</motion.button>
       )}
-      <Pop open={open} onClose={() => { setOpen(false); setSignOutError(""); setSwitching(false); }} width={switching ? 330 : 280} label="Profile">
-        {switching ? (
+      <Pop open={open} onClose={() => { setOpen(false); setSignOutError(""); setSwitching(false); setLangs(false); }} width={switching ? 330 : 280} label="Profile">
+        {langs ? (
+          <div className="p-1">
+            <button onClick={() => setLangs(false)} className="type-footnote mb-2 flex items-center gap-1 px-1 font-medium text-muted-foreground hover:text-foreground">← Back</button>
+            <p className="type-footnote mb-2 px-2 text-muted-foreground">Lee answers in this language. Quicklee’s screens stay in English.</p>
+            <ul role="listbox" aria-label="Lee speaks" className="menu-rows flex flex-col gap-0.5">
+              {LEE_LANGS.map((id) => (
+                <li key={id}>
+                  <button role="option" aria-selected={id === leeLang} onClick={() => { haptic(); setLeeLang(id); setLangs(false); }}
+                    className="flex h-10 w-full items-center gap-3 rounded-[14px] px-3 text-left text-[14px] transition-colors hover:bg-muted/70">
+                    <span>{LEE_LANG[id].name}</span>
+                    {LEE_LANG[id].sub && <span className="truncate text-[12px] text-muted-foreground">{LEE_LANG[id].sub}</span>}
+                    {id === leeLang && <Check className="ml-auto h-4 w-4 shrink-0" strokeWidth={2} />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : switching ? (
           <div className="p-1">
             <button onClick={() => setSwitching(false)} className="type-footnote mb-3 flex items-center gap-1 px-1 font-medium text-muted-foreground hover:text-foreground">← Back</button>
             <AccountSwitcher compact onSwitched={() => { setOpen(false); setSwitching(false); }} />
           </div>
         ) : <>
-        <div className={`flex items-center gap-3 px-3 pb-2 ${profile ? "pt-2" : "pt-1.5"}`}>
+        <div className={`relative flex items-center gap-3 px-3 pb-2 ${profile ? "pt-2" : "pt-1.5"}`}>
+          <AnimatePresence>{scene && (
+            <motion.div key={scene} className="absolute inset-0" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0, transition: { type: "spring", stiffness: 260, damping: 24 } }} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
+              <LangScene scene={scene} />
+            </motion.div>)}
+          </AnimatePresence>
           {profile && <MyAvatar size={52} poke label="Your avatar. Poke it." />}
-          <div className="min-w-0">
+          <div className="relative min-w-0">
             <p className="truncate text-[14px] font-semibold">{name}</p>
             <p className="truncate text-[12px] text-muted-foreground">{org}</p>
             {profile && headline && <p className="truncate text-[12px] text-muted-foreground">{headline}</p>}

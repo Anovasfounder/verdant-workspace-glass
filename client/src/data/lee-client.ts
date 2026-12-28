@@ -1,3 +1,4 @@
+import type { LeeLang } from "./lee-languages";
 // The panel's side of Lee's brain: POST /api/lee, turn the answer into an AiReply, and fall back
 // to the built-in keyword answers (data/assistant.ts) when the AI can't answer.
 //   401 (not signed in, e.g. /demo) or 503 (no key on this server) → the built-in answer, as before
@@ -16,6 +17,8 @@ export interface LeeAsk {
   history: { from: "me" | "ai"; text: string }[];
   /** Settings → Lee: skills turned off, so Lee doesn't offer them. */
   off?: string[];
+  /** Profile menu → Lee speaks; missing = reply in the language they write in. */
+  lang?: LeeLang;
 }
 type Wire = {
   tag: string;

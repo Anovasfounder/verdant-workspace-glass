@@ -3,6 +3,7 @@ import { templateKinds } from "@/data/templates";
 import { MAX_SERVICES, SERVICE_LENGTH } from "@/data/business";
 import { LEE_SKILLS } from "@/data/lee-skills";
 import { z } from "zod";
+import { LEE_LANGS } from "@/data/lee-languages";
 import { supportTopics, integrationName, automations, retiredAutomationIds, retiredIntegrationIds } from "@/data/settings";
 
 const str = z.string().max(16000);
@@ -237,6 +238,7 @@ const shapes = {
       living: z.boolean(),
       napAfter: number,
       avatar: z.record(key, z.union([str, z.array(str)])),
+      leeLang: z.enum(LEE_LANGS),
     })
     .partial(),
   connections: z.record(
