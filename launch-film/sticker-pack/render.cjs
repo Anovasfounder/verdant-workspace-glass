@@ -1,0 +1,5 @@
+// node render.cjs OUTDIR SIZE [name,name]   draws the stickers without their white edge; finish.py does the rest
+const http=require('http'),fs=require('fs'),path=require('path'),{chromium}=require('playwright');const[,,O,N,list]=process.argv,Z=+N;
+const ty={'.html':'text/html','.js':'text/javascript','.svg':'image/svg+xml'};
+const s=http.createServer((q,r)=>{const f=path.join(__dirname,path.normalize(q.url.split('?')[0]));fs.readFile(f,(e,d)=>{r.writeHead(e?404:200,{'content-type':ty[path.extname(f)]||'text/plain'});r.end(d)})}).listen(0,'127.0.0.1',async()=>{fs.mkdirSync(O,{recursive:true});const b=await chromium.launch();let F;
+ await Promise.all([0,1,2].map(async i=>{const p=await b.newPage();p.on('pageerror',e=>console.log(String(e)));await p.goto(`http://127.0.0.1:${s.address().port}/art.html`);await p.evaluate(()=>ready);F??=list?list.split(','):await p.evaluate(()=>Object.keys(A));let f;while((f=F.shift())){try{const u=await p.evaluate(([f,Z])=>draw(f,Z,Z*.052),[f,Z]);fs.writeFileSync(`${O}/${f}.png`,Buffer.from(u.slice(22),'base64'))}catch(e){console.log(f,String(e).slice(0,200))}}}));await b.close();s.close()});
