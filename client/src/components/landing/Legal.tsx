@@ -21,12 +21,16 @@ export type LegalId = keyof typeof PAGES;
  */
 export function LegalPage({
   page,
+  art = "/landing/meadow-clouds.webp",
   title,
   updated,
   intro,
   children,
 }: {
-  page: LegalId;
+  /** Which legal page this is; leave out for a help page (all four then show as links). */
+  page?: LegalId;
+  /** The landscape, when there's no `page`. */
+  art?: string;
   title: string;
   updated: string;
   intro: ReactNode;
@@ -38,7 +42,7 @@ export function LegalPage({
       <section className="ql-sheet relative z-[5] bg-[var(--l-sheet)] pt-[clamp(92px,9vw,108px)]">
         <figure aria-hidden className="ql-legal-art">
           <img
-            src={PAGES[page][2]}
+            src={page ? PAGES[page][2] : art}
             alt=""
             decoding="async"
             fetchPriority="high"

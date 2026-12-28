@@ -1,6 +1,7 @@
 import "server-only";
 import { sql } from "drizzle-orm";
-import { asUser } from "@/db/client";
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { asDevice, asUser } from "@/db/client";
 
 // Google (Calendar + Meet) and Zoom connections, each user's own. The browser never sees a
 // token: the callback route stores them encrypted (AES-GCM, QUICKLEE_TOKEN_KEY) through
@@ -136,26 +137,29 @@ export class OAuthError extends Error {
 export async function completeConnection(userId: string, p: Provider, code: string, verifier: string, origin: string) {
   const t = await tokenRequest(p, { grant_type: "authorization_code", code, redirect_uri: redirectUri(p, origin), code_verifier: verifier });
   if (!t.refresh) throw new OAuthError("token_failed");
-  const account = await accountEmail(p, t);
+  const { account, ext } = await accountOf(p, t);
   const sealed = await seal({ access: t.access, refresh: t.refresh, expires: t.expires });
-  await asUser(userId, (d) => [d.execute(sql`select app.oauth_put(${p}, ${account}, ${sealed}, true)`)] as const)
+  await asUser(userId, (d) => ext
+    ? [d.execute(sql`select app.oauth_put(${p}, ${account}, ${sealed}, true)`), d.execute(sql`select app.oauth_set_ext(${p}, ${ext})`)] as const
+    : [d.execute(sql`select app.oauth_put(${p}, ${account}, ${sealed}, true)`)] as const)
     .catch(() => { throw new OAuthError("token_failed"); });
   return account;
 }
 
-async function accountEmail(p: Provider, t: Tokens & { raw: Record<string, unknown> }) {
+async function accountOf(p: Provider, t: Tokens & { raw: Record<string, unknown> }): Promise<{ account: string; ext?: string }> {
   if (p === "google") {
     // The id_token came straight from Google's token endpoint over TLS, so its payload can be read as is.
     const idToken = t.raw["id_token"];
     if (typeof idToken === "string") {
       const payload = JSON.parse(Buffer.from(idToken.split(".")[1] ?? "", "base64url").toString() || "{}") as { email?: string };
-      if (payload.email) return payload.email.slice(0, 320);
+      if (payload.email) return { account: payload.email.slice(0, 320) };
     }
-    return "Google account";
+    return { account: "Google account" };
   }
   const res = await fetch("https://api.zoom.us/v2/users/me", { headers: { Authorization: `Bearer ${t.access}` }, cache: "no-store" });
-  const me = (await res.json().catch(() => ({}))) as { email?: string };
-  return (me.email ?? "Zoom account").slice(0, 320);
+  const me = (await res.json().catch(() => ({}))) as { email?: string; id?: unknown };
+  // The Zoom user id lets Zoom's "app removed" call find this connection (/api/zoom/webhook).
+  return { account: (me.email ?? "Zoom account").slice(0, 320), ...(typeof me.id === "string" && me.id ? { ext: me.id } : {}) };
 }
 
 /** A working access token for this user's connection, refreshed (and saved) when it is about to expire. */
@@ -197,4 +201,28 @@ export async function dropConnection(userId: string, p: Provider) {
     }
   } catch { /* revoking is best effort; the tokens are deleted below either way */ }
   await asUser(userId, (d) => [d.execute(sql`select app.oauth_drop(${p})`)] as const);
+}
+
+/**
+ * Zoom's signed calls (/api/zoom/webhook): header x-zm-signature = "v0=" + HMAC-SHA256 of
+ * "v0:<x-zm-request-timestamp>:<body>" with the app's Secret Token; 5 minutes either way.
+ */
+export function verifyZoom(body: string, timestamp: string | null, signature: string | null, secret: string, now = Date.now()) {
+  if (!timestamp || !signature || !/^\d{9,13}$/.test(timestamp)) return false;
+  const ms = Number(timestamp) * (timestamp.length > 10 ? 1 : 1000);
+  if (Math.abs(now - ms) > 5 * 60_000) return false;
+  const want = Buffer.from(`v0=${createHmac("sha256", secret).update(`v0:${timestamp}:${body}`).digest("hex")}`);
+  const got = Buffer.from(signature);
+  return want.length === got.length && timingSafeEqual(want, got);
+}
+
+/** Zoom's check that the address is ours: the plain token, signed with the Secret Token. */
+export const zoomChallenge = (plainToken: string, secret: string) =>
+  ({ plainToken, encryptedToken: createHmac("sha256", secret).update(plainToken).digest("hex") });
+
+/** Zoom says a user removed Quicklee: delete every connection made with that Zoom user. */
+export async function forgetZoomUser(zoomUserId: string) {
+  // No user here: the function deletes by Zoom user id only, and only after verifyZoom.
+  const [r] = await asDevice((d) => [d.execute(sql`select app.oauth_forget('zoom', ${zoomUserId}) as n`)] as const);
+  return Number((r.rows[0] as { n?: number } | undefined)?.n ?? 0);
 }
