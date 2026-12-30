@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brand line</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..900&amp;family=Geist+Mono:wght@400..800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0E7F59}a:hover{color:#0B1A12}
+</style>
+</helmet>
+<div style="position: relative; width: 1080px; height: 1350px; box-sizing: border-box; overflow: hidden; background: {{ground}}; font-family: Geist, Arial, sans-serif">
+<div aria-hidden="true" style="position: absolute; inset: 0; background-image: radial-gradient(rgba(124,245,176,.09) 24%, transparent 27%); background-size: 13px 13px">
+</div>
+<div style="position: absolute; left: 64px; right: 72px; top: 44px; display: flex; justify-content: space-between; align-items: center; gap: 24px">
+<img src="/_blob/69f161395e354cafea385dea435953e7" alt="quicklee" style="width: 270px; height: auto; margin-left: -8px">
+<div style="font-size: 32px; font-weight: 600; letter-spacing: -0.02em; color: #E2FF7A">quicklee.pro</div>
+</div>
+<h1 style="position: absolute; left: 59px; top: 194px; width: 1000px; margin: 0; font-size: 163px; line-height: 0.86; font-weight: 800; letter-spacing: -0.065em; color: #FFFFFF">Lee drafts<br>the awkward<br>emails.</h1>
+<img src="/_blob/b0da0ab61017c07ad60fbca4fdaa0b97" alt="Lee the pixel squirrel sticker" style="position: absolute; left: 290px; top: 700px; width: 900px; height: auto; transform: rotate(-4deg)">
+<p style="position: absolute; left: 60px; top: 1216px; width: 250px; margin: 0; font-size: 36px; line-height: 1.06; font-weight: 700; letter-spacing: -0.035em; color: #D8FA5C; ">You read them.<br>You hit send.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"ground": {"editor": "color", "default": "#0B1A12", "options": ["#0B1A12", "#0B5A3E", "#2A1280", "#07204D"]}, "$preview": {"width": 1080, "height": 1350}}'>
+class Component extends DCLogic {
+renderVals() {
+return { ground: this.props.ground ?? '#0B1A12' };
+}
+}
+</script>
+</body>
+</html>

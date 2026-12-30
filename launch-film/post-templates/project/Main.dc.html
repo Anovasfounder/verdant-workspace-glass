@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Headline</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..900&amp;family=Geist+Mono:wght@400..800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0E7F59}a:hover{color:#0B1A12}
+</style>
+</helmet>
+<div style="position: relative; width: 1080px; height: 1350px; box-sizing: border-box; overflow: hidden; background: {{ground}}; font-family: Geist, Arial, sans-serif">
+<div aria-hidden="true" style="position: absolute; inset: 0; background-image: radial-gradient(rgba(11,26,18,.10) 24%, transparent 27%); background-size: 13px 13px">
+</div>
+<div style="position: absolute; left: 64px; right: 72px; top: 44px; display: flex; justify-content: space-between; align-items: center; gap: 24px">
+<img src="/_blob/1f16c95280d680a936765cf088acd861" alt="quicklee" style="width: 270px; height: auto; margin-left: -8px">
+<div style="font-size: 32px; font-weight: 600; letter-spacing: -0.02em; color: #0B1A12">quicklee.pro</div>
+</div>
+<h1 style="position: absolute; left: 48px; top: 176px; width: 1010px; margin: 0; font-size: 288px; line-height: 0.84; font-weight: 800; letter-spacing: -0.065em; color: #0B1A12">one<br>small<br>change</h1>
+<img src="/_blob/3ef5627709d9d916b51b98c12209adef" alt="Two arrows circling plus one sticker" style="position: absolute; left: 470px; top: 948px; width: 620px; height: auto; transform: rotate(8deg)">
+<p style="position: absolute; left: 64px; top: 1000px; width: 420px; margin: 0; font-size: 84px; line-height: 0.94; font-weight: 800; letter-spacing: -0.035em; color: #0B1A12; ">Round 14<br>of 3.</p>
+<p style="position: absolute; left: 64px; top: 1192px; width: 340px; margin: 0; font-size: 34px; line-height: 1.12; font-weight: 600; letter-spacing: -0.035em; color: #0B1A12; ">Quicklee counts<br>every round.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"ground": {"editor": "color", "default": "#D8FA5C", "options": ["#D8FA5C", "#7CF5B0", "#FFD23F", "#FF8FBD"]}, "$preview": {"width": 1080, "height": 1350}}'>
+class Component extends DCLogic {
+renderVals() {
+return { ground: this.props.ground ?? '#D8FA5C' };
+}
+}
+</script>
+</body>
+</html>

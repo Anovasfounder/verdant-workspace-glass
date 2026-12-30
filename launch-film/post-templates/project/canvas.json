@@ -1,0 +1,90 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-30T10:41:47Z"
+ },
+ "title": "Quicklee post templates",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1080,
+   "h": 1350,
+   "title": "Headline"
+  },
+  "Client-said.dc.html": {
+   "x": 1160,
+   "y": 0,
+   "w": 1080,
+   "h": 1350,
+   "title": "Client said"
+  },
+  "Receipt.dc.html": {
+   "x": 2320,
+   "y": 0,
+   "w": 1080,
+   "h": 1350,
+   "title": "Receipt"
+  },
+  "Its-live.dc.html": {
+   "x": 3480,
+   "y": 0,
+   "w": 1080,
+   "h": 1350,
+   "title": "Announcement"
+  },
+  "Checklist.dc.html": {
+   "x": 0,
+   "y": 1490,
+   "w": 1080,
+   "h": 1350,
+   "title": "Checklist"
+  },
+  "Say-this.dc.html": {
+   "x": 1160,
+   "y": 1490,
+   "w": 1080,
+   "h": 1350,
+   "title": "Say this, not that"
+  },
+  "Meet-Lee.dc.html": {
+   "x": 2320,
+   "y": 1490,
+   "w": 1080,
+   "h": 1350,
+   "title": "Brand line"
+  },
+  "Sticker-wall.dc.html": {
+   "x": 3480,
+   "y": 1490,
+   "w": 1080,
+   "h": 1350,
+   "title": "Sticker wall"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Client-said.dc.html",
+  "Receipt.dc.html",
+  "Its-live.dc.html",
+  "Checklist.dc.html",
+  "Say-this.dc.html",
+  "Meet-Lee.dc.html",
+  "Sticker-wall.dc.html"
+ ],
+ "notes": {
+  "t": {
+   "x": 0,
+   "y": -300,
+   "text": "Quicklee post templates",
+   "kind": "title1",
+   "maxW": 4560
+  }
+ },
+ "designSystems": []
+}

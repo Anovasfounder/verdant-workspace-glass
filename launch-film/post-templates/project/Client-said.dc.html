@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client said</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..900&amp;family=Geist+Mono:wght@400..800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0E7F59}a:hover{color:#0B1A12}
+</style>
+</helmet>
+<div style="position: relative; width: 1080px; height: 1350px; box-sizing: border-box; overflow: hidden; background: {{ground}}; font-family: Geist, Arial, sans-serif">
+<div aria-hidden="true" style="position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.13) 24%, transparent 27%); background-size: 13px 13px">
+</div>
+<div style="position: absolute; left: 64px; right: 72px; top: 44px; display: flex; justify-content: space-between; align-items: center; gap: 24px">
+<img src="/_blob/69f161395e354cafea385dea435953e7" alt="quicklee" style="width: 270px; height: auto; margin-left: -8px">
+<div style="font-size: 32px; font-weight: 600; letter-spacing: -0.02em; color: #FFFFFF">client, 11:42 pm</div>
+</div>
+<div style="position: absolute; left: 56px; top: 176px; width: 968px">
+<div style="box-sizing: border-box; padding: 44px 60px 62px; border-radius: 64px; background: #FFFFFF; color: #0B1A12; font-size: 170px; line-height: .92; font-weight: 800; letter-spacing: -0.06em">can you<br>make it<br>pop more?</div>
+<svg aria-hidden="true" width="84" height="84" viewBox="0 0 84 84" shape-rendering="crispEdges" style="position: absolute; left: 70px; top: calc(100% - 1px)" fill="#FFFFFF">
+<polygon points="0,0 84,0 84,28 56,28 56,56 28,56 28,84 0,84">
+</polygon>
+</svg>
+</div>
+<div style="position: absolute; left: 384px; top: 800px; width: 640px">
+<div style="box-sizing: border-box; padding: 34px 48px 46px; border-radius: 64px; background: #D8FA5C; color: #0B1A12; font-size: 100px; line-height: .92; font-weight: 800; letter-spacing: -0.06em">define pop.</div>
+<svg aria-hidden="true" width="84" height="84" viewBox="0 0 84 84" shape-rendering="crispEdges" style="position: absolute; right: 70px; top: calc(100% - 1px)" fill="#D8FA5C">
+<polygon points="0,0 84,0 84,84 56,84 56,56 28,56 28,28 0,28">
+</polygon>
+</svg>
+</div>
+<img src="/_blob/b0da0ab61017c07ad60fbca4fdaa0b97" alt="Lee the pixel squirrel sticker" style="position: absolute; left: -40px; top: 905px; width: 520px; height: auto; transform: rotate(-5deg)">
+<p style="position: absolute; left: 560px; top: 1130px; width: 460px; margin: 0; font-size: 40px; line-height: 1.12; font-weight: 600; letter-spacing: -0.035em; color: #FFFFFF; ">Keep the whole<br>conversation<br>in one place.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"ground": {"editor": "color", "default": "#1E63F0", "options": ["#1E63F0", "#5B3DF5", "#0E7F59", "#C93A22"]}, "$preview": {"width": 1080, "height": 1350}}'>
+class Component extends DCLogic {
+renderVals() {
+return { ground: this.props.ground ?? '#1E63F0' };
+}
+}
+</script>
+</body>
+</html>

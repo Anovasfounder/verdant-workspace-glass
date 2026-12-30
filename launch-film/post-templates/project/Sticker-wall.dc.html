@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sticker wall</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..900&amp;family=Geist+Mono:wght@400..800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0E7F59}a:hover{color:#0B1A12}
+</style>
+</helmet>
+<div style="position: relative; width: 1080px; height: 1350px; box-sizing: border-box; overflow: hidden; background: {{ground}}; font-family: Geist, Arial, sans-serif">
+<div aria-hidden="true" style="position: absolute; inset: 0; background-image: radial-gradient(rgba(11,26,18,.10) 24%, transparent 27%); background-size: 13px 13px">
+</div>
+<img src="/_blob/f9c57721fb426aa5b5e875018a0c5cb1" alt="Lightning bolt sticker" style="position: absolute; left: -60px; top: -40px; width: 330px; height: auto; transform: rotate(-10deg)">
+<img src="/_blob/085e1272522d43d0f41a8e268852d581" alt="Approved seal sticker" style="position: absolute; left: 290px; top: -70px; width: 320px; height: auto; transform: rotate(8deg)">
+<img src="/_blob/9f7df5ef32b891b27b372620193ab61c" alt="Chat bubbles sticker" style="position: absolute; left: 640px; top: -40px; width: 350px; height: auto; transform: rotate(6deg)">
+<img src="/_blob/5cf78329c39e865ed253c989062905ba" alt="Rupee coins sticker" style="position: absolute; left: 870px; top: 190px; width: 340px; height: auto; transform: rotate(-6deg)">
+<img src="/_blob/22facd92e8c999eba97e9615a5cf014e" alt="Pen signing sticker" style="position: absolute; left: -120px; top: 318px; width: 270px; height: auto; transform: rotate(-6deg)">
+<img src="/_blob/b0da0ab61017c07ad60fbca4fdaa0b97" alt="Lee the pixel squirrel sticker" style="position: absolute; left: -60px; top: 960px; width: 460px; height: auto; transform: rotate(-7deg)">
+<img src="/_blob/e7d923f3bb9ea6b7f2c20f01ab4e9d36" alt="Rocket sticker" style="position: absolute; left: 360px; top: 1020px; width: 360px; height: auto; transform: rotate(10deg)">
+<img src="/_blob/72b25c442fb8e2b18f178f80d3136d72" alt="Coffee mug with Lee on it sticker" style="position: absolute; left: 690px; top: 960px; width: 340px; height: auto; transform: rotate(4deg)">
+<img src="/_blob/67ae6348d1c713ed0db99211245b1ed1" alt="Padlock sticker" style="position: absolute; left: 930px; top: 760px; width: 260px; height: auto; transform: rotate(12deg)">
+<img src="/_blob/b80d6bb705cd1ffff34d92bca7f9bffc" alt="Flame sticker" style="position: absolute; left: 900px; top: 1160px; width: 240px; height: auto; transform: rotate(8deg)">
+<h1 style="position: absolute; left: 100px; top: 430px; width: 880px; margin: 0; text-align: center; font-size: 142px; line-height: 0.86; font-weight: 800; letter-spacing: -0.065em; color: #0B1A12">all your<br>client work.<br>one place.</h1>
+<div style="position: absolute; left: 0; right: 0; top: 872px; display: flex; justify-content: center">
+<div style="padding: 16px 38px 20px; border-radius: 99px; background: #0B1A12; color: #D8FA5C; font-size: 44px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em">quicklee.pro</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"ground": {"editor": "color", "default": "#FF8FBD", "options": ["#FF8FBD", "#D8FA5C", "#8468FF", "#FFD23F"]}, "$preview": {"width": 1080, "height": 1350}}'>
+class Component extends DCLogic {
+renderVals() {
+return { ground: this.props.ground ?? '#FF8FBD' };
+}
+}
+</script>
+</body>
+</html>

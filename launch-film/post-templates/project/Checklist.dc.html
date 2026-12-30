@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Checklist</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..900&amp;family=Geist+Mono:wght@400..800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0E7F59}a:hover{color:#0B1A12}
+</style>
+</helmet>
+<div style="position: relative; width: 1080px; height: 1350px; box-sizing: border-box; overflow: hidden; background: {{ground}}; font-family: Geist, Arial, sans-serif">
+<div aria-hidden="true" style="position: absolute; inset: 0; background-image: radial-gradient(rgba(11,26,18,.10) 24%, transparent 27%); background-size: 13px 13px">
+</div>
+<div style="position: absolute; left: 64px; right: 72px; top: 44px; display: flex; justify-content: space-between; align-items: center; gap: 24px">
+<img src="/_blob/1f16c95280d680a936765cf088acd861" alt="quicklee" style="width: 270px; height: auto; margin-left: -8px">
+<div style="font-size: 32px; font-weight: 600; letter-spacing: -0.02em; color: #0B1A12">quicklee.pro</div>
+</div>
+<h1 style="position: absolute; left: 52px; top: 172px; width: 780px; margin: 0; font-size: 206px; line-height: 0.82; font-weight: 800; letter-spacing: -0.065em; color: #0B1A12">before<br>you say<br>yes</h1>
+<img src="/_blob/085e1272522d43d0f41a8e268852d581" alt="Approved seal sticker" style="position: absolute; left: 722px; top: 392px; width: 320px; height: auto; transform: rotate(9deg)">
+<div style="position: absolute; left: 64px; top: 756px; width: 952px; display: flex; flex-direction: column; font-size: 52px; line-height: 1; font-weight: 700; letter-spacing: -0.045em; color: #0B1A12">
+<div style="display: flex; align-items: center; gap: 32px; padding: 20px 0; border-top: 5px solid #0B1A12">
+<svg aria-hidden="true" width="66" height="66" viewBox="0 0 11 11" shape-rendering="crispEdges" style="flex: none">
+<rect width="11" height="11" fill="#0B1A12">
+</rect>
+<path d="M2 5h1v1h1v1h1v-1h1v-1h1v-1h1v-1h1v2h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1z" fill="#D8FA5C">
+</path>
+</svg>
+<span>Scope, in writing</span>
+</div>
+<div style="display: flex; align-items: center; gap: 32px; padding: 20px 0; border-top: 5px solid #0B1A12">
+<svg aria-hidden="true" width="66" height="66" viewBox="0 0 11 11" shape-rendering="crispEdges" style="flex: none">
+<rect width="11" height="11" fill="#0B1A12">
+</rect>
+<path d="M2 5h1v1h1v1h1v-1h1v-1h1v-1h1v-1h1v2h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1z" fill="#D8FA5C">
+</path>
+</svg>
+<span>How many rounds</span>
+</div>
+<div style="display: flex; align-items: center; gap: 32px; padding: 20px 0; border-top: 5px solid #0B1A12">
+<svg aria-hidden="true" width="66" height="66" viewBox="0 0 11 11" shape-rendering="crispEdges" style="flex: none">
+<rect width="11" height="11" fill="#0B1A12">
+</rect>
+<path d="M2 5h1v1h1v1h1v-1h1v-1h1v-1h1v-1h1v2h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1z" fill="#D8FA5C">
+</path>
+</svg>
+<span>One person who approves</span>
+</div>
+<div style="display: flex; align-items: center; gap: 32px; padding: 20px 0; border-top: 5px solid #0B1A12">
+<svg aria-hidden="true" width="66" height="66" viewBox="0 0 11 11" shape-rendering="crispEdges" style="flex: none">
+<rect width="11" height="11" fill="#0B1A12">
+</rect>
+<path d="M2 5h1v1h1v1h1v-1h1v-1h1v-1h1v-1h1v2h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1z" fill="#D8FA5C">
+</path>
+</svg>
+<span>A deadline with a date</span>
+</div>
+<div style="display: flex; align-items: center; gap: 32px; padding: 20px 0; border-top: 5px solid #0B1A12">
+<svg aria-hidden="true" width="66" height="66" viewBox="0 0 11 11" shape-rendering="crispEdges" style="flex: none">
+<rect width="11" height="11" fill="#0B1A12">
+</rect>
+<rect x="1.5" y="1.5" width="8" height="8" fill="{{ground}}">
+</rect>
+</svg>
+<span>Payment terms, signed</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"ground": {"editor": "color", "default": "#7CF5B0", "options": ["#7CF5B0", "#D8FA5C", "#FFD23F", "#A9CBFF"]}, "$preview": {"width": 1080, "height": 1350}}'>
+class Component extends DCLogic {
+renderVals() {
+return { ground: this.props.ground ?? '#7CF5B0' };
+}
+}
+</script>
+</body>
+</html>

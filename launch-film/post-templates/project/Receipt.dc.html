@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Receipt</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..900&amp;family=Geist+Mono:wght@400..800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0E7F59}a:hover{color:#0B1A12}
+</style>
+</helmet>
+<div style="position: relative; width: 1080px; height: 1350px; box-sizing: border-box; overflow: hidden; background: {{ground}}; font-family: Geist, Arial, sans-serif">
+<div aria-hidden="true" style="position: absolute; inset: 0; background-image: radial-gradient(rgba(11,26,18,.10) 24%, transparent 27%); background-size: 13px 13px">
+</div>
+<div style="position: absolute; left: 64px; right: 72px; top: 44px; display: flex; justify-content: space-between; align-items: center; gap: 24px">
+<img src="/_blob/1f16c95280d680a936765cf088acd861" alt="quicklee" style="width: 270px; height: auto; margin-left: -8px">
+<div style="font-size: 32px; font-weight: 600; letter-spacing: -0.02em; color: #0B1A12">quicklee.pro</div>
+</div>
+<div style="position: absolute; left: 134px; top: 208px; width: 800px; transform: rotate(-4deg)">
+<div style="box-sizing: border-box; padding: 58px 62px 84px; background: #FBFFF4; color: #0B1A12; clip-path: polygon(0 0, 100% 0, 100.00% calc(100% - 26px),95.45% 100%,90.91% calc(100% - 26px),86.36% 100%,81.82% calc(100% - 26px),77.27% 100%,72.73% calc(100% - 26px),68.18% 100%,63.64% calc(100% - 26px),59.09% 100%,54.55% calc(100% - 26px),50.00% 100%,45.45% calc(100% - 26px),40.91% 100%,36.36% calc(100% - 26px),31.82% 100%,27.27% calc(100% - 26px),22.73% 100%,18.18% calc(100% - 26px),13.64% 100%,9.09% calc(100% - 26px),4.55% 100%,0.00% calc(100% - 26px)); font-family: 'Geist Mono', monospace; font-size: 35px; letter-spacing: -0.04em">
+<h1 style="margin: 0 0 30px; font-family: Geist, sans-serif; font-size: 116px; line-height: .86; font-weight: 800; letter-spacing: -0.06em">Your week, itemised</h1>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 17px 0; border-bottom: 3px dashed #C9CFC9">
+<span>Actual design work</span>
+<span style="font-weight: 700">6 h</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 17px 0; border-bottom: 3px dashed #C9CFC9">
+<span>Finding that one file</span>
+<span style="font-weight: 700">5 h</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 17px 0; border-bottom: 3px dashed #C9CFC9">
+<span>“Quick calls”</span>
+<span style="font-weight: 700">9</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 17px 0; border-bottom: 3px dashed #C9CFC9">
+<span>Files named final</span>
+<span style="font-weight: 700">14</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 17px 0; border-bottom: 3px dashed #C9CFC9">
+<span>Follow-ups sent</span>
+<span style="font-weight: 700">11</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding-top: 34px; font-family: Geist, sans-serif; font-size: 62px; font-weight: 800; letter-spacing: -0.05em">
+<span>Free evenings</span>
+<span>0</span>
+</div>
+</div>
+</div>
+<img src="/_blob/72b25c442fb8e2b18f178f80d3136d72" alt="Coffee mug with Lee on it sticker" style="position: absolute; left: -50px; top: 1000px; width: 420px; height: auto; transform: rotate(-8deg)">
+<img src="/_blob/767483a0bcdf504ff61cb075f566a339" alt="Stopwatch sticker" style="position: absolute; left: 868px; top: 990px; width: 250px; height: auto; transform: rotate(10deg)">
+<p style="position: absolute; left: 420px; top: 1270px; width: 600px; margin: 0; font-size: 46px; line-height: 1.12; font-weight: 800; letter-spacing: -0.035em; color: #0B1A12; ">Same work. Less admin.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"ground": {"editor": "color", "default": "#8468FF", "options": ["#8468FF", "#FF7A5C", "#3FD98C", "#FFD23F"]}, "$preview": {"width": 1080, "height": 1350}}'>
+class Component extends DCLogic {
+renderVals() {
+return { ground: this.props.ground ?? '#8468FF' };
+}
+}
+</script>
+</body>
+</html>

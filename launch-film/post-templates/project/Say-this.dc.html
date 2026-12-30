@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Say this, not that</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..900&amp;family=Geist+Mono:wght@400..800&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#0E7F59}a:hover{color:#0B1A12}
+</style>
+</helmet>
+<div style="position: relative; width: 1080px; height: 1350px; box-sizing: border-box; overflow: hidden; background: {{ground}}; font-family: Geist, Arial, sans-serif">
+<div aria-hidden="true" style="position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.07) 24%, transparent 27%); background-size: 13px 13px">
+</div>
+<div style="position: absolute; left: 64px; right: 72px; top: 44px; display: flex; justify-content: space-between; align-items: center; gap: 24px">
+<img src="/_blob/69f161395e354cafea385dea435953e7" alt="quicklee" style="width: 270px; height: auto; margin-left: -8px">
+<div style="font-size: 32px; font-weight: 600; letter-spacing: -0.02em; color: #E2FF7A">quicklee.pro</div>
+</div>
+<p style="position: absolute; left: 64px; top: 196px; width: 400px; margin: 0; font-size: 38px; line-height: 1.12; font-weight: 700; letter-spacing: -0.035em; color: #FF9A85; ">Don’t send</p>
+<h1 style="position: absolute; left: 60px; top: 252px; width: 900px; margin: 0; font-size: 142px; line-height: 0.9; font-weight: 800; letter-spacing: -0.065em; color: #FFFFFF">“no worries, take your time!”</h1>
+<svg aria-hidden="true" width="1080" height="710" viewBox="0 0 1080 710" shape-rendering="crispEdges" style="position: absolute; left: 0; top: 640px" fill="#D8FA5C">
+<rect x="0" y="162" width="55" height="548">
+</rect>
+<rect x="54" y="162" width="55" height="548">
+</rect>
+<rect x="108" y="108" width="55" height="602">
+</rect>
+<rect x="162" y="108" width="55" height="602">
+</rect>
+<rect x="216" y="108" width="55" height="602">
+</rect>
+<rect x="270" y="54" width="55" height="656">
+</rect>
+<rect x="324" y="54" width="55" height="656">
+</rect>
+<rect x="378" y="54" width="55" height="656">
+</rect>
+<rect x="432" y="108" width="55" height="602">
+</rect>
+<rect x="486" y="108" width="55" height="602">
+</rect>
+<rect x="540" y="54" width="55" height="656">
+</rect>
+<rect x="594" y="54" width="55" height="656">
+</rect>
+<rect x="648" y="0" width="55" height="710">
+</rect>
+<rect x="702" y="0" width="55" height="710">
+</rect>
+<rect x="756" y="0" width="55" height="710">
+</rect>
+<rect x="810" y="54" width="55" height="656">
+</rect>
+<rect x="864" y="54" width="55" height="656">
+</rect>
+<rect x="918" y="108" width="55" height="602">
+</rect>
+<rect x="972" y="108" width="55" height="602">
+</rect>
+<rect x="1026" y="162" width="55" height="548">
+</rect>
+</svg>
+<p style="position: absolute; left: 64px; top: 850px; width: 400px; margin: 0; font-size: 38px; line-height: 1.12; font-weight: 700; letter-spacing: -0.035em; color: #0B1A12; ">Send</p>
+<h2 style="position: absolute; left: 60px; top: 906px; width: 960px; margin: 0; font-size: 104px; line-height: 0.93; font-weight: 800; letter-spacing: -0.065em; color: #0B1A12">“I need your notes by Thursday to keep Friday’s date.”</h2>
+<img src="/_blob/2ad7b65eb1b527420578551b0bda6b0d" alt="Paper plane sticker" style="position: absolute; left: 690px; top: 560px; width: 370px; height: auto; transform: rotate(4deg)">
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"ground": {"editor": "color", "default": "#0B1A12", "options": ["#0B1A12", "#2A1280", "#5B0F33", "#07204D"]}, "$preview": {"width": 1080, "height": 1350}}'>
+class Component extends DCLogic {
+renderVals() {
+return { ground: this.props.ground ?? '#0B1A12' };
+}
+}
+</script>
+</body>
+</html>
