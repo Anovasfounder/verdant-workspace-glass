@@ -139,6 +139,19 @@ export function Footer({
               <p className="mt-3 text-[14px] leading-snug text-white/85 [text-shadow:0_1px_12px_rgb(0_0_0/0.3)]">
                 Run every client, from the first hello to the final payment.
               </p>
+              <a
+                href="https://neuro.pizza/"
+                target="_blank"
+                rel="noopener"
+                className="mt-4 block w-fit"
+              >
+                <img
+                  src="https://neuro.pizza/static/images/badge.svg"
+                  alt="Featured on neuro.pizza"
+                  width={176}
+                  height={52}
+                />
+              </a>
             </div>
             {/* Mobile: link groups as frosted bento tiles, two across. */}
             <nav
