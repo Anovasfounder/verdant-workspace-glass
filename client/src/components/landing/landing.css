@@ -610,21 +610,6 @@ html.ql-night .ql-film-shell { background: linear-gradient(180deg, oklch(0.3 0.0
   position: absolute; bottom: 0; width: 100%; height: 92%;
   clip-path: polygon(0 2%, 13% 0, 27% 3%, 43% 1%, 63% 3%, 81% 0, 100% 2%, 100% 100%, 0 100%);
 }
-/* Keep the reef moving when WebGL is unavailable or its context is lost. */
-.ql-ocean-swell img {
-  transform-origin: bottom;
-  animation: ql-swell 3.6s ease-in-out infinite alternate;
-}
-@keyframes ql-swell {
-  from { transform: scale(1.04, 1.01) translateX(-1%); }
-  50% { clip-path: polygon(0 0, 13% 4%, 27% 1%, 43% 4%, 63% 0, 81% 3%, 100% 0, 100% 100%, 0 100%); }
-  to { transform: scale(1.04, 1.04) translateX(1%); }
-}
-.ql-ocean-ripple {
-  position: absolute; pointer-events: none; opacity: 0; translate: -50% -50%;
-  width: 160px; height: 76px; border-radius: 50%; border: 2px solid white;
-  box-shadow: 0 0 12px #fff9, inset 0 0 10px #fff9;
-}
 .ql-night .ql-ocean-water { filter: brightness(.68) hue-rotate(12deg); }
 
 /* Leave space for the pull tab between the two hero actions. */
