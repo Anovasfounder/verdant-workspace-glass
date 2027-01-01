@@ -39,9 +39,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
         {/* First: the Trusted Types policy has to exist before any Next.js file runs (see trusted-types-boot.ts). */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: TRUSTED_TYPES_BOOT }} />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/geist-variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body>
         <TrustedTypesBoot />

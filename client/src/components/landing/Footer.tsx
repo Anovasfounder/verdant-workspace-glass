@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowUpRight } from "lucide-react";
 import { Ocean } from "./Ocean";
 import Link from "next/link";
 import { Lee, Wordmark } from "@/components/brand/Brand";
@@ -143,13 +144,28 @@ export function Footer({
                 href="https://neuro.pizza/"
                 target="_blank"
                 rel="noopener"
-                className="mt-4 block w-fit"
+                className="group mt-5 flex w-fit items-center gap-2.5 rounded-2xl border border-black/10 bg-white py-2 pr-3 pl-2 shadow-sm transition-shadow hover:shadow-md"
               >
-                <img
-                  src="https://neuro.pizza/static/images/badge.svg"
-                  alt="Featured on neuro.pizza"
-                  width={176}
-                  height={52}
+                <span className="grid size-9 place-items-center rounded-xl bg-[#fff1eb]">
+                  <img
+                    src="/landing/neuro-pizza.svg"
+                    alt=""
+                    width={24}
+                    height={24}
+                    loading="lazy"
+                  />
+                </span>
+                <span className="flex flex-col leading-tight text-[#222624]">
+                  <span className="text-[11px] font-medium text-[#626965]">
+                    Featured on
+                  </span>
+                  <span className="text-[15px] font-semibold tracking-tight">
+                    neuro.pizza
+                  </span>
+                </span>
+                <ArrowUpRight
+                  aria-hidden
+                  className="ml-2 size-4 text-[#626965] group-hover:text-[#e53935]"
                 />
               </a>
             </div>

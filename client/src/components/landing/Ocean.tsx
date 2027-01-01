@@ -133,7 +133,10 @@ export function Ocean() {
     const scene = root.current!;
     const canvas = scene.querySelector("canvas")!;
     const image = scene.querySelector("img")!;
+    const ripple = scene.querySelector("span")!;
     const motion = motionQuery();
+    let lastRipple = 0;
+    let contextLost = false;
     let water: ReturnType<typeof renderer>;
     let visible = false,
       frame = 0,
@@ -170,20 +173,26 @@ export function Ocean() {
     function resize() {
       water?.resize(canvas.clientWidth, canvas.clientHeight, quality);
     }
+    function fallback(animate: boolean) {
+      image.hidden = false;
+      canvas.style.visibility = "hidden";
+      scene.classList.toggle("ql-ocean-swell", animate);
+      if (!animate) ripple.getAnimations().forEach((a) => a.cancel());
+    }
     function sync() {
       cancelAnimationFrame(frame);
       if (!image.naturalWidth) return;
       scene.classList.add("ql-ocean-ready");
       if (!visible || document.hidden || motion.matches) {
-        image.hidden = false;
-        canvas.style.visibility = "hidden";
-        return;
+        return fallback(false);
       }
+      if (contextLost) return fallback(true);
       if (!water) {
         water = renderer(canvas, image);
-        if (!water) return;
+        if (!water) return fallback(true);
         resize();
       }
+      scene.classList.remove("ql-ocean-swell");
       image.hidden = true;
       canvas.style.visibility = "visible";
       previous = performance.now();
@@ -193,11 +202,34 @@ export function Ocean() {
       event.preventDefault();
       cancelAnimationFrame(frame);
       water = undefined;
-      image.hidden = false;
-      canvas.style.visibility = "hidden";
+      contextLost = true;
+      sync();
+    }
+    function restored() {
+      contextLost = false;
+      sync();
     }
     function touch(event: PointerEvent) {
       const rect = canvas.getBoundingClientRect();
+      if (scene.classList.contains("ql-ocean-swell")) {
+        const now = performance.now();
+        if (
+          event.clientY < rect.top + rect.height * 0.12 ||
+          (event.type === "pointermove" && now - lastRipple < 450)
+        )
+          return;
+        lastRipple = now;
+        ripple.style.left = event.clientX - rect.left + "px";
+        ripple.style.top = event.clientY - rect.top + "px";
+        ripple.animate(
+          [
+            { transform: "scale(.15)", opacity: 0.9 },
+            { transform: "scale(1)", opacity: 0 },
+          ],
+          { duration: 700, easing: "ease-out" },
+        );
+        return;
+      }
       targetX = (event.clientX - rect.left) / rect.width;
       targetY = Math.max(0.08, (event.clientY - rect.top) / rect.height);
       impulse = event.type === "pointerdown" ? 1.8 : 1;
@@ -210,7 +242,7 @@ export function Ocean() {
     size.observe(canvas);
     observer.observe(scene);
     canvas.addEventListener("webglcontextlost", lost);
-    canvas.addEventListener("webglcontextrestored", sync);
+    canvas.addEventListener("webglcontextrestored", restored);
     image.addEventListener("load", sync);
     document.addEventListener("visibilitychange", sync);
     motion.addEventListener("change", sync);
@@ -221,7 +253,7 @@ export function Ocean() {
       size.disconnect();
       cancelAnimationFrame(frame);
       canvas.removeEventListener("webglcontextlost", lost);
-      canvas.removeEventListener("webglcontextrestored", sync);
+      canvas.removeEventListener("webglcontextrestored", restored);
       image.removeEventListener("load", sync);
       document.removeEventListener("visibilitychange", sync);
       motion.removeEventListener("change", sync);
@@ -237,6 +269,7 @@ export function Ocean() {
       <div className="ql-ocean-water">
         <img src="/landing/reef.webp" alt="" loading="lazy" decoding="async" />
         <canvas />
+        <span className="ql-ocean-ripple" />
       </div>
     </div>
   );
