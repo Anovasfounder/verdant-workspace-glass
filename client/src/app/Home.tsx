@@ -30,6 +30,8 @@ import { clientsStore, projectsStore } from "@/lib/session";
 import { useSheet } from "@/components/portal/Sheet";
 import { intent } from "@/components/portal/formIntent";
 import { Briefcase, FileText, FolderKanban } from "lucide-react";
+import { WhatsNewCard } from "@/components/portal/Updates";
+import { useUnseenUpdate } from "@/lib/updates-seen";
 
 
 export default function Home() {
@@ -91,6 +93,7 @@ const HomeBody = memo(function HomeBody() {
   const myActions = live.length ? live : actions.filter((a) => can(actionSection[a.kind] ?? "home"));
   const who = actor ?? null;
   const greeting = useSeasonGreeting();
+  const unseen = useUnseenUpdate();
   const display = useProfile().displayName.trim();
   // Viewing as a teammate shows their name; otherwise the name you chose in My profile.
   const viewing = !!session?.actingAs && session.actingAs !== session.userId;
@@ -127,6 +130,7 @@ const HomeBody = memo(function HomeBody() {
         {!cards.length && !clients.length && (!who || ["owner", "admin", "manager"].includes(who.role)) && (
           <FirstSteps can={can} start={(sheet, want) => { intent.set(want); open(sheet); }} />
         )}
+        {unseen && <WhatsNewCard />}
         {myStats.length > 0 && <div data-tour="stats"><StatGrid stats={myStats} /></div>}
         <div className="gap-s grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 lg:gap-g">
           {myActions.length > 0 && <div data-tour="actions" className="flex min-w-0 lg:col-span-7"><ActionStack key={`${who?.id ?? "me"}:${myActions.map((x) => x.id).join()}`} items={myActions} onDo={(id) => { const a = lee.find((x) => x.id === id); if (a) runAction(a, open); }} /></div>}

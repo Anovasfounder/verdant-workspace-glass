@@ -3,7 +3,7 @@ import { ServicePicker } from "./ServicePicker";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Building2, Check, CircleCheck, Download, Loader2, Sparkles, Ticket, Users, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { becomeAgencyAction, billingAction, cancelRenewalAction, checkCouponAction } from "@/app/actions/billing";
+import { becomeAgencyAction, billingAction, cancelRenewalAction, checkCouponAction, confirmWhopAction, startWhopAction } from "@/app/actions/billing";
 import { cleanCoupon } from "@/data/coupons";
 import { planUsageAction } from "@/app/actions/project-files";
 import { audienceOf, choice, gbLabel, isAgencyPlan, planForTeam, planOf, recommend, type Advice, type BillingState, type CurrentPlan, type Usage } from "@/data/billing";
@@ -12,7 +12,7 @@ import { GST_NOTE, GST_REGISTERED, SITE_PLANS, YEAR_MONTHS, chargeOf, yearlyTota
 import { demoPayments } from "@/data/settings";
 import { passSeed, setPlanBadge } from "@/lib/plan-badge";
 import { fileSize } from "@/lib/project-files";
-import { usePurchase } from "@/lib/use-purchase";
+import { usePurchase, type PurchaseResult } from "@/lib/use-purchase";
 import { PlanResult } from "./PlanResult";
 import { clientsStore, membersStore, projectsStore, subscriptionStore, useSession } from "@/lib/session";
 import { usesServerData } from "@/lib/store";
@@ -26,6 +26,8 @@ import { Segmented, Widget, springy } from "./Widgets";
  * Freelancers see freelancer plans and a separate way into Agency; agencies see agency plans.
  */
 const DAY = 86_400_000;
+/** The Whop purchase being paid, kept in this browser while the page is on Whop. */
+const WHOP_KEY = "ql_whop_purchase";
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0 })}`;
 const priceOf = (p: SitePlan, cycle: Cycle) => (cycle === "monthly" ? p.monthly : yearlyTotal(p));
@@ -52,6 +54,41 @@ export function PlanPicker({ s, live, lapsed, audience: forced, advice, onChecko
   const [cycle, setCycle] = useState<Cycle>(lapsed?.cycle ?? cur?.cycle ?? "monthly");
   const [pick, setPick] = useState<SitePlan | null>(null);
   const [coupon, setCoupon] = useState<Coupon | null>(null);
+  // Whop (paying from outside India): the page goes to Whop and comes back to /?sheet=settings&whop=1.
+  const [whopBusy, setWhopBusy] = useState(false);
+  const [whopError, setWhopError] = useState("");
+  const [back, setBack] = useState<PurchaseResult | null>(null);
+  useEffect(() => {
+    if (!live) return;
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("whop")) return;
+    url.searchParams.delete("whop");
+    window.history.replaceState(window.history.state, "", url);
+    let saved: { id: string; plan: string; cycle: Cycle; amount: number; mode: "test" | "live" } | null = null;
+    try { saved = JSON.parse(localStorage.getItem(WHOP_KEY) ?? "null"); } catch { /* nothing saved */ }
+    if (!saved?.id) return;
+    const base: PurchaseResult = { status: "pending", plan: planOf(saved.plan), cycle: saved.cycle, amount: saved.amount, purchase: saved.id, mode: saved.mode };
+    setBack(base);
+    let stop = false;
+    void (async () => {
+      for (let i = 0; i < 8 && !stop; i++) {
+        if (await confirmWhopAction(saved.id).catch(() => false)) {
+          localStorage.removeItem(WHOP_KEY);
+          if (!stop) setBack({ ...base, status: "active" });
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 5000));
+      }
+    })();
+    return () => { stop = true; };
+  }, [live]);
+  const payWithWhop = async (p: SitePlan) => {
+    setWhopBusy(true); setWhopError("");
+    const r = await startWhopAction({ plan: p.id, cycle, ...(coupon && { coupon: coupon.code }) }).catch(() => ({ error: "Couldn't open Whop's payment page. Try again." }));
+    if ("error" in r) { setWhopBusy(false); setWhopError(r.error); return; }
+    localStorage.setItem(WHOP_KEY, JSON.stringify({ id: r.id, plan: p.id, cycle, amount: coupon?.amount ?? chargeOf(p, cycle), mode: s?.test ? "test" : "live" }));
+    window.location.assign(r.url);
+  };
   const { busy, pay, result, clear } = usePurchase(live);
   // A code is checked for one plan and cycle; picking another drops it.
   useEffect(() => { setCoupon(null); }, [pick?.id, cycle]);
@@ -100,7 +137,15 @@ export function PlanPicker({ s, live, lapsed, audience: forced, advice, onChecko
         </div>
       </section>
 
-      {result ? (
+      {back && !result ? (
+        <PlanResult result={back} successLabel={lapsed ? "Open workspace" : "Back to billing"}
+          onRetry={() => { setBack(null); localStorage.removeItem(WHOP_KEY); }}
+          onClose={() => {
+            setBack(null);
+            if (back.status === "active" && lapsed) window.location.reload();
+            else void onChange?.();
+          }} />
+      ) : result ? (
         <PlanResult result={result} successLabel={lapsed ? "Open workspace" : "Back to billing"}
           onRetry={() => { clear(); onCheckout?.(false); }}
           onClose={() => {
@@ -113,8 +158,12 @@ export function PlanPicker({ s, live, lapsed, audience: forced, advice, onChecko
       ) : <AnimatePresence>
         {pick && s && (
           <Modal label="Confirm plan" title={`Quicklee ${pick.name}`} sub={cycle === "monthly" ? "One month" : "Twelve months"} icon={<ArrowUpRight />} onClose={() => { if (!busy) setPick(null); }}
-            footer={<><GhostBtn disabled={busy} onClick={() => setPick(null)}>Cancel</GhostBtn><span className="flex-1" /><InkBtn disabled={busy} onClick={() => { onCheckout?.(true); void pay(pick, cycle, coupon); }}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : chargeOf(pick, cycle) ? `Pay ${rupees(coupon?.amount ?? chargeOf(pick, cycle))}` : `Start ${pick.name} free`}</InkBtn></>}>
+            footer={<><GhostBtn disabled={busy || whopBusy} onClick={() => setPick(null)}>Cancel</GhostBtn><span className="flex-1" />
+              {live && s.whop && chargeOf(pick, cycle) > 0 && !(cycle === "monthly" && s.autopay) && (
+                <GhostBtn disabled={busy || whopBusy} onClick={() => { onCheckout?.(true); void payWithWhop(pick); }}>{whopBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Card from outside India"}</GhostBtn>
+              )}<InkBtn disabled={busy} onClick={() => { onCheckout?.(true); void pay(pick, cycle, coupon); }}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : chargeOf(pick, cycle) ? `Pay ${rupees(coupon?.amount ?? chargeOf(pick, cycle))}` : `Start ${pick.name} free`}</InkBtn></>}>
             <Summary s={s} plan={pick} cycle={cycle} live={live} coupon={coupon} onCoupon={setCoupon} />
+            {whopError && <p role="alert" className="type-footnote mt-3 text-destructive">{whopError}</p>}
           </Modal>
         )}
       </AnimatePresence>}
@@ -175,6 +224,7 @@ function Summary({ s, plan, cycle, live, coupon = null, onCoupon }: { s: Billing
       {onCoupon && chargeOf(plan, cycle) > 0 && !(cycle === "monthly" && s.autopay) && <CouponField plan={plan} cycle={cycle} live={live} value={coupon} onChange={onCoupon} />}
       {cur && cur.plan !== plan.id && <p className="type-footnote text-muted-foreground">{plan.name} starts as soon as you pay, at its full price. Unused days on {planOf(cur.plan).name} aren’t credited{cur.renews ? ", and it stops renewing" : ""}.</p>}
       {live && !chargeOf(plan, cycle) && <p className="type-footnote text-muted-foreground">{plan.name} is free right now: nothing to pay, it starts as soon as you tap.</p>}
+      {live && chargeOf(plan, cycle) > 0 && s.whop && !(cycle === "monthly" && s.autopay) && <p className="type-footnote text-muted-foreground">Paying with a card from outside India? Tap <b>Card from outside India</b>: you pay on Whop’s secure page and come back here.</p>}
       {live && chargeOf(plan, cycle) > 0 && <p className="type-footnote text-muted-foreground">You pay in Razorpay’s window. Quicklee never sees your card or UPI details. See our <a href="/refunds" target="_blank" className="underline underline-offset-2">refund policy</a>.</p>}
     </div>
   );

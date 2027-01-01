@@ -7,7 +7,7 @@ import { TEAM_SIZES } from "@/data/onboarding";
 import { dbConfigured } from "@/db/client";
 import { serverAuth, verifiedUser } from "@/lib/auth-server";
 import { requireDbActor } from "@/server/auth";
-import { billingState, checkCoupon, CouponError, startPurchase, stopRenewal, syncPurchase } from "@/server/billing";
+import { billingState, checkCoupon, CouponError, startPurchase, startWhopPurchase, stopRenewal, syncPurchase } from "@/server/billing";
 import { attachReferral } from "@/server/affiliates";
 import { COUPON_RE, cleanCoupon } from "@/data/coupons";
 import { checkoutSigned } from "@/server/razorpay";
@@ -62,6 +62,39 @@ export async function startPlanAction(data: z.input<typeof pick>): Promise<{ che
     if (e instanceof CouponError) return { error: e.message };
     console.error("billing: start", e);
     return { error: "Couldn't open the payment page. Nothing was charged. Try again." };
+  }
+}
+
+/** The second checkout: Whop's page for buyers paying from outside India. Same checks as startPlanAction. */
+export async function startWhopAction(data: z.input<typeof pick>): Promise<{ url: string; id: string } | { error: string }> {
+  try {
+    const { plan, cycle, coupon } = pick.parse(data);
+    const { userId } = await requireDbActor({ evenIfEnded: true });
+    if (!hit(`whop:start:${userId}`, { limit: 10, windowMs: 10 * 60_000 }).ok) return { error: "Too many tries. Wait a few minutes." };
+    const s = await billingState(userId);
+    if (!s.owner) return { error: "Only the workspace owner can change the plan." };
+    if (!s.whop) return { error: "Paying from outside India isn't open yet." };
+    if (!["buy", "renew"].includes(choice(s.current, plan, cycle))) return { error: "You can move to that plan when your current one ends." };
+    await attachReferral(userId);
+    return await startWhopPurchase(userId, plan, cycle, coupon);
+  } catch (e) {
+    if (e instanceof CouponError) return { error: e.message };
+    console.error("billing: whop start", (e as Error)?.message?.slice(0, 200));
+    return { error: "Couldn't open Whop's payment page. Nothing was charged. Try again." };
+  }
+}
+
+/** Back from Whop: reads that purchase from Whop. True once the plan is on; false = not yet (the webhook finishes it). */
+export async function confirmWhopAction(id: string): Promise<boolean> {
+  try {
+    if (!/^whop_[A-Za-z0-9]{1,60}$/.test(id)) return false;
+    const { userId } = await requireDbActor({ evenIfEnded: true });
+    if (!hit(`whop:confirm:${userId}`, { limit: 20, windowMs: 10 * 60_000 }).ok) return false;
+    await syncPurchase(id);
+    return (await billingState(userId)).current?.id === id;
+  } catch (e) {
+    console.error("billing: whop confirm", (e as Error)?.message?.slice(0, 200));
+    return false;
   }
 }
 

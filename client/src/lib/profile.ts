@@ -2,6 +2,7 @@ import type { Todo } from "@/data/workspace";
 import { useMemo } from "react";
 import { persisted } from "./store";
 import { useSession } from "./session";
+import { isLeeLang, type LeeLang } from "@/data/lee-languages";
 import { defaultProfile, normalizeProfile, type Profile } from "@/data/avatars";
 
 /**
@@ -9,7 +10,16 @@ import { defaultProfile, normalizeProfile, type Profile } from "@/data/avatars";
  * Private per account, synced with the user’s profile record. Never used in the client
  * portal: clients keep the letter badge.
  */
-export const profileStore = persisted<(Partial<Profile> & { todos?: Todo[] }) | null>("verdant-profile:v1", null);
+export const profileStore = persisted<(Partial<Profile> & { todos?: Todo[]; leeLang?: LeeLang }) | null>("verdant-profile:v1", null);
+
+/** The language Lee replies in (profile menu → Lee speaks). Saved with the private profile. */
+export function useLeeLang(): LeeLang {
+  const v = profileStore.use()?.leeLang;
+  return isLeeLang(v) ? v : "auto";
+}
+export function setLeeLang(lang: LeeLang) {
+  profileStore.set((p) => ({ ...p, leeLang: lang }));
+}
 
 export function useProfile(): Profile {
   const name = useSession()?.name ?? "";

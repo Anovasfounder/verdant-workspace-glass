@@ -344,6 +344,13 @@
       "when": 1798242000000,
       "tag": "0048_free_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798244000000,
+      "tag": "0049_whop",
+      "breakpoints": true
     }
   ]
 }
